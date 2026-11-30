@@ -33,6 +33,13 @@ jobs:
               for await(const chunk of fs.createReadStream(path.join('artifacts',match[2])))hash.update(chunk);
               if(hash.digest('hex')!==match[1])throw Error('Invalid checksum: '+match[2]);
             }
-            console.log('All public release checksums are valid.');
+            const trustedKey="-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA9o8NI+cn0SMZrpvyK+P6hkh3Z6dXdmxVVX2/B2dNWdU=\n-----END PUBLIC KEY-----\n";
+            for(const arch of ['arm64','x64']){
+              const file='latest-mac-'+arch+'.yml';
+              const raw=fs.readFileSync(path.join('artifacts',file));
+              const signature=fs.readFileSync(path.join('artifacts',file+'.sig'),'utf8').trim();
+              if(!crypto.verify(null,raw,trustedKey,Buffer.from(signature,'base64')))throw Error('Invalid manifest signature: '+file);
+            }
+            console.log('All release SHA-256 checksums and Ed25519 manifest signatures are valid.');
           })().catch(error=>{console.error(error.message);process.exitCode=1;});
           JS
