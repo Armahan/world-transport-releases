@@ -1,0 +1,26 @@
+// Inferred lighting when real map tags are absent. Explicit lit=no takes precedence.
+export function roadLampPolicy(meta={},width=0,context={}){
+ const kind=meta.kind||'street',lit=String(meta.lit??'').toLowerCase(),explicit=['yes','true','1','24/7'].includes(lit),fast=['motorway','trunk'].includes(kind),main=fast||['primary','secondary','tertiary'].includes(kind),urban=!!(context.urban||meta.urban)||(context.density||0)>=3,nearHomes=(context.density||0)>0,ramp=!!meta.ramp||/_link$/.test(meta.subclass||''),geo=context.geo||{},temperate=Number.isFinite(geo.lat)&&geo.lat>=35&&geo.lat<=65&&geo.lon>=-15&&geo.lon<=40;
+ const height=fast?10:main?8:6;
+ if(['no','false','0'].includes(lit)||meta.profile?.unsealed||kind==='track'||meta.tunnel||meta.bridge)return {spacing:0,height,both:false};
+ if(explicit)return {spacing:fast?38:main?27:23,height,both:fast||main&&width>=10};
+ if(ramp)return {spacing:30,height:Math.max(8,height),both:false};
+ if(fast)return {spacing:urban||context.junction?34:temperate?49:58,height,both:urban&&width>=10};
+ if(urban)return {spacing:main?27:24,height,both:main&&width>=10};
+ if(main&&(nearHomes||context.junction))return {spacing:34,height,both:false};
+ if(nearHomes&&['street','minor','service'].includes(kind))return {spacing:32,height,both:false};
+ return {spacing:0,height,both:false};
+}
+
+// Geometry and photometry share the same design profile; no per-fixture dynamic lights.
+export function lampDesign(meta={},width=0,context={}){
+ const k=meta.kind||'street',n=context.seed??.5,fast=['motorway','trunk'].includes(k),major=fast||['primary','secondary','tertiary'].includes(k),urban=!!(context.urban||meta.urban),ramp=!!meta.ramp||/_link$/.test(meta.subclass||''),roundabout=meta.junction==='roundabout'||meta.junction==='circular',region=context.geo||{},warm=Number.isFinite(region.lat)&&Math.abs(region.lat)<30;
+ if(context.median)return {style:'median-double',height:10.5,arm:2.5,width:.19,range:48,power:530,color:0xffefd8,footprint:23};
+ if(roundabout||context.junction&&major&&urban&&width>=10)return {style:'junction-twin',height:9,arm:1.7,width:.18,range:42,power:390,color:0xffebd3,footprint:19};
+ if(fast&&!ramp)return {style:n<.55?'high-swan':'high-cantilever',height:n<.55?10:11,arm:2.0,width:.17,range:49,power:580,color:n<.72?0xffedda:0xffd29b,footprint:24};
+ if(ramp)return {style:'ramp',height:8.5,arm:1.5,width:.15,range:40,power:420,color:0xffead0,footprint:18};
+ if(major)return {style:n<.5?'avenue-led':'avenue-curved',height:urban?8:8.5,arm:1.55,width:.15,range:41,power:440,color:0xffefd9,footprint:19};
+ if(urban&&n<.34&&!warm)return {style:'heritage',height:4.5,arm:.55,width:.17,range:24,power:170,color:0xffd2a1,footprint:11};
+ if(k==='service')return {style:'compact',height:4.8,arm:.7,width:.12,range:27,power:220,color:0xffead0,footprint:13};
+ return {style:'residential',height:6,arm:1.05,width:.13,range:32,power:280,color:warm?0xffe7c9:0xffefd9,footprint:15};
+}

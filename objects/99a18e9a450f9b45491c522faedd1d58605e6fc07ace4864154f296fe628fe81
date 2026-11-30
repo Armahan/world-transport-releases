@@ -1,0 +1,35 @@
+// Uses the exact names and local axes in Tourismo_2013_rig.json.
+export function bindTourismo(THREE, root, rig) {
+  const objects = new Map(), initial = new Map(), materials = new Map();
+  root.traverse(o => {
+    if (o.userData.asset_node_name) objects.set(o.userData.asset_node_name, o);
+    initial.set(o, {p:o.position.clone(), q:o.quaternion.clone()});
+    if (o.isMesh) for (const m of Array.isArray(o.material)?o.material:[o.material]) materials.set(m.name,m);
+  });
+  const node = name => {const o=objects.get(name);if(!o)throw Error('Missing Tourismo node: '+name);return o;};
+  const rotate = (o,axis,angle) => o.quaternion.copy(initial.get(o).q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...axis).normalize(),angle));
+  return {
+    node,
+    wheel(name,{roll=0,steer=0,compression=0}={}) {
+      const w=rig.wheels.find(w=>w.name===name);if(!w)throw Error('Unknown wheel '+name);
+      const spin=node(w.name),mount=node(w.suspension.anchor);
+      rotate(spin,w.rolling_axis_local,roll);
+      rotate(mount,w.suspension.steering_axis_local,steer);
+      mount.position.copy(initial.get(mount).p).addScaledVector(new THREE.Vector3(...w.suspension.travel_axis_local),compression);
+    },
+    door(name,t) {
+      const d=rig.doors.find(d=>d.name===name);if(!d)throw Error('Unknown door '+name);
+      t=Math.max(0,Math.min(1,t));const o=node(name);rotate(o,d.rotation_axis_local,d.max_angle_rad*t);
+      o.position.copy(initial.get(o).p);
+      if(d.kind==='passenger_door')o.position.addScaledVector(new THREE.Vector3(...d.translation_local_m),Math.min(1,5*t));
+    },
+    light(name,intensity) {
+      const l=rig.lights.find(l=>l.name===name);if(!l)throw Error('Unknown luminous surface '+name);
+      for(const id of l.materials){const mat=materials.get(id);if(mat)mat.emissiveIntensity=Math.max(0,intensity);}
+    },
+    lightFunction(fn,intensity,side) {
+      for(const l of rig.lights)if(l.function===fn&&(!side||l.side===side))this.light(l.name,intensity);
+    },
+    anchor(name,out=new THREE.Vector3()) {root.updateMatrixWorld(true);return node(name).getWorldPosition(out);}
+  };
+}

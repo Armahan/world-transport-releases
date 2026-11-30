@@ -1,0 +1,3 @@
+export function steeringLimit(speed,wheelbase,sport=false){const v=Math.abs(speed),a=sport?7.2:4.4;return Math.min(.57,Math.max(.045,Math.atan(wheelbase*a/Math.max(1,v*v))))}
+export function deadzone(v,d=.12){return Math.abs(v)<=d?0:Math.sign(v)*Math.min(1,(Math.abs(v)-d)/(1-d))}
+export function readPad(p){if(!p?.connected||p.mapping!=='standard')return null;const b=i=>p.buttons[i]?.value||0;return {steer:-deadzone(p.axes[0]||0),pitch:deadzone(p.axes[1]||0),rudder:deadzone(p.axes[2]||0),gas:b(7),brake:b(6),clutch:b(4),buttons:p.buttons.map(x=>x.pressed)}}

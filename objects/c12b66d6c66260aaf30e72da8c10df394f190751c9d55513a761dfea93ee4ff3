@@ -1,0 +1,335 @@
+{
+  "status": "passed",
+  "three_revision": "160",
+  "method": "actual road-glb.js with private template injection; Node bitmap decode stub, visual verification by native Blender reimport separately",
+  "variants": [
+    {
+      "file": "Tourismo_2013.glb",
+      "status": "passed",
+      "wheels": 6,
+      "doors": 2,
+      "seats": 59,
+      "passenger_eyes": 59,
+      "controls": 151,
+      "screens": 5
+    },
+    {
+      "file": "Tourismo_2013_LOD1.glb",
+      "status": "passed",
+      "wheels": 6,
+      "doors": 2,
+      "seats": 59,
+      "passenger_eyes": 59,
+      "controls": 151,
+      "screens": 5
+    },
+    {
+      "file": "Tourismo_2013_LOD2.glb",
+      "status": "passed",
+      "wheels": 6,
+      "doors": 2,
+      "seats": 59,
+      "passenger_eyes": 59,
+      "controls": 151,
+      "screens": 1
+    }
+  ],
+  "minimum_camera_backrest_clearance_m": 0.2185841402247835,
+  "camera_clearance": [
+    {
+      "seat": 1,
+      "camera": "passenger_camera_001",
+      "distance_to_backrest_m": 0.2185841402247835
+    },
+    {
+      "seat": 2,
+      "camera": "passenger_camera_002",
+      "distance_to_backrest_m": 0.21889227366530128
+    },
+    {
+      "seat": 3,
+      "camera": "passenger_camera_003",
+      "distance_to_backrest_m": 0.21889227366530128
+    },
+    {
+      "seat": 4,
+      "camera": "passenger_camera_004",
+      "distance_to_backrest_m": 0.2185841402247835
+    },
+    {
+      "seat": 5,
+      "camera": "passenger_camera_005",
+      "distance_to_backrest_m": 0.2275915493266427
+    },
+    {
+      "seat": 6,
+      "camera": "passenger_camera_006",
+      "distance_to_backrest_m": 0.22762755277872138
+    },
+    {
+      "seat": 7,
+      "camera": "passenger_camera_007",
+      "distance_to_backrest_m": 0.22762755277872138
+    },
+    {
+      "seat": 8,
+      "camera": "passenger_camera_008",
+      "distance_to_backrest_m": 0.2275915493266427
+    },
+    {
+      "seat": 9,
+      "camera": "passenger_camera_009",
+      "distance_to_backrest_m": 0.22843763045049123
+    },
+    {
+      "seat": 10,
+      "camera": "passenger_camera_010",
+      "distance_to_backrest_m": 0.22843950075969008
+    },
+    {
+      "seat": 11,
+      "camera": "passenger_camera_011",
+      "distance_to_backrest_m": 0.22843950075969008
+    },
+    {
+      "seat": 12,
+      "camera": "passenger_camera_012",
+      "distance_to_backrest_m": 0.22843763045049123
+    },
+    {
+      "seat": 13,
+      "camera": "passenger_camera_013",
+      "distance_to_backrest_m": 0.2284745690571693
+    },
+    {
+      "seat": 14,
+      "camera": "passenger_camera_014",
+      "distance_to_backrest_m": 0.2284745690571693
+    },
+    {
+      "seat": 15,
+      "camera": "passenger_camera_015",
+      "distance_to_backrest_m": 0.2284745690571693
+    },
+    {
+      "seat": 16,
+      "camera": "passenger_camera_016",
+      "distance_to_backrest_m": 0.2284745690571693
+    },
+    {
+      "seat": 17,
+      "camera": "passenger_camera_017",
+      "distance_to_backrest_m": 0.22847527042311866
+    },
+    {
+      "seat": 18,
+      "camera": "passenger_camera_018",
+      "distance_to_backrest_m": 0.2284753873174436
+    },
+    {
+      "seat": 19,
+      "camera": "passenger_camera_019",
+      "distance_to_backrest_m": 0.2284753873174436
+    },
+    {
+      "seat": 20,
+      "camera": "passenger_camera_020",
+      "distance_to_backrest_m": 0.22847527042311866
+    },
+    {
+      "seat": 21,
+      "camera": "passenger_camera_021",
+      "distance_to_backrest_m": 0.2284753873174436
+    },
+    {
+      "seat": 22,
+      "camera": "passenger_camera_022",
+      "distance_to_backrest_m": 0.2284753873174436
+    },
+    {
+      "seat": 23,
+      "camera": "passenger_camera_023",
+      "distance_to_backrest_m": 0.2284753873174436
+    },
+    {
+      "seat": 24,
+      "camera": "passenger_camera_024",
+      "distance_to_backrest_m": 0.2284753873174436
+    },
+    {
+      "seat": 25,
+      "camera": "passenger_camera_025",
+      "distance_to_backrest_m": 0.2284752996467
+    },
+    {
+      "seat": 26,
+      "camera": "passenger_camera_026",
+      "distance_to_backrest_m": 0.2284752996467
+    },
+    {
+      "seat": 27,
+      "camera": "passenger_camera_027",
+      "distance_to_backrest_m": 0.2284752996467
+    },
+    {
+      "seat": 28,
+      "camera": "passenger_camera_028",
+      "distance_to_backrest_m": 0.2284752996467
+    },
+    {
+      "seat": 29,
+      "camera": "passenger_camera_029",
+      "distance_to_backrest_m": 0.2284752996466999
+    },
+    {
+      "seat": 30,
+      "camera": "passenger_camera_030",
+      "distance_to_backrest_m": 0.2284752996466999
+    },
+    {
+      "seat": 31,
+      "camera": "passenger_camera_031",
+      "distance_to_backrest_m": 0.22847527042311866
+    },
+    {
+      "seat": 32,
+      "camera": "passenger_camera_032",
+      "distance_to_backrest_m": 0.22847527042311866
+    },
+    {
+      "seat": 33,
+      "camera": "passenger_camera_033",
+      "distance_to_backrest_m": 0.22847527042311866
+    },
+    {
+      "seat": 34,
+      "camera": "passenger_camera_034",
+      "distance_to_backrest_m": 0.22847527042311866
+    },
+    {
+      "seat": 35,
+      "camera": "passenger_camera_035",
+      "distance_to_backrest_m": 0.2284753873174438
+    },
+    {
+      "seat": 36,
+      "camera": "passenger_camera_036",
+      "distance_to_backrest_m": 0.2284753873174438
+    },
+    {
+      "seat": 37,
+      "camera": "passenger_camera_037",
+      "distance_to_backrest_m": 0.2284753873174438
+    },
+    {
+      "seat": 38,
+      "camera": "passenger_camera_038",
+      "distance_to_backrest_m": 0.2284753873174438
+    },
+    {
+      "seat": 39,
+      "camera": "passenger_camera_039",
+      "distance_to_backrest_m": 0.22847573800041865
+    },
+    {
+      "seat": 40,
+      "camera": "passenger_camera_040",
+      "distance_to_backrest_m": 0.22847573800041865
+    },
+    {
+      "seat": 41,
+      "camera": "passenger_camera_041",
+      "distance_to_backrest_m": 0.22847573800041865
+    },
+    {
+      "seat": 42,
+      "camera": "passenger_camera_042",
+      "distance_to_backrest_m": 0.22847573800041865
+    },
+    {
+      "seat": 43,
+      "camera": "passenger_camera_043",
+      "distance_to_backrest_m": 0.22847573800041865
+    },
+    {
+      "seat": 44,
+      "camera": "passenger_camera_044",
+      "distance_to_backrest_m": 0.22847573800041865
+    },
+    {
+      "seat": 45,
+      "camera": "passenger_camera_045",
+      "distance_to_backrest_m": 0.22847573800041865
+    },
+    {
+      "seat": 46,
+      "camera": "passenger_camera_046",
+      "distance_to_backrest_m": 0.22847573800041865
+    },
+    {
+      "seat": 47,
+      "camera": "passenger_camera_047",
+      "distance_to_backrest_m": 0.22847527042311847
+    },
+    {
+      "seat": 48,
+      "camera": "passenger_camera_048",
+      "distance_to_backrest_m": 0.22847527042311847
+    },
+    {
+      "seat": 49,
+      "camera": "passenger_camera_049",
+      "distance_to_backrest_m": 0.22847527042311847
+    },
+    {
+      "seat": 50,
+      "camera": "passenger_camera_050",
+      "distance_to_backrest_m": 0.22847527042311847
+    },
+    {
+      "seat": 51,
+      "camera": "passenger_camera_051",
+      "distance_to_backrest_m": 0.22844487789863685
+    },
+    {
+      "seat": 52,
+      "camera": "passenger_camera_052",
+      "distance_to_backrest_m": 0.22847386769121933
+    },
+    {
+      "seat": 53,
+      "camera": "passenger_camera_053",
+      "distance_to_backrest_m": 0.22847386769121933
+    },
+    {
+      "seat": 54,
+      "camera": "passenger_camera_054",
+      "distance_to_backrest_m": 0.22844487789863685
+    },
+    {
+      "seat": 55,
+      "camera": "passenger_camera_055",
+      "distance_to_backrest_m": 0.2273451360896889
+    },
+    {
+      "seat": 56,
+      "camera": "passenger_camera_056",
+      "distance_to_backrest_m": 0.22840513382816008
+    },
+    {
+      "seat": 57,
+      "camera": "passenger_camera_057",
+      "distance_to_backrest_m": 0.2284757380004182
+    },
+    {
+      "seat": 58,
+      "camera": "passenger_camera_058",
+      "distance_to_backrest_m": 0.22840513382816008
+    },
+    {
+      "seat": 59,
+      "camera": "passenger_camera_059",
+      "distance_to_backrest_m": 0.2273451360896889
+    }
+  ]
+}

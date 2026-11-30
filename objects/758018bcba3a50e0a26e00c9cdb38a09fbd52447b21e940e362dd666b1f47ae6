@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>World Transport — Diagnostic P2P</title>
+<style>
+*{box-sizing:border-box}body{background:#101b18;color:#e7efe9;font:16px system-ui,sans-serif;margin:0;padding:24px}main{max-width:650px;margin:auto}h1{font-size:1.6rem}p{color:#b5c6bd;line-height:1.55}section{background:#1c2d27;border:1px solid #344d40;padding:20px;border-radius:14px;margin:16px 0}label{display:block;margin-bottom:8px}input,button{font:inherit;border:1px solid #52695c;border-radius:8px;padding:12px}input{background:#0f1a16;color:white;width:100%;margin-bottom:12px}button{background:#355a46;color:#fff;cursor:pointer;margin:4px}button:disabled{opacity:.4;cursor:default}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px monospace;background:#14211a;padding:12px;border-radius:8px}#status{font-weight:bold;color:#a2dcba}.small{font-size:13px}
+</style></head><body><main><h1>World : Transport</h1><p>Diagnostic expérimental du multijoueur. Ce test n'ouvre pas une partie du jeu et n'utilise pas Render.</p>
+<section><label for="room">Code de test privé</label><input id="room" maxlength="32" autocomplete="off" spellcheck="false"><button id="generate">Nouveau code</button><button id="host">Héberger</button><button id="join">Rejoindre</button><button id="stop" disabled>Quitter</button></section>
+<section><div id="status" role="status">Prêt</div><pre id="stats">Aucune connexion.</pre><p class="small">Sur l'autre appareil, saisir exactement le même code et choisir Rejoindre. Laisser les deux applications au premier plan. Aucune adresse IP n'est affichée.</p></section><section><h2>Événements</h2><pre id="log" aria-live="polite"></pre></section></main>
+<script type="module">
+import {P2PSocket} from './p2p-transport.js';
+const $=id=>document.getElementById(id);
+let socket=null,token=0,refresh=false,events=[];
+const status=s=>$('status').textContent=s;
+const add=s=>{events.push(new Date().toLocaleTimeString()+' · '+s);events=events.slice(-30);$('log').textContent=events.join('\n');};
+function buttons(active){for(const id of ['generate','host','join','room'])$(id).disabled=active;$('stop').disabled=!active;}
+function generate(){const b=new Uint8Array(12);crypto.getRandomValues(b);$('room').value='test-'+Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');}
+function stop(){token++;socket?.close();socket=null;buttons(false);status('Hors ligne');$('stats').textContent='Aucune connexion.';}
+function connect(mode){
+ const room=$('room').value.trim().toLowerCase();
+ if(!/^[a-z0-9_-]{1,32}$/.test(room)){status('Code invalide');return;}
+ stop();const n=++token;buttons(true);status('Connexion…');events=[];add('Démarrage : '+mode);
+ try{const s=new P2PSocket({room,name:mode==='create'?'Diagnostic hôte':'Diagnostic invité',mode,public:false});socket=s;
+ s.onopen=()=>{if(n!==token)return;s.send(JSON.stringify({type:mode,room,name:mode==='create'?'Diagnostic hôte':'Diagnostic invité',public:false}));};
+ s.onmessage=e=>{if(n!==token)return;let m;try{m=JSON.parse(e.data);}catch{return;}
+ if(m.type==='joined'){status(mode==='create'?'Hôte prêt — attendre un invité':'Invité connecté');add('Session rejointe, protocole '+m.protocol);if(mode==='create')s.send(JSON.stringify({type:'world',test:true}));else if(m.world?.test)add('Monde de test reçu');}
+ else if(m.type==='world')add('Monde synchronisé · version '+m.version);
+ else if(m.type==='crew')add('Participants : '+m.vehicles.length);
+ else if(['error','closed','leave'].includes(m.type))add(m.message||m.reason||m.type);
+ };
+ s.onerror=e=>{if(n===token){status('Échec de connexion');add(e?.message||'Erreur réseau');}};
+ s.onclose=()=>{if(n===token){socket=null;buttons(false);add('Connexion fermée');$('stats').textContent='Aucune connexion.';if(!$('status').textContent.includes('Échec'))status('Déconnecté');}};
+ }catch(e){buttons(false);status('WebRTC indisponible');add(e.message);}
+}
+$('generate').onclick=generate;$('host').onclick=()=>connect('create');$('join').onclick=()=>connect('join');$('stop').onclick=stop;generate();
+setInterval(async()=>{if(!socket||refresh)return;refresh=true;const s=socket;try{const d=await s.diagnostics();if(s!==socket)return;$('stats').textContent=JSON.stringify(d,null,2);}catch{}finally{refresh=false;}},1000);
+window.addEventListener('pagehide',stop);
+</script></body></html>

@@ -1,0 +1,6194 @@
+{
+  "asset": "Meridian_L580",
+  "source": "original/Meridian_L580.glb",
+  "gltf_axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "driver_side": "-X"
+  },
+  "animatable": [
+    {
+      "name": "SEAT_DRIVER",
+      "function": "seat_adjustment",
+      "axis_blender": [
+        0,
+        0,
+        1
+      ],
+      "angle_rad": 0,
+      "translation_blender": [
+        0,
+        0.12,
+        0
+      ],
+      "pivot_blender": [
+        -0.4300000071525574,
+        -0.07999999821186066,
+        0.3100000023841858
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        -0.12
+      ]
+    },
+    {
+      "name": "L580_Storage_Lid",
+      "function": "storage_lid",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": 0.9,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.0,
+        -0.3919999897480011,
+        0.6150000095367432
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "L580_Centre_Armrest",
+      "function": "armrest",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": -1.0,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.0,
+        0.41999998688697815,
+        0.6700000166893005
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "L580_Steering_Wheel",
+      "function": "steering_wheel",
+      "axis_blender": [
+        0,
+        -1,
+        0
+      ],
+      "angle_rad": 7.853981633974483,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.4300000071525574,
+        -0.4099999964237213,
+        0.9800000190734863
+      ],
+      "axis_gltf": [
+        0,
+        0,
+        1
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "PADDLE_L",
+      "function": "paddle",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": 0.12,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.559999942779541,
+        -0.4439999461174011,
+        0.9449998736381531
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "PADDLE_R",
+      "function": "paddle",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": 0.12,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.29999998211860657,
+        -0.4439999461174011,
+        0.9449998736381531
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "STALK_INDICATOR",
+      "function": "stalk",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": 0.24,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.6100000143051147,
+        -0.4749999940395355,
+        0.9649999737739563
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "STALK_WIPER",
+      "function": "stalk",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": 0.24,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.25999999046325684,
+        -0.4749999940395355,
+        0.9649999737739563
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "SELECTOR_GEAR",
+      "function": "gear_selector",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": 0.24,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.27000001072883606,
+        -0.4350000023841858,
+        0.8799999952316284
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "PEDAL_BRAKE",
+      "function": "pedal",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": 0.28,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.49000000953674316,
+        -0.6899999976158142,
+        0.3449999988079071
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "PEDAL_ACCELERATOR",
+      "function": "pedal",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": 0.28,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.3400000035762787,
+        -0.6899999976158142,
+        0.3449999988079071
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "L580_Inner_Handle_L1",
+      "function": "door_handle",
+      "axis_blender": [
+        0,
+        1,
+        0
+      ],
+      "angle_rad": -0.2,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.8659999966621399,
+        -0.4699999988079071,
+        0.7749999761581421
+      ],
+      "axis_gltf": [
+        0,
+        0,
+        -1
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "L580_Inner_Handle_L2",
+      "function": "door_handle",
+      "axis_blender": [
+        0,
+        1,
+        0
+      ],
+      "angle_rad": -0.2,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.8659999966621399,
+        0.8500000238418579,
+        0.7749999761581421
+      ],
+      "axis_gltf": [
+        0,
+        0,
+        -1
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "L580_Inner_Handle_R1",
+      "function": "door_handle",
+      "axis_blender": [
+        0,
+        1,
+        0
+      ],
+      "angle_rad": 0.2,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.8659999966621399,
+        -0.4699999988079071,
+        0.7749999761581421
+      ],
+      "axis_gltf": [
+        0,
+        0,
+        -1
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "L580_Inner_Handle_R2",
+      "function": "door_handle",
+      "axis_blender": [
+        0,
+        1,
+        0
+      ],
+      "angle_rad": 0.2,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.8659999966621399,
+        0.8500000238418579,
+        0.7749999761581421
+      ],
+      "axis_gltf": [
+        0,
+        0,
+        -1
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WINDOW_FL",
+      "function": "power_window",
+      "axis_blender": [
+        0,
+        0,
+        1
+      ],
+      "angle_rad": 0,
+      "translation_blender": [
+        0,
+        0,
+        -0.32
+      ],
+      "pivot_blender": [
+        -0.9179999828338623,
+        -0.9300000071525574,
+        0.3799999952316284
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        -0.32,
+        0
+      ]
+    },
+    {
+      "name": "WINDOW_FR",
+      "function": "power_window",
+      "axis_blender": [
+        0,
+        0,
+        1
+      ],
+      "angle_rad": 0,
+      "translation_blender": [
+        0,
+        0,
+        -0.32
+      ],
+      "pivot_blender": [
+        0.9179999828338623,
+        -0.9300000071525574,
+        0.3799999952316284
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        -0.32,
+        0
+      ]
+    },
+    {
+      "name": "WINDOW_RL",
+      "function": "power_window",
+      "axis_blender": [
+        0,
+        0,
+        1
+      ],
+      "angle_rad": 0,
+      "translation_blender": [
+        0,
+        0,
+        -0.32
+      ],
+      "pivot_blender": [
+        -0.9179999828338623,
+        0.4300000071525574,
+        0.3799999952316284
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        -0.32,
+        0
+      ]
+    },
+    {
+      "name": "WINDOW_RR",
+      "function": "power_window",
+      "axis_blender": [
+        0,
+        0,
+        1
+      ],
+      "angle_rad": 0,
+      "translation_blender": [
+        0,
+        0,
+        -0.32
+      ],
+      "pivot_blender": [
+        0.9179999828338623,
+        0.4300000071525574,
+        0.3799999952316284
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        -0.32,
+        0
+      ]
+    },
+    {
+      "name": "MIRROR_L",
+      "function": "folding_mirror",
+      "axis_blender": [
+        0,
+        0,
+        1
+      ],
+      "angle_rad": 0.65,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.9399999976158142,
+        -0.7599999904632568,
+        1.0449999570846558
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "MIRROR_R",
+      "function": "folding_mirror",
+      "axis_blender": [
+        0,
+        0,
+        1
+      ],
+      "angle_rad": -0.65,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.9399999976158142,
+        -0.7599999904632568,
+        1.0449999570846558
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "MIRROR_CENTER",
+      "function": "interior_mirror",
+      "axis_blender": [
+        0,
+        0,
+        1
+      ],
+      "angle_rad": 0.2,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.0,
+        -0.46000000834465027,
+        1.3600000143051147
+      ],
+      "axis_gltf": [
+        0,
+        1,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "SUN_VISOR_L",
+      "function": "sun_visor",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": -1.1,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.4300000071525574,
+        -0.49000000953674316,
+        1.3899999856948853
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "SUN_VISOR_R",
+      "function": "sun_visor",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": -1.1,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.4300000071525574,
+        -0.49000000953674316,
+        1.3899999856948853
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "GLOVEBOX",
+      "function": "glovebox",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": -1.0,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.47999998927116394,
+        -0.5479999780654907,
+        0.6800000071525574
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "L580_Rear_Centre_Armrest",
+      "function": "rear_armrest",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": -1.0,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.0,
+        0.9950000047683716,
+        0.699999988079071
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "REAR_TABLE_L",
+      "function": "folding_table",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": -1.4,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.4399999976158142,
+        0.7350000143051147,
+        0.7400000095367432
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "REAR_TABLE_R",
+      "function": "folding_table",
+      "axis_blender": [
+        1,
+        0,
+        0
+      ],
+      "angle_rad": -1.4,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.4399999976158142,
+        0.7350000143051147,
+        0.7400000095367432
+      ],
+      "axis_gltf": [
+        1,
+        0,
+        0
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WIPER_L",
+      "function": "wiper",
+      "axis_blender": [
+        0,
+        -0.55,
+        0.84
+      ],
+      "angle_rad": 0.8,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        -0.3400000035762787,
+        -0.9249995946884155,
+        1.059999942779541
+      ],
+      "axis_gltf": [
+        0,
+        0.84,
+        0.55
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WIPER_R",
+      "function": "wiper",
+      "axis_blender": [
+        0,
+        -0.55,
+        0.84
+      ],
+      "angle_rad": 0.8,
+      "translation_blender": [
+        0,
+        0,
+        0
+      ],
+      "pivot_blender": [
+        0.3400000035762787,
+        -0.9249995946884155,
+        1.059999942779541
+      ],
+      "axis_gltf": [
+        0,
+        0.84,
+        0.55
+      ],
+      "translation_gltf": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "name": "CTRL_ENGINE_START",
+      "action": "engine_start",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_PARKING_BRAKE",
+      "action": "parking_brake",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_HAZARD",
+      "action": "hazard",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_HEADLIGHTS",
+      "action": "headlights",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_HIGH_BEAM",
+      "action": "high_beam",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_DRIVE_MODE",
+      "action": "drive_mode",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_RADIO_POWER",
+      "action": "radio_power",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_VOLUME_UP",
+      "action": "volume_up",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_VOLUME_DOWN",
+      "action": "volume_down",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.043,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_CLIMATE_TEMP_UP",
+      "action": "climate_temp_up",
+      "press_axis_blender": [
+        -0.0,
+        -0.800000011920929,
+        -0.6000000238418579
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.044,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_CLIMATE_TEMP_DOWN",
+      "action": "climate_temp_down",
+      "press_axis_blender": [
+        -0.0,
+        -0.800000011920929,
+        -0.6000000238418579
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.044,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_CLIMATE_FAN_UP",
+      "action": "climate_fan_up",
+      "press_axis_blender": [
+        -0.0,
+        -0.800000011920929,
+        -0.6000000238418579
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.044,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_CLIMATE_FAN_DOWN",
+      "action": "climate_fan_down",
+      "press_axis_blender": [
+        -0.0,
+        -0.800000011920929,
+        -0.6000000238418579
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.044,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_DEFROST",
+      "action": "defrost",
+      "press_axis_blender": [
+        -0.0,
+        -0.800000011920929,
+        -0.6000000238418579
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.044,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_INDICATOR_L",
+      "action": "indicator_l",
+      "press_axis_blender": [
+        -0.0,
+        -0.9654291272163391,
+        -0.2606658637523651
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.04,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_INDICATOR_R",
+      "action": "indicator_r",
+      "press_axis_blender": [
+        -0.0,
+        -0.9654291272163391,
+        -0.2606658637523651
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.04,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_CRUISE_CONTROL",
+      "action": "cruise_control",
+      "press_axis_blender": [
+        -0.0,
+        -0.9654291272163391,
+        -0.2606658637523651
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.04,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_WIPER_SPEED",
+      "action": "wiper_speed",
+      "press_axis_blender": [
+        -0.0,
+        -0.9654291272163391,
+        -0.2606658637523651
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.04,
+        0.024,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_HORN",
+      "action": "horn",
+      "press_axis_blender": [
+        -0.0,
+        -0.9654291272163391,
+        -0.2606658637523651
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.09,
+        0.075,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_GEAR_P",
+      "action": "gear_p",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.037,
+        0.032,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_GEAR_R",
+      "action": "gear_r",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.037,
+        0.032,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_GEAR_N",
+      "action": "gear_n",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.037,
+        0.032,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_GEAR_D",
+      "action": "gear_d",
+      "press_axis_blender": [
+        -0.0,
+        -0.9841833710670471,
+        -0.17715302109718323
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.037,
+        0.032,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_WINDOW_FL",
+      "action": "window_fl",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.046,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_WINDOW_FR",
+      "action": "window_fr",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.046,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_WINDOW_RL",
+      "action": "window_rl",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.046,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_WINDOW_RR",
+      "action": "window_rr",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.046,
+        0.026,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_DOOR_LOCK",
+      "action": "door_lock",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.045,
+        0.03,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_SEAT_HEATING",
+      "action": "seat_heating",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.045,
+        0.03,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_WINDOW_RL_LOCAL",
+      "action": "window_rl_local",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.05,
+        0.03,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_WINDOW_FR_LOCAL",
+      "action": "window_fr_local",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.05,
+        0.03,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_WINDOW_RR_LOCAL",
+      "action": "window_rr_local",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        -1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.05,
+        0.03,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_INTERIOR_LIGHT",
+      "action": "interior_light",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.045,
+        0.038,
+        0.008
+      ]
+    },
+    {
+      "name": "CTRL_AMBIENT_LIGHT",
+      "action": "ambient_light",
+      "press_axis_blender": [
+        -0.0,
+        -0.0,
+        1.0
+      ],
+      "press_travel_m": 0.0025,
+      "target_size_m": [
+        0.045,
+        0.038,
+        0.008
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "name": "SCREEN_INSTRUMENTS",
+      "width_m": 0.335,
+      "height_m": 0.142,
+      "normal_blender": [
+        0.0,
+        0.9841833710670471,
+        0.17715302109718323
+      ],
+      "u_axis_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "v_axis_blender": [
+        0.0,
+        -0.17715302109718323,
+        0.9841833710670471
+      ],
+      "material": "SCREEN_INSTRUMENTS_MATERIAL",
+      "transparent": false,
+      "uv": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "suggested_hz": 15
+    },
+    {
+      "name": "SCREEN_INFOTAINMENT",
+      "width_m": 0.278,
+      "height_m": 0.328,
+      "normal_blender": [
+        0.0,
+        0.940887451171875,
+        0.3387194871902466
+      ],
+      "u_axis_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "v_axis_blender": [
+        0.0,
+        -0.3387194871902466,
+        0.940887451171875
+      ],
+      "material": "SCREEN_INFOTAINMENT_MATERIAL",
+      "transparent": false,
+      "uv": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "suggested_hz": 5
+    },
+    {
+      "name": "SCREEN_CLIMATE",
+      "width_m": 0.282,
+      "height_m": 0.052,
+      "normal_blender": [
+        0.0,
+        0.800000011920929,
+        0.6000000238418579
+      ],
+      "u_axis_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "v_axis_blender": [
+        0.0,
+        -0.6000000238418579,
+        0.800000011920929
+      ],
+      "material": "SCREEN_CLIMATE_MATERIAL",
+      "transparent": false,
+      "uv": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "suggested_hz": 5
+    },
+    {
+      "name": "SCREEN_HUD",
+      "width_m": 0.205,
+      "height_m": 0.07,
+      "normal_blender": [
+        0.0,
+        0.47110840678215027,
+        -0.882075309753418
+      ],
+      "u_axis_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "v_axis_blender": [
+        0.0,
+        0.882075309753418,
+        0.47110840678215027
+      ],
+      "material": "SCREEN_HUD_MATERIAL",
+      "transparent": true,
+      "uv": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "suggested_hz": 15
+    },
+    {
+      "name": "SCREEN_REAR_L",
+      "width_m": 0.265,
+      "height_m": 0.159,
+      "normal_blender": [
+        0.0,
+        0.9950371384620667,
+        0.09950371831655502
+      ],
+      "u_axis_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "v_axis_blender": [
+        0.0,
+        -0.09950373321771622,
+        0.9950372576713562
+      ],
+      "material": "SCREEN_REAR_L_MATERIAL",
+      "transparent": false,
+      "uv": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "suggested_hz": 5
+    },
+    {
+      "name": "SCREEN_REAR_R",
+      "width_m": 0.265,
+      "height_m": 0.159,
+      "normal_blender": [
+        0.0,
+        0.9950371384620667,
+        0.09950371831655502
+      ],
+      "u_axis_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "v_axis_blender": [
+        0.0,
+        -0.09950373321771622,
+        0.9950372576713562
+      ],
+      "material": "SCREEN_REAR_R_MATERIAL",
+      "transparent": false,
+      "uv": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "suggested_hz": 5
+    },
+    {
+      "name": "SCREEN_REAR_REMOTE",
+      "width_m": 0.15,
+      "height_m": 0.085,
+      "normal_blender": [
+        0.0,
+        0.09950371831655502,
+        0.9950371384620667
+      ],
+      "u_axis_blender": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "v_axis_blender": [
+        0.0,
+        -0.9950372576713562,
+        0.09950373321771622
+      ],
+      "material": "SCREEN_REAR_REMOTE_MATERIAL",
+      "transparent": false,
+      "uv": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "suggested_hz": 5
+    }
+  ],
+  "lights": [
+    {
+      "name": "L580_Dash_Ribbon_0.906",
+      "channel": "ambient_dash",
+      "material": "L580_Light_Ambient_ambient_dash"
+    },
+    {
+      "name": "L580_Door_Trim_L1_0.825",
+      "channel": "ambient_doors",
+      "material": "L580_Light_Ambient_ambient_doors"
+    },
+    {
+      "name": "L580_Door_Trim_L1_0.6",
+      "channel": "ambient_doors",
+      "material": "L580_Light_Ambient_ambient_doors"
+    },
+    {
+      "name": "L580_Door_Trim_L2_0.825",
+      "channel": "ambient_doors",
+      "material": "L580_Light_Ambient_ambient_doors"
+    },
+    {
+      "name": "L580_Door_Trim_L2_0.6",
+      "channel": "ambient_doors",
+      "material": "L580_Light_Ambient_ambient_doors"
+    },
+    {
+      "name": "L580_Door_Trim_R1_0.825",
+      "channel": "ambient_doors",
+      "material": "L580_Light_Ambient_ambient_doors"
+    },
+    {
+      "name": "L580_Door_Trim_R1_0.6",
+      "channel": "ambient_doors",
+      "material": "L580_Light_Ambient_ambient_doors"
+    },
+    {
+      "name": "L580_Door_Trim_R2_0.825",
+      "channel": "ambient_doors",
+      "material": "L580_Light_Ambient_ambient_doors"
+    },
+    {
+      "name": "L580_Door_Trim_R2_0.6",
+      "channel": "ambient_doors",
+      "material": "L580_Light_Ambient_ambient_doors"
+    },
+    {
+      "name": "L580_Dome_Emitter",
+      "channel": "dome",
+      "material": "L580_Light_Dome_dome"
+    },
+    {
+      "name": "L580_Dome_Emitter.001",
+      "channel": "dome",
+      "material": "L580_Light_Dome_dome"
+    },
+    {
+      "name": "L580_Footwell_Emitter_-1",
+      "channel": "footwell",
+      "material": "L580_Light_Footwell_footwell"
+    },
+    {
+      "name": "L580_Footwell_Emitter_1",
+      "channel": "footwell",
+      "material": "L580_Light_Footwell_footwell"
+    },
+    {
+      "name": "L580_Projector_Optic_L0",
+      "channel": "low_beam_L",
+      "material": "L580_EMIT_LOW_BEAM_L"
+    },
+    {
+      "name": "L580_Projector_Optic_L1",
+      "channel": "high_beam_L",
+      "material": "L580_EMIT_HIGH_BEAM_L"
+    },
+    {
+      "name": "L580_Projector_Optic_L2",
+      "channel": "front_position_L",
+      "material": "L580_EMIT_FRONT_POSITION_L"
+    },
+    {
+      "name": "L580_DRL_L",
+      "channel": "front_position_L",
+      "material": "L580_EMIT_DRL_L"
+    },
+    {
+      "name": "L580_Tail_LED_L0",
+      "channel": "rear_position_L",
+      "material": "L580_EMIT_REAR_POSITION_L"
+    },
+    {
+      "name": "L580_Tail_LED_L1",
+      "channel": "stop_L",
+      "material": "L580_EMIT_STOP_L"
+    },
+    {
+      "name": "L580_Indicator_Front_L",
+      "channel": "indicator_L",
+      "material": "L580_EMIT_INDICATOR_L"
+    },
+    {
+      "name": "L580_Indicator_Rear_L",
+      "channel": "indicator_L",
+      "material": "L580_EMIT_INDICATOR_L"
+    },
+    {
+      "name": "L580_Reverse_Emitter_L",
+      "channel": "reverse_L",
+      "material": "L580_EMIT_REVERSE_L"
+    },
+    {
+      "name": "L580_Indicator_Mirror_L",
+      "channel": "indicator_L",
+      "material": "L580_EMIT_MIRROR_INDICATOR_L"
+    },
+    {
+      "name": "L580_Projector_Optic_R0",
+      "channel": "low_beam_R",
+      "material": "L580_EMIT_LOW_BEAM_R"
+    },
+    {
+      "name": "L580_Projector_Optic_R1",
+      "channel": "high_beam_R",
+      "material": "L580_EMIT_HIGH_BEAM_R"
+    },
+    {
+      "name": "L580_Projector_Optic_R2",
+      "channel": "front_position_R",
+      "material": "L580_EMIT_FRONT_POSITION_R"
+    },
+    {
+      "name": "L580_DRL_R",
+      "channel": "front_position_R",
+      "material": "L580_EMIT_DRL_R"
+    },
+    {
+      "name": "L580_Tail_LED_R0",
+      "channel": "rear_position_R",
+      "material": "L580_EMIT_REAR_POSITION_R"
+    },
+    {
+      "name": "L580_Tail_LED_R1",
+      "channel": "stop_R",
+      "material": "L580_EMIT_STOP_R"
+    },
+    {
+      "name": "L580_Indicator_Front_R",
+      "channel": "indicator_R",
+      "material": "L580_EMIT_INDICATOR_R"
+    },
+    {
+      "name": "L580_Indicator_Rear_R",
+      "channel": "indicator_R",
+      "material": "L580_EMIT_INDICATOR_R"
+    },
+    {
+      "name": "L580_Reverse_Emitter_R",
+      "channel": "reverse_R",
+      "material": "L580_EMIT_REVERSE_R"
+    },
+    {
+      "name": "L580_Indicator_Mirror_R",
+      "channel": "indicator_R",
+      "material": "L580_EMIT_MIRROR_INDICATOR_R"
+    },
+    {
+      "name": "L580_Plate_Emitter_L",
+      "channel": "plate",
+      "material": "L580_EMIT_PLATE_REAR"
+    },
+    {
+      "name": "L580_Plate_Emitter_R",
+      "channel": "plate",
+      "material": "L580_EMIT_PLATE_REAR"
+    }
+  ],
+  "cameras": [
+    {
+      "name": "ANCHOR_DRIVER_CAMERA",
+      "position_blender": [
+        -0.43,
+        0.04,
+        1.235
+      ],
+      "fov_hint_deg": 82
+    },
+    {
+      "name": "ANCHOR_DRIVER_LOOK_FORWARD",
+      "position_blender": [
+        -0.43,
+        -4,
+        1.235
+      ],
+      "fov_hint_deg": 82
+    },
+    {
+      "name": "ANCHOR_PASSENGER_FRONT_CAMERA",
+      "position_blender": [
+        0.43,
+        0.04,
+        1.235
+      ],
+      "fov_hint_deg": 82
+    },
+    {
+      "name": "ANCHOR_PASSENGER_REAR_L_CAMERA",
+      "position_blender": [
+        -0.47,
+        0.86,
+        1.17
+      ],
+      "fov_hint_deg": 82
+    },
+    {
+      "name": "ANCHOR_PASSENGER_REAR_R_CAMERA",
+      "position_blender": [
+        0.47,
+        0.86,
+        1.17
+      ],
+      "fov_hint_deg": 82
+    },
+    {
+      "name": "ANCHOR_PASSENGER_REAR_CENTER_CAMERA",
+      "position_blender": [
+        0,
+        0.86,
+        1.16
+      ],
+      "fov_hint_deg": 82
+    }
+  ],
+  "aliases": {
+    "SEAT_DRIVER": "L580_Seat_0",
+    "WINDOW_FL": "L580_LF_Glass",
+    "WINDOW_FR": "L580_RF_Glass",
+    "WINDOW_RL": "L580_LR_Glass",
+    "WINDOW_RR": "L580_RR_Glass",
+    "WIPER_L": "L580_Wiper",
+    "WIPER_R": "L580_Wiper.001"
+  },
+  "original_contract": {
+    "Meridian_L580_ROOT": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": null
+    },
+    "L580_Airbox": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.49000000953674316
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.309999942779541
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.49000000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Armrest": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.18000000715255737
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7400000095367432
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Beltline_Trim": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 22,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Beltline_Trim.003": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 22,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Beltline_Trim.004": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 22,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Beltline_Trim.007": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 22,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Cabin_Floor": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.49000000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.28999999165534973
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Centre_Display": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.009999999776482582
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.5490000247955322
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8399999737739563
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Centre_Intake_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 16,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Console": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.15000000596046448
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.5099999904632568
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Dash_Wood": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.5720000267028809
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8650000095367432
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Dashboard": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8700000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Door_L1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.9179999828338623
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.9300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 478,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Beltline_Trim.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 22,
+      "parent": "L580_Door_L1"
+    },
+    "L580_Door_Armrest": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.8799999952316284
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.2899996042251587
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.6800000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "L580_Door_L1"
+    },
+    "L580_Door_L1_Ivory_Liner": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 102,
+      "parent": "L580_Door_L1"
+    },
+    "L580_Flush_Handle": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 98,
+      "parent": "L580_Door_L1"
+    },
+    "L580_LF_Glass": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.9179999828338623
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.9300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 78,
+      "parent": "L580_Door_L1"
+    },
+    "L580_LF_Glass_Brightwork": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 112,
+      "parent": "L580_Door_L1"
+    },
+    "L580_Mirror_-1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 98,
+      "parent": "L580_Door_L1"
+    },
+    "L580_Mirror_Pedestal": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 12,
+      "parent": "L580_Door_L1"
+    },
+    "L580_Mirror_Reflector": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 284,
+      "parent": "L580_Door_L1"
+    },
+    "L580_Door_L2": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.9179999828338623
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.4300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 450,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Beltline_Trim.002": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 22,
+      "parent": "L580_Door_L2"
+    },
+    "L580_Door_Armrest.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.8799999952316284
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.0195196866989136
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.6800000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "L580_Door_L2"
+    },
+    "L580_Door_L2_Ivory_Liner": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 88,
+      "parent": "L580_Door_L2"
+    },
+    "L580_Flush_Handle.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 98,
+      "parent": "L580_Door_L2"
+    },
+    "L580_LR_Glass": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.9179999828338623
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.4300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 90,
+      "parent": "L580_Door_L2"
+    },
+    "L580_LR_Glass_Brightwork": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 128,
+      "parent": "L580_Door_L2"
+    },
+    "L580_Door_R1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.9179999828338623
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.9300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 478,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Beltline_Trim.005": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 22,
+      "parent": "L580_Door_R1"
+    },
+    "L580_Door_Armrest.002": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.8799999952316284
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.2899996042251587
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.6800000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "L580_Door_R1"
+    },
+    "L580_Door_R1_Ivory_Liner": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 102,
+      "parent": "L580_Door_R1"
+    },
+    "L580_Flush_Handle.002": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 98,
+      "parent": "L580_Door_R1"
+    },
+    "L580_Mirror_1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 98,
+      "parent": "L580_Door_R1"
+    },
+    "L580_Mirror_Pedestal.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 12,
+      "parent": "L580_Door_R1"
+    },
+    "L580_Mirror_Reflector.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 284,
+      "parent": "L580_Door_R1"
+    },
+    "L580_RF_Glass": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.9179999828338623
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.9300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 78,
+      "parent": "L580_Door_R1"
+    },
+    "L580_RF_Glass_Brightwork": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 112,
+      "parent": "L580_Door_R1"
+    },
+    "L580_Door_R2": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.9179999828338623
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.4300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 450,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Beltline_Trim.006": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 22,
+      "parent": "L580_Door_R2"
+    },
+    "L580_Door_Armrest.003": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.8799999952316284
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.0195196866989136
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.6800000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "L580_Door_R2"
+    },
+    "L580_Door_R2_Ivory_Liner": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 88,
+      "parent": "L580_Door_R2"
+    },
+    "L580_Flush_Handle.003": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 98,
+      "parent": "L580_Door_R2"
+    },
+    "L580_RR_Glass": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.9179999828338623
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.4300000071525574
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 90,
+      "parent": "L580_Door_R2"
+    },
+    "L580_RR_Glass_Brightwork": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 128,
+      "parent": "L580_Door_R2"
+    },
+    "L580_Driver_Display": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.5709999799728394
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.9700000286102295
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_DRL_L": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_DRL_R": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Bay_Floor": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.809999942779541
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Block": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.7699999809265137
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.5199999809265137
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Cover": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.7699999809265137
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7250000238418579
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Cover_Rib": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.049999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7860000133514404
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Cover_Rib.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.8700000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7860000133514404
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Cover_Rib.002": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.690000057220459
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7860000133514404
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Cover_Rib.003": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.5099999904632568
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7860000133514404
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Firewall": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.5299999713897705
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Engine_Intake": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 18,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Exhaust_Outlet_L_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 16,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Exhaust_Outlet_L_Surround": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 16,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Exhaust_Outlet_R_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 16,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Exhaust_Outlet_R_Surround": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 16,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Gear_Selector": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.27000001072883606
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7300000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Grille_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 32,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Grille_Surround": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 32,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Grille_Vertical_Fins": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7070000171661377
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.593999981880188
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 1824,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Headlamp_L_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Headlamp_R_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Hood": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.0700000524520874
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.9700000286102295
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 352,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Hood_Emblem": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 25,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Intake_Fin_L": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.7139999866485596
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7109999656677246
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.28700000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Intake_Fin_L.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.7139999866485596
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7109999656677246
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.33799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Intake_Fin_L.002": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.7139999866485596
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7109999656677246
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.38499999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Intake_Fin_R": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.7139999866485596
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7109999656677246
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.28700000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Intake_Fin_R.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.7139999866485596
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7109999656677246
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.33799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Intake_Fin_R.002": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.7139999866485596
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7109999656677246
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.38499999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Lower_Brightwork": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 38,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Lower_Brightwork.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 38,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Lower_Intake_L_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Lower_Intake_L_Surround": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Lower_Intake_R_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Lower_Intake_R_Surround": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Pedal": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.5099999904632568
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.7099999785423279
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Pedal.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.36000001430511475
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.7099999785423279
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3799999952316284
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Plate_Front": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.755000114440918
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3370000123977661
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Plate_Rear": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          2.753999948501587
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.5699999928474426
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_L0": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6050000190734863
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7249999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7110000252723694
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_L1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.7070000171661377
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7249999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7179999947547913
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_L2": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.8050000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7249999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7429999709129333
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_Optic_L0": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6050000190734863
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.740999937057495
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7110000252723694
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_Optic_L1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.7070000171661377
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.740999937057495
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7179999947547913
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_Optic_L2": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.8050000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.740999937057495
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7429999709129333
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_Optic_R0": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6050000190734863
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.740999937057495
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7110000252723694
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_Optic_R1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.7070000171661377
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.740999937057495
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7179999947547913
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_Optic_R2": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.8050000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.740999937057495
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7429999709129333
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_R0": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6050000190734863
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7249999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7110000252723694
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_R1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.7070000171661377
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7249999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7179999947547913
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Projector_R2": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.8050000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -2.7249999046325684
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.7429999709129333
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Rear_Parcel_Shelf": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.6799999475479126
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.9700000286102295
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Reservoir": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.5
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.2899999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.6100000143051147
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Seat_0": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.07999999821186066
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 288,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Seat_1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.07999999821186066
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 288,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Seat_2": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4699999988079071
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.9200000166893005
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 288,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Seat_3": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.9200000166893005
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 288,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Seat_4": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.4699999988079071
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.9200000166893005
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 288,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Steering_Wheel": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.4099999964237213
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.9800000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 126,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Steering_Hub": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.4099999964237213
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.9800000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "L580_Steering_Wheel"
+    },
+    "L580_Tail_LED_L0": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Tail_LED_L1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Tail_LED_R0": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Tail_LED_R1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 20,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Taillamp_L_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Taillamp_Lens_L": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 208,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Taillamp_Lens_R": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 208,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Taillamp_R_Housing": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 24,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Trunk": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          2.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.0399999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 166,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Trunk_Floor": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          2.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36000001430511475
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Trunk_Liner": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.6700000166893005
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          2.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.5099999904632568
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Trunk_Liner.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6700000166893005
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          2.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.5099999904632568
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 96,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Unibody": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 2961,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Panorama_Glass": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 196,
+      "parent": "L580_Unibody"
+    },
+    "L580_RearWindow_Glass": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 286,
+      "parent": "L580_Unibody"
+    },
+    "L580_RearWindow_Glass_Brightwork": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 176,
+      "parent": "L580_Unibody"
+    },
+    "L580_Windshield_Glass": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 234,
+      "parent": "L580_Unibody"
+    },
+    "L580_Windshield_Glass_Brightwork": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 160,
+      "parent": "L580_Unibody"
+    },
+    "L580_Wiper": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.3400000035762787
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.9249995946884155
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.059999942779541
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 10,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Wiper.001": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.3400000035762787
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.9249995946884155
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.059999942779541
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 10,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Link_L580_Cabin_Floor": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.49000000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.28999999165534973
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Link_L580_Unibody": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0015077590942382812
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.8220189213752747
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Mount_Camera_L580_Driver": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.11999999731779099
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          1.2300000190734863
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Mount_L580_Seat_0": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.07999999821186066
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Mount_L580_Seat_1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.4300000071525574
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -0.07999999821186066
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Mount_L580_Seat_2": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.4699999988079071
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.9200000166893005
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Mount_L580_Seat_3": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.9200000166893005
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Mount_L580_Seat_4": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.4699999988079071
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.9200000166893005
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.3100000023841858
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "Mount_L580_Suspension_0_1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.875
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.6200000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36500000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Wheel_0_1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.875
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.6200000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36500000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 892,
+      "parent": "Mount_L580_Suspension_0_1"
+    },
+    "Mount_L580_Suspension_0_-1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.875
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.6200000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36500000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Wheel_0_-1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.875
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          -1.6200000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36500000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 892,
+      "parent": "Mount_L580_Suspension_0_-1"
+    },
+    "Mount_L580_Suspension_1_1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.875
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.6200000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36500000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Wheel_1_1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.875
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.6200000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36500000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 892,
+      "parent": "Mount_L580_Suspension_1_1"
+    },
+    "Mount_L580_Suspension_1_-1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.875
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.6200000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36500000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 0,
+      "parent": "Meridian_L580_ROOT"
+    },
+    "L580_Wheel_1_-1": {
+      "matrix_world": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -0.875
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          1.6200000047683716
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.36500000953674316
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "vertices": 892,
+      "parent": "Mount_L580_Suspension_1_-1"
+    }
+  },
+  "source_geometry_preserved": "all exterior and wheel geometry; front windscreen material made clearer",
+  "scope": "simplified but populated luxury cabin"
+}

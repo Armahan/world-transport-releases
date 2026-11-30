@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "variants": [
+    {
+      "lod": 0,
+      "objects": 1767,
+      "missing": [],
+      "status": "passed"
+    },
+    {
+      "lod": 1,
+      "objects": 1767,
+      "missing": [],
+      "status": "passed"
+    },
+    {
+      "lod": 2,
+      "objects": 1767,
+      "missing": [],
+      "status": "passed"
+    }
+  ]
+}

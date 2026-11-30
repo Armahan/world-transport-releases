@@ -1,0 +1,5 @@
+const KEY='meridian-session-v1';
+const vector=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite);
+export function validSession(s){return !!s&&s.version===1&&['coach','sport','luxury','truck','offroad','race','boat','aircraft'].includes(s.kind)&&Number.isFinite(s.lat)&&Math.abs(s.lat)<=84&&Number.isFinite(s.lon)&&Math.abs(s.lon)<=180&&Number.isFinite(s.alt)&&Number.isFinite(s.yaw)&&(!s.test||vector(s.local,2))&&(s.kind!=='aircraft'||vector(s.air?.q,4)&&Math.hypot(...s.air.q)>.8&&vector(s.air?.v,3)&&vector(s.air?.w,3))}
+export function loadSession(storage){try{const s=JSON.parse((storage||localStorage).getItem(KEY)||'null');return validSession(s)?s:null}catch{return null}}
+export function storeSession(s,storage){if(!validSession(s))return false;try{(storage||localStorage).setItem(KEY,JSON.stringify(s));return true}catch{return false}}

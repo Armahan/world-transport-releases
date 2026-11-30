@@ -1,0 +1,6 @@
+export const NETWORK_PROTOCOL=6;
+export const SIGNAL_HTTP='https://world-transport-signal.world-transport.workers.dev';
+export const RENDER_HTTP='https://meridian-network.onrender.com';
+export function networkMode(){try{return localStorage.getItem('world-transport-network')==='relay'?'relay':'p2p';}catch{return 'p2p';}}
+export function setNetworkMode(value){try{localStorage.setItem('world-transport-network',value==='relay'?'relay':'p2p');}catch{}}
+export function sessionDirectory(){return (networkMode()==='relay'?RENDER_HTTP:SIGNAL_HTTP)+'/sessions';}
