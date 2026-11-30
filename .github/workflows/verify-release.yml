@@ -18,13 +18,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-        run: gh release download "$RELEASE_TAG" --repo Armahan/world-transport-releases --dir artifacts
+        run: |
+          gh release download "$RELEASE_TAG" --repo Armahan/world-transport-releases --dir artifacts
+          gh release view "$RELEASE_TAG" --repo Armahan/world-transport-releases --json isPrerelease,body > release-info.json
       - name: Validate every listed SHA-256
         run: |
           node <<'JS'
           const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
           (async()=>{
-            const entries=fs.readFileSync('artifacts/SHA256SUMS.txt','utf8').trim().split('\n');
+            const sums=fs.readdirSync('artifacts').filter(n=>/^SHA256SUMS(?:-[0-9.]+)?\.txt$/.test(n));
+            if(sums.length!==1)throw Error('Expected exactly one checksum file');
+            const entries=fs.readFileSync(path.join('artifacts',sums[0]),'utf8').trim().split('\n');
             if(!entries.length)throw Error('Missing checksums');
             for(const line of entries){
               const match=/^([a-f0-9]{64})  ([^/\\\r\n]+)$/.exec(line);
@@ -34,12 +38,16 @@ jobs:
               if(hash.digest('hex')!==match[1])throw Error('Invalid checksum: '+match[2]);
             }
             const trustedKey="-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA9o8NI+cn0SMZrpvyK+P6hkh3Z6dXdmxVVX2/B2dNWdU=\n-----END PUBLIC KEY-----\n";
-            for(const arch of ['arm64','x64']){
+            const release=JSON.parse(fs.readFileSync('release-info.json','utf8'));
+            const adhoc=release.isPrerelease && /signature ad hoc/i.test(release.body);
+            const manifests=fs.readdirSync('artifacts').some(n=>/^latest.*\.yml/.test(n));
+            if(!adhoc || manifests)for(const arch of ['arm64','x64']){
               const file='latest-mac-'+arch+'.yml';
               const raw=fs.readFileSync(path.join('artifacts',file));
               const signature=fs.readFileSync(path.join('artifacts',file+'.sig'),'utf8').trim();
               if(!crypto.verify(null,raw,trustedKey,Buffer.from(signature,'base64')))throw Error('Invalid manifest signature: '+file);
             }
-            console.log('All release SHA-256 checksums and Ed25519 manifest signatures are valid.');
+            for(const name of fs.readdirSync('artifacts').filter(n=>n.endsWith('.dmg')))if(!entries.some(line=>line.endsWith('  '+name)))throw Error('Unlisted installer: '+name);
+            console.log(adhoc?'Ad hoc beta: installer integrity verified; no native auto-update claimed.':'All release SHA-256 checksums and Ed25519 signatures verified.');
           })().catch(error=>{console.error(error.message);process.exitCode=1;});
           JS
