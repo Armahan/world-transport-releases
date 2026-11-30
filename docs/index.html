@@ -1,55 +1,144 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#141c1a">
-<meta name="description" content="World : Transport — un simulateur de conduite à monde ouvert. Retrouvez les téléchargements officiels du jeu.">
-<title>World : Transport — La route vous appartient.</title>
+<meta name="description" content="World : Transport — an open-world driving simulator. Find the official game downloads.">
+<title>World : Transport — The road is yours.</title>
 <style>
 :root{color-scheme:dark;--bg:#141c1a;--panel:#1b2823;--line:#34443a;--ink:#f4efe2;--muted:#a9b5a8;--accent:#e6c482;--green:#a8c9a8}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:5px}button{font:inherit}::selection{background:var(--accent);color:var(--bg)}.wrap{width:min(1120px,calc(100% - 48px));margin:auto}.mono,.eyebrow,.tag,.number{font:600 11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.13em;text-transform:uppercase}.muted{color:var(--muted)}.eyebrow{color:var(--accent)}header{border-bottom:1px solid var(--line)}.nav{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:76px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:-.03em}.mark{width:37px;height:37px;display:grid;place-items:center;border:1px solid var(--accent);border-radius:8px;color:var(--accent)}.mark svg{width:25px;height:25px}.navlinks{display:flex;align-items:center;gap:28px;font-size:13px;color:var(--muted)}.navlinks a:hover,.textlink:hover{color:var(--accent)}.navlinks .navdl{color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:8px 14px}.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:radial-gradient(ellipse at 80% 42%,#3b4b37 0%,#1b2b23 35%,transparent 70%)}.hero .wrap{position:relative;min-height:590px;display:flex;align-items:center;padding-top:78px;padding-bottom:94px}.hero-copy{position:relative;z-index:1;max-width:760px}.kicker{display:flex;align-items:center;gap:10px;margin-bottom:26px}.dot{display:inline-block;width:7px;height:7px;background:var(--accent);border-radius:50%}.hero h1{font-size:clamp(64px,10.6vw,142px);line-height:.83;margin:0;font-weight:800;letter-spacing:-.085em}.hero h1 span{display:block;color:var(--accent);font-family:Georgia,"Times New Roman",serif;font-weight:400;font-style:italic;letter-spacing:-.075em;margin-top:8px}.hero h1 .colon{display:inline;font-family:inherit;font-style:normal;color:var(--ink);font-weight:800;letter-spacing:-.08em}.lead{font-size:clamp(17px,2vw,22px);max-width:525px;color:#c5cfc0;line-height:1.55;margin:35px 0 30px}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.btn{display:inline-flex;align-items:center;justify-content:center;gap:14px;padding:14px 20px;min-height:48px;border:1px solid var(--line);border-radius:5px;font-weight:700;font-size:14px;transition:background .15s,transform .15s}.btn:hover{transform:translateY(-2px);background:#26382d}.btn.primary{background:var(--accent);border-color:var(--accent);color:#18211b}.btn.primary:hover{background:#f4d69d}.btn svg{width:18px;height:18px}.hero-road{position:absolute;right:-110px;top:-50px;width:min(760px,68%);height:calc(100% + 100px);opacity:.62;pointer-events:none}.hero-note{position:absolute;right:0;bottom:28px;color:#a6b69b}.strip{border-bottom:1px solid var(--line)}.strip .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px;padding:17px 0;color:var(--muted)}.strip b{color:var(--ink);font-weight:600}.section{padding:80px 0;border-bottom:1px solid var(--line)}.section-head{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:32px}.section h2{font-size:clamp(34px,5.5vw,59px);line-height:1;letter-spacing:-.05em;margin:10px 0 0}.section-head p{max-width:380px;color:var(--muted);margin:0}.downloads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.platform{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:26px;display:flex;flex-direction:column;min-height:350px}.platform-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}.platform-icon{width:42px;height:42px;display:grid;place-items:center;color:var(--accent)}.platform-icon svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.tag{color:var(--muted);letter-spacing:.06em;font-size:10px;border:1px solid var(--line);border-radius:3px;padding:4px 7px}.tag.ready{color:var(--green);border-color:#55735c}.platform h3{font-size:29px;letter-spacing:-.04em;margin:0 0 5px;line-height:1.2}.platform p{color:var(--muted);font-size:14px;margin:6px 0 22px}.download-list{margin-top:auto;display:grid;gap:8px}.download{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;border:1px solid #435346;border-radius:5px;background:#202e27;min-height:62px}.download.available:hover{background:#334a36;border-color:var(--green)}.download strong{display:block;font-size:14px}.download small{display:block;color:var(--muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}.download .arr{font-size:20px;color:var(--accent)}.download.pending{opacity:.64}.statusline{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-top:18px;color:var(--muted);font-size:13px}.statusline a,.textlink{border-bottom:1px solid #667963;color:var(--ink)}.features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}.feature{border-top:1px solid #58634b;padding-top:20px}.number{color:var(--accent)}.feature h3{font-size:24px;letter-spacing:-.03em;margin:13px 0 8px}.feature p{color:var(--muted);margin:0;max-width:330px}.journal{background:#1b251e}.journal .wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:48px;align-items:center}.journal p{color:var(--muted);max-width:580px}.journal-aside{border-left:1px solid var(--line);padding-left:30px}.journal-aside strong{color:var(--accent);font-family:Georgia,serif;font-size:25px;font-weight:400;font-style:italic;line-height:1.3;display:block}.faq{display:grid;grid-template-columns:1fr 1.5fr;gap:52px}.faq-list details{border-top:1px solid var(--line);padding:17px 0}.faq-list details:last-child{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:650;list-style-position:outside;margin-left:17px}.faq-list p{color:var(--muted);font-size:14px;margin-bottom:0}.foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px;padding:30px 0;color:var(--muted);font-size:12px}.foot a:hover{color:var(--ink)}.foot .brand{color:var(--ink)}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:850px){.downloads{grid-template-columns:1fr 1fr}.features{gap:20px}.hero .wrap{min-height:500px}.hero-road{right:-190px;width:90%;opacity:.4}.section-head{align-items:start;flex-direction:column}.faq{grid-template-columns:1fr;gap:22px}}
 @media(max-width:560px){.wrap{width:calc(100% - 32px)}.nav{min-height:62px;gap:10px}.navlinks{gap:10px}.navlinks a:not(.navdl){display:none}.brand{font-size:14px}.hero .wrap{min-height:470px;padding:58px 0 76px}.hero h1{font-size:clamp(62px,16vw,95px)}.hero-road{width:130%;right:-200px;opacity:.3}.hero-note{display:none}.lead{margin:25px 0}.section{padding:55px 0}.downloads,.features,.journal .wrap{grid-template-columns:1fr}.platform{min-height:0;padding:22px}.journal-aside{border-left:0;border-top:1px solid var(--line);padding:20px 0 0}.strip .wrap{gap:8px 18px;font-size:10px}.btn{padding:12px 14px}.section-head{margin-bottom:24px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+.lang-switch{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:5px;padding:2px;flex-shrink:0}.lang-switch button{cursor:pointer;border:0;background:transparent;color:var(--muted);font:600 11px/1.2 ui-monospace,monospace;padding:7px 8px;border-radius:3px}.lang-switch button[aria-pressed=true]{color:var(--bg);background:var(--accent)}@media(max-width:560px){.nav .brand{gap:7px}.nav .mark{width:28px;height:28px;flex-shrink:0}.nav .mark svg{width:20px;height:20px}.navlinks .navdl{display:none}.navlinks{gap:5px}}
 </style>
 </head>
 <body>
-<header><nav class="wrap nav" aria-label="Navigation principale"><a href="#" class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3c-7 6-7 20 0 26M16 3c7 6 7 20 0 26M6 9h20M6 23h20"/><path d="M10 28 20 4" stroke-width="3" stroke="#141c1a"/><path d="M10 28 20 4" stroke-width="1.5"/></svg></span>World : Transport</a><div class="navlinks"><a href="#univers">Le jeu</a><a href="#journal">Carnet de route</a><a class="navdl" href="#telecharger">Télécharger ↗</a></div></nav></header>
+<header><nav class="wrap nav" aria-label="Main navigation"><a href="#" class="brand"><span class="mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="16" cy="16" r="13"/><path d="M3 16h26M16 3c-7 6-7 20 0 26M16 3c7 6 7 20 0 26M6 9h20M6 23h20"/><path d="M10 28 20 4" stroke-width="3" stroke="#141c1a"/><path d="M10 28 20 4" stroke-width="1.5"/></svg></span>World : Transport</a><div class="navlinks"><a href="#univers">The game</a><a href="#journal">Road journal</a><a class="navdl" href="#telecharger">Download ↗</a><div class="lang-switch" role="group" aria-label="Language"><button type="button" data-lang="en" lang="en" aria-pressed="true" aria-label="English">EN</button><button type="button" data-lang="fr" lang="fr" aria-pressed="false" aria-label="Français">FR</button></div></div></nav></header>
 <main>
 <section class="hero" aria-labelledby="titre"><div class="wrap">
 <svg class="hero-road" viewBox="0 0 660 620" fill="none" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
 <g stroke="#829178" stroke-width="1" opacity=".22"><circle cx="365" cy="294" r="235"/><circle cx="365" cy="294" r="195"/><circle cx="365" cy="294" r="155"/><path d="M115 294h500M365 44v500M188 117l354 354M188 471l354-354"/><ellipse cx="365" cy="294" rx="100" ry="235"/><ellipse cx="365" cy="294" rx="235" ry="100"/></g>
-<path d="M-50 610C135 550 415 545 420 385S205 230 280 150 550 105 705-25" stroke="#151e19" stroke-width="73"/><path d="M-50 610C135 550 415 545 420 385S205 230 280 150 550 105 705-25" stroke="#829178" stroke-width="70" opacity=".65"/><path d="M-50 610C135 550 415 545 420 385S205 230 280 150 550 105 705-25" stroke="#26392d" stroke-width="66"/><path d="M-50 610C135 550 415 545 420 385S205 230 280 150 550 105 705-25" stroke="#e6c482" stroke-width="2" stroke-dasharray="14 12" opacity=".85"/><g stroke="#d7bb7e" opacity=".65"><circle cx="420" cy="385" r="8"/><circle cx="420" cy="385" r="15" opacity=".5"/><path d="M435 385h60l25-25h70"/></g><text x="520" y="350" fill="#c6bd9d" font-size="10" font-family="monospace" letter-spacing="2">EN ROUTE</text>
+<path d="M-50 610C135 550 415 545 420 385S205 230 280 150 550 105 705-25" stroke="#151e19" stroke-width="73"/><path d="M-50 610C135 550 415 545 420 385S205 230 280 150 550 105 705-25" stroke="#829178" stroke-width="70" opacity=".65"/><path d="M-50 610C135 550 415 545 420 385S205 230 280 150 550 105 705-25" stroke="#26392d" stroke-width="66"/><path d="M-50 610C135 550 415 545 420 385S205 230 280 150 550 105 705-25" stroke="#e6c482" stroke-width="2" stroke-dasharray="14 12" opacity=".85"/><g stroke="#d7bb7e" opacity=".65"><circle cx="420" cy="385" r="8"/><circle cx="420" cy="385" r="15" opacity=".5"/><path d="M435 385h60l25-25h70"/></g><text x="520" y="350" fill="#c6bd9d" font-size="10" font-family="monospace" letter-spacing="2">ON THE ROAD</text>
 </svg>
-<div class="hero-copy"><div class="kicker eyebrow"><i class="dot"></i> Un simulateur de transport indépendant</div><h1 id="titre">World<span class="colon"> :</span><span>Transport</span></h1><p class="lead">Une route à suivre, un horizon à découvrir. Prenez le volant, explorez le monde et faites de chaque trajet votre propre voyage.</p><div class="actions"><a class="btn primary" href="#telecharger">Télécharger le jeu <span aria-hidden="true">↓</span></a><a class="btn" href="#univers">Découvrir le jeu <span aria-hidden="true">↗</span></a></div></div><div class="hero-note mono">01 — L'esprit du voyage</div>
+<div class="hero-copy"><div class="kicker eyebrow"><i class="dot"></i> An independent transport simulator</div><h1 id="titre">World<span class="colon"> :</span><span>Transport</span></h1><p class="lead">A road to follow, a horizon to discover. Take the wheel, explore the world and make every journey your own.</p><div class="actions"><a class="btn primary" href="#telecharger">Download the game <span aria-hidden="true">↓</span></a><a class="btn" href="#univers">Explore the game <span aria-hidden="true">↗</span></a></div></div><div class="hero-note mono">01 — The spirit of travel</div>
 </div></section>
-<div class="strip"><div class="wrap mono"><span><b>01</b> / Monde ouvert</span><span><b>02</b> / Conduite &amp; simulation</span><span><b>03</b> / Jouer ensemble</span><span><b>04</b> / En développement</span></div></div>
-<section class="section" id="telecharger"><div class="wrap"><div class="section-head"><div><div class="eyebrow">01 / Téléchargements officiels</div><h2>À vous de conduire.</h2></div><p>Choisissez votre plateforme. Les installateurs apparaissent automatiquement ici dès leur publication sur GitHub.</p></div>
+<div class="strip"><div class="wrap mono"><span><b>01</b> / Open world</span><span><b>02</b> / Driving &amp; simulation</span><span><b>03</b> / Play together</span><span><b>04</b> / In development</span></div></div>
+<section class="section" id="telecharger"><div class="wrap"><div class="section-head"><div><div class="eyebrow">01 / Official downloads</div><h2>Your road awaits.</h2></div><p>Choose your platform. Installers appear here automatically as soon as they are published on GitHub.</p></div>
 <div class="downloads">
-<article class="platform" data-platform="mac"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="17" rx="2"/><path d="M3 26h26l2-4H1z"/></svg></div><span class="tag" id="status-mac">Vérification…</span></div><h3>macOS</h3><p>Ventura 13 et ultérieur, sous réserve de compatibilité matérielle. Deux architectures.</p><div class="download-list"><div id="mac-arm64" class="download pending"><div><strong>Apple Silicon</strong><small>.dmg · M1 et générations suivantes</small></div><span class="arr">—</span></div><div id="mac-x64" class="download pending"><div><strong>Intel</strong><small>.dmg · x64</small></div><span class="arr">—</span></div></div></article>
-<article class="platform" data-platform="win"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m3 6 12-2v12H3zm15-2 11-2v14H18zM3 19h12v10L3 27zm15 0h11v12l-11-2z"/></svg></div><span class="tag" id="status-win">Vérification…</span></div><h3>Windows</h3><p>PC 64 bits. Compatibilité et configuration minimale à confirmer lors de la bêta.</p><div class="download-list"><div id="win-x64" class="download pending"><div><strong>Windows x64</strong><small>Installateur .exe</small></div><span class="arr">—</span></div></div></article>
-<article class="platform" data-platform="android"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 5h6M14 26h4"/></svg></div><span class="tag" id="status-android">Vérification…</span></div><h3>Android</h3><p>Une version mobile est prévue, avec commandes tactiles et jeu multiplateforme.</p><div class="download-list"><div id="android" class="download pending"><div><strong>Android</strong><small>Application .apk</small></div><span class="arr">—</span></div></div></article>
+<article class="platform" data-platform="mac"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="17" rx="2"/><path d="M3 26h26l2-4H1z"/></svg></div><span class="tag" id="status-mac">Checking…</span></div><h3>macOS</h3><p>Ventura 13 and later, subject to hardware compatibility. Two architectures.</p><div class="download-list"><div id="mac-arm64" class="download pending"><div><strong>Apple Silicon</strong><small>.dmg · M1 and later</small></div><span class="arr">—</span></div><div id="mac-x64" class="download pending"><div><strong>Intel</strong><small>.dmg · x64</small></div><span class="arr">—</span></div></div></article>
+<article class="platform" data-platform="win"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m3 6 12-2v12H3zm15-2 11-2v14H18zM3 19h12v10L3 27zm15 0h11v12l-11-2z"/></svg></div><span class="tag" id="status-win">Checking…</span></div><h3>Windows</h3><p>64-bit PC. Compatibility and minimum requirements will be confirmed during the beta.</p><div class="download-list"><div id="win-x64" class="download pending"><div><strong>Windows x64</strong><small>.exe installer</small></div><span class="arr">—</span></div></div></article>
+<article class="platform" data-platform="android"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 5h6M14 26h4"/></svg></div><span class="tag" id="status-android">Checking…</span></div><h3>Android</h3><p>A mobile version is planned, with touch controls and cross-platform play.</p><div class="download-list"><div id="android" class="download pending"><div><strong>Android</strong><small>.apk application</small></div><span class="arr">—</span></div></div></article>
 </div>
-<div class="statusline"><span id="release-status" role="status" aria-live="polite">Recherche des installateurs publiés…</span><a href="https://github.com/Armahan/world-transport-releases/releases">Toutes les versions sur GitHub ↗</a></div><noscript><p class="muted">JavaScript est désactivé : retrouvez les installateurs directement dans GitHub Releases.</p></noscript>
+<div class="statusline"><span id="release-status" role="status" aria-live="polite">Looking for published installers…</span><a href="https://github.com/Armahan/world-transport-releases/releases">All releases on GitHub ↗</a></div><noscript><p class="muted">JavaScript is disabled: find the installers directly in GitHub Releases.</p></noscript>
 </div></section>
-<section class="section" id="univers"><div class="wrap"><div class="section-head"><div><div class="eyebrow">02 / Le jeu</div><h2>Plus qu'un trajet.</h2></div><p>Un projet de simulation où la liberté de conduire rencontre le plaisir de découvrir.</p></div><div class="features">
-<article class="feature"><span class="number">01 — Explorer</span><h3>Un monde à parcourir</h3><p>Routes, villes, reliefs et paysages inspirés de données géographiques réelles. Choisissez votre destination et prenez la route.</p></article>
-<article class="feature"><span class="number">02 — Conduire</span><h3>Au volant, à votre rythme</h3><p>Berline ou autocar, conduite libre, véhicules interactifs, météo et cycle de jour et de nuit. Chaque trajet est différent.</p></article>
-<article class="feature"><span class="number">03 — Partager</span><h3>La route à plusieurs</h3><p>Créez une partie, retrouvez vos amis et partagez le voyage. Le multijoueur entre plateformes est en cours de validation.</p></article>
+<section class="section" id="univers"><div class="wrap"><div class="section-head"><div><div class="eyebrow">02 / The game</div><h2>More than a journey.</h2></div><p>A simulation project where the freedom to drive meets the joy of discovery.</p></div><div class="features">
+<article class="feature"><span class="number">01 — Explore</span><h3>A world to explore</h3><p>Roads, cities, terrain and landscapes inspired by real geographic data. Choose your destination and hit the road.</p></article>
+<article class="feature"><span class="number">02 — Drive</span><h3>Behind the wheel, at your own pace</h3><p>Sedan or coach, free driving, interactive vehicles, weather and a day-night cycle. Every journey is different.</p></article>
+<article class="feature"><span class="number">03 — Share</span><h3>The road is better together</h3><p>Create a session, meet your friends and share the journey. Cross-platform multiplayer is currently being tested.</p></article>
 </div></div></section>
-<section class="section journal" id="journal"><div class="wrap"><div><div class="eyebrow">03 / Carnet de route</div><h2>Des kilomètres<br>à raconter.</h2><p>Les premières images de World : Transport arriveront ici, directement capturées en jeu. Pas de rendu promotionnel : place aux véritables voyages.</p></div><div class="journal-aside"><strong>« Il y a toujours une autre route. »</strong><p class="mono">Galerie en préparation</p></div></div></section>
-<section class="section"><div class="wrap faq"><div><div class="eyebrow">04 / Informations utiles</div><h2>Avant le départ.</h2></div><div class="faq-list">
-<details><summary>Comment installer le jeu ?</summary><p>Sur Mac, ouvrez le DMG correspondant à votre processeur, puis glissez l'application dans Applications. Sur Windows, utilisez l'installateur EXE lorsqu'il sera publié. Sur Android, suivez les instructions de la version APK officielle. Consultez les notes de publication pour les restrictions éventuelles de signature et ne désactivez pas les protections de votre appareil.</p></details>
-<details><summary>Faut-il être connecté à Internet ?</summary><p>Les applications installables contiennent les ressources du jeu. Le multijoueur, les mises à jour et certaines données géographiques nécessitent une connexion. Le terrain d'essai local peut être utilisé sans Internet, selon la version.</p></details>
-<details><summary>Comment fonctionnent les mises à jour ?</summary><p>Un système de mise à jour des fichiers du jeu est en préparation. Consultez les notes de votre version pour connaître le fonctionnement disponible. Une nouvelle version de l'application native peut nécessiter un installateur.</p></details>
-<details><summary>Comment suivre les nouveautés ?</summary><p>Les versions et leurs notes seront publiées dans <a class="textlink" href="https://github.com/Armahan/world-transport-releases/releases">GitHub Releases</a>. World : Transport est encore en développement ; certaines fonctionnalités peuvent évoluer.</p></details>
-<details><summary>Comment vérifier mon téléchargement ?</summary><p>Utilisez uniquement les fichiers du dépôt officiel. Vérifiez les sommes de contrôle et les instructions de sécurité disponibles dans les notes de publication. Les versions bêta peuvent comporter des restrictions.</p></details>
+<section class="section journal" id="journal"><div class="wrap"><div><div class="eyebrow">03 / Road journal</div><h2>Miles of stories<br>to tell.</h2><p>The first images of World : Transport will appear here, captured directly in-game. No promotional renders: just real journeys.</p></div><div class="journal-aside"><strong>“There is always another road.”</strong><p class="mono">Gallery coming soon</p></div></div></section>
+<section class="section"><div class="wrap faq"><div><div class="eyebrow">04 / Useful information</div><h2>Before you set off.</h2></div><div class="faq-list">
+<details><summary>How do I install the game?</summary><p>On Mac, open the DMG for your processor and drag the app into Applications. On Windows, use the EXE installer once published. On Android, follow the instructions for the official APK release. Check the release notes for any signing restrictions and do not disable your device's security protections.</p></details>
+<details><summary>Do I need an internet connection?</summary><p>The installers include the game assets. Multiplayer, updates and some geographic data require an internet connection. Depending on the version, the local test area can be used offline.</p></details>
+<details><summary>How do updates work?</summary><p>A game file update system is in development. Check your release notes for the available update features. A new native application version may require an installer.</p></details>
+<details><summary>How can I follow development?</summary><p>Versions and release notes will be published on <a class="textlink" href="https://github.com/Armahan/world-transport-releases/releases">GitHub Releases</a>. World : Transport is still in development; some features may change.</p></details>
+<details><summary>How can I verify my download?</summary><p>Use files from the official repository only. Check the checksums and security instructions in the release notes. Beta versions may have restrictions.</p></details>
 </div></div></section>
 </main>
-<footer class="wrap foot"><span class="brand">World : Transport</span><span>Un projet indépendant · En développement</span><a href="https://github.com/Armahan/world-transport-releases">GitHub officiel ↗</a></footer>
+<footer class="wrap foot"><span class="brand">World : Transport</span><span>An independent project · In development</span><a href="https://github.com/Armahan/world-transport-releases">Official GitHub ↗</a></footer>
 <script>
 'use strict';
+
+// English is the default even when JavaScript is unavailable.
+const french={
+  "The game": "Le jeu",
+  "Road journal": "Carnet de route",
+  "Download ↗": "Télécharger ↗",
+  "An independent transport simulator": "Un simulateur de transport indépendant",
+  "A road to follow, a horizon to discover. Take the wheel, explore the world and make every journey your own.": "Une route à suivre, un horizon à découvrir. Prenez le volant, explorez le monde et faites de chaque trajet votre propre voyage.",
+  "Download the game": "Télécharger le jeu",
+  "Explore the game": "Découvrir le jeu",
+  "01 — The spirit of travel": "01 — L'esprit du voyage",
+  "/ Open world": "/ Monde ouvert",
+  "/ Driving & simulation": "/ Conduite & simulation",
+  "/ Play together": "/ Jouer ensemble",
+  "/ In development": "/ En développement",
+  "01 / Official downloads": "01 / Téléchargements officiels",
+  "Your road awaits.": "À vous de conduire.",
+  "Choose your platform. Installers appear here automatically as soon as they are published on GitHub.": "Choisissez votre plateforme. Les installateurs apparaissent automatiquement ici dès leur publication sur GitHub.",
+  "Checking…": "Vérification…",
+  "Ventura 13 and later, subject to hardware compatibility. Two architectures.": "Ventura 13 et ultérieur, sous réserve de compatibilité matérielle. Deux architectures.",
+  ".dmg · M1 and later": ".dmg · M1 et générations suivantes",
+  "64-bit PC. Compatibility and minimum requirements will be confirmed during the beta.": "PC 64 bits. Compatibilité et configuration minimale à confirmer lors de la bêta.",
+  ".exe installer": "Installateur .exe",
+  "A mobile version is planned, with touch controls and cross-platform play.": "Une version mobile est prévue, avec commandes tactiles et jeu multiplateforme.",
+  ".apk application": "Application .apk",
+  "Looking for published installers…": "Recherche des installateurs publiés…",
+  "All releases on GitHub ↗": "Toutes les versions sur GitHub ↗",
+  "JavaScript is disabled: find the installers directly in GitHub Releases.": "JavaScript est désactivé : retrouvez les installateurs directement dans GitHub Releases.",
+  "02 / The game": "02 / Le jeu",
+  "More than a journey.": "Plus qu'un trajet.",
+  "A simulation project where the freedom to drive meets the joy of discovery.": "Un projet de simulation où la liberté de conduire rencontre le plaisir de découvrir.",
+  "01 — Explore": "01 — Explorer",
+  "A world to explore": "Un monde à parcourir",
+  "Roads, cities, terrain and landscapes inspired by real geographic data. Choose your destination and hit the road.": "Routes, villes, reliefs et paysages inspirés de données géographiques réelles. Choisissez votre destination et prenez la route.",
+  "02 — Drive": "02 — Conduire",
+  "Behind the wheel, at your own pace": "Au volant, à votre rythme",
+  "Sedan or coach, free driving, interactive vehicles, weather and a day-night cycle. Every journey is different.": "Berline ou autocar, conduite libre, véhicules interactifs, météo et cycle de jour et de nuit. Chaque trajet est différent.",
+  "03 — Share": "03 — Partager",
+  "The road is better together": "La route à plusieurs",
+  "Create a session, meet your friends and share the journey. Cross-platform multiplayer is currently being tested.": "Créez une partie, retrouvez vos amis et partagez le voyage. Le multijoueur entre plateformes est en cours de validation.",
+  "03 / Road journal": "03 / Carnet de route",
+  "Miles of stories": "Des kilomètres",
+  "to tell.": "à raconter.",
+  "The first images of World : Transport will appear here, captured directly in-game. No promotional renders: just real journeys.": "Les premières images de World : Transport arriveront ici, directement capturées en jeu. Pas de rendu promotionnel : place aux véritables voyages.",
+  "“There is always another road.”": "« Il y a toujours une autre route. »",
+  "Gallery coming soon": "Galerie en préparation",
+  "04 / Useful information": "04 / Informations utiles",
+  "Before you set off.": "Avant le départ.",
+  "How do I install the game?": "Comment installer le jeu ?",
+  "On Mac, open the DMG for your processor and drag the app into Applications. On Windows, use the EXE installer once published. On Android, follow the instructions for the official APK release. Check the release notes for any signing restrictions and do not disable your device's security protections.": "Sur Mac, ouvrez le DMG correspondant à votre processeur, puis glissez l'application dans Applications. Sur Windows, utilisez l'installateur EXE lorsqu'il sera publié. Sur Android, suivez les instructions de la version APK officielle. Consultez les notes de publication pour les restrictions éventuelles de signature et ne désactivez pas les protections de votre appareil.",
+  "Do I need an internet connection?": "Faut-il être connecté à Internet ?",
+  "The installers include the game assets. Multiplayer, updates and some geographic data require an internet connection. Depending on the version, the local test area can be used offline.": "Les applications installables contiennent les ressources du jeu. Le multijoueur, les mises à jour et certaines données géographiques nécessitent une connexion. Le terrain d'essai local peut être utilisé sans Internet, selon la version.",
+  "How do updates work?": "Comment fonctionnent les mises à jour ?",
+  "A game file update system is in development. Check your release notes for the available update features. A new native application version may require an installer.": "Un système de mise à jour des fichiers du jeu est en préparation. Consultez les notes de votre version pour connaître le fonctionnement disponible. Une nouvelle version de l'application native peut nécessiter un installateur.",
+  "How can I follow development?": "Comment suivre les nouveautés ?",
+  "Versions and release notes will be published on": "Les versions et leurs notes seront publiées dans",
+  ". World : Transport is still in development; some features may change.": ". World : Transport est encore en développement ; certaines fonctionnalités peuvent évoluer.",
+  "How can I verify my download?": "Comment vérifier mon téléchargement ?",
+  "Use files from the official repository only. Check the checksums and security instructions in the release notes. Beta versions may have restrictions.": "Utilisez uniquement les fichiers du dépôt officiel. Vérifiez les sommes de contrôle et les instructions de sécurité disponibles dans les notes de publication. Les versions bêta peuvent comporter des restrictions.",
+  "An independent project · In development": "Un projet indépendant · En développement",
+  "Official GitHub ↗": "GitHub officiel ↗",
+  "ON THE ROAD": "EN ROUTE"
+};
+const dynamic={
+ checking:['Checking…','Vérification…'],lookup:['Looking for published installers…','Recherche des installateurs publiés…'],
+ ready:['Available','Disponible'],partial:['Partially available','Partiellement disponible'],soon:['Coming soon','À venir'],
+ unknown:['Not verified','Non vérifié'],updated:['Official downloads updated from GitHub.','Téléchargements officiels actualisés depuis GitHub.'],
+ empty:['No matching installer has been published yet. Check back soon.','Aucun installateur correspondant n’est encore publié. Revenez prochainement.'],
+ failed:['Could not verify availability. Please check GitHub Releases directly.','Impossible de vérifier les disponibilités. Consultez directement les versions GitHub.'],
+ beta:['Beta','Bêta'],unit:['MiB','Mio']
+};
+function detectLanguage(languages){for(const value of languages||[]){const primary=String(value).toLowerCase().split(/[-_]/)[0];if(primary==='en'||primary==='fr')return primary;}return 'en';}
+let lang='en',releasePhase='checking',matches=new Map();
+const staticText=[];
+function collectTranslations(){const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(walker.nextNode()){const node=walker.currentNode;if(node.parentElement.closest('script,style,[role=status],.tag'))continue;const key=node.nodeValue.trim();if(Object.hasOwn(french,key))staticText.push([node,node.nodeValue,key]);}}
+function t(key){return dynamic[key][lang==='fr'?1:0];}
+function applyLanguage(next,remember=false){
+ lang=next==='fr'?'fr':'en';document.documentElement.lang=lang;
+ for(const [node,original,key] of staticText){node.nodeValue=lang==='fr'?original.replace(key,french[key]):original;}
+ document.title=lang==='fr'?'World : Transport — La route vous appartient.':'World : Transport — The road is yours.';
+ document.querySelector('meta[name=description]').content=lang==='fr'?'World : Transport — un simulateur de conduite à monde ouvert. Retrouvez les téléchargements officiels du jeu.':'World : Transport — an open-world driving simulator. Find the official game downloads.';
+ document.querySelector('nav').setAttribute('aria-label',lang==='fr'?'Navigation principale':'Main navigation');
+ document.querySelector('.lang-switch').setAttribute('aria-label',lang==='fr'?'Langue':'Language');
+ for(const button of document.querySelectorAll('[data-lang]'))button.setAttribute('aria-pressed',String(button.dataset.lang===lang));
+ if(remember)try{localStorage.setItem('wt-site-language',lang);}catch{}
+ renderReleases();
+}
+
 const base='https://github.com/Armahan/world-transport-releases';
 const specs=[
  {id:'mac-arm64',group:'mac',label:'Apple Silicon',match:n=>/^world[-_ ]transport[-_ ].*[-_]mac[-_](?:arm64|aarch64)\.dmg$/i.test(n)},
@@ -58,24 +147,33 @@ const specs=[
  {id:'android',group:'android',label:'Android',match:n=>/^world[-_ ]transport[-_ ].*\.apk$/i.test(n)&&!/(?:debug|unsigned)/i.test(n)}
 ];
 const el=id=>document.getElementById(id);
-function size(n){return Number.isFinite(n)&&n>=0?new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1}).format(n/1048576)+' Mio':''}
+function size(n){return Number.isFinite(n)&&n>=0?new Intl.NumberFormat(lang==='fr'?'fr-FR':'en-US',{maximumFractionDigits:1}).format(n/1048576)+' '+t('unit'):''}
 function safeAsset(a){try{const u=new URL(a.browser_download_url);return u.protocol==='https:'&&u.origin==='https://github.com'&&u.pathname.startsWith('/Armahan/world-transport-releases/releases/download/');}catch{return false;}}
-function fill(spec,asset,release){const old=el(spec.id),a=document.createElement('a');a.id=spec.id;a.className='download available';a.href=asset.browser_download_url;const d=document.createElement('div'),b=document.createElement('strong'),small=document.createElement('small'),arrow=document.createElement('span');b.textContent=spec.label;small.textContent=[release.tag_name,size(asset.size),release.prerelease?'Bêta':null].filter(Boolean).join(' · ');arrow.className='arr';arrow.setAttribute('aria-hidden','true');arrow.textContent='↓';d.append(b,small);a.append(d,arrow);old.replaceWith(a);}
+function fill(spec,asset,release){const old=el(spec.id),a=document.createElement('a');a.id=spec.id;a.className='download available';a.href=asset.browser_download_url;const d=document.createElement('div'),b=document.createElement('strong'),small=document.createElement('small'),arrow=document.createElement('span');b.textContent=spec.label;small.textContent=[release.tag_name,size(asset.size),release.prerelease?t('beta'):null].filter(Boolean).join(' · ');arrow.className='arr';arrow.setAttribute('aria-hidden','true');arrow.textContent='↓';d.append(b,small);a.append(d,arrow);old.replaceWith(a);}
+function renderReleases(){
+ for(const {spec,asset,release} of matches.values())fill(spec,asset,release);
+ for(const group of ['mac','win','android']){
+  const status=el('status-'+group),expected=specs.filter(s=>s.group===group),count=expected.filter(s=>matches.has(s.id)).length;
+  status.textContent=t(releasePhase==='checking'?'checking':releasePhase==='failed'?'unknown':count?(count===expected.length?'ready':'partial'):'soon');
+  status.classList.toggle('ready',count>0);
+ }
+ el('release-status').textContent=t(releasePhase==='checking'?'lookup':releasePhase==='failed'?'failed':matches.size?'updated':'empty');
+}
 async function releases(){
- const found=new Set();
  try{
   const res=await fetch('https://api.github.com/repos/Armahan/world-transport-releases/releases?per_page=50',{headers:{Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(7000)});
   if(!res.ok)throw Error('Release lookup failed');
   const data=await res.json();if(!Array.isArray(data))throw Error('Invalid response');
   const rows=data.filter(r=>!r.draft&&Array.isArray(r.assets)).sort((a,b)=>Date.parse(b.published_at||b.created_at)-Date.parse(a.published_at||a.created_at));
-  for(const s of specs){for(const r of rows){const a=r.assets.find(a=>a.state==='uploaded'&&s.match(a.name)&&safeAsset(a));if(a){fill(s,a,r);found.add(s.id);break;}}}
-  for(const group of ['mac','win','android']){const status=el('status-'+group),expected=specs.filter(s=>s.group===group),count=expected.filter(s=>found.has(s.id)).length;status.textContent=count?(count===expected.length?'Disponible':'Partiellement disponible'):'À venir';if(count)status.classList.add('ready');}
-  el('release-status').textContent=found.size?'Téléchargements officiels actualisés depuis GitHub.':'Aucun installateur correspondant n’est encore publié. Revenez prochainement.';
- }catch{
-  for(const g of ['mac','win','android'])el('status-'+g).textContent='Non vérifié';
-  el('release-status').textContent='Impossible de vérifier les disponibilités. Consultez directement les versions GitHub.';
- }
+  for(const s of specs){for(const r of rows){const a=r.assets.find(a=>a.state==='uploaded'&&s.match(a.name)&&safeAsset(a));if(a){matches.set(s.id,{spec:s,asset:a,release:r});break;}}}
+  releasePhase='ready';
+ }catch{releasePhase='failed';}
+ renderReleases();
 }
+collectTranslations();
+let saved;try{saved=localStorage.getItem('wt-site-language');}catch{}
+applyLanguage(saved==='fr'||saved==='en'?saved:detectLanguage(navigator.languages?.length?navigator.languages:[navigator.language]));
+for(const b of document.querySelectorAll('[data-lang]'))b.addEventListener('click',()=>applyLanguage(b.dataset.lang,true));
 releases();
 </script>
 </body></html>
