@@ -52,3 +52,7 @@ Les premières captures d'écran prises directement en jeu seront ajoutées ici.
 Ce dépôt public est réservé à la distribution et à la présentation du jeu. Le dépôt de développement reste privé. Aucun secret de publication ne doit être ajouté ici.
 
 La page de téléchargement est conservée dans `docs/index.html`. Pour l'activer : **Settings → Pages → Deploy from a branch → main → /docs → Save**. Tant que GitHub Pages n'est pas activé, utilisez le lien direct vers Releases.
+
+## Contenu différentiel du launcher 0.0.44
+
+Après l’installation initiale du launcher, les mises à jour ordinaires du jeu utilisent le [canal signé content-stable](https://github.com/Armahan/world-transport-releases/tree/content-stable). Les ressources sont adressées par SHA-256 et seules les différences sont téléchargées. Le contenu reste local, hors de l’application ; le jeu complet initial permet de démarrer hors connexion. Les ressources et JavaScript distribués sont inspectables, tandis que le dépôt de développement reste privé. Les signatures Ed25519 du contenu n’exigent pas de nouvelle signature Apple à chaque mise à jour du jeu. Les DMG natifs et leur notarisation constituent un circuit distinct.
