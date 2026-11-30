@@ -1,0 +1,38 @@
+name: Verify public release assets
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to verify
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download distribution assets only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release download "$RELEASE_TAG" --repo Armahan/world-transport-releases --dir artifacts
+      - name: Validate every listed SHA-256
+        run: |
+          node <<'JS'
+          const fs=require('node:fs'),crypto=require('node:crypto'),path=require('node:path');
+          (async()=>{
+            const entries=fs.readFileSync('artifacts/SHA256SUMS.txt','utf8').trim().split('\n');
+            if(!entries.length)throw Error('Missing checksums');
+            for(const line of entries){
+              const match=/^([a-f0-9]{64})  ([^/\\\r\n]+)$/.exec(line);
+              if(!match)throw Error('Unsafe checksum entry');
+              const hash=crypto.createHash('sha256');
+              for await(const chunk of fs.createReadStream(path.join('artifacts',match[2])))hash.update(chunk);
+              if(hash.digest('hex')!==match[1])throw Error('Invalid checksum: '+match[2]);
+            }
+            console.log('All public release checksums are valid.');
+          })().catch(error=>{console.error(error.message);process.exitCode=1;});
+          JS
