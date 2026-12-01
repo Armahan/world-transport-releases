@@ -1,0 +1,2 @@
+import {terrariumPixels} from './terrain-decode.js';
+self.onmessage=async({data:{id,blob}})=>{try{const bitmap=await createImageBitmap(blob),canvas=new OffscreenCanvas(bitmap.width,bitmap.height),ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0);bitmap.close();const h=terrariumPixels(ctx.getImageData(0,0,canvas.width,canvas.height).data);self.postMessage({id,n:canvas.width,h},[h.buffer])}catch(e){self.postMessage({id,error:String(e?.message||e)})}};

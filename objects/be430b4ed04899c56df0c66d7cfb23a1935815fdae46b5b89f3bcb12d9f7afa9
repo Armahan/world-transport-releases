@@ -1,0 +1,8 @@
+// Common physical surface triangles, using the same coordinates as the rendered meshes.
+export function indexPavement(t,verts,indices,bank=false,surface=14){for(const _ of indexPavementSlices(t,verts,indices,bank,surface)){} }
+export function* indexPavementSlices(t,verts,indices,bank=false,surface=14,start=0,end=indices.length){const k=bank?'bankBins':'pavementBins',bins=t[k]||(t[k]=new Map());for(let i=start;i<end;i+=3){if((i-start)%384===0)yield;const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ax=verts[a],az=verts[a+2],bx=verts[b],bz=verts[b+2],cx=verts[c],cz=verts[c+2],cy=verts[c+1],den=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(den)<1e-8)continue;const q=[cx,cz,cy,(bz-cz)/den,(cx-bx)/den,(cz-az)/den,(ax-cx)/den,verts[a+1]-cy,verts[b+1]-cy,surface];for(let x=Math.floor(Math.min(ax,bx,cx)/16);x<=Math.floor(Math.max(ax,bx,cx)/16);x++)for(let z=Math.floor(Math.min(az,bz,cz)/16);z<=Math.floor(Math.max(az,bz,cz)/16);z++){const k=x+','+z;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(q)}}}
+export function samplePavement(list,x,z,reference,best=null){
+ let score=best?(Number.isFinite(reference)?Math.abs(best.h-reference):-best.h):Infinity;
+ for(const a of list||[]){const dx=x-a[0],dz=z-a[1],u=a[3]*dx+a[4]*dz,v=a[5]*dx+a[6]*dz;if(u<-.00001||v<-.00001||u+v>1.00001)continue;const h=a[2]+u*a[7]+v*a[8];if(Number.isFinite(reference)&&(h>reference+1.2||reference-h>4.2))continue;const n=Number.isFinite(reference)?Math.abs(h-reference):-h;if(n<score){score=n;best={h,surface:a[9]??14}}}
+ return best;
+}
