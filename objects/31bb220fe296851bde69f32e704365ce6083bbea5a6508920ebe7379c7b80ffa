@@ -1,0 +1,66 @@
+import {bindTourismoInterior} from './assets/TourismoInterior.js?v=200';
+export function createTourismoRuntime(T,chassis,rig,opts={}){
+ const settings={main:0,night:0,driver:0,reading:{},temp:22,fan:3,auto:true,radio:false,volume:50,wipers:0,retarder:0,targets:{},poses:{},call:null,windowHeat:false};
+ const driver=()=>opts.driver?.()===true,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const interior=bindTourismoInterior(T,chassis,rig,{pointLights:3,onCommand:e=>{if(e.phase==='press')dispatch(e.id,e.function,e.seatId)}});
+ const moves=new Map(rig.animatable.map(x=>[x.name,x])),controlNames=interior.controls;
+ const flip=k=>settings[k]=settings[k]?0:1;
+ function target(name){if(!moves.has(name))return false;settings.targets[name]=settings.targets[name]>.5?0:1;return true}
+ function group(re){let done=false;for(const n of moves.keys())if(re.test(n)){target(n);done=true}return done}
+ function dispatch(name,fn='',seatId=null){
+ const call=name.match(/^CTRL_CALL_(\d+)$/);if(call){const id=Number(call[1]);if(!driver()&&opts.seat?.()!==id&&!opts.nearSeat?.(id))return false;settings.call=id;opts.notice?.('Appel passager · siège '+id);return true}
+ if(!driver())return false;
+ const k=name.replace(/^Tourismo_Switch_/,'');
+ switch(k){
+ case 'CTRL_LIGHTS':return opts.command('headlights');
+ case 'Door_I':return opts.command('door_RFront');
+ case 'Door_II':return opts.command('door_RRear');
+ case 'Hazard':return opts.command('hazard');
+ case 'Horn':case 'CTRL_STEERING_HORN':return opts.command('horn');
+ case 'Tourismo_Parking_Brake':return opts.command('parking_brake');
+ case 'Stop_Brake':return opts.command('parking_brake');
+ case 'Tourismo_Gear_Lever':return opts.command('gear_next');
+ case 'Tourismo_Stalk_Indicator':return opts.command('indicator_cycle');
+ case 'Tourismo_Stalk_Wiper':settings.wipers=(settings.wipers+1)%4;return true;
+ case 'Tourismo_Stalk_Retarder':settings.retarder=(settings.retarder+1)%4;opts.notice?.('Ralentisseur · '+settings.retarder);return true;
+ case 'Cabin_Light':flip('main');return true;case 'Night_Light':flip('night');return true;case 'Driver_Light':flip('driver');return true;
+ case 'Reading':{const on=Object.values(settings.reading).some(Boolean)?0:1;for(let i=1;i<=59;i++)settings.reading[i]=on;return true}
+ case 'Level':case 'Raise':return opts.command('kneel');
+ case 'Mirror':return group(/^Tourismo_Mirror_[LR]$/);
+ case 'Luggage_Left':return group(/^HATCH_LUGGAGE_L_/);
+ case 'Luggage_Right':return group(/^HATCH_LUGGAGE_R_/);
+ case 'Roof_Front':return target('Tourismo_Roof_Escape_Hatch');
+ case 'Roof_Rear':return target('Tourismo_Roof_Escape_Hatch.001');
+ case 'Sunblind_Driver':return target('Tourismo_Sunblind_Driver');case 'Sunblind_Guide':return target('Tourismo_Sunblind_Guide');
+ case 'Window_Heat':settings.windowHeat=!settings.windowHeat;opts.notice?.(settings.windowHeat?'Désembuage activé':'Désembuage désactivé');return true;
+ case 'CTRL_STEERING_AUDIO':case 'Tourismo_Knob_AUDIO':settings.radio=!settings.radio;return true;
+ case 'Tourismo_Knob_AUDIO.001':settings.volume=(settings.volume+10)%110;return true;
+ case 'Tourismo_Knob_HVAC':settings.temp=settings.temp>=30?16:settings.temp+1;return true;
+ case 'Tourismo_Knob_HVAC.001':settings.fan=(settings.fan+1)%8;settings.auto=false;return true;
+ case 'CTRL_STEERING_MENU':case 'Tourismo_Knob_DTCO':case 'Tourismo_Knob_DTCO.001':return opts.command('diagnostic');
+ case 'ESP':opts.notice?.('ESP : gestion automatique');return true;
+ default:return target(name)
+ }}
+ const accessory=n=>/^(?:SEAT_(?:BACKREST|ARMREST|TABLE|FOOTREST|AIR_VENT|BELT)_\w+|Tourismo_Curtain_\d+|Tourismo_Sunblind_|Tourismo_Mirror_[LR]$|SEAT_DRIVER$|Tourismo_(?:Parking_Brake|Gear_Lever|Stalk_\w+|Knob_\w+(?:\.\d+)?))/.test(n);
+ function activate(name){const reading=name.match(/^LIGHT_READING_(\d{3})$/);if(reading){const i=Number(reading[1]);if(!driver()&&opts.seat?.()!==i&&!opts.nearSeat?.(i))return null;settings.reading[i]=settings.reading[i]?0:1;return ()=>{}}if(controlNames.has(name)){interior.activate(name,true);return ()=>interior.activate(name,false)}
+ if(!accessory(name))return null;
+ if(/^Tourismo_(Parking_Brake|Gear_Lever|Stalk_|Knob_)/.test(name)){if(!dispatch(name))return null;return ()=>{}}
+ if(!driver()&&/^(SEAT_DRIVER|Tourismo_Sunblind_|Tourismo_Mirror_)/.test(name))return null;
+ const match=name.match(/_(\d{3})$/);if(!driver()&&match&&opts.seat?.()!==Number(match[1])&&!opts.nearSeat?.(Number(match[1]))&&!(name.startsWith('SEAT_TABLE_')||name.startsWith('SEAT_FOOTREST_')))return null;
+ if(!target(name))return null;return ()=>{}
+ }
+ const readingNames=[...interior.nodes.keys()].filter(n=>/^LIGHT_READING_\d{3}$/.test(n));const objects=[...moves.keys()].filter(accessory).concat(readingNames).map(n=>interior.nodes.get(n)).filter(Boolean);
+ function pick(ray){const direct=interior.pick(ray),hits=ray.intersectObjects(objects,true);let a=null;for(const hit of hits){for(let o=hit.object;o&&o!==chassis;o=o.parent){const n=o.userData.asset_node_name||o.name;if(moves.has(n)&&accessory(n)||/^LIGHT_READING_\d{3}$/.test(n)){a={name:n,hit};break}}if(a)break}const best=direct&&(!a||direct.hit.distance<=a.hit.distance+.02)?direct:a;if(!best)return null;
+ for(let o=best.hit.object;o&&o!==chassis;o=o.parent)if(!o.visible)return null;
+ const block=ray.intersectObject(chassis,true).find(h=>{for(let o=h.object;o&&o!==chassis;o=o.parent)if(!o.visible)return false;const m=Array.isArray(h.object.material)?h.object.material[h.face?.materialIndex||0]:h.object.material;return !(m?.userData?.roadGlass||m?.userData?.coachGlass||m?.transparent&&m.opacity<.2)});return block&&block.distance<best.hit.distance-.04?null:best
+ }
+ let last=-Infinity,driveSeconds=0;
+ function update(now,dt,s){dt=clamp(dt,0,.1);if(s.speedKmh>1)driveSeconds+=dt;
+ for(const [n,t] of Object.entries(settings.targets)){const v=settings.poses[n]||0,p=v+(t-v)*(1-Math.exp(-dt*5));settings.poses[n]=Math.abs(t-p)<.002?t:p;if(!interior.morph(n,settings.poses[n]))interior.pose(n,settings.poses[n])}
+ const cycle=settings.wipers===1?4.5:settings.wipers===2?1.2:.7,t=now/1000%cycle,sw=s.powered&&settings.wipers&&t<Math.min(.8,cycle)?Math.sin(Math.PI*t/Math.min(.8,cycle)):0;
+ interior.pose('Tourismo_Wiper_L',sw);interior.pose('Tourismo_Wiper_R',sw);interior.pose('Tourismo_Stalk_Indicator',s.signal===2?0:s.signal||0);interior.pose('Tourismo_Stalk_Wiper',settings.wipers/3);interior.pose('Tourismo_Stalk_Retarder',settings.retarder/3);interior.pose('Tourismo_Parking_Brake',s.parkingBrake?1:0);interior.pose('Tourismo_Gear_Lever',s.gear==='R'?-1:s.gear==='D'?1:0);
+ if(now-last>=80){last=now;interior.setTelemetry({...s,climateTempC:settings.temp,climateAuto:settings.auto,fan:settings.fan,volume:settings.volume,station:settings.radio?'Radio':'Audio arrêté',mediaTitle:settings.radio?'Aucune source audio':'Bienvenue à bord',destination:s.destination,drivingTime:Math.floor(driveSeconds/3600)+':'+String(Math.floor(driveSeconds/60)%60).padStart(2,'0')});interior.cabinLights({main:settings.main*.55,night:settings.night*.25,driver:settings.driver*.4,stairs:s.doorOpen?.5:0,reading:settings.reading,dashboard:s.powered?(s.night?.4:.18):0,ambient:settings.night?.35:0})}
+ if(s.interior||now%500<100)interior.tick(now/1000);
+ }
+ return {interior,settings,activate,pick,update,dispatch,retarder:()=>settings.retarder,dispose:()=>interior.dispose()}
+}

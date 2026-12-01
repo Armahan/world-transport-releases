@@ -1,0 +1,6905 @@
+{
+  "schema_version": 1,
+  "coordinate_system": {
+    "unit": "metre",
+    "up": "+Y",
+    "forward": "+Z",
+    "right": "+X",
+    "space": "chassis local; unchanged import basis"
+  },
+  "nav_mesh": {
+    "name": "NAV_WALKABLE",
+    "representation": "continuous stair ramp proxies plus exact tread metadata",
+    "vertices": [
+      [
+        -0.255,
+        1.33,
+        5.585
+      ],
+      [
+        0.04,
+        1.33,
+        5.585
+      ],
+      [
+        0.04,
+        1.33,
+        5.35
+      ],
+      [
+        -0.255,
+        1.33,
+        5.35
+      ],
+      [
+        0.04,
+        1.33,
+        4.984006
+      ],
+      [
+        -0.255,
+        1.33,
+        4.984006
+      ],
+      [
+        0.04,
+        1.33,
+        4.980349
+      ],
+      [
+        -0.255,
+        1.33,
+        4.980349
+      ],
+      [
+        0.04,
+        1.33,
+        4.229188
+      ],
+      [
+        -0.255,
+        1.33,
+        4.229188
+      ],
+      [
+        0.04,
+        1.33,
+        4.228879
+      ],
+      [
+        -0.255,
+        1.33,
+        4.228879
+      ],
+      [
+        0.04,
+        1.33,
+        3.469647
+      ],
+      [
+        -0.255,
+        1.33,
+        3.469647
+      ],
+      [
+        0.04,
+        1.33,
+        3.469635
+      ],
+      [
+        -0.255,
+        1.33,
+        3.469635
+      ],
+      [
+        0.04,
+        1.33,
+        2.709666
+      ],
+      [
+        -0.255,
+        1.33,
+        2.709666
+      ],
+      [
+        0.04,
+        1.33,
+        1.949667
+      ],
+      [
+        -0.255,
+        1.33,
+        1.949667
+      ],
+      [
+        0.04,
+        1.33,
+        1.189667
+      ],
+      [
+        -0.255,
+        1.33,
+        1.189667
+      ],
+      [
+        0.04,
+        1.33,
+        0.429667
+      ],
+      [
+        -0.255,
+        1.33,
+        0.429667
+      ],
+      [
+        0.04,
+        1.33,
+        -0.315
+      ],
+      [
+        -0.255,
+        1.33,
+        -0.315
+      ],
+      [
+        0.04,
+        1.33,
+        -0.330333
+      ],
+      [
+        -0.255,
+        1.33,
+        -0.330333
+      ],
+      [
+        0.04,
+        1.33,
+        -1.015
+      ],
+      [
+        -0.255,
+        1.33,
+        -1.015
+      ],
+      [
+        0.04,
+        1.33,
+        -1.090333
+      ],
+      [
+        -0.255,
+        1.33,
+        -1.090333
+      ],
+      [
+        0.04,
+        1.33,
+        -1.850334
+      ],
+      [
+        -0.255,
+        1.33,
+        -1.850334
+      ],
+      [
+        0.04,
+        1.33,
+        -2.610334
+      ],
+      [
+        -0.255,
+        1.33,
+        -2.610334
+      ],
+      [
+        0.04,
+        1.33,
+        -3.370334
+      ],
+      [
+        -0.255,
+        1.33,
+        -3.370334
+      ],
+      [
+        0.04,
+        1.33,
+        -4.130332
+      ],
+      [
+        -0.255,
+        1.33,
+        -4.130332
+      ],
+      [
+        0.04,
+        1.33,
+        -4.130334
+      ],
+      [
+        -0.255,
+        1.33,
+        -4.130334
+      ],
+      [
+        0.04,
+        1.33,
+        -4.890125
+      ],
+      [
+        -0.255,
+        1.33,
+        -4.890125
+      ],
+      [
+        0.04,
+        1.33,
+        -4.890321
+      ],
+      [
+        -0.255,
+        1.33,
+        -4.890321
+      ],
+      [
+        0.04,
+        1.33,
+        -5.58
+      ],
+      [
+        -0.255,
+        1.33,
+        -5.58
+      ],
+      [
+        0.04,
+        1.33,
+        -5.75
+      ],
+      [
+        -0.255,
+        1.33,
+        -5.75
+      ],
+      [
+        0.04,
+        0.93,
+        6.42
+      ],
+      [
+        0.255,
+        0.93,
+        6.42
+      ],
+      [
+        0.255,
+        0.93,
+        5.82
+      ],
+      [
+        0.04,
+        0.93,
+        5.82
+      ],
+      [
+        0.255,
+        1.33,
+        5.585
+      ],
+      [
+        0.255,
+        1.33,
+        5.35
+      ],
+      [
+        0.255,
+        1.33,
+        4.984006
+      ],
+      [
+        0.255,
+        1.33,
+        4.980349
+      ],
+      [
+        0.255,
+        1.33,
+        4.229188
+      ],
+      [
+        0.255,
+        1.33,
+        4.228879
+      ],
+      [
+        0.255,
+        1.33,
+        3.469647
+      ],
+      [
+        0.255,
+        1.33,
+        3.469635
+      ],
+      [
+        0.255,
+        1.33,
+        2.709666
+      ],
+      [
+        0.255,
+        1.33,
+        1.949667
+      ],
+      [
+        0.255,
+        1.33,
+        1.189667
+      ],
+      [
+        0.255,
+        1.33,
+        0.429667
+      ],
+      [
+        0.255,
+        1.33,
+        -0.315
+      ],
+      [
+        0.255,
+        1.33,
+        -0.330333
+      ],
+      [
+        0.255,
+        1.33,
+        -1.015
+      ],
+      [
+        0.255,
+        1.33,
+        -1.090333
+      ],
+      [
+        0.255,
+        1.33,
+        -1.850334
+      ],
+      [
+        0.255,
+        1.33,
+        -2.610334
+      ],
+      [
+        0.255,
+        1.33,
+        -3.370334
+      ],
+      [
+        0.255,
+        1.33,
+        -4.130332
+      ],
+      [
+        0.255,
+        1.33,
+        -4.130334
+      ],
+      [
+        0.255,
+        1.33,
+        -4.890125
+      ],
+      [
+        0.255,
+        1.33,
+        -4.890321
+      ],
+      [
+        0.255,
+        1.33,
+        -5.58
+      ],
+      [
+        0.255,
+        1.33,
+        -5.75
+      ],
+      [
+        0.44,
+        0.93,
+        6.42
+      ],
+      [
+        0.44,
+        0.93,
+        5.82
+      ],
+      [
+        0.44,
+        1.33,
+        5.585
+      ],
+      [
+        0.44,
+        1.33,
+        5.35
+      ],
+      [
+        0.44,
+        1.122363,
+        -0.315
+      ],
+      [
+        0.44,
+        1.122363,
+        -0.330333
+      ],
+      [
+        0.44,
+        1.122363,
+        -1.015
+      ],
+      [
+        0.54,
+        0.837,
+        6.42
+      ],
+      [
+        0.54,
+        0.837,
+        5.82
+      ],
+      [
+        0.54,
+        0.93,
+        5.82
+      ],
+      [
+        0.54,
+        1.33,
+        5.585
+      ],
+      [
+        0.54,
+        1.33,
+        5.35
+      ],
+      [
+        0.54,
+        1.010127,
+        -0.315
+      ],
+      [
+        0.54,
+        1.010127,
+        -0.330333
+      ],
+      [
+        0.54,
+        1.010127,
+        -1.015
+      ],
+      [
+        1.44,
+        0,
+        6.42
+      ],
+      [
+        1.44,
+        0,
+        5.82
+      ],
+      [
+        1.44,
+        0,
+        -0.315
+      ],
+      [
+        1.44,
+        0,
+        -0.330333
+      ],
+      [
+        1.44,
+        0,
+        -1.015
+      ]
+    ],
+    "triangles": [
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        3
+      ],
+      [
+        3,
+        2,
+        4
+      ],
+      [
+        3,
+        4,
+        5
+      ],
+      [
+        5,
+        4,
+        6
+      ],
+      [
+        5,
+        6,
+        7
+      ],
+      [
+        7,
+        6,
+        8
+      ],
+      [
+        7,
+        8,
+        9
+      ],
+      [
+        9,
+        8,
+        10
+      ],
+      [
+        9,
+        10,
+        11
+      ],
+      [
+        11,
+        10,
+        12
+      ],
+      [
+        11,
+        12,
+        13
+      ],
+      [
+        13,
+        12,
+        14
+      ],
+      [
+        13,
+        14,
+        15
+      ],
+      [
+        15,
+        14,
+        16
+      ],
+      [
+        15,
+        16,
+        17
+      ],
+      [
+        17,
+        16,
+        18
+      ],
+      [
+        17,
+        18,
+        19
+      ],
+      [
+        19,
+        18,
+        20
+      ],
+      [
+        19,
+        20,
+        21
+      ],
+      [
+        21,
+        20,
+        22
+      ],
+      [
+        21,
+        22,
+        23
+      ],
+      [
+        23,
+        22,
+        24
+      ],
+      [
+        23,
+        24,
+        25
+      ],
+      [
+        25,
+        24,
+        26
+      ],
+      [
+        25,
+        26,
+        27
+      ],
+      [
+        27,
+        26,
+        28
+      ],
+      [
+        27,
+        28,
+        29
+      ],
+      [
+        29,
+        28,
+        30
+      ],
+      [
+        29,
+        30,
+        31
+      ],
+      [
+        31,
+        30,
+        32
+      ],
+      [
+        31,
+        32,
+        33
+      ],
+      [
+        33,
+        32,
+        34
+      ],
+      [
+        33,
+        34,
+        35
+      ],
+      [
+        35,
+        34,
+        36
+      ],
+      [
+        35,
+        36,
+        37
+      ],
+      [
+        37,
+        36,
+        38
+      ],
+      [
+        37,
+        38,
+        39
+      ],
+      [
+        39,
+        38,
+        40
+      ],
+      [
+        39,
+        40,
+        41
+      ],
+      [
+        41,
+        40,
+        42
+      ],
+      [
+        41,
+        42,
+        43
+      ],
+      [
+        43,
+        42,
+        44
+      ],
+      [
+        43,
+        44,
+        45
+      ],
+      [
+        45,
+        44,
+        46
+      ],
+      [
+        45,
+        46,
+        47
+      ],
+      [
+        47,
+        46,
+        48
+      ],
+      [
+        47,
+        48,
+        49
+      ],
+      [
+        50,
+        51,
+        52
+      ],
+      [
+        50,
+        52,
+        53
+      ],
+      [
+        53,
+        52,
+        54
+      ],
+      [
+        53,
+        54,
+        1
+      ],
+      [
+        1,
+        54,
+        55
+      ],
+      [
+        1,
+        55,
+        2
+      ],
+      [
+        2,
+        55,
+        56
+      ],
+      [
+        2,
+        56,
+        4
+      ],
+      [
+        4,
+        56,
+        57
+      ],
+      [
+        4,
+        57,
+        6
+      ],
+      [
+        6,
+        57,
+        58
+      ],
+      [
+        6,
+        58,
+        8
+      ],
+      [
+        8,
+        58,
+        59
+      ],
+      [
+        8,
+        59,
+        10
+      ],
+      [
+        10,
+        59,
+        60
+      ],
+      [
+        10,
+        60,
+        12
+      ],
+      [
+        12,
+        60,
+        61
+      ],
+      [
+        12,
+        61,
+        14
+      ],
+      [
+        14,
+        61,
+        62
+      ],
+      [
+        14,
+        62,
+        16
+      ],
+      [
+        16,
+        62,
+        63
+      ],
+      [
+        16,
+        63,
+        18
+      ],
+      [
+        18,
+        63,
+        64
+      ],
+      [
+        18,
+        64,
+        20
+      ],
+      [
+        20,
+        64,
+        65
+      ],
+      [
+        20,
+        65,
+        22
+      ],
+      [
+        22,
+        65,
+        66
+      ],
+      [
+        22,
+        66,
+        24
+      ],
+      [
+        24,
+        66,
+        67
+      ],
+      [
+        24,
+        67,
+        26
+      ],
+      [
+        26,
+        67,
+        68
+      ],
+      [
+        26,
+        68,
+        28
+      ],
+      [
+        28,
+        68,
+        69
+      ],
+      [
+        28,
+        69,
+        30
+      ],
+      [
+        30,
+        69,
+        70
+      ],
+      [
+        30,
+        70,
+        32
+      ],
+      [
+        32,
+        70,
+        71
+      ],
+      [
+        32,
+        71,
+        34
+      ],
+      [
+        34,
+        71,
+        72
+      ],
+      [
+        34,
+        72,
+        36
+      ],
+      [
+        36,
+        72,
+        73
+      ],
+      [
+        36,
+        73,
+        38
+      ],
+      [
+        38,
+        73,
+        74
+      ],
+      [
+        38,
+        74,
+        40
+      ],
+      [
+        40,
+        74,
+        75
+      ],
+      [
+        40,
+        75,
+        42
+      ],
+      [
+        42,
+        75,
+        76
+      ],
+      [
+        42,
+        76,
+        44
+      ],
+      [
+        44,
+        76,
+        77
+      ],
+      [
+        44,
+        77,
+        46
+      ],
+      [
+        46,
+        77,
+        78
+      ],
+      [
+        46,
+        78,
+        48
+      ],
+      [
+        51,
+        79,
+        80
+      ],
+      [
+        51,
+        80,
+        52
+      ],
+      [
+        52,
+        80,
+        81
+      ],
+      [
+        52,
+        81,
+        54
+      ],
+      [
+        54,
+        81,
+        82
+      ],
+      [
+        54,
+        82,
+        55
+      ],
+      [
+        66,
+        83,
+        84
+      ],
+      [
+        66,
+        84,
+        67
+      ],
+      [
+        67,
+        84,
+        85
+      ],
+      [
+        67,
+        85,
+        68
+      ],
+      [
+        79,
+        86,
+        87
+      ],
+      [
+        79,
+        87,
+        80
+      ],
+      [
+        80,
+        88,
+        89
+      ],
+      [
+        80,
+        89,
+        81
+      ],
+      [
+        81,
+        89,
+        90
+      ],
+      [
+        81,
+        90,
+        82
+      ],
+      [
+        83,
+        91,
+        92
+      ],
+      [
+        83,
+        92,
+        84
+      ],
+      [
+        84,
+        92,
+        93
+      ],
+      [
+        84,
+        93,
+        85
+      ],
+      [
+        86,
+        94,
+        95
+      ],
+      [
+        86,
+        95,
+        87
+      ],
+      [
+        91,
+        96,
+        97
+      ],
+      [
+        91,
+        97,
+        92
+      ],
+      [
+        92,
+        97,
+        98
+      ],
+      [
+        92,
+        98,
+        93
+      ]
+    ],
+    "triangle_regions": [
+      "front_upper",
+      "front_upper",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "front_turn",
+      "front_turn",
+      "front_flight_upper",
+      "front_flight_upper",
+      "front_upper",
+      "front_upper",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "aisle",
+      "front_turn",
+      "front_turn",
+      "front_flight_upper",
+      "front_flight_upper",
+      "front_upper",
+      "front_upper",
+      "rear_flight",
+      "rear_flight",
+      "rear_flight",
+      "rear_flight",
+      "front_flight",
+      "front_flight",
+      "front_flight_upper",
+      "front_flight_upper",
+      "front_upper",
+      "front_upper",
+      "rear_flight",
+      "rear_flight",
+      "rear_flight",
+      "rear_flight",
+      "front_flight",
+      "front_flight",
+      "rear_flight",
+      "rear_flight",
+      "rear_flight",
+      "rear_flight"
+    ],
+    "capsule_diameter_m": 0.36,
+    "standing_eye_height_m": 1.62,
+    "aisle_floor_m": 1.33,
+    "aisle_width_m": 0.51
+  },
+  "points": [
+    {
+      "name": "NAV_ENTRY_FRONT_STEP_01",
+      "kind": "step",
+      "position_xyz_m": [
+        1.1174999,
+        0.345,
+        6.1199999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_FRONT_01"
+    },
+    {
+      "name": "NAV_ENTRY_FRONT_STEP_02",
+      "kind": "step",
+      "position_xyz_m": [
+        0.94,
+        0.53,
+        6.1199999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_FRONT_02"
+    },
+    {
+      "name": "NAV_ENTRY_FRONT_STEP_03",
+      "kind": "step",
+      "position_xyz_m": [
+        0.74,
+        0.73,
+        6.1199999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_FRONT_03"
+    },
+    {
+      "name": "NAV_ENTRY_FRONT_STEP_04",
+      "kind": "step",
+      "position_xyz_m": [
+        0.54,
+        0.93,
+        6.1199999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_FRONT_04"
+    },
+    {
+      "name": "NAV_ENTRY_FRONT_STEP_05",
+      "kind": "step",
+      "position_xyz_m": [
+        0.29,
+        1.13,
+        5.7024999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_FRONT_05"
+    },
+    {
+      "name": "NAV_ENTRY_FRONT_STEP_06",
+      "kind": "step",
+      "position_xyz_m": [
+        0.1425,
+        1.33,
+        5.4675002
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_FRONT_06"
+    },
+    {
+      "name": "NAV_ENTRY_REAR_STEP_01",
+      "kind": "step",
+      "position_xyz_m": [
+        1.1174999,
+        0.345,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_REAR_01"
+    },
+    {
+      "name": "NAV_ENTRY_REAR_STEP_02",
+      "kind": "step",
+      "position_xyz_m": [
+        0.94,
+        0.53,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_REAR_02"
+    },
+    {
+      "name": "NAV_ENTRY_REAR_STEP_03",
+      "kind": "step",
+      "position_xyz_m": [
+        0.74,
+        0.73,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_REAR_03"
+    },
+    {
+      "name": "NAV_ENTRY_REAR_STEP_04",
+      "kind": "step",
+      "position_xyz_m": [
+        0.54,
+        0.93,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_REAR_04"
+    },
+    {
+      "name": "NAV_ENTRY_REAR_STEP_05",
+      "kind": "step",
+      "position_xyz_m": [
+        0.34,
+        1.13,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_REAR_05"
+    },
+    {
+      "name": "NAV_ENTRY_REAR_STEP_06",
+      "kind": "step",
+      "position_xyz_m": [
+        0.14,
+        1.33,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_REAR_06"
+    },
+    {
+      "name": "NAV_ENTRY_DRIVER_STEP_01",
+      "kind": "step",
+      "position_xyz_m": [
+        -0.3225,
+        1.095,
+        5.5599999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_DRIVER_01"
+    },
+    {
+      "name": "NAV_ENTRY_DRIVER_STEP_02",
+      "kind": "step",
+      "position_xyz_m": [
+        -0.0875,
+        1.33,
+        5.5599999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "step": "STEP_DRIVER_02"
+    },
+    {
+      "name": "NAV_SEAT_001",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        4.8412557
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 1,
+      "legacy": "passenger_seat_001"
+    },
+    {
+      "name": "NAV_EYE_001",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        4.8502622
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 1,
+      "legacy": "passenger_camera_001"
+    },
+    {
+      "name": "NAV_STAND_001",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        4.9803491
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 1,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_002",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        4.845067
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 2,
+      "legacy": "passenger_seat_002"
+    },
+    {
+      "name": "NAV_EYE_002",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        4.8542333
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 2,
+      "legacy": "passenger_camera_002"
+    },
+    {
+      "name": "NAV_STAND_002",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        4.9840059
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 2,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_003",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        4.845067
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 3,
+      "legacy": "passenger_seat_003"
+    },
+    {
+      "name": "NAV_EYE_003",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        4.8542333
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 3,
+      "legacy": "passenger_camera_003"
+    },
+    {
+      "name": "NAV_STAND_003",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        4.9840059
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 3,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_004",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        4.8412557
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 4,
+      "legacy": "passenger_seat_004"
+    },
+    {
+      "name": "NAV_EYE_004",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        4.8502622
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 4,
+      "legacy": "passenger_camera_004"
+    },
+    {
+      "name": "NAV_STAND_004",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        4.9803491
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 4,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_005",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        4.0935168
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 5,
+      "legacy": "passenger_seat_005"
+    },
+    {
+      "name": "NAV_EYE_005",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        4.1079783
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 5,
+      "legacy": "passenger_camera_005"
+    },
+    {
+      "name": "NAV_STAND_005",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        4.2288795
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 5,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_006",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        4.0938435
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 6,
+      "legacy": "passenger_seat_006"
+    },
+    {
+      "name": "NAV_EYE_006",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        4.1083241
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 6,
+      "legacy": "passenger_camera_006"
+    },
+    {
+      "name": "NAV_STAND_006",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        4.2291884
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 6,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_007",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        4.0938435
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 7,
+      "legacy": "passenger_seat_007"
+    },
+    {
+      "name": "NAV_EYE_007",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        4.1083241
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 7,
+      "legacy": "passenger_camera_007"
+    },
+    {
+      "name": "NAV_STAND_007",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        4.2291884
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 7,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_008",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        4.0935168
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 8,
+      "legacy": "passenger_seat_008"
+    },
+    {
+      "name": "NAV_EYE_008",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        4.1079783
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 8,
+      "legacy": "passenger_camera_008"
+    },
+    {
+      "name": "NAV_STAND_008",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        4.2288795
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 8,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_009",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        3.3346195
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 9,
+      "legacy": "passenger_seat_009"
+    },
+    {
+      "name": "NAV_EYE_009",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        3.3495965
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 9,
+      "legacy": "passenger_camera_009"
+    },
+    {
+      "name": "NAV_STAND_009",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        3.469635
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 9,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_010",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        3.3346329
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 10,
+      "legacy": "passenger_seat_010"
+    },
+    {
+      "name": "NAV_EYE_010",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        3.3496108
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 10,
+      "legacy": "passenger_camera_010"
+    },
+    {
+      "name": "NAV_STAND_010",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        3.4696474
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 10,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_011",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        3.3346329
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 11,
+      "legacy": "passenger_seat_011"
+    },
+    {
+      "name": "NAV_EYE_011",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        3.3496108
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 11,
+      "legacy": "passenger_camera_011"
+    },
+    {
+      "name": "NAV_STAND_011",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        3.4696474
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 11,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_012",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        3.3346195
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 12,
+      "legacy": "passenger_seat_012"
+    },
+    {
+      "name": "NAV_EYE_012",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        3.3495965
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 12,
+      "legacy": "passenger_camera_012"
+    },
+    {
+      "name": "NAV_STAND_012",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        3.469635
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 12,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_013",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        2.5746655
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 13,
+      "legacy": "passenger_seat_013"
+    },
+    {
+      "name": "NAV_EYE_013",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        2.5896652
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 13,
+      "legacy": "passenger_camera_013"
+    },
+    {
+      "name": "NAV_STAND_013",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        2.709666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 13,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_014",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        2.574666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 14,
+      "legacy": "passenger_seat_014"
+    },
+    {
+      "name": "NAV_EYE_014",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        2.5896654
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 14,
+      "legacy": "passenger_camera_014"
+    },
+    {
+      "name": "NAV_STAND_014",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        2.7096663
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 14,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_015",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        2.574666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 15,
+      "legacy": "passenger_seat_015"
+    },
+    {
+      "name": "NAV_EYE_015",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        2.5896654
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 15,
+      "legacy": "passenger_camera_015"
+    },
+    {
+      "name": "NAV_STAND_015",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        2.7096663
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 15,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_016",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        2.5746655
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 16,
+      "legacy": "passenger_seat_016"
+    },
+    {
+      "name": "NAV_EYE_016",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        2.5896652
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 16,
+      "legacy": "passenger_camera_016"
+    },
+    {
+      "name": "NAV_STAND_016",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        2.709666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 16,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_017",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        1.8146665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 17,
+      "legacy": "passenger_seat_017"
+    },
+    {
+      "name": "NAV_EYE_017",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        1.8296665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 17,
+      "legacy": "passenger_camera_017"
+    },
+    {
+      "name": "NAV_STAND_017",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        1.9496665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 17,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_018",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        1.8146665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 18,
+      "legacy": "passenger_seat_018"
+    },
+    {
+      "name": "NAV_EYE_018",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        1.8296666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 18,
+      "legacy": "passenger_camera_018"
+    },
+    {
+      "name": "NAV_STAND_018",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        1.9496665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 18,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_019",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        1.8146665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 19,
+      "legacy": "passenger_seat_019"
+    },
+    {
+      "name": "NAV_EYE_019",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        1.8296666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 19,
+      "legacy": "passenger_camera_019"
+    },
+    {
+      "name": "NAV_STAND_019",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        1.9496665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 19,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_020",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        1.8146665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 20,
+      "legacy": "passenger_seat_020"
+    },
+    {
+      "name": "NAV_EYE_020",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        1.8296665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 20,
+      "legacy": "passenger_camera_020"
+    },
+    {
+      "name": "NAV_STAND_020",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        1.9496665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 20,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_021",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        1.0546665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 21,
+      "legacy": "passenger_seat_021"
+    },
+    {
+      "name": "NAV_EYE_021",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        1.0696666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 21,
+      "legacy": "passenger_camera_021"
+    },
+    {
+      "name": "NAV_STAND_021",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        1.1896665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 21,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_022",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        1.0546665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 22,
+      "legacy": "passenger_seat_022"
+    },
+    {
+      "name": "NAV_EYE_022",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        1.0696666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 22,
+      "legacy": "passenger_camera_022"
+    },
+    {
+      "name": "NAV_STAND_022",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        1.1896665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 22,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_023",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        1.0546665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 23,
+      "legacy": "passenger_seat_023"
+    },
+    {
+      "name": "NAV_EYE_023",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        1.0696666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 23,
+      "legacy": "passenger_camera_023"
+    },
+    {
+      "name": "NAV_STAND_023",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        1.1896665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 23,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_024",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        1.0546665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 24,
+      "legacy": "passenger_seat_024"
+    },
+    {
+      "name": "NAV_EYE_024",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        1.0696666
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 24,
+      "legacy": "passenger_camera_024"
+    },
+    {
+      "name": "NAV_STAND_024",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        1.1896665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 24,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_025",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        0.2946665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 25,
+      "legacy": "passenger_seat_025"
+    },
+    {
+      "name": "NAV_EYE_025",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        0.3096665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 25,
+      "legacy": "passenger_camera_025"
+    },
+    {
+      "name": "NAV_STAND_025",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        0.4296665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 25,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_026",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        0.2946665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 26,
+      "legacy": "passenger_seat_026"
+    },
+    {
+      "name": "NAV_EYE_026",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        0.3096665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 26,
+      "legacy": "passenger_camera_026"
+    },
+    {
+      "name": "NAV_STAND_026",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        0.4296665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 26,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_027",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        0.2946665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 27,
+      "legacy": "passenger_seat_027"
+    },
+    {
+      "name": "NAV_EYE_027",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        0.3096665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 27,
+      "legacy": "passenger_camera_027"
+    },
+    {
+      "name": "NAV_STAND_027",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        0.4296665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 27,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_028",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        0.2946665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 28,
+      "legacy": "passenger_seat_028"
+    },
+    {
+      "name": "NAV_EYE_028",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        0.3096665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 28,
+      "legacy": "passenger_camera_028"
+    },
+    {
+      "name": "NAV_STAND_028",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        0.4296665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 28,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_029",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        -0.4653334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 29,
+      "legacy": "passenger_seat_029"
+    },
+    {
+      "name": "NAV_EYE_029",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        -0.4503334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 29,
+      "legacy": "passenger_camera_029"
+    },
+    {
+      "name": "NAV_STAND_029",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -0.3303334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 29,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_030",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        -0.4653334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 30,
+      "legacy": "passenger_seat_030"
+    },
+    {
+      "name": "NAV_EYE_030",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        -0.4503334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 30,
+      "legacy": "passenger_camera_030"
+    },
+    {
+      "name": "NAV_STAND_030",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -0.3303334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 30,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_031",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        -1.2253335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 31,
+      "legacy": "passenger_seat_031"
+    },
+    {
+      "name": "NAV_EYE_031",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        -1.2103335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 31,
+      "legacy": "passenger_camera_031"
+    },
+    {
+      "name": "NAV_STAND_031",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -1.0903335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 31,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_032",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        -1.2253335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 32,
+      "legacy": "passenger_seat_032"
+    },
+    {
+      "name": "NAV_EYE_032",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        -1.2103335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 32,
+      "legacy": "passenger_camera_032"
+    },
+    {
+      "name": "NAV_STAND_032",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -1.0903335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 32,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_033",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        -1.2253335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 33,
+      "legacy": "passenger_seat_033"
+    },
+    {
+      "name": "NAV_EYE_033",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        -1.2103335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 33,
+      "legacy": "passenger_camera_033"
+    },
+    {
+      "name": "NAV_STAND_033",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -1.0903335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 33,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_034",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        -1.2253335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 34,
+      "legacy": "passenger_seat_034"
+    },
+    {
+      "name": "NAV_EYE_034",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        -1.2103335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 34,
+      "legacy": "passenger_camera_034"
+    },
+    {
+      "name": "NAV_STAND_034",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -1.0903335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 34,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_035",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        -1.9853334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 35,
+      "legacy": "passenger_seat_035"
+    },
+    {
+      "name": "NAV_EYE_035",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        -1.9703335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 35,
+      "legacy": "passenger_camera_035"
+    },
+    {
+      "name": "NAV_STAND_035",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -1.8503336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 35,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_036",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        -1.9853334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 36,
+      "legacy": "passenger_seat_036"
+    },
+    {
+      "name": "NAV_EYE_036",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        -1.9703335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 36,
+      "legacy": "passenger_camera_036"
+    },
+    {
+      "name": "NAV_STAND_036",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -1.8503336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 36,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_037",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        -1.9853334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 37,
+      "legacy": "passenger_seat_037"
+    },
+    {
+      "name": "NAV_EYE_037",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        -1.9703335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 37,
+      "legacy": "passenger_camera_037"
+    },
+    {
+      "name": "NAV_STAND_037",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -1.8503336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 37,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_038",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        -1.9853334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 38,
+      "legacy": "passenger_seat_038"
+    },
+    {
+      "name": "NAV_EYE_038",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        -1.9703335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 38,
+      "legacy": "passenger_camera_038"
+    },
+    {
+      "name": "NAV_STAND_038",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -1.8503336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 38,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_039",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        -2.7453337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 39,
+      "legacy": "passenger_seat_039"
+    },
+    {
+      "name": "NAV_EYE_039",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        -2.7303336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 39,
+      "legacy": "passenger_camera_039"
+    },
+    {
+      "name": "NAV_STAND_039",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -2.6103337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 39,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_040",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        -2.7453337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 40,
+      "legacy": "passenger_seat_040"
+    },
+    {
+      "name": "NAV_EYE_040",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        -2.7303336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 40,
+      "legacy": "passenger_camera_040"
+    },
+    {
+      "name": "NAV_STAND_040",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -2.6103337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 40,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_041",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        -2.7453337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 41,
+      "legacy": "passenger_seat_041"
+    },
+    {
+      "name": "NAV_EYE_041",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        -2.7303336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 41,
+      "legacy": "passenger_camera_041"
+    },
+    {
+      "name": "NAV_STAND_041",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -2.6103337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 41,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_042",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        -2.7453337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 42,
+      "legacy": "passenger_seat_042"
+    },
+    {
+      "name": "NAV_EYE_042",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        -2.7303336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 42,
+      "legacy": "passenger_camera_042"
+    },
+    {
+      "name": "NAV_STAND_042",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -2.6103337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 42,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_043",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        -3.5053337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 43,
+      "legacy": "passenger_seat_043"
+    },
+    {
+      "name": "NAV_EYE_043",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        -3.4903336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 43,
+      "legacy": "passenger_camera_043"
+    },
+    {
+      "name": "NAV_STAND_043",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -3.3703337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 43,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_044",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        -3.5053337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 44,
+      "legacy": "passenger_seat_044"
+    },
+    {
+      "name": "NAV_EYE_044",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        -3.4903336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 44,
+      "legacy": "passenger_camera_044"
+    },
+    {
+      "name": "NAV_STAND_044",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -3.3703337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 44,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_045",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        -3.5053337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 45,
+      "legacy": "passenger_seat_045"
+    },
+    {
+      "name": "NAV_EYE_045",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        -3.4903336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 45,
+      "legacy": "passenger_camera_045"
+    },
+    {
+      "name": "NAV_STAND_045",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -3.3703337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 45,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_046",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        -3.5053337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 46,
+      "legacy": "passenger_seat_046"
+    },
+    {
+      "name": "NAV_EYE_046",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        -3.4903336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 46,
+      "legacy": "passenger_camera_046"
+    },
+    {
+      "name": "NAV_STAND_046",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -3.3703337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 46,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_047",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        -4.2653322
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 47,
+      "legacy": "passenger_seat_047"
+    },
+    {
+      "name": "NAV_EYE_047",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        -4.2503324
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 47,
+      "legacy": "passenger_camera_047"
+    },
+    {
+      "name": "NAV_STAND_047",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -4.130332
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 47,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_048",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        -4.2653337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 48,
+      "legacy": "passenger_seat_048"
+    },
+    {
+      "name": "NAV_EYE_048",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        -4.2503338
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 48,
+      "legacy": "passenger_camera_048"
+    },
+    {
+      "name": "NAV_STAND_048",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -4.1303334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 48,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_049",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        -4.2653337
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 49,
+      "legacy": "passenger_seat_049"
+    },
+    {
+      "name": "NAV_EYE_049",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        -4.2503338
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 49,
+      "legacy": "passenger_camera_049"
+    },
+    {
+      "name": "NAV_STAND_049",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -4.1303334
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 49,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_050",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        -4.2653322
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 50,
+      "legacy": "passenger_seat_050"
+    },
+    {
+      "name": "NAV_EYE_050",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        -4.2503324
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 50,
+      "legacy": "passenger_camera_050"
+    },
+    {
+      "name": "NAV_STAND_050",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -4.130332
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 50,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_051",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.97,
+        1.9299999,
+        -5.0251417
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 51,
+      "legacy": "passenger_seat_051"
+    },
+    {
+      "name": "NAV_EYE_051",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.97,
+        2.52,
+        -5.0101566
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 51,
+      "legacy": "passenger_camera_051"
+    },
+    {
+      "name": "NAV_STAND_051",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -4.8901253
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 51,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_052",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.48,
+        1.9299999,
+        -5.025322
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 52,
+      "legacy": "passenger_seat_052"
+    },
+    {
+      "name": "NAV_EYE_052",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.48,
+        2.52,
+        -5.010323
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 52,
+      "legacy": "passenger_camera_052"
+    },
+    {
+      "name": "NAV_STAND_052",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -4.8903213
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 52,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_053",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.48,
+        1.9299999,
+        -5.025322
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 53,
+      "legacy": "passenger_seat_053"
+    },
+    {
+      "name": "NAV_EYE_053",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.48,
+        2.52,
+        -5.010323
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 53,
+      "legacy": "passenger_camera_053"
+    },
+    {
+      "name": "NAV_STAND_053",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -4.8903213
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 53,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_054",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.97,
+        1.9299999,
+        -5.0251417
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 54,
+      "legacy": "passenger_seat_054"
+    },
+    {
+      "name": "NAV_EYE_054",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.97,
+        2.52,
+        -5.0101566
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 54,
+      "legacy": "passenger_camera_054"
+    },
+    {
+      "name": "NAV_STAND_054",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -4.8901253
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 54,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_055",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.98,
+        1.9299999,
+        -6.1778698
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 55,
+      "legacy": "passenger_seat_055"
+    },
+    {
+      "name": "NAV_EYE_055",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.98,
+        2.52,
+        -6.1634421
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 55,
+      "legacy": "passenger_camera_055"
+    },
+    {
+      "name": "NAV_STAND_055",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -5.5799999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 55,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_056",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.49,
+        1.9299999,
+        -6.194242
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 56,
+      "legacy": "passenger_seat_056"
+    },
+    {
+      "name": "NAV_EYE_056",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.49,
+        2.52,
+        -6.1792779
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 56,
+      "legacy": "passenger_camera_056"
+    },
+    {
+      "name": "NAV_STAND_056",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -5.5799999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 56,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_057",
+      "kind": "seat",
+      "position_xyz_m": [
+        0,
+        1.9299999,
+        -6.1953335
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 57,
+      "legacy": "passenger_seat_057"
+    },
+    {
+      "name": "NAV_EYE_057",
+      "kind": "eye",
+      "position_xyz_m": [
+        0,
+        2.52,
+        -6.1803336
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 57,
+      "legacy": "passenger_camera_057"
+    },
+    {
+      "name": "NAV_STAND_057",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -5.5799999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 57,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_058",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.49,
+        1.9299999,
+        -6.194242
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 58,
+      "legacy": "passenger_seat_058"
+    },
+    {
+      "name": "NAV_EYE_058",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.49,
+        2.52,
+        -6.1792779
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 58,
+      "legacy": "passenger_camera_058"
+    },
+    {
+      "name": "NAV_STAND_058",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -5.5799999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 58,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_SEAT_059",
+      "kind": "seat",
+      "position_xyz_m": [
+        0.98,
+        1.9299999,
+        -6.1778698
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 59,
+      "legacy": "passenger_seat_059"
+    },
+    {
+      "name": "NAV_EYE_059",
+      "kind": "eye",
+      "position_xyz_m": [
+        0.98,
+        2.52,
+        -6.1634421
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 59,
+      "legacy": "passenger_camera_059"
+    },
+    {
+      "name": "NAV_STAND_059",
+      "kind": "stand",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -5.5799999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "seat_id": 59,
+      "shared_aisle_position": true
+    },
+    {
+      "name": "NAV_ENTRY_FRONT_OUTSIDE",
+      "kind": "entry_outside",
+      "position_xyz_m": [
+        1.4400001,
+        0,
+        6.1199999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "door": "RFront"
+    },
+    {
+      "name": "NAV_ENTRY_FRONT_THRESHOLD",
+      "kind": "threshold",
+      "position_xyz_m": [
+        1.1174999,
+        0.345,
+        6.1199999
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_ENTRY_FRONT_INSIDE",
+      "kind": "entry_inside",
+      "position_xyz_m": [
+        0,
+        1.33,
+        5.1500001
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_ENTRY_REAR_OUTSIDE",
+      "kind": "entry_outside",
+      "position_xyz_m": [
+        1.4400001,
+        0,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "door": "RRear"
+    },
+    {
+      "name": "NAV_ENTRY_REAR_THRESHOLD",
+      "kind": "threshold",
+      "position_xyz_m": [
+        1.1174999,
+        0.345,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_ENTRY_REAR_INSIDE",
+      "kind": "entry_inside",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -0.665
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_DRIVER_STAND",
+      "kind": "stand",
+      "position_xyz_m": [
+        -0.04,
+        1.33,
+        5.2800002
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_STAND_DRIVER",
+      "kind": "stand",
+      "position_xyz_m": [
+        -0.04,
+        1.33,
+        5.2800002
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_AISLE_FRONT",
+      "kind": "aisle",
+      "position_xyz_m": [
+        0,
+        1.33,
+        5.1500001
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_AISLE_MIDDLE",
+      "kind": "aisle",
+      "position_xyz_m": [
+        0,
+        1.33,
+        0
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_AISLE_REAR",
+      "kind": "aisle",
+      "position_xyz_m": [
+        0,
+        1.33,
+        -5.5500002
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "NAV_SEAT_DRIVER",
+      "kind": "seat",
+      "position_xyz_m": [
+        -0.7,
+        1.3099999,
+        5.5133319
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "legacy": "driver_seat"
+    },
+    {
+      "name": "NAV_EYE_DRIVER",
+      "kind": "eye",
+      "position_xyz_m": [
+        -0.7,
+        1.9400001,
+        5.5155611
+      ],
+      "forward": [
+        0,
+        0,
+        1
+      ],
+      "legacy": "driver_camera"
+    }
+  ],
+  "stairs": [
+    {
+      "name": "STEP_FRONT_01",
+      "entry": "front",
+      "index": 1,
+      "height_m": 0.345,
+      "top_center_xyz_m": [
+        1.1175000000000002,
+        0.345,
+        6.12
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          1.04,
+          0.345,
+          5.82
+        ],
+        "max": [
+          1.195,
+          0.345,
+          6.42
+        ]
+      },
+      "rise_from_previous_m": 0.345
+    },
+    {
+      "name": "STEP_FRONT_02",
+      "entry": "front",
+      "index": 2,
+      "height_m": 0.53,
+      "top_center_xyz_m": [
+        0.94,
+        0.53,
+        6.12
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.84,
+          0.53,
+          5.82
+        ],
+        "max": [
+          1.04,
+          0.53,
+          6.42
+        ]
+      },
+      "rise_from_previous_m": 0.185
+    },
+    {
+      "name": "STEP_FRONT_03",
+      "entry": "front",
+      "index": 3,
+      "height_m": 0.7300000000000001,
+      "top_center_xyz_m": [
+        0.7399999999999999,
+        0.7300000000000001,
+        6.12
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.6399999999999999,
+          0.7300000000000001,
+          5.82
+        ],
+        "max": [
+          0.8399999999999999,
+          0.7300000000000001,
+          6.42
+        ]
+      },
+      "rise_from_previous_m": 0.2
+    },
+    {
+      "name": "STEP_FRONT_04",
+      "entry": "front",
+      "index": 4,
+      "height_m": 0.93,
+      "top_center_xyz_m": [
+        0.5399999999999999,
+        0.93,
+        6.12
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.43999999999999995,
+          0.93,
+          5.82
+        ],
+        "max": [
+          0.6399999999999999,
+          0.93,
+          6.42
+        ]
+      },
+      "rise_from_previous_m": 0.2
+    },
+    {
+      "name": "STEP_FRONT_05",
+      "entry": "front",
+      "index": 5,
+      "height_m": 1.13,
+      "top_center_xyz_m": [
+        0.29000000000000004,
+        1.13,
+        5.702500000000001
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.04,
+          1.13,
+          5.585
+        ],
+        "max": [
+          0.54,
+          1.13,
+          5.82
+        ]
+      },
+      "rise_from_previous_m": 0.2
+    },
+    {
+      "name": "STEP_FRONT_06",
+      "entry": "front",
+      "index": 6,
+      "height_m": 1.33,
+      "top_center_xyz_m": [
+        0.14250000000000002,
+        1.33,
+        5.467499999999999
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          -0.255,
+          1.33,
+          5.35
+        ],
+        "max": [
+          0.54,
+          1.33,
+          5.585
+        ]
+      },
+      "rise_from_previous_m": 0.2
+    },
+    {
+      "name": "STEP_REAR_01",
+      "entry": "rear",
+      "index": 1,
+      "height_m": 0.345,
+      "top_center_xyz_m": [
+        1.1175000000000002,
+        0.345,
+        -0.6649999999999999
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          1.04,
+          0.345,
+          -1.015
+        ],
+        "max": [
+          1.195,
+          0.345,
+          -0.315
+        ]
+      },
+      "rise_from_previous_m": 0.345
+    },
+    {
+      "name": "STEP_REAR_02",
+      "entry": "rear",
+      "index": 2,
+      "height_m": 0.53,
+      "top_center_xyz_m": [
+        0.94,
+        0.53,
+        -0.6649999999999999
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.84,
+          0.53,
+          -1.015
+        ],
+        "max": [
+          1.04,
+          0.53,
+          -0.315
+        ]
+      },
+      "rise_from_previous_m": 0.185
+    },
+    {
+      "name": "STEP_REAR_03",
+      "entry": "rear",
+      "index": 3,
+      "height_m": 0.7300000000000001,
+      "top_center_xyz_m": [
+        0.7399999999999999,
+        0.7300000000000001,
+        -0.6649999999999999
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.6399999999999999,
+          0.7300000000000001,
+          -1.015
+        ],
+        "max": [
+          0.8399999999999999,
+          0.7300000000000001,
+          -0.315
+        ]
+      },
+      "rise_from_previous_m": 0.2
+    },
+    {
+      "name": "STEP_REAR_04",
+      "entry": "rear",
+      "index": 4,
+      "height_m": 0.93,
+      "top_center_xyz_m": [
+        0.5399999999999999,
+        0.93,
+        -0.6649999999999999
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.43999999999999995,
+          0.93,
+          -1.015
+        ],
+        "max": [
+          0.6399999999999999,
+          0.93,
+          -0.315
+        ]
+      },
+      "rise_from_previous_m": 0.2
+    },
+    {
+      "name": "STEP_REAR_05",
+      "entry": "rear",
+      "index": 5,
+      "height_m": 1.13,
+      "top_center_xyz_m": [
+        0.33999999999999997,
+        1.13,
+        -0.6649999999999999
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.24,
+          1.13,
+          -1.015
+        ],
+        "max": [
+          0.43999999999999995,
+          1.13,
+          -0.315
+        ]
+      },
+      "rise_from_previous_m": 0.2
+    },
+    {
+      "name": "STEP_REAR_06",
+      "entry": "rear",
+      "index": 6,
+      "height_m": 1.33,
+      "top_center_xyz_m": [
+        0.1399999999999998,
+        1.33,
+        -0.6649999999999999
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          0.039999999999999813,
+          1.33,
+          -1.015
+        ],
+        "max": [
+          0.23999999999999977,
+          1.33,
+          -0.315
+        ]
+      },
+      "rise_from_previous_m": 0.2
+    },
+    {
+      "name": "STEP_DRIVER_01",
+      "entry": "driver",
+      "index": 1,
+      "height_m": 1.095,
+      "top_center_xyz_m": [
+        -0.3225,
+        1.095,
+        5.56
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          -0.43,
+          1.095,
+          5.35
+        ],
+        "max": [
+          -0.215,
+          1.095,
+          5.77
+        ]
+      },
+      "rise_from_previous_m": 0.235
+    },
+    {
+      "name": "STEP_DRIVER_02",
+      "entry": "driver",
+      "index": 2,
+      "height_m": 1.33,
+      "top_center_xyz_m": [
+        -0.0875,
+        1.33,
+        5.56
+      ],
+      "top_bounds_xyz_m": {
+        "min": [
+          -0.215,
+          1.33,
+          5.35
+        ],
+        "max": [
+          0.04,
+          1.33,
+          5.77
+        ]
+      },
+      "rise_from_previous_m": 0.235
+    }
+  ],
+  "collisions": [
+    {
+      "name": "COL_WALL_-1_0",
+      "shape": "box",
+      "center_xyz_m": [
+        -1.228,
+        2.14,
+        -0.08000000000000007
+      ],
+      "dimensions_xyz_m": [
+        0.035,
+        1.7,
+        13.02
+      ],
+      "half_extents_xyz_m": [
+        0.0175,
+        0.85,
+        6.51
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "wall",
+      "follow_node": null
+    },
+    {
+      "name": "COL_WALL_1_0",
+      "shape": "box",
+      "center_xyz_m": [
+        1.228,
+        2.14,
+        2.455
+      ],
+      "dimensions_xyz_m": [
+        0.035,
+        1.7,
+        5.49
+      ],
+      "half_extents_xyz_m": [
+        0.0175,
+        0.85,
+        2.745
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "wall",
+      "follow_node": null
+    },
+    {
+      "name": "COL_WALL_1_1",
+      "shape": "box",
+      "center_xyz_m": [
+        1.228,
+        2.14,
+        -3.815
+      ],
+      "dimensions_xyz_m": [
+        0.035,
+        1.7,
+        5.55
+      ],
+      "half_extents_xyz_m": [
+        0.0175,
+        0.85,
+        2.775
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "wall",
+      "follow_node": null
+    },
+    {
+      "name": "COL_REAR_WALL",
+      "shape": "box",
+      "center_xyz_m": [
+        0,
+        2.4,
+        -6.6
+      ],
+      "dimensions_xyz_m": [
+        2.44,
+        1.84,
+        0.05
+      ],
+      "half_extents_xyz_m": [
+        1.22,
+        0.92,
+        0.025
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "wall",
+      "follow_node": null
+    },
+    {
+      "name": "COL_DASH_DRIVER",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.71,
+        1.4,
+        6.24
+      ],
+      "dimensions_xyz_m": [
+        1,
+        0.54,
+        0.45
+      ],
+      "half_extents_xyz_m": [
+        0.5,
+        0.27,
+        0.225
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "dashboard",
+      "follow_node": null
+    },
+    {
+      "name": "COL_DASH_CENTRE",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.2,
+        1.44,
+        6.12
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        0.54,
+        0.32
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.27,
+        0.16
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "dashboard",
+      "follow_node": null
+    },
+    {
+      "name": "COL_ENTRY_FRONT_PARTITION",
+      "shape": "box",
+      "center_xyz_m": [
+        0.566,
+        1.415,
+        5.435
+      ],
+      "dimensions_xyz_m": [
+        0.026,
+        1.07,
+        0.63
+      ],
+      "half_extents_xyz_m": [
+        0.013,
+        0.535,
+        0.315
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "partition",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_001",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        4.800348968505859
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_002",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        4.804005832672119
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_003",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        4.804005832672119
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_004",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        4.800348968505859
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_005",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        4.048879356384277
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_006",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        4.049188346862793
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_007",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        4.049188346862793
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_008",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        4.048879356384277
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_009",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        3.2896349143981936
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_010",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        3.289647312164307
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_011",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        3.289647312164307
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_012",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        3.2896349143981936
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_013",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        2.52966591835022
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_014",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        2.529666156768799
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_015",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        2.529666156768799
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_016",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        2.52966591835022
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_017",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        1.7696665239334106
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_018",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        1.7696665239334106
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_019",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        1.7696665239334106
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_020",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        1.7696665239334106
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_021",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        1.0096665334701538
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_022",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        1.0096665334701538
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_023",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        1.0096665334701538
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_024",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        1.0096665334701538
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_025",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        0.24966654300689697
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_026",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        0.24966654300689697
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_027",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        0.24966654300689697
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_028",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        0.24966654300689697
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_029",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        -0.5103334474563599
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_030",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        -0.5103334474563599
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_031",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        -1.2703334379196167
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_032",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        -1.2703334379196167
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_033",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        -1.2703334379196167
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_034",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        -1.2703334379196167
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_035",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        -2.030333547592163
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_036",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        -2.030333547592163
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_037",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        -2.030333547592163
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_038",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        -2.030333547592163
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_039",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        -2.790333776473999
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_040",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        -2.790333776473999
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_041",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        -2.790333776473999
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_042",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        -2.790333776473999
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_043",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        -3.5503337669372557
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_044",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        -3.5503337669372557
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_045",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        -3.5503337669372557
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_046",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        -3.5503337669372557
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_047",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        -4.310332088470459
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_048",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        -4.310333518981934
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_049",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        -4.310333518981934
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_050",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        -4.310332088470459
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_051",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9700000286102295,
+        2.12,
+        -5.070125370025635
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_052",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.47999998927116394,
+        2.12,
+        -5.0703213500976565
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_053",
+      "shape": "box",
+      "center_xyz_m": [
+        0.47999998927116394,
+        2.12,
+        -5.0703213500976565
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_054",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9700000286102295,
+        2.12,
+        -5.070125370025635
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_055",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.9800000190734863,
+        2.12,
+        -6.222289352416992
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_056",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.49000000953674316,
+        2.12,
+        -6.239206104278565
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_057",
+      "shape": "box",
+      "center_xyz_m": [
+        0,
+        2.12,
+        -6.240333824157715
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_058",
+      "shape": "box",
+      "center_xyz_m": [
+        0.49000000953674316,
+        2.12,
+        -6.239206104278565
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_059",
+      "shape": "box",
+      "center_xyz_m": [
+        0.9800000190734863,
+        2.12,
+        -6.222289352416992
+      ],
+      "dimensions_xyz_m": [
+        0.45,
+        1.18,
+        0.49
+      ],
+      "half_extents_xyz_m": [
+        0.225,
+        0.59,
+        0.245
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_SEAT_DRIVER",
+      "shape": "box",
+      "center_xyz_m": [
+        -0.7,
+        1.45,
+        5.5
+      ],
+      "dimensions_xyz_m": [
+        0.53,
+        1.2,
+        0.67
+      ],
+      "half_extents_xyz_m": [
+        0.265,
+        0.6,
+        0.335
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "seat",
+      "follow_node": null
+    },
+    {
+      "name": "COL_DOOR_FRONT",
+      "shape": "box",
+      "center_xyz_m": [
+        1.2220370769500732,
+        1.7867958545684814,
+        6.108422756195068
+      ],
+      "dimensions_xyz_m": [
+        0.10589098930358887,
+        2.9209179878234863,
+        1.0753822326660156
+      ],
+      "half_extents_xyz_m": [
+        0.052945494651794434,
+        1.4604589939117432,
+        0.5376911163330078
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "door",
+      "follow_node": "DOOR_FRONT"
+    },
+    {
+      "name": "COL_DOOR_REAR",
+      "shape": "box",
+      "center_xyz_m": [
+        1.2220370769500732,
+        1.2281591892242432,
+        -0.6605418920516968
+      ],
+      "dimensions_xyz_m": [
+        0.10589098930358887,
+        1.8036445379257202,
+        0.8295831084251404
+      ],
+      "half_extents_xyz_m": [
+        0.052945494651794434,
+        0.9018222689628601,
+        0.4147915542125702
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "door",
+      "follow_node": "DOOR_REAR"
+    },
+    {
+      "name": "COL_STAIR_GUARD_FRONT_0",
+      "shape": "box",
+      "center_xyz_m": [
+        0.75,
+        1.1,
+        6.45
+      ],
+      "dimensions_xyz_m": [
+        0.98,
+        0.75,
+        0.025
+      ],
+      "half_extents_xyz_m": [
+        0.49,
+        0.375,
+        0.0125
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "stair_guard",
+      "follow_node": null
+    },
+    {
+      "name": "COL_STAIR_GUARD_FRONT_1",
+      "shape": "box",
+      "center_xyz_m": [
+        0.87,
+        1.45,
+        5.74
+      ],
+      "dimensions_xyz_m": [
+        0.6,
+        1.05,
+        0.025
+      ],
+      "half_extents_xyz_m": [
+        0.3,
+        0.525,
+        0.0125
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "stair_guard",
+      "follow_node": null
+    },
+    {
+      "name": "COL_STAIR_GUARD_REAR_0",
+      "shape": "box",
+      "center_xyz_m": [
+        0.75,
+        1.1,
+        -0.28
+      ],
+      "dimensions_xyz_m": [
+        0.98,
+        0.75,
+        0.025
+      ],
+      "half_extents_xyz_m": [
+        0.49,
+        0.375,
+        0.0125
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "stair_guard",
+      "follow_node": null
+    },
+    {
+      "name": "COL_STAIR_GUARD_REAR_1",
+      "shape": "box",
+      "center_xyz_m": [
+        0.75,
+        1.1,
+        -1.05
+      ],
+      "dimensions_xyz_m": [
+        0.98,
+        0.75,
+        0.025
+      ],
+      "half_extents_xyz_m": [
+        0.49,
+        0.375,
+        0.0125
+      ],
+      "quaternion_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "kind": "stair_guard",
+      "follow_node": null
+    }
+  ],
+  "door_bindings": {
+    "RFront": "DOOR_FRONT",
+    "RRear": "DOOR_REAR"
+  },
+  "limitations": [
+    "Navigation ramps are authored proxies. The game agent must hide helper meshes, apply door gating and use step-aware locomotion.",
+    "Window-seat occupants use the same aisle standing point as their row; no walking corridor through occupied seats is invented.",
+    "Existing door mechanism travel retained; real OEM linkage not measured."
+  ],
+  "doors": [
+    {
+      "name": "DOOR_FRONT",
+      "source_name": "Tourismo_Door_R1",
+      "kind": "passenger_door",
+      "pivot_xyz_m": [
+        1.2400000095367432,
+        0.33000004291534424,
+        6.541546106338501
+      ],
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.12,
+      "max_angle_deg": -64.1712730546522,
+      "translation_local_m": [
+        0.1,
+        0,
+        0
+      ],
+      "translation_curve": "x = 0.10 * min(1,5*t), rotation = max_angle*t, 0<=t<=1",
+      "children": [
+        "Tourismo_Door_R1_Hinge_Link",
+        "Tourismo_Door_R1_Hinge_Link.001",
+        "GLASS_DOOR_FRONT_01"
+      ],
+      "mechanism_verified_on_real_vehicle": false,
+      "parameter_source": "Existing authored rig; real mechanism and manufacturer travel were not supplied.",
+      "game_id": "RFront",
+      "collision": "COL_DOOR_FRONT",
+      "threshold_height_m": 0.345,
+      "reference_pose": "closed",
+      "real_mechanism_verified": false
+    },
+    {
+      "name": "DOOR_REAR",
+      "source_name": "Tourismo_Door_R2",
+      "kind": "passenger_door",
+      "pivot_xyz_m": [
+        1.2400000095367432,
+        0.33000004291534424,
+        -0.25533342361450195
+      ],
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.12,
+      "max_angle_deg": -64.1712730546522,
+      "translation_local_m": [
+        0.1,
+        0,
+        0
+      ],
+      "translation_curve": "x = 0.10 * min(1,5*t), rotation = max_angle*t, 0<=t<=1",
+      "children": [
+        "Tourismo_Door_R2_Hinge_Link",
+        "Tourismo_Door_R2_Hinge_Link.001"
+      ],
+      "mechanism_verified_on_real_vehicle": false,
+      "parameter_source": "Existing authored rig; real mechanism and manufacturer travel were not supplied.",
+      "game_id": "RRear",
+      "collision": "COL_DOOR_REAR",
+      "threshold_height_m": 0.345,
+      "reference_pose": "closed",
+      "real_mechanism_verified": false
+    }
+  ],
+  "navigation_points_are": "Feet positions, except NAV_EYE_* which are explicitly eye positions.",
+  "stair_policy": "Use a step-aware character controller. Visible treads are level; NAV_WALKABLE is a continuous ramp proxy. First threshold is 0.345 m to match the preserved exterior opening; second rise is 0.185 m and the remaining rises are 0.20 m.",
+  "standing_clearance": {
+    "aisle_floor_m": 1.33,
+    "ceiling_m": 3.34,
+    "free_height_m": 2.01,
+    "eye_height_above_floor_m": 1.62,
+    "central_clear_width_m": 0.45
+  }
+}
