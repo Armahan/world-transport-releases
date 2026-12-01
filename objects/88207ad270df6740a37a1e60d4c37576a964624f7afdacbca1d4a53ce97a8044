@@ -1,0 +1,19 @@
+// Navigation data exported in the final game chassis coordinates, metres.
+const finite3=p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite);
+export function createCoachNavigation(data){
+ if(data?.schema!==1||!Array.isArray(data.triangles)||!data.triangles.length||data.triangles.length>20000)throw Error('Tourismo: invalid walkable schema');
+ const triangles=data.triangles.map(t=>{if(!Array.isArray(t)||t.length!==3||!t.every(finite3))throw Error('Invalid triangle');return t});
+ const entries=Object.entries(data.entries||{}).filter(([id,e])=>['RFront','RRear'].includes(id)&&finite3(e.outside)&&finite3(e.inside)&&finite3(e.threshold));
+ const seats=Object.entries(data.seats||{}).filter(([id,s])=>/^-?\d+$/.test(id)&&finite3(s.stand));
+ const boxes=(data.colliders||[]).filter(b=>finite3(b.min)&&finite3(b.max));
+ if(!entries.length||!seats.length)throw Error('Missing entries or seats');
+ function floor(x,z,ref=0,up=.30,down=.38){let best=null,delta=Infinity;for(const [a,b,c] of triangles){const den=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(den)<1e-8)continue;const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/den,v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/den;if(u<-.00001||v<-.00001||u+v>1.00001)continue;const y=u*a[1]+v*b[1]+(1-u-v)*c[1],d=y-ref;if(d>up||d<-down||Math.abs(d)>=delta)continue;best=y;delta=Math.abs(d)}return best}
+ function blocked(x,y,z,r=.18){return boxes.some(b=>x+r>b.min[0]&&x-r<b.max[0]&&z+r>b.min[2]&&z-r<b.max[2]&&y+1.62>b.min[1]+.025&&y+.07<b.max[1])}
+ function stand(p){const y=floor(p[0],p[2],p[1],.32,.32);return y===null||blocked(p[0],y,p[2])?null:[p[0],y,p[2]]}
+ function move(p,dx,dz,doorOpen){let q=p.slice();const count=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.055));for(let i=0;i<count;i++){const candidates=[[dx/count,dz/count],[dx/count,0],[0,dz/count]];for(const [a,b] of candidates){if(!a&&!b)continue;const x=q[0]+a,z=q[2]+b,y=floor(x,z,q[1]);if(y===null||blocked(x,y,z))continue;
+ // Crossing the door's threshold requires an open door. Other cabin walls are colliders.
+ let gate=false;for(const [id,e] of entries){const A=e.outside,B=e.inside,C=e.threshold,vx=B[0]-A[0],vz=B[2]-A[2],l=Math.hypot(vx,vz)||1,side=(p)=>(p[0]-C[0])*vx+(p[2]-C[2])*vz;if(!doorOpen(id)&&side(q)*side([x,y,z])<=0&&Math.hypot(x-C[0],z-C[2])<.85&&Math.abs(y-C[1])<.75){gate=true;break}}if(gate)continue;
+ q=[x,y,z];break}}return q}
+ function nearest(list,p,field,max){let best=null,d=max;for(const [id,e] of list){const a=e[field],v=Math.hypot(a[0]-p[0],a[1]-p[1],a[2]-p[2]);if(v<d){best={id,...e};d=v}}return best}
+ return {floor,stand,move,entries:Object.fromEntries(entries),seats:Object.fromEntries(seats),nearEntry:(p,r=1.1)=>nearest(entries,p,'outside',r),nearSeat:(p,r=.65)=>nearest(seats,p,'stand',r)};
+}
