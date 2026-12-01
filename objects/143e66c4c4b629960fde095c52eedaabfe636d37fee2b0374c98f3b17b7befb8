@@ -1,0 +1,12 @@
+// All distances refer to the authored bus-local aisle and seat positions.
+export const SEAT_REACH=1.15;
+export function reachableSeat(s,p){return !!s&&Math.abs(s.stand[1]-p[1])<=.45&&Math.hypot(s.stand[0]-p[0],s.stand[2]-p[2])<=SEAT_REACH}
+export function nearestFreeSeat(seats,p,heading,busy,allowDriver=false){
+ const rows=Object.entries(seats).map(([id,s])=>({id:Number(id),s})).filter(({id,s})=>(id>=0||allowDriver)&&reachableSeat(s,p)&&!busy(id));
+ return rows.map(({id,s})=>{const a=s.seat||s.stand,dx=a[0]-p[0],dz=a[2]-p[2],dist=Math.hypot(dx,dz),dot=(dx*Math.sin(heading)+dz*Math.cos(heading))/Math.max(.01,dist);return {id,score:Math.hypot(s.stand[0]-p[0],s.stand[2]-p[2])+.18*dist-.22*dot+(id<0?.25:0)}}).sort((a,b)=>a.score-b.score)[0]?.id??null
+}
+function rayBox(o,d,min,max){let lo=0,hi=2.8;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-8){if(o[i]<min[i]||o[i]>max[i])return null;continue}let a=(min[i]-o[i])/d[i],b=(max[i]-o[i])/d[i];if(a>b)[a,b]=[b,a];lo=Math.max(lo,a);hi=Math.min(hi,b);if(lo>hi)return null}return lo}
+export function pickCabinSeat(seats,p,o,d,allowDriver=false){
+ const rows=[];for(const [key,s] of Object.entries(seats)){const id=Number(key);if(id<0&&!allowDriver||!reachableSeat(s,p)||!s.seat)continue;const [x,y,z]=s.seat;const t=rayBox(o,d,[x-.235,y-.21,z-.30],[x+.235,y+.65,z+.29]);if(t!==null)rows.push({id,t})}
+ return rows.sort((a,b)=>a.t-b.t)[0]||null
+}
