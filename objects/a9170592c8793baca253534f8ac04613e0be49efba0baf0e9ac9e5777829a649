@@ -1,0 +1,72 @@
+// Cell-local residential surfaces. Deterministic, bounded and based on mapped footprints.
+// These are inferred outdoor arrangements, not cadastral boundaries.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t});
+const hash=(x,z)=>{let n=Math.imul(Math.floor(x*3),374761393)+Math.imul(Math.floor(z*3),668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
+const project=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z;return mix(a,b,clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1),0,1))};
+function inside(p,r){let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a.z>p.z)!==(b.z>p.z)&&p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x)yes=!yes}return yes}
+function bounds(r){return {minX:Math.min(...r.map(p=>p.x)),maxX:Math.max(...r.map(p=>p.x)),minZ:Math.min(...r.map(p=>p.z)),maxZ:Math.max(...r.map(p=>p.z))}}
+const edge=(p,r)=>{let d=Infinity;for(let i=1;i<r.length;i++)d=Math.min(d,dist(p,project(p,r[i-1],r[i])));return d};
+export function* planResidentialParcels(buildings,roads,opt){
+ const {nw,se,ground,blocked=()=>false,geo={lat:45},owns=(p)=>p.x>=nw.x&&p.x<se.x&&p.z>=nw.z&&p.z<se.z}=opt;
+ const tropical=Math.abs(geo.lat)<24,arid=geo.lat>15&&geo.lat<35&&geo.lon>-18&&geo.lon<65;
+ const surfaces=[],fences=[],plants=[],accesses=[],lots=[],seen=new Set(),rows=[];
+ for(const b of buildings){const r=b.rings?.[0]||b.e?.rings?.[0];if(!r?.length||r.length<4||b.raised)continue;const q=bounds(r),p={x:(q.minX+q.maxX)/2,z:(q.minZ+q.maxZ)/2},w=q.maxX-q.minX,l=q.maxZ-q.minZ;if(w*l<12||w>85||l>85||p.x<nw.x-65||p.x>se.x+65||p.z<nw.z-65||p.z>se.z+65)continue;const key=Math.round(p.x*2)+','+Math.round(p.z*2);if(seen.has(key))continue;seen.add(key);rows.push({b,r,q,p,w,l})}
+ const localRoads=roads.filter(r=>!r.bridge&&!r.tunnel&&!r.meta?.bridge&&!r.meta?.tunnel);
+ const bins=new Map(),cell=16;for(const s of localRoads){const pad=s.w*.5+3;for(let i=Math.floor((Math.min(s.a.x,s.b.x)-pad)/cell);i<=Math.floor((Math.max(s.a.x,s.b.x)+pad)/cell);i++)for(let j=Math.floor((Math.min(s.a.z,s.b.z)-pad)/cell);j<=Math.floor((Math.max(s.a.z,s.b.z)+pad)/cell);j++){const k=i+','+j;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(s)}}function nearest(p){let best=Infinity;for(const s of bins.get(Math.floor(p.x/cell)+','+Math.floor(p.z/cell))||[]){const q=project(p,s.a,s.b);best=Math.min(best,dist(p,q)-s.w*.5)}return best}
+ function safe(p,except,pad=.18){if(blocked(p.x,p.z)||nearest(p)<pad)return false;for(const b of rows){if(b===except||p.x<b.q.minX-pad||p.x>b.q.maxX+pad||p.z<b.q.minZ-pad||p.z>b.q.maxZ+pad)continue;if(inside(p,b.r)||edge(p,b.r)<pad)return false}return true}
+ const features=new Map();function insertFeature(s,w){const pad=w+2;for(let i=Math.floor((Math.min(s.a.x,s.b.x)-pad)/cell);i<=Math.floor((Math.max(s.a.x,s.b.x)+pad)/cell);i++)for(let j=Math.floor((Math.min(s.a.z,s.b.z)-pad)/cell);j<=Math.floor((Math.max(s.a.z,s.b.z)+pad)/cell);j++){const k=i+','+j;if(!features.has(k))features.set(k,[]);features.get(k).push({s,w})}}const near=(x,z,pad=0)=>{const p={x,z};for(let i=Math.floor((x-pad)/cell);i<=Math.floor((x+pad)/cell);i++)for(let j=Math.floor((z-pad)/cell);j<=Math.floor((z+pad)/cell);j++)for(const {s,w} of features.get(i+','+j)||[])if(dist(p,project(p,s.a,s.b))<w+pad)return true;return false};
+ function valid(a,b,w,except,road=null){const d=dist(a,b);if(d<.3||d>65)return false;const dx=(b.x-a.x)/d,dz=(b.z-a.z)/d,n=Math.ceil(d/1.5);let last=ground(a.x,a.z);for(let i=1;i<=n;i++){const p=mix(a,b,i/n),y=ground(p.x,p.z);if(!Number.isFinite(y)||Math.abs(y-last)>d/n*.48+.20)return false;last=y;for(const k of [-.42,0,.42]){const q={x:p.x-dz*k*w,z:p.z+dx*k*w};if(road&&i>=n-1&&dist(q,project(q,road.a,road.b))<=road.w*.5+.4){if(blocked(q.x,q.z))return false;continue}if(!safe(q,except,.06)||except&&inside(q,except.r))return false}}return true}
+ const material=(p,publicUse=false)=>publicUse?'paving':tropical?(hash(p.x,p.z)>.4?'warmconcrete':'gravel'):arid?'sand':hash(p.x,p.z)>.65?'paving':'gravel';
+ const add=(a,b,w,mat,type)=>{if(surfaces.length>=220)return;const s={a,b,w,material:mat,type};surfaces.push(s);insertFeature(s,w*.5)};
+ // Bounded A* over walkable terrain. An explicit road edge is the goal, not a
+ // point on the carriageway. Search only for houses whose direct access failed.
+ function* detour(b,road,a,end,w){
+  const step=2.2,maxNodes=680,margin=14,loX=Math.min(a.x,end.x)-margin,hiX=Math.max(a.x,end.x)+margin,loZ=Math.min(a.z,end.z)-margin,hiZ=Math.max(a.z,end.z)+margin;
+  const start={x:a.x,z:a.z},goal=end,open=[{p:start,g:0,f:dist(start,goal),prev:null}],scores=new Map(),key=p=>Math.round((p.x-a.x)/step)+','+Math.round((p.z-a.z)/step);
+  let count=0;scores.set(key(start),0);
+  while(open.length&&count++<maxNodes){if(count%12===0)yield;let i=0;for(let j=1;j<open.length;j++)if(open[j].f<open[i].f)i=j;const q=open.splice(i,1)[0];if(q.g>scores.get(key(q.p))+.001)continue;
+   if(dist(q.p,goal)<5&&valid(q.p,goal,w,null,road)){const points=[goal];for(let n=q;n;n=n.prev)points.push(n.p);points.reverse();const reduced=[points[0]];let at=0;while(at<points.length-1){let j=points.length-1;while(j>at+1&&!valid(points[at],points[j],w,at===0?b:null,j===points.length-1?road:null))j--;reduced.push(points[j]);at=j;}return reduced}
+   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const p={x:q.p.x+dx*step,z:q.p.z+dz*step};if(p.x<loX||p.x>hiX||p.z<loZ||p.z>hiZ||dist(p,start)>72||inside(p,b.r)||!valid(q.p,p,w,q.prev?null:b))continue;const g=q.g+dist(q.p,p)+Math.abs(ground(q.p.x,q.p.z)-ground(p.x,p.z))*1.7,k=key(p);if(g>=(scores.get(k)??Infinity))continue;scores.set(k,g);open.push({p,g,f:g+dist(p,goal)*1.12,prev:q})}
+  }return null
+ }
+ let searchBudget=18;
+ const owner=rows.filter(b=>owns(b.p)).sort((a,b)=>a.p.x-b.p.x||a.p.z-b.p.z).slice(0,55);
+ for(const b of owner){yield;const tag=String(b.b.source?.tags?.building||b.b.tags?.building||b.b.e?.tags?.building||'');if(/garage|shed|roof|ruins|hut/.test(tag))continue;const publicUse=b.w*b.l>300||/commercial|public|school|hospital|apartments/.test(tag),mat=material(b.p,publicUse);let best=null;
+ const candidates=localRoads.filter(s=>!['motorway','trunk','track'].includes(s.meta?.kind)&&!s.meta?.ramp).map(s=>({s,d:dist(b.p,project(b.p,s.a,s.b))})).filter(q=>q.d<Math.max(b.w,b.l)*.6+65).sort((a,b)=>a.d-b.d).slice(0,8);
+ for(const {s} of candidates){yield;const c=project(b.p,s.a,s.b);for(let i=1;i<b.r.length;i++){const a=project(c,b.r[i-1],b.r[i]),r=project(a,s.a,s.b),d=dist(a,r),gap=d-s.w/2;if(gap<.15||gap>60||best&&gap>=best.d)continue;const end=mix(r,a,clamp((s.w/2+.08)/d,0,1)),w=Math.min(publicUse?3.2:1.55,Math.max(.85,Math.min(b.w,b.l)*.4));for(const width of [w,Math.min(w,.85)])if(valid(a,end,width,b,s)){best={a,b:end,w:width,d:gap,s};break}}}
+ // A shared driveway is preferable to a road through a neighbouring house.
+ if(!best){for(const q of accesses){yield;const end=project(b.p,q.a,q.b);if(dist(b.p,end)>30)continue;let a=null,d=Infinity;for(let i=1;i<b.r.length;i++){const p=project(end,b.r[i-1],b.r[i]),l=dist(p,end);if(l<d){a=p;d=l}}if(a&&d>1&&valid(a,end,1.3,b)&&(!best||d<best.d))best={a,b:end,w:1.3,d,shared:true}}}
+ if(!best&&searchBudget>0){searchBudget--;for(const {s} of candidates.slice(0,3)){yield;const c=project(b.p,s.a,s.b);const edges=[];for(let i=1;i<b.r.length;i++){const a=project(c,b.r[i-1],b.r[i]),r=project(a,s.a,s.b),d=dist(a,r);if(d>s.w/2+.5&&d<62)edges.push({a,end:mix(r,a,(s.w/2+.08)/d),d})}edges.sort((a,b)=>a.d-b.d);for(const q of edges.slice(0,2)){const pts=yield* detour(b,s,q.a,q.end,1.05);if(!pts||surfaces.length+pts.length>=220)continue;best={a:pts[0],b:pts.at(-1),w:1.05,d:q.d,s,points:pts};break}if(best)break}}
+ if(best){const points=best.points||[best.a,best.b];for(let i=1;i<points.length;i++){add(points[i-1],points[i],best.w,mat,'access');accesses.push({...best,a:points[i-1],b:points[i]})}}
+ // Widen a safe part of the entrance into an actual courtyard, especially
+ // between a building and the street. Narrow sites retain their original apron.
+ if(best&&best.d>3.5&&surfaces.length<190){const points=best.points||[best.a,best.b],first=points[0],second=points[1],l=dist(first,second);if(l>3){const A=mix(first,second,.22),B=mix(first,second,.78),width=Math.min(publicUse?7:4.5,Math.max(best.w+1.5,l*.58));for(const w of [width,width*.74])if(w>best.w+.55&&valid(A,B,w,b)&&!inside(A,b.r)){const side=(w-best.w)/2,dx=(B.x-A.x)/dist(A,B),dz=(B.z-A.z)/dist(A,B),off=(best.w+side)/2;for(const sign of [-1,1])add({x:A.x-dz*off*sign,z:A.z+dx*off*sign},{x:B.x-dz*off*sign,z:B.z+dx*off*sign},side,mat,'court');break}}}
+ // A frontage apron and side collars give buildings a visible plot even if no access is inferable.
+ for(let i=1;i<b.r.length;i++){yield;const a=b.r[i-1],c=b.r[i],l=dist(a,c);if(l<1.6)continue;const dx=(c.x-a.x)/l,dz=(c.z-a.z)/l,m=mix(a,c,.5);let nx=-dz,nz=dx;if(inside({x:m.x+nx*.2,z:m.z+nz*.2},b.r)){nx=-nx;nz=-nz}
+ const front=best&&dist(best.a,project(best.a,a,c))<.15,width=front?Math.min(3.2,Math.max(1.0,best.d*.45)):Math.min(1.35,Math.max(.65,l*.18)),n=Math.ceil(l/2.5);
+ for(let j=0;j<n;j++){const A=mix(a,c,j/n),B=mix(a,c,(j+1)/n),p=mix(A,B,.5),shift=(p,d)=>({x:p.x+nx*d,z:p.z+nz*d});const u=shift(A,width*.52),v=shift(B,width*.52),outer=shift(p,width);if(![shift(A,width),outer,shift(B,width),u,v].every(q=>safe(q,b,.12)&&!inside(q,b.r)))continue;const heights=[u,v,outer].map(q=>ground(q.x,q.z));if(Math.max(...heights)-Math.min(...heights)>1.4)continue;add(u,v,width*.96,mat,'apron');
+ // Leave the entire entrance clear; boundaries follow actual terrain.
+ if(fences.length<140&&l>3&&hash(b.p.x,b.p.z)>.16&&!front&&!(best&&dist(outer,project(outer,best.a,best.b))<1.5)){const f=shift(A,width+.24),g=shift(B,width+.24);if([f,g,shift(p,width+.24)].every(q=>safe(q,b,.45))&&!near((f.x+g.x)/2,(f.z+g.z)/2,.1)&&Math.abs(ground(f.x,f.z)-ground(g.x,g.z))<.55){const row={a:f,b:g,style:tropical||arid?'wall':hash(b.p.x+7,b.p.z)>.5?'rail':'wall'};fences.push(row);insertFeature(row,.2)}}
+ if(!arid&&plants.length<70&&!front&&hash(p.x,p.z)>.72&&safe(shift(p,width+.7),b,.45)){const q=shift(p,width+.7);if(!near(q.x,q.z,.4))plants.push({...q,h:.5+hash(q.x,q.z)*.65})}
+ }}
+ lots.push({center:b.p,connected:!!best,material:mat,entrance:best?.a});
+ }
+ // Link neighbouring entrances on the same road side with a short pedestrian strip.
+ // Only connect validated open land; never span a carriageway or a mapped building.
+ let links=0;const pairs=new Set();
+ for(let i=0;i<accesses.length&&links<28;i++){yield;const a=accesses[i];if(!a.s||a.d<1.6)continue;let best=null;
+  const p=mix(a.b,a.a,Math.min(.65,1.05/Math.max(.1,dist(a.a,a.b))));
+  const ra=project(p,a.s.a,a.s.b),adx=a.s.b.x-a.s.a.x,adz=a.s.b.z-a.s.a.z,al=Math.hypot(adx,adz)||1,side=Math.sign((p.x-ra.x)*-adz+(p.z-ra.z)*adx);
+  for(let j=i+1;j<accesses.length;j++){const b=accesses[j];if(!b.s||b.d<1.6)continue;const q=mix(b.b,b.a,Math.min(.65,1.05/Math.max(.1,dist(b.a,b.b)))),d=dist(p,q);if(d<3||d>26||best&&d>=best.d)continue;
+   const bx=b.s.b.x-b.s.a.x,bz=b.s.b.z-b.s.a.z,bl=Math.hypot(bx,bz)||1;if(Math.abs(adx*bx+adz*bz)/(al*bl)<.85)continue;
+   const rb=project(q,a.s.a,a.s.b),s2=Math.sign((q.x-rb.x)*-adz+(q.z-rb.z)*adx);if(!side||side!==s2||Math.abs((q.x-p.x)*adz-(q.z-p.z)*adx)/al>4)continue;
+   if(!valid(p,q,1.1,null))continue;
+   if(fences.some(f=>[.15,.35,.55,.75,.9].some(t=>{const v=mix(p,q,t);return dist(v,project(v,f.a,f.b))<.75})))continue;
+   best={q,d,j};
+  }
+  if(best&&!pairs.has(best.j)){pairs.add(i);pairs.add(best.j);add(p,best.q,1.1,'paving','pedestrian');links++}
+ }
+ // Remove fences crossing any new access; late paths may cross earlier lots.
+ const clearFences=[];for(const f of fences){yield;if(!surfaces.some(s=>s.type!=='apron'&&[0,.25,.5,.75,1].some(u=>dist(mix(f.a,f.b,u),project(mix(f.a,f.b,u),s.a,s.b))<s.w*.5+.32)))clearFences.push(f)}
+ return {surfaces,fences:clearFences,plants,lots,near};
+}

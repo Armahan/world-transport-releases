@@ -1,0 +1,20 @@
+// Damage the rubber geometry only; never shrink the rim or the complete wheel.
+const memory=new WeakMap();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function rubberVertex(x,y,z,r,loss,tear){
+ const angle=Math.atan2(y,z),rad=Math.hypot(y,z),sector=Math.max(0,Math.cos(angle*3+.4)),wave=Math.sin(angle*7+1.3);
+ const outer=clamp((rad/r-.50)/.48,0,1),collapse=loss*outer*(.55+.45*sector),split=tear*outer*Math.pow(sector,5);
+ const scale=1-collapse-.30*split;return [x*(1+.35*collapse)+r*.07*split*wave,y*scale,z*scale];
+}
+export function updateTireMesh(T,mesh,spin,r,w,pressure){
+ const g=mesh.geometry,p=g?.attributes?.position;if(!p||!r)return;const loss=w.puncture?clamp(1-w.pressure/Math.max(.1,pressure),0,1):0,tear=w.puncture?clamp((.55-w.tire)/.55,0,1)*loss:0;
+ const stage=Math.round(loss*8),tearStage=Math.round(tear*4);let c=memory.get(mesh);
+ if(!c&&!stage&&!tearStage)return;
+ if(!c){mesh.updateWorldMatrix(true,false);spin.updateWorldMatrix(true,false);const toSpin=new T.Matrix4().copy(spin.matrixWorld).invert().multiply(mesh.matrixWorld),fromSpin=toSpin.clone().invert();c={base:Float32Array.from(p.array),toSpin,fromSpin,index:g.index?Array.from(g.index.array):null,stage:-1,tearStage:-1};memory.set(mesh,c)}
+ if(c.stage===stage&&c.tearStage===tearStage)return;c.stage=stage;c.tearStage=tearStage;
+ const v=new T.Vector3(),lossAmount=stage/8*.22,tearAmount=tearStage/4;
+ for(let i=0;i<p.count;i++){v.fromArray(c.base,i*3).applyMatrix4(c.toSpin);const q=rubberVertex(v.x,v.y,v.z,r,lossAmount,tearAmount);v.set(...q).applyMatrix4(c.fromSpin);p.setXYZ(i,v.x,v.y,v.z)}
+ if(tearAmount>=.75){const src=c.index||Array.from({length:p.count},(_,i)=>i),keep=[];for(let i=0;i<src.length;i+=3){v.fromArray(c.base,src[i]*3).applyMatrix4(c.toSpin);const a=Math.atan2(v.y,v.z);if(Math.hypot(v.y,v.z)>r*.75&&Math.cos(a*3+.4)>.96&&i%9===0)continue;keep.push(src[i],src[i+1],src[i+2])}g.setIndex(keep)}else if(g.index||c.index)g.setIndex(c.index);
+ p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+ if(!stage&&!tearStage)memory.delete(mesh);
+}
