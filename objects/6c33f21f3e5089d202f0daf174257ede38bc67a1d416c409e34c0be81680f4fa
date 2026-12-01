@@ -1,0 +1,88 @@
+/* WORLD : TRANSPORT — common identity for startup, world loading and main menu. */
+:root{--wt-bg:#081219;--wt-panel:#13232d;--wt-ink:#e8f0f3;--wt-muted:#91a7b3;--wt-accent:#86d9c8;--wt-border:#95bec42b}
+#mdBoot,#mhLoading{--trip-progress:0;isolation:isolate;background:radial-gradient(ellipse at 74% 24%,#263e4b 0%,#111f29 37%,#071118 82%)!important;color:var(--wt-ink)!important;text-align:left!important}
+#mdBoot::before{display:none!important}
+#mdBoot .mdBootContent,#mhLoading .mdLoad{width:min(720px,88vw)!important;box-sizing:border-box;max-height:94dvh;overflow:auto;display:grid;gap:14px;padding:clamp(18px,3.5vw,40px);text-align:left!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.wtLogoMark{display:inline-block;flex:none;width:25px;height:30px;position:relative;border-left:2px solid var(--wt-accent);border-right:2px solid var(--wt-accent);transform:skew(-13deg);opacity:.95}
+.wtLogoMark:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px dashed var(--wt-accent)}
+.wtLoadBrand{font:750 clamp(12px,1.5vw,18px)/1.3 system-ui;letter-spacing:.18em;color:#dbe9eb;display:flex;align-items:center;gap:6px}
+.wtLoadBrand b,#mhLogo i{font-style:normal;color:var(--wt-accent)}
+.wtLoadVisual{height:clamp(110px,29vh,265px);position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 15%,#42657255,transparent 60%),linear-gradient(#14273144,#0a141c);border:1px solid #91b6c025;border-radius:10px;perspective:220px}
+.wtRoadGrid{position:absolute;left:-60%;width:220%;height:160%;bottom:-78%;transform:rotateX(57deg);transform-origin:50% 0%;background:linear-gradient(90deg,transparent 42%,#d0e5e760 42.2% 42.5%,#263843 42.7% 57.3%,#d0e5e760 57.5% 57.8%,transparent 58%),repeating-linear-gradient(0deg,#38556355 0px 1px,transparent 1px 32px),repeating-linear-gradient(90deg,#38556344 0px 1px,transparent 1px 32px);opacity:.8}
+.wtRoadGrid:after{content:"";position:absolute;inset:0 49.8%;width:2px;background:repeating-linear-gradient(0deg,#d5ece7 0 13px,transparent 13px 32px);animation:wtRoad 1.4s linear infinite}
+@keyframes wtRoad{to{background-position:0 32px}}
+#wtLoadVehicle{position:absolute;inset:0;display:grid;place-items:center}
+#wtLoadVehicle canvas{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 10px #0007)}
+#mdBoot .mdBootBrand,#mhLoading .mdLoad strong{font:680 clamp(25px,4vw,42px)/1.14 system-ui,sans-serif!important;letter-spacing:-.04em!important;color:var(--wt-ink)!important;margin:0}
+#mdBoot .mdBootTag{font:14px/1.5 system-ui!important;color:var(--wt-muted)!important;letter-spacing:0!important;margin:0 0 10px}
+#mdBoot .mdBootStatus,.wtLoadReadout{display:flex;justify-content:space-between;align-items:center;gap:15px;font:500 12px/1.4 system-ui;color:#b9cbd2}
+#mdBootPercent,.wtLoadReadout small{color:var(--wt-accent)!important;font-variant-numeric:tabular-nums;font-size:12px!important;text-align:right}
+#mdBoot .mdBootTrack,#mhLoading .mdLoad>i{display:block;height:4px!important;border-radius:3px!important;background:#aecbd123!important;overflow:hidden;animation:none!important;margin:0!important}
+#mdBootProgress,#mhLoading .mdLoad>i>b{background:linear-gradient(90deg,#4e908d,#a3f1dc)!important;border-radius:3px;transition:width .25s}
+#mdBoot footer{color:#91a7b3!important;letter-spacing:.16em!important;font-size:10px!important}#mdBootError{color:#ffc4ad!important}
+#mdBoot button,#mhLoading #mhAbort{justify-self:start;background:#142630!important;color:#cde0e5!important;border:1px solid var(--wt-border)!important;border-radius:8px!important;padding:10px 17px!important;font:600 12px system-ui}
+#meridianHome{--md-bg:var(--wt-bg);--md-ink:var(--wt-ink);--md-muted:var(--wt-muted);--md-gold:var(--wt-accent);--md-line:var(--wt-border);--studio-accent:var(--wt-accent);--studio-panel:var(--wt-panel);background:radial-gradient(ellipse at 79% 3%,#263c48,transparent 53%),linear-gradient(145deg,#111f29,#071118 85%)!important;color:var(--wt-ink)!important}
+#meridianHome #mhSide{max-width:1460px;gap:20px;padding-top:25px}
+#meridianHome #mhLogo{font:750 clamp(14px,2vw,21px)/1.2 system-ui!important;letter-spacing:.12em!important;color:var(--wt-ink)!important;gap:14px}
+#meridianHome #mhSide .mdHeader{border-bottom:1px solid var(--wt-border);padding-bottom:17px}
+#meridianHome #mhSide .mdTag,#meridianHome #mhSide .mdTools button{background:#172b35!important;border-color:var(--wt-border)!important;color:#c0d2d7!important}
+#meridianHome #mhSide .mhNav{background:#0b1922!important;border-color:var(--wt-border)!important;border-radius:9px!important}
+#meridianHome #mhSide .mhNav button{border-radius:6px!important;color:#a4b8c2!important}
+#meridianHome #mhSide .mhNav button.on{background:#23413f!important;color:#c9f5e9!important}
+#meridianHome #mhSide .mdHero h2{font-family:system-ui,sans-serif!important;font-weight:680!important;font-size:clamp(32px,4vw,54px)!important;letter-spacing:-.05em!important;color:var(--wt-ink)!important}
+#meridianHome #mhSide .mdHero em,#meridianHome #mhSide .mdHero p{color:var(--wt-muted)!important}
+#meridianHome #mhSide .mdEyebrow{color:var(--wt-accent)!important}
+#meridianHome #mhSide button.primary{background:var(--wt-accent)!important;color:#102b2a!important;border-color:var(--wt-accent)!important;box-shadow:none!important}
+#meridianHome #mhSide button.primary:hover{background:#b2f3e3!important}
+#meridianHome .studioMainGrid{grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:auto;gap:12px}
+#meridianHome .studioMainGrid .studioCard{grid-column:span 2!important;grid-row:auto!important;min-height:116px!important;background:linear-gradient(145deg,#1b303d,#101e28)!important;border:1px solid var(--wt-border)!important;border-radius:11px!important;box-shadow:none!important;padding:16px!important;isolation:isolate}
+#meridianHome .studioMainGrid .studioCard.luxury,#meridianHome .studioMainGrid .studioCard.coach{grid-column:span 3!important;min-height:clamp(205px,30vh,285px)!important;background:radial-gradient(ellipse at 72% 34%,#41606b 0%,#223844 43%,#12232e 88%)!important}
+#meridianHome .studioMainGrid .studioCard.coach{background:radial-gradient(ellipse at 73% 30%,#3d5a60 0%,#263e45 43%,#142630 88%)!important}
+#meridianHome .studioMainGrid .studioCard:hover{border-color:#8bdccb!important;transform:translateY(-2px);box-shadow:0 10px 28px #0003!important}
+#meridianHome .studioMainGrid .studioCard:after{background:linear-gradient(0deg,#0b1821f0,transparent 43%)!important}
+#meridianHome .studioCard .studioArt{inset:0 0 20% 17%;display:flex;align-items:center;justify-content:center}
+#meridianHome .studioCard .studioArt canvas{width:100%;height:100%;object-fit:contain;transform:none!important;filter:drop-shadow(0 10px 9px #0005)}
+#meridianHome .studioCard:hover .studioArt canvas{transform:scale(1.035)!important}
+#meridianHome .studioCardIcon{background:#142731be!important;border-color:var(--wt-border)!important;color:#a7e7d9!important;border-radius:8px!important}
+#meridianHome .studioCardCopy b{color:var(--wt-ink)!important;font-size:clamp(17px,2vw,25px)!important}
+#meridianHome .studioCardCopy small{color:#b0c3cb!important;font-size:12px!important}
+#meridianHome .studioNews{color:#c5d6dc;border-color:var(--wt-border)!important}
+#meridianHome .studioNews small,#meridianHome .mdFooter{color:var(--wt-muted)!important}
+#meridianHome .studioPill{color:var(--wt-accent)!important;border-color:var(--wt-border)!important}
+#meridianHome[data-page=garage]{background:linear-gradient(180deg,#081219f5 0%,#081219d9 14%,transparent 36%,transparent 74%,#081219ee 100%)!important}
+#meridianHome #mhSide .mdGarage,#meridianHome .studioConfig,#meridianHome .studioDestination,#meridianHome .studioTrip,#meridianHome #mhSide .mdPanel{background:#12232dec!important;color:var(--wt-ink)!important;border-color:var(--wt-border)!important;border-radius:11px!important}
+#meridianHome .studioStage .mdSpec strong{color:#f0f5f7!important}
+#meridianHome .studioWorld{min-height:155px;background:linear-gradient(135deg,#263f4d,#142731)!important}
+#meridianHome .studioWorld>div{max-width:100%}
+@media(max-width:760px){#meridianHome #mhSide{padding:16px 13px 22px;gap:14px}#meridianHome .studioMainGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#meridianHome .studioMainGrid .studioCard{grid-column:span 1!important;min-height:108px!important;padding:12px!important}#meridianHome .studioMainGrid .studioCard.luxury,#meridianHome .studioMainGrid .studioCard.coach{grid-column:span 1!important;min-height:170px!important}#meridianHome .studioCard .studioArt{inset:0 0 27% 0}#meridianHome .studioMainGrid .studioCard.online{grid-column:span 2!important}#meridianHome #mhLogo{letter-spacing:.04em!important;gap:8px}#meridianHome #mhSide .mdHeader .mdTag{font-size:8px!important;padding:5px}#meridianHome #mhSide .mhNav{align-self:stretch;overflow:auto;gap:2px}#meridianHome #mhSide .mhNav button{padding:9px 10px;flex:1;white-space:nowrap;font-size:11px}#meridianHome #mhSide .mhNav button svg{width:16px;height:16px}}
+@media(prefers-reduced-motion:reduce){.wtRoadGrid:after{animation:none!important}#mdBootProgress,#mhLoading .mdLoad>i>b{transition:none!important}}
+
+/* Map cockpit: distinct, non-overlapping docks and low-cost loading atmosphere. */
+#meridianGPS #ggMap .leaflet-tile-pane{filter:grayscale(.45) invert(1) hue-rotate(164deg) brightness(1.05) contrast(.76) saturate(.72)!important}
+#meridianGPS.ggLight #ggMap .leaflet-tile-pane{filter:saturate(.85)!important}
+#meridianGPS .ggTop{top:18px!important;left:20px!important;right:20px!important;align-items:center}
+#meridianGPS .ggBrand{background:#10232fec;padding:10px 16px;border:1px solid #99b9c433;border-radius:16px;text-shadow:none!important;color:#e5f4f3!important}
+#meridianGPS .ggSearchDock{top:105px!important;left:20px!important;width:min(350px,38vw)!important}
+#meridianGPS .ggTools{top:105px!important;right:20px!important;width:144px;gap:6px;max-height:43vh;overflow:auto}
+#meridianGPS .ggTools button{text-align:left;padding:9px 12px!important;font-size:12px!important}
+#meridianGPS .mdPoiControl{margin:0 20px 0 0!important;position:relative;max-height:27vh;max-width:170px;overflow:auto;background:#10232ff2;border:1px solid #99b9c444;border-radius:13px;padding:12px!important}
+#meridianGPS .leaflet-top.leaflet-right{top:auto!important;bottom:115px!important;right:0!important}
+#meridianGPS .mdPoiControl summary{font-weight:700;cursor:pointer;margin-bottom:4px}#meridianGPS .mdPoiControl label{padding:5px 0;white-space:normal}
+#meridianGPS .ggBottom{bottom:25px!important;left:20px!important;width:min(470px,47vw)!important;max-height:46vh!important;overflow:auto!important;padding:18px!important;border-radius:20px!important}
+#meridianGPS #ggStatus{font-size:15px;line-height:1.45}#meridianGPS .ggPreferences{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:12px;color:#b9d1da}#meridianGPS .ggPreferences select{min-width:0;background:#1a303d;color:#edf5f5;border:1px solid #9abfc344;border-radius:8px;padding:8px}
+#ggShortcuts{display:grid;gap:5px;background:#10232ff5;border:1px solid #9abfc344;padding:12px;border-radius:14px;max-height:35vh;overflow:auto;margin-top:8px}#ggShortcuts button{text-align:left;white-space:normal}#ggShortcuts strong{font-size:13px}
+#meridianGPS .leaflet-popup-content-wrapper,#meridianGPS .leaflet-popup-tip{background:#10232f;color:#e7f2f0}#meridianGPS .leaflet-popup-content{color:#e7f2f0;line-height:1.45}#meridianGPS .leaflet-popup-content p{color:#a7c2ce}#meridianGPS .leaflet-popup-close-button{color:#d8e6e5!important}
+#meridianGPS .mdPoiIcon span{border:1px solid #e6f4f1b3;box-shadow:0 3px 8px #0005;font-size:13px}
+@media(max-width:680px){#meridianGPS .ggSearchDock{width:calc(100vw - 120px)!important;left:10px!important;top:82px!important}#meridianGPS .ggTools{right:10px!important;top:82px!important;width:94px;max-height:32vh}#meridianGPS .ggBottom{left:10px!important;width:calc(100vw - 20px)!important;max-height:37vh!important}#meridianGPS .leaflet-top.leaflet-right{bottom:43vh!important}#meridianGPS .mdPoiControl{max-height:19vh;margin-right:10px!important}}
+#mdBoot,#mhLoading{background:radial-gradient(ellipse at 68% 28%,#294d52 0%,#142b36 36%,#0a1422 78%)!important;color:#eaf4f3!important}
+#mdBoot::before,#mhLoading::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(124deg,transparent 0 120px,#b6e2e508 121px 122px),radial-gradient(ellipse at 28% 80%,#78b6a413,transparent 50%);animation:wtQuietLight 14s ease-in-out infinite alternate}
+#mdBoot .mdBootContent,#mhLoading .mdLoad{position:relative;width:min(510px,84vw)!important;text-align:left!important;padding:32px!important;border:1px solid #a1c9ca2b;border-radius:24px;background:#0e202bc9;box-shadow:0 25px 90px #0005;box-sizing:border-box}
+#mdBoot .mdBootBrand,#mhLoading strong{font-size:clamp(23px,3vw,34px)!important;letter-spacing:-.03em!important;font-weight:650!important;line-height:1.2}
+#mdBoot .mdBootTag{letter-spacing:0!important;font-size:13px!important;margin:10px 0 25px!important;color:#abc4cd}
+.wtQuietOrbit{height:5px;width:54px;background:#a4e7d6;border-radius:10px;margin-bottom:10px;box-shadow:0 0 20px #a4e7d655}
+#mdBoot .mdBootTrack,#mhLoading i{height:5px!important;border-radius:8px;background:#a4e7d629!important;animation:none!important;overflow:hidden}
+#mdBoot .mdBootTrack i,#mhLoading i b{background:linear-gradient(90deg,#629eab,#b4f1df)!important;border-radius:8px}
+#mdBoot footer{display:none!important}.wtLoadBrand,.wtLoadVisual{display:none!important}
+@keyframes wtQuietLight{to{opacity:.55;transform:translateY(-8px)}}@media(prefers-reduced-motion:reduce){#mdBoot::before,#mhLoading::before{animation:none}}
+
+body #mhLoading,body #mdBoot{background:radial-gradient(ellipse at 68% 28%,#294d52 0%,#142b36 36%,#0a1422 78%)!important}#meridianGPS .mdPoiControl{max-height:min(27vh,calc(100vh - 420px));min-height:44px}@media(max-height:600px){#meridianGPS .ggTools{max-height:34vh!important}#meridianGPS .mdPoiControl{max-height:18vh!important}}
