@@ -1,0 +1,112 @@
+import {SPORT,BUS} from './bus-physics.js?v=115';
+export const FLEET={truck:{...BUS,mass:7800,length:6.4,width:2.48,height:3.65,L:3.65,lf:1.825,lr:1.825,track:2.06,radius:.51,cg:1.1,Ip:40000,Ir:16000,Iz:42000,torque:2500,final:3.8,fuelCapacity:450},offroad:{...SPORT,mass:2250,length:4.65,width:2.02,height:1.95,L:2.8,lf:1.4,lr:1.4,track:1.72,radius:.45,cg:.79,Ip:3800,Ir:1600,Iz:4200,torque:540,final:4.4,redline:5900,frontCd:.46,pressure:1.85,fuelCapacity:90,offroad:true,spring:24000,damper:3100,travel:.43},race:{...SPORT,mass:1280,length:4.85,width:2.02,height:1.13,L:2.8,lf:1.4,lr:1.4,track:1.72,radius:.34,cg:.32,Ip:1700,Ir:440,Iz:2000,torque:790,redline:8500,mechanicalLimit:9000,valveLimit:9000,rodLimit:76000,final:3.15,gears:[3.1,2.03,1.49,1.15,.89,.69],frontCd:.29,liftCd:-.55,clutchCapacity:1100,shaftLimit:7200,pressure:2.1,spring:47000,damper:4800,travel:.19,race:true}};
+export const names={coach:'Coach 12',sport:'S460',truck:'T640',offroad:'Trail X4',race:'R900',boat:'Marin 7',aircraft:'787-8'};
+export const wheelsFor=p=>p.wheelPositions||[[-p.track/2,-p.lr],[-p.track/2,p.lf],[p.track/2,-p.lr],[p.track/2,p.lf]];
+// Original vehicle shells. +Z forward, Y up; all design coordinates are metres.
+export function buildFleet(T,kind,{car,chassis,part,box,paint,dark,trim,metal,glass,rubber,frontLampMat,rearLampMat}){
+ const p=FLEET[kind],truck=kind==='truck',off=kind==='offroad',race=kind==='race',L=p.length/2;
+ const body=paint.clone();body.color.setHex(truck?0x42617a:off?0x65785b:0xbf263c);body.userData.garagePaint=true;body.roughness=.34;
+ const black=trim.clone();black.color.setHex(0x24282d);black.roughness=.65;
+ const steel=metal.clone();steel.color.setHex(0x9da5aa);const alloy=metal.clone();alloy.color.setHex(race?0x565d65:0xa8afb1);
+ const soft=dark.clone();soft.color.setHex(0x394249);const seam=black.clone();seam.color.setHex(0x20262a);
+ const glazing=glass.clone();glazing.color.setHex(0x627d88);glazing.transparent=true;glazing.opacity=.48;glazing.depthWrite=false;glazing.side=T.DoubleSide;glazing.roughness=.15;
+ const white=new T.MeshStandardMaterial({color:0xe1e6e5,roughness:.42}),amber=new T.MeshStandardMaterial({color:0xd99a35,emissive:0xca7715,emissiveIntensity:0});
+ const groups=new Map(),G=k=>{if(!groups.has(k))groups.set(k,part(k));return groups.get(k)};
+ const shell=G('chassis'),front=G('front'),rear=G('rear'),hood=G('hatch'),roof=G('roof'),interior=G('interior');
+ const B=(g,x,y,z,w,h,l,m)=>{const o=box(g,w,h,l,x,y,z,m);o.castShadow=o.receiveShadow=true;return o};
+ const mesh=(g,v,ix,m)=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.flat(),3));geo.setIndex(ix);geo.computeVertexNormals();geo.computeBoundingSphere();const o=new T.Mesh(geo,m);g.add(o);o.castShadow=o.receiveShadow=!m.transparent;return o};
+ // Regular parametric patches share vertices. Orient every patch explicitly outward.
+ function surface(g,n,k,fn,m,normal){const v=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=k;j++)v.push(fn(i/n,j/k));let flip=false;outer:for(let i=0;i<n;i++)for(let j=0;j<k;j++){const a=v[i*(k+1)+j],b=v[(i+1)*(k+1)+j],c=v[i*(k+1)+j+1],u=b.map((x,q)=>x-a[q]),w=c.map((x,q)=>x-a[q]),N=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],dot=N.reduce((s,x,q)=>s+x*normal[q],0);if(Math.abs(dot)>1e-9){flip=dot<0;break outer}}for(let i=0;i<n;i++)for(let j=0;j<k;j++){const a=i*(k+1)+j,b=a+k+1;ix.push(...(flip?[a,a+1,b,b,a+1,b+1]:[a,b,a+1,b,b+1,a+1]))}return mesh(g,v,ix,m)}
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ function profile(rows,z){if(z<=rows[0][0])return rows[0].slice(1);for(let i=1;i<rows.length;i++)if(z<=rows[i][0]){const a=rows[i-1],b=rows[i],t=(z-a[0])/(b[0]-a[0]);return a.slice(1).map((x,j)=>lerp(x,b[j+1],t))}return rows.at(-1).slice(1)}
+ function quad(g,a,b,c,d,m,normal){return surface(g,5,5,(u,v)=>a.map((x,i)=>lerp(lerp(x,b[i],u),lerp(d[i],c[i],u),v)),m,normal)}
+ function rod(g,a,b,r,m){const A=new T.Vector3(...a),D=new T.Vector3(...b).sub(A);if(D.length()<.00001)return;const o=new T.Mesh(new T.CylinderGeometry(r,r,D.length(),8),m);o.position.copy(A).addScaledVector(D,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),D.normalize());g.add(o);return o}
+ function line(g,points,r,m){for(let i=1;i<points.length;i++)rod(g,points[i-1],points[i],r,m)}
+ function rounded(g,x,y,z,w,h,d,r,m){r=Math.min(r,w*.24,h*.24,d*.35);const shape=new T.Shape(),a=w/2-r,b=h/2-r,q=r*.65;shape.moveTo(-a+q,-b);shape.lineTo(a-q,-b);shape.quadraticCurveTo(a,-b,a,-b+q);shape.lineTo(a,b-q);shape.quadraticCurveTo(a,b,a-q,b);shape.lineTo(-a+q,b);shape.quadraticCurveTo(-a,b,-a,b-q);shape.lineTo(-a,-b+q);shape.quadraticCurveTo(-a,-b,-a+q,-b);const geo=new T.ExtrudeGeometry(shape,{depth:Math.max(.005,d-2*r),bevelEnabled:true,bevelSize:r,bevelThickness:r,bevelSegments:3,curveSegments:5,steps:1});geo.translate(0,0,-d/2+r);const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);o.castShadow=o.receiveShadow=true;return o}
+ const sill=truck?.52:off?.40:.19,archR=p.radius+(truck?.115:off?.13:.073),half=p.width/2;
+ // Side elevation: the shoulder is ALWAYS above the wheel opening. Unlike the old model, no clipped arch or protruding rectangular fender.
+ const rows=truck?[[.06,1.03,2.12,2.10],[.38,1.19,2.20,2.20],[1.1,1.24,2.20,2.22],[1.825,1.24,2.20,2.22],[2.65,1.23,2.20,2.22],[3.02,1.16,2.17,2.21],[3.16,1.06,2.08,2.13]]:
+ off?[[-2.30,.88,1.13,1.14],[-2.16,.97,1.18,1.19],[-1.80,1.00,1.22,1.21],[-1.4,1.01,1.23,1.21],[-.85,.98,1.19,1.19],[0,.97,1.17,1.19],[.78,.98,1.19,1.18],[1.4,1.01,1.23,1.18],[1.85,1.00,1.19,1.15],[2.16,.96,1.11,1.11],[2.30,.87,1.04,1.07]]:
+ [[-2.40,.86,.64,.60],[-2.23,.97,.72,.68],[-1.85,1.01,.82,.69],[-1.4,1.01,.86,.72],[-.88,.96,.77,.72],[-.35,.93,.68,.68],[.40,.94,.65,.64],[.90,.98,.75,.62],[1.4,1.01,.84,.59],[1.82,.99,.78,.54],[2.17,.94,.61,.49],[2.40,.80,.43,.45]];
+ const zmin=rows[0][0],zmax=rows.at(-1)[0],axles=truck?[p.lf]:[-p.lr,p.lf];
+ const arch=z=>{let y=sill;for(const a of axles){const d=Math.abs(z-a);if(d<=archR)y=Math.max(y,p.radius+Math.sqrt(Math.max(0,archR*archR-d*d)));else if(d<archR+.09)y=Math.max(y,lerp(p.radius,sill,(d-archR)/.09))}return y};
+ function sidePoint(side,z,t){const [w,top]=profile(rows,z),low=arch(z),y=lerp(low,top,t),shape=Math.sin(t*Math.PI);return [side*(w-.038*(1-t)-.026*t+.036*shape),y,z]}
+ function deckPoint(z,t){const [w,sh,c]=profile(rows,z),x=(t*2-1)*(w-.026),a=Math.abs(t*2-1),y=lerp(c,sh,Math.pow(a,3));return [x,y,z]}
+ const cuts=truck?[zmin,1.03,2.54,zmax]:[zmin,-.81,.82,zmax];
+ for(const side of [-1,1])for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],g=i===1?rear:i===cuts.length-1?front:G(side<0?'left':'right');surface(g,Math.ceil((b-a)/.055),5,(u,v)=>sidePoint(side,lerp(a,b,u),v),body,[side,0,0])}
+ const cabin=truck?{back:.10,front:3.04,rb:.24,rf:2.82,base:2.19,top:3.47,bw:1.18,tw:1.08}:
+ off?{back:-2.18,front:.94,rb:-2.06,rf:.55,base:1.18,top:1.89,bw:.93,tw:.86}:
+ {back:-1.18,front:.89,rb:-.57,rf:.25,base:.73,top:1.105,bw:.80,tw:.65};
+ const C=cabin;
+ function cabinPoint(side,t,h){const z=lerp(lerp(C.back,C.front,t),lerp(C.rb,C.rf,t),h),w=lerp(C.bw,C.tw,h),curve=(truck?.028:off?.015:.045)*Math.sin(t*Math.PI)*Math.sin(h*Math.PI);return [side*(w+curve),lerp(C.base,C.top,h),z]}
+ // One continuous upper skin, split into deformation zones with exact common edges.
+ const deckCuts=[...new Set([zmin,zmax,C.back,C.front,...(truck?[1.2,2.55]:off?[-.8,.92]:[-.78,.90])].filter(z=>z>=zmin&&z<=zmax))].sort((a,b)=>a-b);
+ for(let i=1;i<deckCuts.length;i++){const a=deckCuts[i-1],b=deckCuts[i],mid=(a+b)/2,g=mid>C.front?hood:mid<C.back?rear:shell,n=Math.ceil((b-a)/.06);if(mid<C.back||mid>C.front){surface(g,n,16,(u,v)=>deckPoint(lerp(a,b,u),v),body,[0,1,0]);continue}
+ // Open the cabin volume, leaving continuous painted shoulders and a proper belt line.
+ for(const side of [-1,1])surface(G(side<0?'left':'right'),n,5,(u,v)=>{const z=lerp(a,b,u),outer=deckPoint(z,side<0?0:1),inner=side*Math.min(C.bw,Math.abs(outer[0])-.012);return [lerp(inner,outer[0],v),lerp(C.base,outer[1],v),z]},body,[0,1,0]);
+ }
+ // Close the narrow transverse belt joints; don't cover the cabin interior with a solid hood.
+ for(const [z,sign,g] of [[C.back,-1,rear],[C.front,1,hood]])surface(g,16,3,(u,v)=>{const x=(2*u-1)*C.bw,[w,sh,c]=profile(rows,z),y=lerp(c,sh,Math.pow(Math.min(1,Math.abs(x)/(w-.026)),3));return [x,lerp(y,C.base,v),z]},body,[0,0,sign]);
+ B(interior,0,truck?1.32:off?.54:.245,(C.back+C.front)/2,C.bw*1.75,.085,C.front-C.back-.10,soft);
+
+ for(const [z,sign,g] of [[zmin,-1,rear],[zmax,1,front]]){const [w,sh,c]=profile(rows,z);surface(g,16,6,(u,v)=>{const top=deckPoint(z,u),x=top[0]*(.96+.04*v);return [x,lerp(sill,top[1],v),z-sign*.035*(1-v)]},body,[0,0,sign])}
+ // Undertray and wheelhouse lips follow the opening rather than covering the tyre.
+ B(shell,0,sill+.025,(zmax+zmin)/2,truck?1.55:1.27,.13,zmax-zmin-.12,black);
+ for(const side of [-1,1])for(const a of axles){const g=G(side<0?'left':'right');surface(g,40,3,(u,v)=>{const angle=Math.PI*u,r=archR+v*(off?.055:.035),z=a+Math.cos(angle)*r,y=p.radius+Math.sin(angle)*r,[w]=profile(rows,z);return [side*(w-.012+.026*Math.sin(Math.PI*v)),y,z]},off?black:body,[side,0,0]);surface(g,36,2,(u,v)=>{const angle=Math.PI*u,z=a+Math.cos(angle)*archR,y=p.radius+Math.sin(angle)*archR,[w]=profile(rows,z);return [side*lerp(w-.024,p.track/2-.13,v),y,z]},black,[0,-1,0])}
+ // Cabin uses matched lower and upper perimeter curves; no tubular cage or floating glass.
+ // side windows, solid rear quarters and broad painted pillars integrated into the skin.
+ const bands=truck?[[0,.10,false],[.10,.51,false],[.51,.57,false],[.57,.94,true],[.94,1,false]]:
+ off?[[0,.075,false],[.075,.34,true],[.34,.39,false],[.39,.65,true],[.65,.70,false],[.70,.94,true],[.94,1,false]]:
+ [[0,.16,false],[.16,.29,true],[.29,.34,false],[.34,.92,true],[.92,1,false]];
+ for(const side of [-1,1]){const g=G(side<0?'left':'right'),wg=G(side<0?'glassLeft':'glassRight');for(const [a,b,transparent] of bands){if(!transparent){surface(g,Math.max(2,Math.ceil((b-a)*18)),7,(u,v)=>cabinPoint(side,lerp(a,b,u),v),body,[side,0,0]);continue}const border=.06;surface(g,6,2,(u,v)=>cabinPoint(side,lerp(a,b,u),v*border),body,[side,0,0]);surface(g,6,2,(u,v)=>cabinPoint(side,lerp(a,b,u),1-border+v*border),body,[side,0,0]);surface(wg,8,6,(u,v)=>cabinPoint(side,lerp(a,b,u),lerp(border,1-border,v)),glazing,[side,0,0])}
+ // Match the upper cabin to the lower body with a thin sill, not a hanging gap.
+ line(g,[cabinPoint(side,0,0),cabinPoint(side,.5,0),cabinPoint(side,1,0)],.014,black);
+ }
+ for(const [t,sign,g] of [[0,-1,G('glass')],[1,1,G('windshield')]]){function point(u,v){const A=cabinPoint(-1,t,v),B=cabinPoint(1,t,v),x=lerp(A[0],B[0],u);return [x,A[1],A[2]+sign*(truck?.035:off?.022:.07)*Math.sin(u*Math.PI)*Math.sin(v*Math.PI)]}if(truck&&t===0){surface(rear,16,10,point,body,[0,0,-1]);continue}const border=truck?.055:.07;surface(t===1?front:rear,16,2,(u,v)=>point(u,v*border),body,[0,0,sign]);surface(roof,16,2,(u,v)=>point(u,1-border+v*border),body,[0,0,sign]);for(const side of [0,1])surface(t===1?front:rear,2,9,(u,v)=>point(side?1-border+u*border:u*border,v),body,[0,0,sign]);surface(g,18,10,(u,v)=>point(lerp(border,1-border,u),lerp(border,1-border,v)),glazing,[0,0,sign]);if(t===1)for(const s of [-1,1])rod(front,point(.5+s*.04,.11),point(.5+s*.36,.40),truck?.012:.008,black)}
+ surface(roof,30,16,(u,v)=>{const z=lerp(C.rb,C.rf,u),x=(v*2-1)*C.tw,y=C.top+(truck?.15:off?.06:.025)*Math.sin(v*Math.PI)*Math.sin(u*Math.PI);return [x,y,z]},body,[0,1,0]);
+ // Dashboard, cabin floor, seats below roof and actual steering wheel.
+ const seatZ=truck?1.95:off?.0:-.18,seatY=truck?1.47:off?.68:.36,seatBack=truck?2.83:off?1.62:.96;
+ for(const side of [-1,1]){const sx=side*(truck?.49:off?.42:.36);rounded(interior,sx,seatY,seatZ,truck?.56:.47,.18,.52,.035,soft);rounded(interior,sx,(seatY+seatBack)/2,seatZ-.24,truck?.53:.44,seatBack-seatY,.14,.055,soft);if(!race)rounded(interior,sx,seatBack-.06,seatZ-.23,.25,.19,.18,.036,soft);if(off){rounded(interior,sx,.78,-1.15,.45,.19,.52,.04,soft);rounded(interior,sx,1.10,-1.36,.44,.52,.15,.05,soft)}}
+ const dashY=truck?2.12:off?1.19:.70,dashZ=truck?2.69:off?.63:.61;rounded(interior,0,dashY,dashZ,truck?2.02:1.52,.16,.34,.035,black);
+ rounded(interior,-.37,dashY+.09,dashZ-.11,.30,.08,.18,.018,soft);for(let j=0;j<3;j++)B(interior,-.47+j*.10,dashY+.12,dashZ-.20,.063,.03,.012,white);
+ const steeringWheel=new T.Mesh(new T.TorusGeometry(truck?.22:race?.15:.175,.022,10,32),black);steeringWheel.position.set(-.43,dashY+.04,dashZ-.34);steeringWheel.rotation.x=-.45;interior.add(steeringWheel);for(let j=0;j<3;j++){const a=j*Math.PI*2/3;const o=B(steeringWheel,Math.sin(a)*.065,Math.cos(a)*.065,0,.023,.12,.02,black);o.rotation.z=-a}B(steeringWheel,0,0,0,.10,.095,.035,soft);
+ // Front and rear bumpers match the body's cross section. No full-width rectangular bars beyond the fenders.
+ const bumper=(g,z,sign,y,wide,h)=>surface(g,26,5,(u,v)=>{const t=u*2-1,x=t*wide,zz=z+sign*.045*(1-t*t),yy=y+h*(v-.5)+.035*(1-t*t);return [x,yy,zz-sign*.025*Math.sin(v*Math.PI)]},black,[0,0,sign]);
+ bumper(front,zmax+.02,1,truck?.70:off?.57:.27,truck?1.15:off?.90:.85,truck?.29:off?.23:.13);if(!truck)bumper(rear,zmin-.02,-1,off?.59:.27,.86,off?.20:.13);
+ const signalMats=[];
+ for(const side of [-1,1]){const lx=side*(truck?.82:off?.72:.68),fy=truck?1.03:off?.97:.50,ry=truck?.72:off?1.02:.61,lg=G('lampFront'),tg=G('lampRear');
+ if(race){const x=side*.77,pts=[[x-side*.19,.56,2.405],[x+side*.16,.63,2.345],[x+side*.20,.76,1.95],[x-side*.12,.70,2.06]];quad(lg,...pts,black,[0,1,1]);const inner=pts.map((q,i)=>[lerp(x,q[0],.85),q[1]+.009,q[2]+.006]);quad(lg,...inner,frontLampMat,[0,1,1]);rod(lg,inner[0],inner[1],.012,white)}
+ else{rounded(lg,lx,fy,zmax+.026,truck?.46:.40,truck?.23:.27,.07,.023,black);if(off){const lens=new T.Mesh(new T.CylinderGeometry(.106,.106,.038,32),frontLampMat);lens.rotation.x=Math.PI/2;lens.position.set(lx,fy,zmax+.071);lg.add(lens);const ring=new T.Mesh(new T.TorusGeometry(.117,.014,8,32),steel);ring.position.copy(lens.position);lg.add(ring)}else{rounded(lg,lx,fy,zmax+.069,.38,.13,.025,.006,frontLampMat);B(lg,lx,fy-.09,zmax+.083,.39,.022,.017,white)}}
+ const tx=side*(truck?.94:off?.84:.72),tz=truck?-3.14:zmin-.042;rounded(tg,tx,ry,tz,truck?.32:off?.13:.40,off?.29:.105,.053,.009,black);rounded(tg,tx,ry,tz-.03,truck?.25:off?.085:.35,off?.24:.065,.025,.005,rearLampMat);
+ const sig=amber.clone();signalMats.push(sig);B(G('signal'),lx,fy-.13,zmax+.047,truck?.30:off?.16:.12,.034,.026,sig);
+ const mg=G(side<0?'mirrorLeft':'mirrorRight'),mz=truck?2.63:off?.71:.45,my=truck?2.53:off?1.39:.81,mx=side*(truck?1.38:off?1.07:1.02);rod(mg,[side*C.bw,my-.05,mz],[mx,my,mz],.024,black);rounded(mg,mx,my,mz,truck?.18:.19,truck?.43:.12,truck?.17:.19,.025,body);B(mg,mx,my,mz-.096,truck?.135:.14,truck?.34:.075,.018,steel);
+ // flush door outlines and handles: follow side surface instead of rectangular overlay.
+ const doorZones=truck?[[.57,.93]]:off?[[.39,.70],[.70,.94]]:[[.29,.92]];
+ for(const [a,b] of doorZones){const z0=lerp(C.back,C.front,a),z1=lerp(C.back,C.front,b),z2=z0+.12,low=truck?1.23:off?.55:.33;const seamPts=[];for(const [z,y] of [[z0,C.base],[z0,low],[z1,low],[z1,C.base]]){const [w]=profile(rows,z);seamPts.push([side*(w+.006),y,z])}line(G(side<0?'left':'right'),seamPts,.005,seam);const [w]=profile(rows,z2);B(G(side<0?'left':'right'),side*(w+.009),C.base-.12,z2,.022,.035,.16,black)}
+ }
+ if(off){rounded(front,0,.97,zmax+.038,.98,.25,.06,.019,black);for(let j=0;j<7;j++)rounded(front,(j-3)*.125,.97,zmax+.074,.064,.175,.025,.006,steel);
+ for(const s of [-1,1]){rounded(shell,s*.88,.48,0,.25,.09,1.72,.025,black);for(let i=0;i<6;i++)B(shell,s*.88,.532,-.63+i*.25,.20,.008,.018,steel);rod(roof,[s*.67,1.97,-1.75],[s*.67,1.97,.32],.025,black);for(const z of [-1.5,.12])rod(roof,[s*.67,1.91,z],[s*.67,1.97,z],.022,black)}for(const z of [-1.48,.10])rod(roof,[-.68,1.99,z],[.68,1.99,z],.022,black);
+ const spare=new T.Mesh(new T.CylinderGeometry(.39,.39,.23,32),rubber);spare.rotation.x=Math.PI/2;spare.position.set(.16,1.17,-2.40);rear.add(spare);const cap=new T.Mesh(new T.CylinderGeometry(.22,.22,.24,28),alloy);cap.rotation.x=Math.PI/2;cap.position.copy(spare.position);rear.add(cap);
+ }else if(race){rounded(front,0,.37,2.405,.90,.14,.055,.012,black);for(const s of [-1,1])rounded(front,s*.66,.37,2.385,.34,.13,.055,.013,black);surface(front,24,5,(u,v)=>{const x=(u*2-1)*.98;return [x,.16+.022*Math.abs(x),2.46-v*.39-.10*Math.abs(x)]},black,[0,1,0]);
+ for(const s of [-1,1]){const g=G(s<0?'left':'right');rounded(g,s*.93,.31,-.59,.055,.14,.46,.012,black);surface(g,12,3,(u,v)=>[s*(.83+.13*v),.19,lerp(-.96,.91,u)],black,[0,1,0]);rod(rear,[s*.50,.71,-1.84],[s*.58,1.09,-2.10],.045,black);rounded(rear,s*.95,1.08,-2.11,.035,.16,.45,.012,black)}
+ surface(rear,30,10,(u,v)=>{const x=(u*2-1)*.95,z=-2.31+v*.43;return [x,1.12+.055*Math.sin(v*Math.PI)+.018*Math.abs(x),z]},black,[0,1,0]);for(let i=0;i<7;i++)B(rear,(i-3)*.22,.24,-2.24,.018,.14,.42,black);for(const x of [-.36,.36])rounded(rear,x,.34,-2.44,.22,.08,.07,.01,steel);
+ }else{rounded(front,0,1.54,3.16,1.96,.88,.075,.06,black);for(let i=0;i<7;i++)rounded(front,0,1.19+i*.103,3.21,1.80-i*.023,.035,.035,.008,steel);rounded(front,0,2.04,3.19,1.91,.11,.065,.016,body);rounded(front,0,1.94,3.225,.28,.12,.02,.007,steel);
+ for(const s of [-1,1]){B(shell,s*.38,.75,-.90,.16,.26,4.2,steel);rounded(G('fuelTank'),s*.80,.77,-.74,.47,.53,1.45,.075,steel);for(const z of [-1.23,-.28])B(shell,s*.80,.77,z,.50,.54,.06,black);rounded(shell,s*1.05,.71,1.02,.31,.16,.62,.024,black);rounded(shell,s*1.08,.94,1.02,.27,.14,.55,.02,black);surface(G(s<0?'left':'right'),25,6,(u,v)=>{const a=Math.PI*u,rr=.66+.045*v;return [s*lerp(.85,1.22,v),.51+Math.sin(a)*rr,-p.lr+Math.cos(a)*rr]},black,[0,1,0]);B(rear,s*1.08,.66,-2.57,.26,.25,.14,black)}
+ B(shell,0,.85,-1.85,1.63,.22,1.34,steel);rounded(shell,0,1.13,-1.85,1.18,.14,1.03,.06,black);B(shell,0,1.205,-1.90,.14,.015,.65,steel);B(rear,0,.62,-3.06,2.25,.22,.22,steel);
+ }
+ rounded(front,0,truck?.82:off?.66:.32,zmax+.065,.43,.095,.027,.008,white);rounded(rear,0,truck?.70:off?.71:.43,truck?-3.19:zmin-.065,.43,.095,.027,.008,white);
+ // Real wheel section, concave rim and tread geometry in the same physical wheel coordinate system.
+ const wheels=[],tread=black.clone();tread.roughness=.92;
+ for(const [x,z] of wheelsFor(p)){const pivot=new T.Group(),spin=new T.Group();car.add(pivot);pivot.add(spin);pivot.position.set(x,p.radius,z);const tireMaterial=rubber.clone(),R=p.radius,W=truck?.30:off?.30:.285,sign=Math.sign(x),tires=[],offsets=truck&&z<0?[0,-sign*.30]:[0];
+ const tireProfile=[[R*.64,-W*.5],[R*.82,-W*.5],[R*.94,-W*.43],[R*.995,-W*.30],[R,-W*.16],[R,W*.16],[R*.995,W*.30],[R*.94,W*.43],[R*.82,W*.5],[R*.64,W*.5],[R*.64,-W*.5]];
+ for(const dx of offsets){const t=new T.Mesh(new T.LatheGeometry(tireProfile.map(q=>new T.Vector2(...q)),48),tireMaterial);t.rotation.z=Math.PI/2;t.position.x=dx;t.castShadow=true;spin.add(t);tires.push(t)}
+ const hub=new T.Mesh(new T.CylinderGeometry(R*.67,R*.67,W*.78,32),alloy);hub.rotation.z=Math.PI/2;spin.add(hub);
+ const outer=sign*(W*.5+.009),ring=new T.Mesh(new T.TorusGeometry(R*.62,R*.028,9,40),alloy);ring.rotation.y=Math.PI/2;ring.position.x=outer;spin.add(ring);const dish=new T.Mesh(new T.CylinderGeometry(R*.54,R*.54,.022,32),black);dish.rotation.z=Math.PI/2;dish.position.x=outer-sign*.015;spin.add(dish);
+ const spokes=truck?8:race?10:6;for(let j=0;j<spokes;j++){const a=j*2*Math.PI/spokes,sp=B(spin,outer,Math.sin(a)*R*.35,Math.cos(a)*R*.35,.026,R*.46,truck?.045:.034,alloy);sp.rotation.x=-a+Math.PI/2}
+ const cap=new T.Mesh(new T.CylinderGeometry(R*.19,R*.19,.045,24),steel);cap.rotation.z=Math.PI/2;cap.position.x=outer+sign*.012;spin.add(cap);
+ if(off||truck){const count=off?30:24,v=[],ix=[];for(let j=0;j<count;j++)for(const side of [-1,1]){const a=(j+(side>0?.48:0))*2*Math.PI/count,ang=.052,r0=R-.008,r1=R+(off?.024:.008),xl=side*.025,xh=side*(W*.46),base=v.length;for(const rr of [r0,r1])for(const aa of [a-ang,a+ang])for(const xx of [xl,xh])v.push([xx,rr*Math.sin(aa),rr*Math.cos(aa)]);ix.push(...[0,1,2,1,3,2,4,6,5,5,6,7,0,4,1,1,4,5,2,3,6,3,7,6,0,2,4,2,6,4,1,5,3,3,5,7].map(i=>i+base))}const t=mesh(spin,v,ix,tread);t.castShadow=true}
+ const strut=new T.Mesh(new T.CylinderGeometry(off?.055:.044,off?.055:.044,1,10),steel);strut.position.set(x*.9,R+.10,z);strut.scale.y=.20;car.add(strut);wheels.push({pivot,spin,strut,x,z,front:z>0,tires,tireMaterial,hub})}
+ return {wheels,doorHinges:[],steeringWheel,signalMats}
+}
+export function makeTrailer(T){const g=new T.Group(),m=new T.MeshStandardMaterial({color:0xc7cdd1,roughness:.65}),dark=new T.MeshStandardMaterial({color:0x25292a}),steel=new T.MeshStandardMaterial({color:0x929ca0,metalness:.55}),add=(x,y,z,w,h,l,mat=m)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,l),mat);o.position.set(x,y,z);g.add(o);o.castShadow=o.receiveShadow=true;return o};add(0,1.15,-5.2,2.48,.25,10.5,steel);add(0,2.52,-5.2,2.5,2.55,10.5);for(let z=-.2;z>-10.5;z-=.62)for(const x of [-1.26,1.26])add(x,2.52,z,.035,2.46,.045,steel);add(0,1,-10.5,2.45,.16,.14,dark);add(0,2.52,-10.46,.045,2.42,.045,steel);for(const side of [-1,1]){for(const z of [-3.3,-5.5,-7.7])add(side*1.26,.95,z,.07,.22,1.3,steel);for(const y of [1.6,2.5,3.5])add(side*.99,y,-10.53,.18,.075,.06,steel);add(side*.58,2.51,-10.55,.055,1.95,.05,steel);add(side*.38,2.44,-10.59,.26,.075,.07,dark);for(const z of [-1.2,-3.8,-6.2,-9.8])add(side*1.26,1.23,z,.035,.075,.16,new T.MeshStandardMaterial({color:0xffa43e,emissive:0x643804}))}const legs=[];for(const x of [-.7,.7])legs.push(add(x,.56,-2.2,.13,1.08,.13,steel),add(x,.035,-2.2,.25,.07,.27,dark));g.userData.landingLegs=legs;const wheels=[];for(const z of [-7.1,-8.25,-9.4]){add(0,.5,z,2.05,.13,.13,steel);for(const x of [-1.03,1.03]){const pivot=new T.Group();pivot.position.set(x,.48,z);g.add(pivot);const t=new T.Mesh(new T.CylinderGeometry(.48,.48,.32,20),dark);t.rotation.z=Math.PI/2;pivot.add(t);const hub=new T.Mesh(new T.CylinderGeometry(.28,.28,.34,18),steel);hub.rotation.z=Math.PI/2;pivot.add(hub);wheels.push(pivot)}}for(const x of [-1.0,1.0])add(x,1.2,-10.55,.29,.14,.06,new T.MeshStandardMaterial({color:0xe63124,emissive:0x6d1008}));g.userData.wheels=wheels;return g}
+export function trailerStep(yaw,hitchYaw,speed,dt){const d=Math.atan2(Math.sin(hitchYaw-yaw),Math.cos(hitchYaw-yaw));return yaw+Math.max(-.9,Math.min(.9,speed*Math.sin(d)/7.7))*dt}
