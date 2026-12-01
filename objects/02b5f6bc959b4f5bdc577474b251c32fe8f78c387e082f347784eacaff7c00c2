@@ -1,0 +1,23 @@
+// Automatic mode changes secondary work first. Manual settings and physics are untouched.
+export function createPerformanceBudget(){
+ let cpu=0,gpu=0,frame=0,count=0,last=0,over=0,under=0,level=1,scale=1;
+ return {
+  observe(cpuMs,frameMs,gpuMs){if(!(cpuMs>=0&&frameMs>0&&frameMs<250))return;const a=count++? .05:1;cpu+=(cpuMs-cpu)*a;frame+=(frameMs-frame)*a;if(gpuMs>0)gpu+=(gpuMs-gpu)*a;},
+  update(now,{enabled=true,target=60,suspended=false}={}){
+   if(!enabled){level=scale=1;over=under=0;last=now;}
+   else if(suspended){over=under=0;last=now;}
+   else if(now-last>=1000&&count>=20){last=now;const budget=1000/target,pressure=Math.max(cpu,gpu,frame*.85)/budget;
+    if(pressure>1.08){over++;under=0;}else if(pressure<.88){under++;over=0;}else{over=under=0;}
+    if(over>=3){if(level>.55)level=Math.max(.55,level-.075);else if(gpu>budget*.9||frame>budget*1.25)scale=Math.max(.65,scale-.04);over=0;}
+    if(under>=8){if(scale<1)scale=Math.min(1,scale+.02);else level=Math.min(1,level+.025);under=0;}
+   }
+   return {cpuMs:cpu,gpuMs:gpu||null,frameMs:frame,level,scale,mirrorInterval:330/level,shadowInterval:100/level,secondaryInterval:66/level};
+  }
+ };
+}
+// Never wait for the GPU. Poll a bounded queue and discard disjoint/context-lost samples.
+export function createGpuTimer(gl){
+ const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2'),pending=[];let active=null,latest=null;
+ const clear=()=>{for(const q of pending)gl.deleteQuery(q);pending.length=0;latest=null;};
+ return {get supported(){return !!ext;},begin(){if(!ext||active||gl.isContextLost())return;try{if(pending.length&&!gl.isQuery(pending[0]))clear();if(gl.getParameter(ext.GPU_DISJOINT_EXT)){clear();return;}while(pending.length&&gl.getQueryParameter(pending[0],gl.QUERY_RESULT_AVAILABLE)){const q=pending.shift();latest=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gl.deleteQuery(q);}if(pending.length<4){active=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,active);}}catch{clear();active=null;}},end(){if(active){try{gl.endQuery(ext.TIME_ELAPSED_EXT);pending.push(active);}catch{gl.deleteQuery(active);}active=null;}const value=latest;latest=null;return value;},dispose(){if(active){try{gl.endQuery(ext.TIME_ELAPSED_EXT);}catch{}gl.deleteQuery(active);active=null;}clear();}};
+}

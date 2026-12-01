@@ -1,0 +1,7 @@
+// Detach scene/collision data immediately; amortize GPU destruction after detachment.
+export function createDisposalQueue({budgetMs=2,now=()=>performance.now(),schedule=fn=>setTimeout(fn,16),onError=e=>console.error('World resource disposal',e)}={}){
+ const jobs=[];let scheduled=false;
+ function request(){if(!scheduled&&jobs.length){scheduled=true;schedule(drain);}}
+ function drain(){scheduled=false;const start=now();let steps=0;while(jobs.length&&steps++<128&&now()-start<budgetMs){try{if(jobs[0].next().done)jobs.shift();}catch(e){jobs.shift();onError(e);}}request();}
+ return {add(iterator){jobs.push(iterator);request();},get pending(){return jobs.length;}};
+}

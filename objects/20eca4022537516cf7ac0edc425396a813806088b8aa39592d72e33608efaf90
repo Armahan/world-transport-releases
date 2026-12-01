@@ -1,0 +1,166 @@
+/** Optional integration adapter. Three.js is injected; no external dependency. */
+export function createL580Cockpit(T, vehicle, rig, options = {}) {
+  const nodes = new Map(), rest = new Map(), materials = new Set(), textures = new Set(), originalMaterials = new Map(), touched = new Set();
+  const clamp = (n, a = 0, b = 1) => Math.max(a, Math.min(b, Number.isFinite(n) ? n : 0));
+  vehicle.updateMatrixWorld(true);
+  vehicle.traverse(o => {
+    nodes.set(o.userData.asset_node_name || o.name, o);
+    rest.set(o, { p: o.position.clone(), q: o.quaternion.clone() });
+    if (o.isMesh && /Windshield_Glass$/.test(o.userData.asset_node_name || o.name)) {
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.depthWrite = false;
+    }
+  });
+  const controls = new Map(rig.controls.map(c => [c.name, c]));
+  const mechanisms = new Map(rig.animatable.map(c => [c.name, {...c,axis:new T.Vector3(...c.rotation_axis_local).normalize(),translation:new T.Vector3(...c.translation_parent)}]));
+  const poseQuaternion=new T.Quaternion();
+  const ownedMaterials = new Map(), lights = [];
+  // road-glb.js replaces original LED materials. Restore only named emitters.
+  for (const def of rig.lights) {
+    const o = nodes.get(def.name); if (!o) continue;
+    let m = ownedMaterials.get(def.material);
+    if (!m) {
+      const d = def.material_definition, p = d.pbrMetallicRoughness || {};
+      m = new T.MeshStandardMaterial({
+        color: new T.Color().fromArray(p.baseColorFactor || [1, 1, 1]),
+        roughness: p.roughnessFactor ?? .5, metalness: p.metallicFactor ?? 0,
+        emissive: new T.Color().fromArray(d.emissiveFactor || [0, 0, 0]), emissiveIntensity: 0,
+        side: d.doubleSided ? T.DoubleSide : T.FrontSide
+      });
+      m.name = def.material; materials.add(m); ownedMaterials.set(def.material, m);
+    }
+    o.traverse(q => { if (q.isMesh) { originalMaterials.set(q,q.material); q.material = m; } });
+    lights.push({ ...def, object: o, material: m });
+  }
+  const legacySignals = [];
+  vehicle.traverse(o => { if (o.isMesh && options.signalMats?.includes(o.material)) { legacySignals.push([o, o.visible]); o.visible = false; } });
+  const pointLights = [];
+  vehicle.traverse(o => { if (o.isLight && /^L580_(Cabin_Point|Driver_Foot_Point|Passenger_Foot_Point)$/.test(o.name)) pointLights.push([o, o.intensity]); });
+  const screenSlots = new Map();
+  const makeCanvas = options.canvasFactory || (() => typeof document !== 'undefined' ? document.createElement('canvas') : null);
+  if (options.screens !== false) for (const def of rig.screens) {
+    const o = nodes.get(def.name); if (!o?.isMesh) continue;
+    const canvas = makeCanvas(); if (!canvas) continue;
+    canvas.width = def.name === 'SCREEN_INFOTAINMENT' ? 768 : def.name === 'SCREEN_INSTRUMENTS' ? 1024 : 768;
+    canvas.height = Math.round(canvas.width * def.height_m / def.width_m);
+    const ctx = canvas.getContext('2d'); if (!ctx) continue;
+    const texture = new T.CanvasTexture(canvas); texture.flipY = false; texture.colorSpace = T.SRGBColorSpace;
+    texture.generateMipmaps = false; texture.minFilter = T.LinearFilter; texture.magFilter = T.LinearFilter;
+    const mat = new T.MeshBasicMaterial({map:texture,color:0xffffff,toneMapped:false,fog:false,transparent:!!def.transparent,depthWrite:!def.transparent,side:T.DoubleSide}); originalMaterials.set(o,o.material); o.material = mat;
+    materials.add(mat); textures.add(texture); screenSlots.set(def.name, { ...def, canvas, ctx, texture, material: mat, last: -Infinity });
+  }
+  let state = { powered: false }, lastState = null;
+  const fmt = (v, decimals = 0) => Number.isFinite(v) ? v.toFixed(decimals) : '--';
+  // Shared visual language. All coordinates are in a logical 1000px-wide viewport.
+  function renderScreen(s) {
+    const {ctx:c,canvas:{width:w,height:h}}=s, W=1000,H=1000*h/w, n=state.navigation||{};
+    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);
+    if(!state.powered){if(!s.transparent){c.fillStyle='#05070a';c.fillRect(0,0,w,h)}s.texture.needsUpdate=true;return}
+    s.material.color.setScalar(state.night?.78:1);
+    c.setTransform(w/W,0,0,w/W,0,0);
+    const white='#f4f7fc',muted='#94a5ba',blue='#63c9ff',green='#75e6b1',amber='#ffbc74',ink='#101924';
+    function txt(v,x,y,size=30,color=white,weight=500,align='left',max=undefined){c.font=weight+' '+size+'px system-ui, sans-serif';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';if(max)c.fillText(String(v),x,y,max);else c.fillText(String(v),x,y)}
+    function rect(x,y,w,h,r=16,fill=ink,stroke=null){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=1.5;c.stroke()}}
+    function line(x,y,x2,y2,color='#26394b',width=2){c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+    function bar(x,y,w,h,value,col=blue){rect(x,y,w,h,h/2,'#233347');if(value>0)rect(x,y,w*clamp(value),h,Math.min(h/2,w*clamp(value)/2),col)}
+    function bg(){const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#101b2b');g.addColorStop(.65,'#090f19');g.addColorStop(1,'#080d15');c.fillStyle=g;c.fillRect(0,0,W,H)}
+    function header(label){txt(label,38,38,25,blue,700);txt(state.clock||'--:--',962,38,29,white,600,'right');line(38,70,962,70,'#26394b',1)}
+    function arrow(x,y,left,on){c.save();c.translate(x,y);if(!left)c.scale(-1,1);c.beginPath();c.moveTo(-18,0);c.lineTo(0,-15);c.lineTo(0,-6);c.lineTo(21,-6);c.lineTo(21,6);c.lineTo(0,6);c.lineTo(0,15);c.closePath();c.fillStyle=on?green:'#26394b';c.fill();c.restore()}
+    function dial(x,y,r,value,max,label,main,unit){const start=Math.PI*.76,end=Math.PI*2.24,span=end-start;c.lineCap='round';c.beginPath();c.arc(x,y,r,start,end);c.strokeStyle='#26374b';c.lineWidth=11;c.stroke();if(value>0){c.beginPath();c.arc(x,y,r,start,start+span*clamp(value/max));c.strokeStyle=blue;c.lineWidth=11;c.stroke()}
+      for(let i=0;i<=10;i++){const a=start+span*i/10,major=i%2===0;line(x+Math.cos(a)*(r-17),y+Math.sin(a)*(r-17),x+Math.cos(a)*(r-(major?31:25)),y+Math.sin(a)*(r-(major?31:25)),major?'#a1b8cb':'#4c6076',major?2.8:1.5)}
+      txt(main,x,y-4,r*.65,white,650,'center');txt(unit,x,y+r*.36,r*.22,muted,600,'center');txt(label,x,y+r*.83,19,muted,650,'center')}
+    function fan(x,y,count,size=10){for(let i=0;i<7;i++)rect(x+i*(size+5),y,size,size*(.7+i*.18),3,i<count?blue:'#27384c')}
+    const speed=fmt(state.speedKmh),gear=state.gear||'–',temp=fmt(state.climateTempC,1)+'°',outside=fmt(state.outsideTempC)+'°',mode=({eco:'ECO',comfort:'COMFORT',sport:'SPORT'})[state.driveMode]||'COMFORT';
+    if(s.name==='SCREEN_HUD'){txt(speed,340,H*.47,H*.55,'#d9fff0',650,'center');txt('km/h',560,H*.59,H*.18,'#b8dacb',500);txt(gear,900,H*.47,H*.31,'#d9fff0',650,'right');if(state.indicatorL&&state.blinkOn)arrow(90,H*.47,true,true);if(state.indicatorR&&state.blinkOn)arrow(750,H*.47,false,true)}
+    else if(s.name==='SCREEN_INSTRUMENTS'){bg();const y=H*.47,r=Math.min(136,H*.32);txt(state.clock||'--:--',36,31,24,muted,600);txt(outside,964,31,24,muted,600,'right');arrow(405,30,true,state.indicatorL&&state.blinkOn);arrow(595,30,false,state.indicatorR&&state.blinkOn);
+      dial(205,y,r,state.speedKmh||0,260,'VITESSE',speed,'km/h');dial(795,y,r,state.rpm||0,6500,'MOTEUR',fmt((state.rpm||0)/1000,1),'× 1000 tr/min');
+      txt(gear,500,y-44,98,white,650,'center');txt(mode,500,y+29,23,blue,700,'center');txt(state.parkingBrake?'P  •  FREIN':state.doorOpen?'PORTE OUVERTE':'',500,y+69,21,amber,650,'center');
+      const by=H-62;txt('CARBURANT',40,by-18,18,muted,600);txt(fmt(state.fuelPercent)+' %',282,by-18,22,white,600,'right');bar(40,by,242,8,(state.fuelPercent||0)/100,state.fuelPercent<15?amber:blue);
+      txt(Number.isFinite(state.rangeKm)?fmt(state.rangeKm)+' km':'— km',500,by+11,25,white,600,'center');txt('AUTONOMIE',500,by-18,18,muted,600,'center');
+      txt('TEMP. MOTEUR',718,by-18,18,muted,600);txt(fmt(state.engineTempC)+'°',960,by-18,22,white,600,'right');bar(718,by,242,8,(state.engineTempC||0)/130,state.engineTempC>105?amber:blue);
+      txt((state.alerts||[]).join('  ·  ')||'BAT  '+fmt(state.batteryV,1)+' V',500,H-16,19,(state.alerts||[]).length?amber:muted,600,'center',650)}
+    else if(s.name==='SCREEN_INFOTAINMENT'){bg();header('L580  /  NAVIGATION');
+      txt(n.destination?'ITINÉRAIRE ACTIF':'EXPLORATION',38,109,22,blue,700);txt(n.destination||n.street||'Position actuelle',38,151,46,white,650,'left',924);
+      txt(n.destination?(n.street||'Route locale'):'Carte en direct · autour du véhicule',38,198,25,muted,500,'left',924);
+      const x=28,y=231,mw=944,mh=H-460;
+      rect(x,y,mw,mh,24,'#182535');
+      if(!s.mapCanvas){s.mapCanvas=makeCanvas();s.mapCanvas.width=500;s.mapCanvas.height=Math.round(500*mh/mw)}
+      c.save();c.beginPath();c.roundRect(x,y,mw,mh,24);c.clip();
+      try{const mc=s.mapCanvas;if(!options.drawMap||!mc)throw Error('no map');options.drawMap(mc.getContext('2d'),mc.width,mc.height);c.drawImage(mc,x,y,mw,mh)}catch{txt('Carte indisponible',W/2,y+mh/2,31,muted,500,'center')}c.restore();
+      const by=y+mh+14,distance=Number.isFinite(n.distanceM)?n.distanceM>=1000?(n.distanceM/1000).toFixed(1)+' km':Math.round(n.distanceM)+' m':'—';
+      rect(28,by,944,114,19,'#142234');txt(n.destination?distance:'GPS',54,by+40,40,white,650);txt(n.destination?'DISTANCE RESTANTE':'POSITION ACTUELLE',54,by+82,19,muted,650);
+      txt(Number.isFinite(n.minutes)?n.minutes+' min':'Ouvrir la carte',946,by+40,n.minutes?38:29,blue,650,'right');txt(Number.isFinite(n.minutes)?'ARRIVÉE ESTIMÉE':'TOUCHER L’ÉCRAN',946,by+82,19,muted,650,'right');
+      line(38,H-74,962,H-74);txt('CLIM',38,H-36,21,muted,650);txt(temp,112,H-36,38,white,650);fan(263,H-49,state.climateFan||0,12);txt(outside+' EXT.',962,H-36,25,muted,600,'right')}
+    else if(s.name==='SCREEN_CLIMATE'){bg();txt('CLIMATISATION',35,H*.27,25,muted,650);txt(temp,35,H*.70,58,white,650);line(315,25,315,H-25);txt(state.climateAuto?'AUTO':'MANUEL',365,H*.35,30,blue,700);fan(365,H*.63,state.climateFan||0,14);line(740,25,740,H-25);txt('EXT.',780,H*.29,24,muted,650);txt(outside,780,H*.70,48,white,600)}
+    else if(s.name==='SCREEN_REAR_REMOTE'){bg();header('CONFORT');txt(temp,48,H*.40,H*.25,white,650);txt(state.climateAuto?'AUTO':'MANUEL',50,H*.65,29,blue,600);txt('VENTILATION',940,H*.34,24,muted,650,'right');fan(690,H*.50,state.climateFan||0,28);txt('RÉGLAGES',950,H*.86,29,blue,650,'right')}
+    else{bg();header('L580  /  PASSAGER');txt('Votre espace',38,125,54,white,650);txt('Confort & voyage',38,177,27,muted,500);const cy=221,ch=H-286;rect(38,cy,451,ch,22,'#142234');rect(511,cy,451,ch,22,'#142234');txt('CLIMATISATION',64,cy+38,21,blue,700);txt(temp,64,cy+ch*.48,70,white,650);fan(65,cy+ch*.80,state.climateFan||0,15);txt('MÉDIA',537,cy+38,21,blue,700);txt(state.media?.title||'Radio éteinte',537,cy+ch*.48,31,white,600,'left',394);txt('Volume '+(state.media?.station||'—'),537,cy+ch*.80,24,muted,500,'left',394);txt(n.destination?'Vers '+n.destination:'Bonne route',38,H-27,24,muted,500,'left',924)}
+    c.setTransform(1,0,0,1,0,0);s.texture.needsUpdate=true;
+  }
+  function press(name, amount = 1) {
+    const d=controls.get(name),o=nodes.get(name);if(!d||!o)return false;
+    touched.add(o);o.position.copy(rest.get(o).p).addScaledVector(new T.Vector3(...d.press_axis_parent),clamp(amount)*d.press_travel_m);return true;
+  }
+  function activate(name, down = true) {
+    if (!controls.has(name)) return false;
+    press(name,down?1:0); options.onCommand?.({name,action:controls.get(name).action,phase:down?'press':'release'}); return true;
+  }
+  function pose(name, fraction) {
+    const d=mechanisms.get(name),o=nodes.get(name);if(!d||!o)return false;
+    touched.add(o);const r=rest.get(o),f=clamp(fraction,-1,1);
+    o.quaternion.copy(r.q).multiply(poseQuaternion.setFromAxisAngle(d.axis,d.angle_rad*f));
+    o.position.copy(r.p).addScaledVector(d.translation,f);return true;
+  }
+  function light(channel, intensity) {
+    let found=false; for(const l of lights)if(l.channel===channel){l.material.emissiveIntensity=Math.max(0,Number.isFinite(intensity)?intensity:0);found=true;}return found;
+  }
+  function updateLights() {
+    const on=state.powered?1:0;
+    for(const l of lights) {
+      let value=0,channel=l.channel;
+      if(channel.startsWith('low_beam'))value=on*!!state.headlights;
+      else if(channel.startsWith('high_beam'))value=on*!!state.highBeam;
+      else if(channel.startsWith('front_position'))value=on*!!(state.positionLights||state.headlights);
+      else if(channel.startsWith('rear_position')||channel==='plate')value=on*!!(state.positionLights||state.headlights);
+      else if(channel.startsWith('stop'))value=on*(state.brake>0.02||state.brakeLights?1:0);
+      else if(channel.startsWith('reverse'))value=on*(state.gear==='R'?1:0);
+      else if(channel.startsWith('indicator_'))value=(state.hazard||(channel.endsWith('_L')?state.indicatorL:state.indicatorR))&&state.blinkOn?1:0;
+      else if(channel==='dome')value=!!state.interiorLight;
+      else if(channel==='footwell')value=on*clamp(state.footwell??.25);
+      else if(channel.startsWith('ambient'))value=on*clamp(state.ambientBrightness??.4);
+      l.material.emissiveIntensity=value*(channel.startsWith('ambient')?.42:channel==='dome'||channel==='footwell'?.35:1.5);
+      if(channel.startsWith('ambient')&&state.ambientColor){l.material.emissive.set(state.ambientColor);l.material.color.copy(l.material.emissive).multiplyScalar(.35);}
+    }
+    for(const [o,intensity]of pointLights)o.intensity=Math.min(intensity,/Cabin_Point/.test(o.name)?1.2:.35)*(/Cabin_Point/.test(o.name)?!!state.interiorLight:(state.powered?clamp(state.footwell??0):0));
+  }
+  const mirrorLast=new Map();
+  function updateMirror(name, render, now = performance.now()/1000) {
+    if(!/^MIRROR_SURFACE_(L|R|CENTER)$/.test(name)||!nodes.has(name))return false;
+    if(now-(mirrorLast.get(name)??-Infinity)<1/(options.mirrorHz??6))return false;
+    mirrorLast.set(name,now);render(nodes.get(name));return true;
+  }
+  function mirrorTexture(name, texture) {
+    const o=nodes.get(name);if(!o?.isMesh)return false;
+    if(!o.userData.cockpitMirrorMaterial){originalMaterials.set(o,o.material);o.material=o.material.clone();o.userData.cockpitMirrorMaterial=true;materials.add(o.material);}
+    o.material.map=texture;o.material.metalness=0;o.material.roughness=.8;o.material.needsUpdate=true;return true;
+  }
+  function setState(next) { state={...state,...next};updateLights();if(state.powered!==lastState){for(const s of screenSlots.values()){renderScreen(s);s.last=-Infinity;}lastState=state.powered;} }
+  function tick(now = performance.now()/1000) {
+    for(const s of screenSlots.values()){const hz=/INSTRUMENTS|HUD/.test(s.name)?(options.instrumentsHz??15):(options.screenHz??5);if(now-s.last>=1/hz){renderScreen(s);s.last=now;}}
+  }
+  function pick(raycaster) {
+    vehicle.updateMatrixWorld(true);const hits=raycaster.intersectObjects([...controls.keys()].map(n=>nodes.get(n)).filter(Boolean),true);
+    for(const hit of hits){for(let o=hit.object;o&&o!==vehicle;o=o.parent){const n=o.userData.asset_node_name||o.name;if(controls.has(n))return {name:n,hit};}}return null;
+  }
+  function anchor(name) {
+    vehicle.updateMatrixWorld(true);
+    const o=nodes.get(name),d=rig.cameras.find(c=>c.name===name);
+    const p=o?o.getWorldPosition(new T.Vector3()):d?vehicle.localToWorld(new T.Vector3(...d.position_vehicle)):null;
+    if(p&&/^ANCHOR_DRIVER_(CAMERA|LOOK_FORWARD)$/.test(name)){
+      const seat=nodes.get('SEAT_DRIVER');
+      if(seat)p.add(seat.position.clone().sub(rest.get(seat).p).applyMatrix3(new T.Matrix3().setFromMatrix4(seat.parent.matrixWorld)));
+    }
+    return p;
+  }
+  function dispose(){for(const[o,m]of originalMaterials){o.material=m;delete o.userData.cockpitMirrorMaterial;}for(const o of touched){o.position.copy(rest.get(o).p);o.quaternion.copy(rest.get(o).q);}for(const[o,i]of pointLights)o.intensity=i;for(const m of materials)m.dispose();for(const t of textures)t.dispose();for(const[o,visible]of legacySignals)o.visible=visible;}
+  setState({powered:false});
+  return {nodes,controls,screens:screenSlots,press,activate,pose,light,setState,tick,pick,anchor,updateMirror,mirrorTexture,dispose};
+}

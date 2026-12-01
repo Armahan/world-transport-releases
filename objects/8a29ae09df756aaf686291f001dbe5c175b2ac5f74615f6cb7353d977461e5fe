@@ -1,0 +1,11 @@
+// Solar local time, with the same minute precision as the cockpit display.
+// Cache by shifted minute: moving east/west and crossing midnight remain correct.
+export function createLocalClock(){
+ const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ let minute=NaN,value;
+ return (date,longitude)=>{
+  const shifted=date.getTime()+longitude*240000,key=Math.floor(shifted/60000);
+  if(key!==minute){const parts=Object.fromEntries(formatter.formatToParts(new Date(shifted)).map(p=>[p.type,p.value]));value=Object.freeze({date:parts.year+'-'+parts.month+'-'+parts.day,time:parts.hour+':'+parts.minute});minute=key;}
+  return value;
+ };
+}
