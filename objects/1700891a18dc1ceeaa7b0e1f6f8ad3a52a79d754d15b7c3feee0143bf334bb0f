@@ -1,0 +1,41 @@
+# Audio assets — Meridian
+
+- car-engine.mp3: modman34, car engine.mp3, CC0, https://freesound.org/people/modman34/sounds/512558/ ; original copied from egore/openstreetmap-racer/sounds/car_engine.mp3. Runtime mono loop extraction and gain/pitch processing.
+- tire-squeal.wav: audible-edge (Tom Haigh), Chrysler LHS tire squeal 02, CC0, https://freesound.org/people/audible-edge/sounds/71737/ ; edited loop from egore/openstreetmap-racer/sounds/tire_screech.wav.
+- gravel.mp3: OBXJohn, Tires on Gravel Road 1, CC0, https://freesound.org/people/OBXJohn/sounds/251661/ ; copy from yashimosh/border-run/public/sfx/tires_gravel.mp3. Runtime mono loop extraction.
+
+Generic recordings, not exact recordings of the S460, L580 or Tourismo. Remaining audio layers are original procedural synthesis. No third-party runtime service required.
+
+- crash.wav: adapted copy of squareal's Car Crash (CC0), https://freesound.org/people/squareal/sounds/237375/ ; retrieved from Dadezana/Cars/sounds/crash.wav (repository linked by its user in the Freesound comments). Layered Foley recording, not a real crash test. Playback is energy-scaled and randomized.
+
+## Mechanical control cues (0.0.160)
+- Kenney Interface Sounds, CC0 (https://kenney.nl/assets/interface-sounds), retrieved from https://github.com/latent-spaces/brag/tree/main/skills/brag/assets/sfx/interface. Generic control Foley adapted at playback; not vehicle-specific field recordings.
+- button.ogg: click_001.ogg
+- indicator.ogg: click_002.ogg
+- indicator-on.ogg: click_003.ogg
+- indicator-off.ogg: click_004.ogg
+- hazard.ogg: switch_001.ogg
+- lights.ogg: switch_002.ogg
+- parking.ogg: switch_004.ogg
+- selector.ogg: switch_005.ogg
+- transmission.ogg: switch_006.ogg
+- door.ogg: switch_007.ogg
+- gear-up.ogg: click_005.ogg
+- gear-down.ogg: select_008.ogg
+- ignition.wav: code4fukui/sound-cc0, switch1.wav (recorded heater switch), CC0, https://github.com/code4fukui/sound-cc0/blob/main/sounds.csv.
+- Air brake, motor, brake friction and unavailable cues retain original procedural fallback. All imported control files are local.
+
+## Horns (0.0.163)
+- horn-car.wav: han1, claxon.wav, edited by Janis Lukss, OpenSFX osfx_35.wav, CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), https://github.com/OpenTTD/OpenSFX/blob/master/src/wav/osfx_35.wav ; provenance https://github.com/OpenTTD/OpenSFX/blob/master/src/opensfx.psfo. Runtime gain, duration, pitch and filtering adapted.
+- horn-coach.wav: Mike Koenig, Air Horn Sound, soundbible.com, adapted by ALEXbr (AltSFX 35.wav), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/), https://github.com/ALEX11BR/AltSFX/blob/master/src/wav/35.wav ; provenance https://github.com/ALEX11BR/AltSFX/blob/master/readme.txt. Runtime gain, duration, pitch and filtering adapted. Generic air horn, not a Tourismo recording.
+
+## Refonte des moteurs (jeu 0.0.74)
+
+Samples WAV locaux, mono, bouclés et normalisés par fulibacsi/rev-it (source: https://github.com/fulibacsi/rev-it/blob/main/CREDITS.md). Les données audio ont été extraites des fichiers générés, sans reprendre le code du jeu tiers.
+- engines/l580-825.wav : Angel_soto, Big Cam C6 Corvette, CC0 1.0, https://freesound.org/s/712593/ ; approximation acoustique V8.
+- engines/l580-{3300,5100,6800}.wav : Ears68, Dynamometer Pulls 1700HP, CC0 1.0, https://freesound.org/s/213665/ ; approximation de régime V8, filtrée et mixée en jeu.
+- engines/coach-608.wav : YellowJacketStudios, FORD LTL 9000_engine start and idle, CC0 1.0, https://freesound.org/s/435656/ ; approximation diesel lourd.
+- engines/coach-{900,1400,1900}.wav : kyles, truck mack transport semi trailer idle at red light and pull away slow long diesel rev, CC0 1.0, https://freesound.org/s/451935/ ; approximation diesel lourd.
+- engines/starter.wav : iainmccurdy, Car Engine Start, Rev, Idle, Switch Off, CC BY 4.0, https://freesound.org/s/643126/ ; original découpé en boucle de démarreur, gain et filtre adaptés au véhicule. Licence https://creativecommons.org/licenses/by/4.0/.
+- Sources originales de données : https://github.com/fulibacsi/rev-it/blob/main/assets/sounds.js et https://github.com/fulibacsi/rev-it/blob/main/assets/rig-sounds.js ; traitement https://github.com/fulibacsi/rev-it/blob/main/tools/make_sounds.py.
+- Le reste des sons enregistrés et les crédits précédents restent valables. Les sons ne sont pas des prises de son OEM des Mercedes exactes. Aucun flux audio externe en jeu.

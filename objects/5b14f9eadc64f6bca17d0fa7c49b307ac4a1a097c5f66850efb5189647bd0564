@@ -1,0 +1,50 @@
+import {makeBusDynamics} from './bus-physics.js?v=204-static-brake';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function buildHangar(T,scene){
+ const g=new T.Group();scene.add(g);scene.background=new T.Color(0x25313a);scene.fog=new T.Fog(0x25313a,32,85);
+ const mat=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const floor=mat(0x596168,.83),steel=mat(0x303d48,.42,.55),wall=mat(0x777e81,.85),dark=mat(0x202c34,.65,.25),yellow=mat(0xe4b84b,.65),white=mat(0xc9d2d3,.55),red=mat(0x8e3934,.5,.25),rubber=mat(0x151b20,.95),blue=mat(0x315e76,.55,.3),lamp=new T.MeshBasicMaterial({color:0xe6f4ff});
+ const geo=new T.BoxGeometry(1,1,1);
+ function b(x,y,z,w,h,d,m,parent=g){const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.scale.set(w,h,d);parent.add(q);return q}
+ // Huge service hall, structural steel, insulated corrugated wall panels and skylights.
+ b(0,-.17,0,72,.30,86,floor);b(0,10.6,0,72,.2,86,dark);
+ for(const side of [-1,1]){b(side*35,5.25,0,.32,10.5,86,wall);for(let z=-42;z<=42;z+=7){b(side*34.7,5.2,z,.52,10.4,.48,steel);b(side*34.4,1.1,z,.16,2.1,6.6,dark)}}
+ for(const side of [-1,1]){b(0,5.25,side*42.5,72,10.5,.34,wall);for(let x=-32;x<=32;x+=8){b(x,5.2,side*42.15,.42,10.4,.52,steel)}}
+ for(let z=-35;z<=35;z+=10){b(0,9.3,z,70,.45,.42,steel);for(const x of [-21,0,21]){b(x,8.95,z,11,.10,.55,white);b(x,8.87,z,10.7,.06,.36,lamp)}for(const side of [-1,1]){const tr=b(side*17,9.85,z,34,.19,.3,steel);tr.rotation.z=side*.035}}
+ for(let x=-32;x<=32;x+=8){b(x,4.0,-42.25,6.6,7.8,.18,dark);for(let y=.4;y<7.8;y+=.48)b(x,y,-42.12,6.42,.022,.035,steel);b(x,8.4,-42.05,6.7,.42,.18,white)}
+ // Epoxy bay markings, inspection channel, flush dynamometer plates.
+ for(const side of [-1,1]){b(side*2.7,.003,0,.095,.009,17.4,yellow);b(side*3.1,.003,0,.04,.009,17.4,white);b(side*8,.003,0,.12,.009,35,white)}
+ for(const z of [-8.7,8.7])b(0,.004,z,5.5,.009,.1,yellow);
+ b(0,-.012,0,3.8,.035,14,steel);for(let z=-6.8;z<=6.8;z+=.42)b(0,.009,z,3.72,.012,.028,dark);
+ for(let z=-35;z<=35;z+=10){for(const x of [-28,28]){b(x,.55,z,3,1.1,1.15,red);b(x,1.14,z,3.12,.11,1.28,dark);for(let y=.22;y<1.0;y+=.22)b(x,y,z+ .59,2.75,.035,.035,steel);b(x-1.6,.9,z, .15,1.8,.15,yellow);b(x+1.6,.9,z,.15,1.8,.15,yellow)}}
+ for(const x of [-14,14])for(const z of [-18,18]){b(x,2.3,z,.48,4.6,.55,blue);b(x+Math.sign(x)*1.8,.18,z,3.9,.25,.6,steel);b(x,4.7,z,.75,.22,.75,yellow)}
+ for(const side of [-1,1]){for(let z=-25;z<=25;z+=12){b(side*30,1.65,z,3.0,.13,4.4,steel);b(side*30,3.3,z,3,.14,4.4,steel);for(const x of [-1.4,1.4])for(const dz of [-2.1,2.1])b(side*30+x,1.7,z+dz,.12,3.4,.12,steel);for(let j=0;j<3;j++){b(side*30,2.1,z-1.3+j*1.3,1.1,.75,.9,dark);b(side*30,.55,z-1.3+j*1.3,1.2,.9,.95,blue)}}}
+ // Diffuse contact shadow independent of renderer shadow settings.
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const ctx=canvas.getContext('2d'),grad=ctx.createRadialGradient(64,64,5,64,64,64);grad.addColorStop(0,'rgba(0,0,0,.65)');grad.addColorStop(.55,'rgba(0,0,0,.35)');grad.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);const texture=new T.CanvasTexture(canvas),shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.025;g.add(shadow);
+ // Static objects use one instanced draw per shared material. No per-object shadow maps.
+ const batches=new Map();for(const o of [...g.children])if(o.isMesh&&o.geometry===geo){if(!batches.has(o.material))batches.set(o.material,[]);o.updateMatrix();batches.get(o.material).push(o.matrix.clone());g.remove(o)}for(const [m,matrices] of batches){const mesh=new T.InstancedMesh(geo,m,matrices.length);matrices.forEach((v,i)=>mesh.setMatrixAt(i,v));mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();g.add(mesh)}
+ const pads=new T.Group();g.add(pads);function vehicle(profile){pads.clear();shadow.scale.set(profile.width*1.8,profile.length*1.26,1);const points=profile.wheelPositions||[[-profile.track/2,-profile.lr],[-profile.track/2,profile.lf],[profile.track/2,-profile.lr],[profile.track/2,profile.lf]];for(const [x,z] of points){b(x,.018,z,.76,.018,1.24,dark,pads);for(let j=-2;j<=2;j++)b(x,.031,z+j*.19,.65,.016,.07,steel,pads)}}
+ return {vehicle};
+}
+export function createGarageBench(T,root,profile,config){
+ const road=root.userData.remoteRoad;if(!road)return null;
+ const d=makeBusDynamics(()=>({h:0,mu:.86,surface:14}),()=>({temperature:24,wind:0,rain:0} ),()=>null,profile);
+ d.reset({x:0,z:0,yaw:0});d.s.engineOn=false;d.s.parking=true;d.s.automated=true;d.s.manual=false;d.s.gear=0;let accumulator=0,baseY=root.position.y;
+ function configure(values){d.restoreSpecs();d.configure(values||{});d.s.fuel=Math.min(d.s.fuel,d.specs.fuelCapacity)}
+ configure(config);function ignition(){return d.toggleEngine()}
+ function tick(dt,keys){
+  accumulator=Math.min(.12,accumulator+Math.max(0,dt||0));const s=d.s,forward=keys.has('w'),reverse=keys.has('s'),turn=(keys.has('a')?1:0)-(keys.has('d')?1:0),brake=keys.has(' ')||(!forward&&!reverse);
+  while(accumulator>=1/120){let gas=0,stop=brake?1:0;const wanted=forward?1:reverse?-1:0;if(wanted&&s.engineOn){if(Math.abs(s.u)>.4&&Math.sign(s.u)!==wanted)stop=1;else {if(Math.sign(s.gear)!==wanted)d.selectGear(wanted,false,1);gas=1;s.parking=false}}else if(Math.hypot(s.u,s.v)<.12){s.parking=true;if(!wanted)s.gear=0}d.step(1/120,{gas,brake:stop,steer:turn,steerActive:!!turn,autoCenter:false}); // The roller rig restrains translation and heading, not drivetrain speed.
+   s.x=s.z=s.yaw=s.v=s.r=0;accumulator-=1/120;}
+  const ch=road.ch;ch.position.y=s.heave;ch.rotation.order='YXZ';ch.rotation.set(s.pitch,0,s.roll);root.position.y=baseY;
+  for(let i=0;i<road.built.wheels.length;i++){const w=road.built.wheels[i],q=s.wheels[i],p=s.wheelPose[i];if(!q)continue;if(p)w.pivot.position.set(p.x,p.y,p.z);w.pivot.quaternion.copy(ch.quaternion);w.pivot.rotateY(q.steerAngle||0);w.spin.rotation.x=q.spin}
+  const sw=road.built.steeringWheel,a=(profile.manual?-1:1)*s.steer*(profile.manual?6.283:7.854)/.57;if(sw?.userData.restQuaternion)sw.quaternion.copy(sw.userData.restQuaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),a));else if(sw)sw.rotation.z=(sw.userData.restRotationZ||0)+a;
+  return {rpm:s.engineOn||s.starting?s.rpm:0,speed:Math.abs(s.u)*3.6,gear:s.gear,engine:s.engineOn,starting:s.starting,temp:s.engineTemp,torque:s.shaftTorque||0,power:Math.max(0,s.enginePower||0),audioState:s,audioSpec:d.specs};
+ }
+ return {configure,ignition,tick};
+}
+export function garageFocus(T,root,profile,key){
+ const ch=root?.userData.remoteRoad?.ch;if(!ch)return null;const tag={engine:'ENGINE',gearing:'TRANSMISSION',tires:'WHEEL_FL',rims:'WHEEL_FL',brakes:'BRAKES',suspension:'SUSPENSION',battery:'BATTERY',tank:'TANK',cooling:'COOLING',electrical:'ENGINE',cockpit:'COCKPIT',passengers:'PASSENGERS',curtains:'CURTAINS',lighting:'LIGHTING',luggage:'LUGGAGE'}[key];let anchor=null;if(tag)ch.traverse(o=>{if((o.userData.asset_node_name||o.name)==='GARAGE_FOCUS_'+tag)anchor=o});const w=profile.width,l=profile.length,h=profile.height||1.5,bus=!profile.manual;
+ const fallback={tires:[w*.5,profile.radius,profile.lf],rims:[w*.5,profile.radius,profile.lf],brakes:[w*.5,profile.radius,profile.lf],suspension:[w*.5,profile.radius+.3,-profile.lr],engine:[0,h*.4,(bus?-1:1)*l*.42],gearing:[0,h*.25,-l*.25],battery:[w*.4,h*.3,-l*.35],tank:[w*.4,h*.25,-l*.12],cooling:[w*.4,h*.5,(bus?-1:1)*l*.39],electrical:[w*.4,h*.5,(bus?-1:1)*l*.39],cockpit:[0,h*.62,l*.32],passengers:[0,h*.65,0],curtains:[w*.42,h*.68,0],lighting:[0,h*.85,0],luggage:[w*.42,h*.28,0]};
+ if(!fallback[key])return null;const p=anchor?anchor.getWorldPosition(new T.Vector3()):ch.localToWorld(new T.Vector3(...fallback[key]));return {point:p,distance:['tires','rims','brakes','suspension'].includes(key)?2.4:Math.max(3.2,w*1.8),angle:key==='engine'||key==='cooling'?(bus?2.55:.55):1.16,pitch:.16,exact:!!anchor};
+}
