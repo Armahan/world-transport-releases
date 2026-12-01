@@ -1,0 +1,54 @@
+// Source-first cartography: no inferred connections, no propagated network grade,
+// no removal of legitimate dead ends, no changes to mapped road widths.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const level=e=>e.bridge?1:e.tunnel?-1:0;
+export function* preserveRoads(roads){
+ const out=[],seen=new Set();let duplicates=0,invalid=0;
+ for(const e of roads){const points=e.points.filter((p,i,a)=>finite(p)&&(!i||!finite(a[i-1])||distance(p,a[i-1])>1e-6));if(points.length<2){invalid++;continue}
+ // Exact duplicate with identical metadata only. Never round coordinates or snap endpoints.
+ const tags=Object.keys(e).filter(k=>k!=='points'&&k!=='engineeredWidth').sort().map(k=>[k,e[k]]);
+ const sig=JSON.stringify([tags,points.map(p=>[p.x,p.z])]);if(seen.has(sig)){duplicates++;continue}seen.add(sig);
+ const copy={...e,points};delete copy.engineeredWidth;out.push(copy);if(out.length%64===0)yield;
+ }out.repairStats={duplicates,invalid,gaps:0,orphanLinks:0,orphanRoads:0,deadStubs:0};return out
+}
+export function drapedSection(a,b,center,terrain,lift=.075){
+ const cy=terrain(center.x,center.z),ay=terrain(a.x,a.z),by=terrain(b.x,b.z);
+ // Preserve both sides of the actual terrain. Tiny raised camber keeps the deck visible.
+ let correction=cy-(ay+by)*.5;for(const t of [.25,.75])correction=Math.max(correction,terrain(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)-(ay+(by-ay)*t));correction=clamp(correction,0,.25);
+ return {ay:ay+lift+correction,by:by+lift+correction}
+}
+export function* faithfulNetwork(roads,densify,terrain,{raw=terrain,boundary=()=>false,width=e=>Number(e.width)||6}={}){
+ const out=new Map(),ordinaryBins=new Map(),cell=32,joins=new Map(),key=p=>p.x+','+p.z;
+ for(const e of roads){
+  const pts=densify(e.points,2),n=pts.length;if(n<2)continue;
+  const h=new Float64Array(n),base=new Float64Array(n),d=new Float64Array(n);
+  for(let i=0;i<n;i++){const p=pts[i],y=terrain(p.x,p.z);h[i]=base[i]=Number.isFinite(y)?y:i?h[i-1]:0;if(i)d[i]=d[i-1]+distance(p,pts[i-1])}
+  out.set(e,{pts,design:{h,base,d},sourcePreserved:true});
+  if(!level(e)){
+   // Only existing source nodes shared by multiple ways define junctions.
+   for(const p of e.points){const k=key(p);if(!joins.has(k))joins.set(k,{x:p.x,z:p.z,h:terrain(p.x,p.z),roads:new Set()});joins.get(k).roads.add(e)}
+   for(let i=1;i<n;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);if(l<.001)continue;const q={e,a,b,dx,dz,l,y0:h[i-1],y1:h[i],w:width(e)};for(let x=Math.floor(Math.min(a.x,b.x)/cell);x<=Math.floor(Math.max(a.x,b.x)/cell);x++)for(let z=Math.floor(Math.min(a.z,b.z)/cell);z<=Math.floor(Math.max(a.z,b.z)/cell);z++){const k=x+','+z;if(!ordinaryBins.has(k))ordinaryBins.set(k,[]);ordinaryBins.get(k).push(q)}}
+  }yield
+ }
+ let clearanceStations=0,clearanceConflicts=0,maxGrade=0;
+ for(const [e,{pts,design:p}] of out){const n=pts.length,L=p.d[n-1];if(L<.01)continue;
+  if(e.tunnel){for(let i=1;i<n-1;i++){const t=p.d[i]/L,straight=p.base[0]*(1-t)+p.base[n-1]*t;p.h[i]=Math.min(p.base[i],straight)}}
+  else if(e.bridge){
+   // Tagged bridge only. Keep both approaches fixed; no change to neighboring ordinary roads.
+   const seeds=[];for(let i=1;i<n-1;i++){const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;
+    const gx=Math.floor(b.x/cell),gz=Math.floor(b.z/cell);let need=-Infinity;
+    for(let x=gx-1;x<=gx+1;x++)for(let z=gz-1;z<=gz+1;z++)for(const q of ordinaryBins.get(x+','+z)||[]){const cross=Math.abs(dx*q.dz-dz*q.dx)/(l*q.l);if(cross<.25)continue;const u=clamp(((b.x-q.a.x)*q.dx+(b.z-q.a.z)*q.dz)/(q.l*q.l),0,1),dist=Math.hypot(b.x-q.a.x-q.dx*u,b.z-q.a.z-q.dz*u);if(dist>Math.min(5,q.w*.5))continue;need=Math.max(need,q.y0+(q.y1-q.y0)*u+6.3)}
+    const t=p.d[i]/L,deck=p.base[0]*(1-t)+p.base[n-1]*t;
+    p.h[i]=Math.max(p.base[i],deck);
+    if(raw(b.x,b.z)<-.3&&L>20)need=Math.max(need,deck+4.8);
+    if(Number.isFinite(need)&&need>p.h[i]+.05){seeds.push({i,need});clearanceStations++}
+   }
+   for(const seed of seeds){const at=p.d[seed.i],room=Math.min(at,L-at),raise=Math.min(7,Math.max(0,seed.need-p.h[seed.i]),room*.12);if(raise<seed.need-p.h[seed.i]-.1)clearanceConflicts++;if(raise<=0)continue;const radius=Math.max(1,Math.min(room,raise/.12));for(let i=1;i<n-1;i++){const u=Math.abs(p.d[i]-at)/radius;if(u>=1)continue;const r=raise*(.5+.5*Math.cos(Math.PI*u));p.h[i]=Math.max(p.h[i],p.base[i]+r)}}
+  }
+  for(let i=1;i<n;i++)maxGrade=Math.max(maxGrade,Math.abs(p.h[i]-p.h[i-1])/Math.max(.001,p.d[i]-p.d[i-1]));yield
+ }
+ out.junctions=[...joins.values()].filter(q=>q.roads.size>1&&Number.isFinite(q.h)).map(q=>({...q,roads:[...q.roads],roundabout:[...q.roads].some(e=>e.roundabout||e.junction==='roundabout'||e.junction==='circular')}));
+ Object.assign(out,{anchorConflicts:0,clearanceStations,clearanceConflicts,gradeRepairs:0,maxGrade,seamDeviation:0});return out
+}
