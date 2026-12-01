@@ -1,0 +1,25 @@
+const api=window.worldTransportDesktop;
+if(api){
+  const style=document.createElement('style');style.textContent=`#wtUpdates{position:fixed;inset:0;z-index:200000;background:#061016cc;display:grid;place-items:center;color:#ecf3f2;font:14px system-ui}#wtUpdates[hidden]{display:none}#wtUpdates section{box-sizing:border-box;width:min(580px,94vw);max-height:90vh;overflow:auto;background:#15242c;border:1px solid #52716e;border-radius:20px;padding:28px;box-shadow:0 24px 90px #0009}#wtUpdates header{display:flex;justify-content:space-between;align-items:center}#wtUpdates h2{margin:0}#wtUpdates progress{width:100%;height:12px;accent-color:#96d3bb}#wtUpdates pre{white-space:pre-wrap;font:13px/1.6 system-ui;max-height:200px;overflow:auto;color:#b9cfcb}#wtUpdates button{padding:11px 16px;border-radius:9px;border:1px solid #759b90;background:#234539;color:#edf8f3;margin:6px 6px 0 0;cursor:pointer}#wtUpdates button:disabled{opacity:.4;cursor:default}#wtUpdates small{color:#9fbbb5}`;document.head.append(style);
+  const panel=document.createElement('div');panel.id='wtUpdates';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Mises à jour');
+  panel.innerHTML='<section><header><h2>Mises à jour</h2><button id="wtUpdateClose" aria-label="Fermer">×</button></header><p id="wtUpdateVersion"></p><p id="wtUpdateState" role="status"></p><progress id="wtUpdateProgress" max="100" value="0"></progress><p><small id="wtUpdateRate"></small></p><h3>Journal des modifications</h3><pre id="wtUpdateNotes"></pre><button id="wtUpdateCheck">Rechercher</button><button id="wtUpdateDownload">Télécharger</button><button id="wtUpdateInstall">Installer et redémarrer</button><button id="wtUpdateExit" hidden>Quitter la partie et installer</button><p><small>Les sauvegardes et paramètres sont conservés.</small></p></section>';document.body.append(panel);
+  const $=id=>document.getElementById(id);let state={};
+  function render(s){state=s;for(const label of document.querySelectorAll('#mdBoot footer, #head > .muted:first-child')){label.dataset.launcherVersion=s.version;label.textContent=label.dataset.contentVersion?`BÊTA · JEU ${label.dataset.contentVersion} · LAUNCHER ${s.version}`:`BÊTA DESKTOP ${s.version}`;};$('wtUpdateVersion').textContent=`Launcher installé : ${s.version}`+(s.availableVersion?` · Disponible : ${s.availableVersion}`:'');
+    const labels={disabled:s.message,idle:'Prêt à rechercher une mise à jour.',checking:'Recherche…',available:'Une nouvelle version est disponible.',current:'Votre jeu est à jour.',downloading:'Téléchargement vérifié en cours…',ready:s.queued?'Installation en attente de la fin de partie.':'La mise à jour est vérifiée et prête.',installing:'Sauvegarde terminée, redémarrage…',error:s.error};
+    $('wtUpdateState').textContent=labels[s.phase]||s.message||'';$('wtUpdateProgress').value=s.percent||0;
+    $('wtUpdateRate').textContent=s.phase==='downloading'?`${(s.percent||0).toFixed(1)} % · ${((s.bytesPerSecond||0)/1048576).toFixed(2)} Mo/s · ${((s.transferred||0)/1048576).toFixed(1)} / ${((s.total||0)/1048576).toFixed(1)} Mo`:'';
+    $('wtUpdateNotes').textContent=s.releaseNotes||'Le journal apparaîtra lorsqu’une nouvelle version sera disponible.';
+    $('wtUpdateCheck').disabled=['disabled','checking','downloading','installing'].includes(s.phase);
+    $('wtUpdateDownload').disabled=s.phase!=='available';$('wtUpdateInstall').disabled=s.phase!=='ready';
+    $('wtUpdateInstall').textContent=s.sessionActive?'Installer après cette partie':'Installer et redémarrer';$('wtUpdateExit').hidden=!(s.phase==='ready'&&s.sessionActive&&s.queued);
+  }
+  const open=async()=>{panel.hidden=false;render(await api.status());$('wtUpdateClose').focus();};
+  $('wtUpdateClose').onclick=()=>panel.hidden=true;
+  const call=action=>async()=>{try{render(await api[action]());}catch(error){render({...state,phase:'error',error:error.message});}};
+  $('wtUpdateCheck').onclick=call('check');$('wtUpdateDownload').onclick=call('download');$('wtUpdateInstall').onclick=call('install');
+  $('wtUpdateExit').onclick=()=>{window.dispatchEvent(new Event('wt-exit-session'));};
+  api.onStatus(render);api.onOpen(open);api.status().then(render);
+  const addButton=()=>{const tools=document.querySelector('#mhSide .mdTools');if(!tools||$('wtUpdateOpen'))return;const b=document.createElement('button');b.id='wtUpdateOpen';b.textContent='Mises à jour';b.onclick=open;tools.append(b);observer.disconnect();};
+  const observer=new MutationObserver(addButton);observer.observe(document.body,{subtree:true,childList:true});addButton();
+  panel.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){event.stopPropagation();panel.hidden=true;}if(event.key==='Tab'){const buttons=[...panel.querySelectorAll('button:not(:disabled):not([hidden])')];const first=buttons[0],last=buttons.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
+}
