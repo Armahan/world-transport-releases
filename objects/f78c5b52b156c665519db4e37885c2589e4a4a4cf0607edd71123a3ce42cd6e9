@@ -1,0 +1,31 @@
+// Temporary preview-only cutaway. Never change the actual driving model or shared materials.
+const matchers={
+ engine:/engine[_ -]?(block|cover|rib)|motor|engineblock|cylinder/i,
+ gearing:/gearbox|transmission|differential/i,
+ brakes:/brake[_ -]?(disc|caliper)|brakedisc|caliper|rotor/i,
+ suspension:/suspension|damper|shock|spring|strut|axle/i,
+ battery:/battery/i,tank:/fuel[_ -]?tank|reservoir/i,cooling:/radiator|cooling|coolant/i,electrical:/alternator|compressor|battery/i,
+ tires:/tire|tyre/i,rims:/rim|hubcap/i,cockpit:/dashboard|dash[_ -]|steering[_ -]?wheel|screen_dashboard/i,
+ passengers:/seat[_ -]?backrest|seat[_ -]?\d|seat_fabric/i,curtains:/curtain/i,lighting:/ambient|reading_light|ceiling_light/i,luggage:/luggage|baggage/i
+};
+export function inspectionMatches(key,name){return !!matchers[key]?.test(String(name||''))}
+function names(mesh){let out='';for(let p=mesh;p;p=p.parent){out+=' '+(p.userData?.asset_node_name||p.name||'');if(p.parent===null)break}return out+' '+(Array.isArray(mesh.material)?mesh.material: [mesh.material]).map(m=>m?.name||'').join(' ')}
+export function createGarageInspection(T){
+ const ray=new T.Raycaster(),center=new T.Vector3(),dir=new T.Vector3(),origin=new T.Vector3();let lastRoot=null,lastKey=null,lastAt=-Infinity,hidden=new Set(),cache=new Map();
+ function clear(){for(const m of cache.values())m.dispose();cache.clear();hidden.clear();lastRoot=null;lastKey=null;lastAt=-Infinity}
+ function ghost(m){if(!m)return m;let g=cache.get(m);if(!g){g=m.clone();cache.set(m,g)}else g.copy(m);g.transparent=true;g.opacity=Math.min(.14,m.opacity??1);g.depthWrite=false;g.alphaTest=0;if('transmission'in g)g.transmission=0;return g}
+ function update(root,camera,focus,key,now){
+  if(!root||!focus||!key){if(lastRoot)clear();return}
+  if(root!==lastRoot||key!==lastKey){clear();lastRoot=root;lastKey=key}
+  if(now-lastAt<180)return;lastAt=now;hidden.clear();root.updateMatrixWorld(true);camera.updateMatrixWorld(true);origin.copy(camera.position);
+  const meshes=[],targets=[];root.traverse(o=>{if(!o.isMesh||!o.visible||!o.geometry)return;for(let p=o.parent;p&&p!==root;p=p.parent)if(!p.visible)return;meshes.push(o);if(inspectionMatches(key,names(o))){o.geometry.computeBoundingSphere();center.copy(o.geometry.boundingSphere.center).applyMatrix4(o.matrixWorld);targets.push({o,p:center.clone(),d:center.distanceTo(focus.point)})}});
+  targets.sort((a,b)=>a.d-b.d);const nearby=targets.filter(t=>t.d<=Math.max(1.3,(targets[0]?.d||0)+.7)).slice(0,7);
+  const protectedMeshes=new Set(nearby.map(t=>t.o));const points=nearby.length?nearby.map(t=>t.p):[focus.point];
+  // Cast from the current viewpoint to the actual component centers, not just the focus marker.
+  for(const p of points){dir.subVectors(p,origin);const dist=dir.length();if(dist<.08)continue;ray.set(origin,dir.normalize());ray.near=.03;ray.far=Math.max(.04,dist-.035);
+   for(const hit of ray.intersectObjects(meshes,false)){const o=hit.object;if(!protectedMeshes.has(o)&&!inspectionMatches(key,names(o)))hidden.add(o)}
+  }
+ }
+ function render(fn){const restore=[];try{for(const o of hidden){const original=o.material;if(!original)continue;restore.push([o,original]);o.material=Array.isArray(original)?original.map(ghost):ghost(original)}return fn()}finally{for(const [o,m] of restore)o.material=m}}
+ return {update,render,clear,count:()=>hidden.size};
+}
