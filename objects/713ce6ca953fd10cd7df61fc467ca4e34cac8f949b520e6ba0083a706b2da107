@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="sky" x2="0%" y2="100%"><stop stop-color="#132831"/><stop offset=".48" stop-color="#688078"/><stop offset=".8" stop-color="#d5aa76"/><stop offset="1" stop-color="#9b6d50"/></linearGradient><linearGradient id="ground" x2="0%" y2="100%"><stop stop-color="#66705a"/><stop offset="1" stop-color="#182e25"/></linearGradient><linearGradient id="asphalt" x2="0%" y2="100%"><stop stop-color="#5a6058"/><stop offset="1" stop-color="#202b2c"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffe4ae" stop-opacity=".85"/><stop offset="1" stop-color="#ffc783" stop-opacity="0"/></radialGradient></defs>
+<rect width="1600" height="1000" fill="url(#sky)"/><circle cx="1190" cy="360" r="220" fill="url(#glow)"/><circle cx="1190" cy="360" r="50" fill="#f3d9a8"/>
+<g class="clouds" fill="#e1c2a1" opacity=".19"><path d="M190 202Q320 178 452 195T680 205Q400 218 190 202Z"/><path d="M900 265Q1040 235 1170 254T1450 259Q1180 277 900 265Z"/></g>
+<path d="M0 500L180 337 300 397 480 290 650 435 820 363 1010 471 1240 320 1400 405 1600 285V660H0Z" fill="#78877a"/><path d="M0 490L120 431 270 477 420 385 610 493 790 405 970 478 1150 400 1390 490 1600 391V650H0Z" fill="#465f54"/><path d="M0 520L200 470 390 527 550 459 740 513 900 472 1100 522 1400 461 1600 509V1000H0Z" fill="url(#ground)"/>
+<path d="M790 1000Q765 815 955 690Q1098 591 1130 525L1174 525Q1130 595 1026 690Q960 815 1600 1000Z" fill="#93917b"/>
+<path d="M815 1000Q792 815 965 690Q1105 591 1138 525L1166 525Q1121 595 1014 690Q944 815 1550 1000Z" fill="url(#asphalt)"/>
+<path d="M815 1000Q792 815 965 690Q1105 591 1138 525 M1550 1000Q944 815 1014 690Q1121 595 1166 525" stroke="#dacaa0" stroke-width="2.5" opacity=".65" fill="none"/>
+<path class="road-markings" d="M1180 1000Q865 815 989 690Q1110 591 1152 525" stroke="#e7dcb8" stroke-width="4" stroke-dasharray="27 35" fill="none" opacity=".8"/>
+<g fill="#203c35" opacity=".9"><path d="M1295 568l25-77 25 77h-14v41h-22v-41zM1375 625l36-113 36 113h-20v52h-32v-52zM1490 725l46-151 46 151h-27v64h-37v-64zM160 649l35-111 35 111h-21v47h-28v-47zM70 754l48-152 48 152h-26v71H97v-71z"/></g>
+
+</svg>

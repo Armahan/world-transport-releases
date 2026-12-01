@@ -1,0 +1,33 @@
+// Geometry-only sheet buckling and tearing driven by the structural solver.
+export function subdivideSheet(T,source,spacing=.16){
+ if(Array.isArray(source))throw Error('Unexpected geometry');
+ const pos=source.attributes.position,nor=source.attributes.normal,uv=source.attributes.uv,P=Array.from(pos.array),N=nor?Array.from(nor.array):null,U=uv?Array.from(uv.array):null;
+ let indices=source.index?Array.from(source.index.array):Array.from({length:pos.count},(_,i)=>i);
+ const edge=(a,b)=>Math.hypot(P[a*3]-P[b*3],P[a*3+1]-P[b*3+1],P[a*3+2]-P[b*3+2]);
+ // All triangles sharing an edge split it identically, avoiding T junctions.
+ for(let pass=0;pass<7;pass++){const cache=new Map(),out=[];let split=0;
+ const mid=(a,b)=>{if(edge(a,b)<=spacing)return -1;const key=Math.min(a,b)+':'+Math.max(a,b);if(cache.has(key))return cache.get(key);const k=P.length/3;for(let j=0;j<3;j++)P.push((P[a*3+j]+P[b*3+j])*.5);if(N){const x=(N[a*3]+N[b*3])*.5,y=(N[a*3+1]+N[b*3+1])*.5,z=(N[a*3+2]+N[b*3+2])*.5,l=Math.hypot(x,y,z)||1;N.push(x/l,y/l,z/l)}if(U)for(let j=0;j<2;j++)U.push((U[a*2+j]+U[b*2+j])*.5);cache.set(key,k);return k};
+ for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a),mask=(ab>=0?1:0)|(bc>=0?2:0)|(ca>=0?4:0);if(mask)split++;
+ switch(mask){case 0:out.push(a,b,c);break;case 1:out.push(a,ab,c,ab,b,c);break;case 2:out.push(b,bc,a,bc,c,a);break;case 4:out.push(c,ca,b,ca,a,b);break;case 3:out.push(b,bc,ab,a,ab,c,ab,bc,c);break;case 6:out.push(c,ca,bc,b,bc,a,bc,ca,a);break;case 5:out.push(a,ab,ca,c,ca,b,ca,ab,b);break;case 7:out.push(a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca);break}}
+ indices=out;if(!split||P.length/3>45000)break;}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));if(N)g.setAttribute('normal',new T.Float32BufferAttribute(N,3));else g.computeVertexNormals();if(U)g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(indices);if(!N)g.computeVertexNormals();g.computeBoundingSphere();return g;
+}
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+// Excess in-plane length is stored as buckling, using the small-slope sheet relation.
+// Direction comes from the most compressed beam projected into the surface.
+export function sheetFold(p,n,s){
+ const dot=s.dx*n.x+s.dy*n.y+s.dz*n.z,tx=s.dx-dot*n.x,ty=s.dy-dot*n.y,tz=s.dz-dot*n.z,l=Math.hypot(tx,ty,tz);
+ if(l<1e-6||s.compression<.045)return 0;
+ const strain=Math.max(0,s.compression-.045)*clamp(l/(Math.hypot(s.dx,s.dy,s.dz)||1),0,1);
+ const wave=.36,amp=Math.min(.13,wave/Math.PI*Math.sqrt(strain)),phase=(p.x*tx+p.y*ty+p.z*tz)/l*(2*Math.PI/wave);
+ return amp*(Math.sin(phase)+.26*Math.sin(phase*1.91+.7));
+}
+// Ruptures are irreversible until reset; only a tensile gap at broken supports,
+// or a boundary between disconnected physical components, may remove faces.
+export function triangleTears(a,b,c,ratio){
+ const fracture=(a.fracture+b.fracture+c.fracture)/3,tension=Math.max(a.tension,b.tension,c.tension);
+ const split=a.group!==b.group||b.group!==c.group;return (split&&ratio>1.22)||(fracture>.68&&ratio>1.48&&tension>.36);
+}
+
+// Catch disconnected render triangles even on imported non-sheet submeshes.
+export function elasticEdge(a,b,base,pos,scale=1){const i=a*3,j=b*3,rest=Math.hypot(base[i]-base[j],base[i+1]-base[j+1],base[i+2]-base[j+2]),now=Math.hypot(pos[i]-pos[j],pos[i+1]-pos[j+1],pos[i+2]-pos[j+2]);return now>rest*3.1&&((now-rest)*scale)>.28}

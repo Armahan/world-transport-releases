@@ -1,0 +1,2 @@
+// Stable irregular waiting groups: people keep their own positions when a neighbour boards.
+export function waitingOffset(i,n,kind,id=''){let seed=2166136261;for(const ch of String(id))seed=Math.imul(seed^ch.charCodeAt(0),16777619);const rand=k=>{let v=Math.imul(seed^k,2246822519);v^=v>>>13;return (v>>>0)/4294967296};const cols=kind==='terminal'?8:kind==='shelter'?5:3,row=Math.floor(i/cols),col=i%cols;return {along:(col-(Math.min(cols,n)-1)/2)*.78+(rand(31)-.5)*.24,depth:.43+row*.70+(rand(79)-.5)*.29,heading:(rand(111)-.5)*2.1}}
