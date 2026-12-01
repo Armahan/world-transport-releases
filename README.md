@@ -9,50 +9,60 @@
 *Une route à suivre, un horizon à découvrir.*  
 *Prenez le volant, explorez le monde et faites de chaque trajet votre propre voyage.*
 
-[**Téléchargements officiels →**](https://github.com/Armahan/world-transport-releases/releases) · [**Le site du jeu**](https://armahan.github.io/world-transport-releases/) · [Journal des versions](https://github.com/Armahan/world-transport-releases/releases)
+[![Site officiel](https://img.shields.io/badge/SITE_OFFICIEL-Découvrir_le_jeu-263c30?style=for-the-badge)](https://armahan.github.io/world-transport-releases/)
+[![Téléchargements](https://img.shields.io/badge/TÉLÉCHARGEMENTS-Versions_disponibles-b99b61?style=for-the-badge)](https://github.com/Armahan/world-transport-releases/releases)
 
-**Monde ouvert · Conduite · Multijoueur · En développement**
+**Monde ouvert · Conduite · Multijoueur**
+
+<sub>JEU EN BÊTA — DÉVELOPPEMENT INDÉPENDANT</sub>
 
 </div>
 
 ---
 
-## Choisissez votre plateforme
+## Le monde comme terrain de jeu
 
-| Plateforme | Installateur | Informations |
-| :--- | :--- | :--- |
-| **macOS — Apple Silicon** | DMG ARM64 | M1 et générations suivantes |
-| **macOS — Intel** | DMG x64 | Mac Intel compatibles |
-| **Windows** | EXE x64 | Version en préparation |
-| **Android** | APK | Version en préparation |
+**World : Transport** est un simulateur de conduite en monde ouvert. Explorez des paysages inspirés de données géographiques réelles, prenez le volant d'une berline ou d'un autocar et voyagez à votre rythme.
 
-Les installateurs effectivement publiés sont disponibles dans [Releases](https://github.com/Armahan/world-transport-releases/releases). L'absence de fichier signifie que la version correspondante n'est pas encore distribuée. La compatibilité macOS visée est Ventura 13 et ultérieur, avec un GPU compatible Electron/WebGL ; consultez les notes de validation.
+| Explorer | Conduire |
+| :--- | :--- |
+| Routes, villes, reliefs et paysages variés. | Véhicules interactifs, cockpits, physique de conduite et collisions. |
+| **Ressentir** | **Partager** |
+| Météo, cycle jour et nuit et environnement évolutif. | Parties multijoueurs et voyages entre amis. |
 
-## Le voyage commence ici
+## Télécharger le jeu
 
-**Explorez.** Des routes, des villes, des reliefs et des paysages inspirés de données géographiques réelles.
+Retrouvez les installateurs disponibles, les notes de version et les informations de compatibilité sur le [site officiel](https://armahan.github.io/world-transport-releases/) ou dans les [versions publiées sur GitHub](https://github.com/Armahan/world-transport-releases/releases).
 
-**Conduisez.** Berline ou autocar, conduite libre, véhicules interactifs, météo et cycle de jour et de nuit.
+| Plateforme | Format |
+| :--- | :--- |
+| macOS — Apple Silicon | DMG ARM64 |
+| macOS — Intel | DMG x64 |
+| Windows — 64 bits | EXE |
+| Android — prévu | APK |
 
-**Partagez.** Retrouvez vos amis et partagez le voyage. Le multijoueur entre plateformes est en cours de validation.
-
-## Carnet de route
-
-Les premières captures d'écran prises directement en jeu seront ajoutées ici.
+Seuls les installateurs effectivement présents dans les versions publiées sont disponibles au téléchargement.
 
 ## Installation et mises à jour
 
-- Sur Mac, ouvrez le DMG correspondant à votre processeur, puis glissez World Transport dans Applications.
-- Consultez le fichier `SHA256SUMS.txt` et les notes de publication. Les bêta locales peuvent être signées ad hoc et comporter des restrictions de distribution ; ne désactivez pas les protections du système.
-- Un gestionnaire de mises à jour différentielles du contenu est en préparation. Le fonctionnement effectif dépend de la version installée. Les modifications du launcher peuvent nécessiter un nouvel installateur.
-- Les sauvegardes et paramètres sont conçus pour être conservés séparément de l'application.
+Sur macOS, ouvrez le DMG adapté à votre processeur et glissez l'application dans le dossier Applications. Sur Windows, lorsque l'installateur sera disponible, ouvrez le fichier EXE et suivez les instructions.
+
+À partir du launcher 0.0.44, les mises à jour ordinaires du jeu ne nécessitent plus de télécharger un installateur complet : seuls les fichiers modifiés sont récupérés. Les mises à jour de l'application elle-même peuvent nécessiter une nouvelle installation. Vos sauvegardes et paramètres sont conservés séparément.
+
+Le jeu est encore en bêta. Certaines fonctionnalités et performances peuvent évoluer ; consultez les notes de version pour connaître la compatibilité et les éventuelles restrictions liées à la signature des installateurs.
+
+## Jouer hors connexion
+
+Le jeu peut démarrer avec son contenu local. La découverte de nouvelles zones géographiques, les services en ligne et le multijoueur nécessitent actuellement une connexion Internet.
 
 ---
 
-Ce dépôt public est réservé à la distribution et à la présentation du jeu. Le dépôt de développement reste privé. Aucun secret de publication ne doit être ajouté ici.
+<div align="center">
 
-La page de téléchargement est conservée dans `docs/index.html`. Pour l'activer : **Settings → Pages → Deploy from a branch → main → /docs → Save**. Tant que GitHub Pages n'est pas activé, utilisez le lien direct vers Releases.
+**Le voyage ne fait que commencer.**
 
-## Contenu différentiel du launcher 0.0.44
+[Site officiel](https://armahan.github.io/world-transport-releases/) · [Journal des versions](https://github.com/Armahan/world-transport-releases/releases)
 
-Après l’installation initiale du launcher, les mises à jour ordinaires du jeu utilisent le [canal signé content-stable](https://github.com/Armahan/world-transport-releases/tree/content-stable). Les ressources sont adressées par SHA-256 et seules les différences sont téléchargées. Le contenu reste local, hors de l’application ; le jeu complet initial permet de démarrer hors connexion. Les ressources et JavaScript distribués sont inspectables, tandis que le dépôt de développement reste privé. Les signatures Ed25519 du contenu n’exigent pas de nouvelle signature Apple à chaque mise à jour du jeu. Les DMG natifs et leur notarisation constituent un circuit distinct.
+Un projet d'Armahan · Indie Game Developer
+
+</div>
