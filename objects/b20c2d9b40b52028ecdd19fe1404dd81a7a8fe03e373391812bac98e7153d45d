@@ -1,0 +1,16 @@
+// A fixed-size set of real GPU lights: toggles change uniforms, not NUM_*_LIGHTS.
+export function createStableLighting(T,scene,renderer,{spots=8,points=8}={}){
+ const sources=new Map(),tmp=new T.Vector3(),targets=new T.Vector3();let depth=0;
+ const pool=(count,spot)=>Array.from({length:count},()=>{const l=spot?new T.SpotLight(0xffffff,0,100,.68,.6,2):new T.PointLight(0xffffff,0,46,2);l.name='Stable GPU light';l.castShadow=false;l.position.set(1e6,1e6,1e6);scene.add(l);if(spot)scene.add(l.target);return l});
+ const S=pool(spots,true),P=pool(points,false);
+ function track(root,priority=40){root?.traverse?.(o=>{if((o.isSpotLight||o.isPointLight)&&!o.castShadow&&!S.includes(o)&&!P.includes(o))sources.set(o,priority)});return root}
+ function untrack(root){root?.traverse?.(o=>sources.delete(o))}
+ function attached(o){for(let q=o;q;q=q.parent)if(q===scene)return true;return false}
+ function shown(o,cam){for(let q=o;q;q=q.parent){if(!q.visible)return false;if(q===scene)return !cam?.layers||o.layers.test(cam.layers)}return false}
+ function fill(list,slots){list.sort((a,b)=>b.rank-a.rank);for(let i=0;i<slots.length;i++){const l=slots[i],s=list[i]?.o;if(!s){l.intensity=0;l.position.set(1e6,1e6,1e6);if(l.target)l.target.position.set(1e6,1e6,1e6+1);continue}l.color.copy(s.color);l.intensity=s.intensity;l.distance=s.distance;l.decay=s.decay;l.position.copy(list[i].pos);if(l.isSpotLight){l.angle=s.angle;l.penumbra=s.penumbra;s.target.getWorldPosition(targets);l.target.position.copy(targets)}}}
+ function withLights(cam,fn){if(depth)return fn();depth++;const saved=[],sp=[],pt=[];try{for(const [o,priority] of sources){if(!attached(o)){sources.delete(o);continue}if(o.intensity>0&&shown(o,cam)){o.getWorldPosition(tmp);const pos=tmp.clone(),d=cam?.position?pos.distanceTo(cam.position):0;(o.isSpotLight?sp:pt).push({o,pos,rank:priority-Math.min(60,d*.15)})}if(o.visible){saved.push(o);o.visible=false}}fill(sp,S);fill(pt,P);return fn()}finally{for(const o of saved)o.visible=true;depth--}}
+ const render=renderer.render.bind(renderer),compile=renderer.compile.bind(renderer);
+ renderer.render=(s,c)=>s===scene?withLights(c,()=>render(s,c)):render(s,c);
+ renderer.compile=(s,c,target)=>s===scene||target===scene?withLights(c,()=>compile(s,c,target)):compile(s,c,target);
+ return {track,untrack,withLights,stats:()=>({spotSlots:S.length,pointSlots:P.length,sources:sources.size})};
+}
