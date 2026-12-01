@@ -1,0 +1,22 @@
+// Each card has its own clock and shot selection. Interior cuts are masked, not interpolated through the bodywork.
+export const SHOT_DURATION=3.6;
+export function cardShot(hoverTime,hasDriver,hasPassenger){
+ const sequence=['tracking','wheel','rear','front',...(hasDriver?['driver']:[]),...(hasPassenger?['passenger','window']:[]),'side','hero'];
+ if(hoverTime<0)return {name:'hero',progress:0,fade:0};
+ const index=Math.floor(hoverTime/SHOT_DURATION)%sequence.length,p=(hoverTime%SHOT_DURATION)/SHOT_DURATION;
+ return {name:sequence[index],progress:p,fade:Math.max(0,1-p/.075,1-(1-p)/.075)};
+}
+export function shotPose(name,t,p,progress){
+ const l=p.length,w=p.width,h=p.height||1.5,k=progress||0;
+ switch(name){
+ case 'tracking':return {eye:[w*2.7,h*.67+.35,l*(.76-1.42*k)],look:[0,h*.50,l*(.21-.42*k)],fov:42};
+ case 'wheel':return {eye:[w*.5+1.5,p.radius+.20,p.lf+.9-1.5*k],look:[w*.45,p.radius,p.lf-.25],fov:40};
+ case 'rear':return {eye:[-w*2.4,h*.7+.4,-l*(.75+.12*k)],look:[0,h*.48,-l*.13],fov:39};
+ case 'front':return {eye:[w*(1.55-.9*k),h*.55+.6,l*.79],look:[0,h*.47,l*.16],fov:43};
+ case 'side':return {eye:[-l*.99,h*.72+.5,l*(.28-.56*k)],look:[0,h*.44,0],fov:38};
+ case 'driver':return {interior:'driver',yaw:.12*Math.sin(k*Math.PI*2),pitch:-.055+.065*Math.sin(k*Math.PI),fov:72};
+ case 'passenger':return {interior:'passenger',yaw:-.10+.35*k,pitch:-.025,fov:73};
+ case 'window':return {interior:'passenger',yaw:1.04+ .38*k,pitch:-.035,fov:70};
+ default:{const a=.72+Math.sin(t*.28)*.11,d=l*1.16+2;return {eye:[Math.sin(a)*d,h*.65+1.1,Math.cos(a)*d],look:[0,h*.43,0],fov:36}}
+ }
+}
