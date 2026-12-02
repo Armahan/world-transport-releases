@@ -1,0 +1,71 @@
+// Vehicle-specific workshop catalogue. Multipliers are consumed by the actual physics solver.
+const item=(id,name,plus,minus,spec={},mass=0)=>({id,name,plus,minus,spec,mass});
+const stock=(name='Origine')=>item('stock',name,'Équilibre constructeur','Aucune spécialisation');
+export const workshopGroups=[
+ ['tires','Pneumatiques','Adhérence, gomme et terrain'],
+ ['rims','Jantes','Inertie et résistance des moyeux'],
+ ['suspension','Suspension','Amortissement, débattement et chocs'],
+ ['brakes','Freinage','Couple et endurance thermique'],
+ ['battery','Batterie','Autonomie électrique et démarrage'],
+ ['tank','Réservoir','Autonomie et masse embarquée'],
+ ['cooling','Refroidissement','Température moteur et consommation'],
+ ['electrical','Alternateur','Recharge et charge moteur']
+];
+export function workshopCatalog(kind){
+ const bus=kind==='coach'||kind==='truck',m=bus?4:1;
+ return {
+ tires:[stock(bus?'Route longue distance':'Touring route'),
+ item('eco','Basse résistance','−20 % résistance au roulement','−10 % adhérence humide, −12 % terrain',{tireRolling:.8,tireWet:.9,tireLoose:.88,tireWear:.85,treadStyle:1},0),
+ item('rain','Pluie / toutes saisons','+22 % adhérence humide','−5 % sec, +9 % roulement',{tireWet:1.22,tireDry:.95,tireRolling:1.09,tireLoose:1.08,treadStyle:2},2*m),
+ item('winter','Hiver / neige','+85 % adhérence neige et glace','−12 % sec, usure +25 %',{tireSnow:1.85,tireDry:.88,tireWet:1.05,tireRolling:1.15,tireWear:1.25,treadStyle:3},3*m),
+ item('terrain',bus?'Chantier / routes dégradées':'All-terrain','+55 % adhérence terre, sable, gravier','−18 % sec, +35 % roulement',{tireLoose:1.55,tireDry:.82,tireWet:.86,tireRolling:1.35,tireStrength:1.3,tireWear:1.15,tireInertia:1.12,treadStyle:4},5*m),
+ item('sport',bus?'Route renforcée / charge':'Sport haute adhérence',bus?'+18 % sec, carcasse +40 %':'+30 % sec','+20 % usure, moins adapté à la terre',{tireDry:bus?1.18:1.3,tireWet:1.06,tireLoose:.83,tireWear:1.2,tireStrength:bus?1.4:1,tireHeat:1.15,treadStyle:5},bus?12:0)],
+ rims:[stock('Jantes constructeur'),item('alloy',bus?'Aluminium allégé':'Alliage léger','Inertie des roues −15 %','Résistance des moyeux −12 %',{rimStyle:1,tireInertia:.85,hubStrength:.88},-4*m),item('steel','Acier renforcé','Résistance des moyeux +45 %','Inertie +15 %, masse accrue',{rimStyle:2,tireInertia:1.15,hubStrength:1.45},6*m),item('forged',bus?'Alliage renforcé':'Alliage forgé','Résistance +20 %, inertie −8 %','Masse supérieure à l’alliage léger',{rimStyle:3,tireInertia:.92,hubStrength:1.2},-1*m)],
+ suspension:[stock(bus?'Pneumatique standard':'Confort constructeur'),item('comfort','Confort souple','Ressorts −22 %, débattement +15 %','Plus de roulis, résistance −10 %',{suspSpring:.78,suspDamping:.85,suspTravel:1.15,suspStrength:.9},0),item('sport',bus?'Stabilité autoroutière':'Sport ferme','Ressorts +35 %, amortissement +25 %','Débattement −20 %, chocs ressentis',{suspSpring:1.35,suspDamping:1.25,suspTravel:.8},3*m),item('reinforced','Renforcée / charge lourde','Résistance +65 %, amortissement +35 %','Ressorts +22 %, masse accrue',{suspSpring:1.22,suspDamping:1.35,suspStrength:1.65,suspTravel:1.12},8*m),item('rough','Long débattement','Débattement +40 %, résistance +25 %','Ressorts −12 %, roulis accru',{suspSpring:.88,suspDamping:1.15,suspTravel:1.4,suspStrength:1.25},5*m)],
+ brakes:[stock('Freins constructeur'),item('endurance',bus?'Disques ventilés service intensif':'Disques ventilés renforcés','Refroidissement +55 %, couple +12 %','Masse et inertie accrues',{brakeCooling:1.55,brakeForce:1.12,tireInertia:1.04},5*m),item('power','Freinage haute performance','Couple +30 %, chauffe −15 %','Masse accrue, adhérence toujours limitante',{brakeForce:1.3,brakeHeat:.85,tireInertia:1.08},7*m)],
+ battery:[stock(bus?'180 Ah / 24 V':'75 Ah / 12 V'),item('capacity',bus?'240 Ah / 24 V':'110 Ah / 12 V','Autonomie électrique accrue','Plus lourde, recharge complète plus longue',{batteryAh:bus?240:110},bus?25:9),item('cold',bus?'280 Ah grand froid':'95 Ah démarrage renforcé','Couple démarreur +30 %','Masse accrue, recharge plus longue',{batteryAh:bus?280:95,batteryCrank:1.3},bus?38:7),item('light',bus?'150 Ah compact':'55 Ah allégée','Masse réduite','Autonomie et démarrage réduits',{batteryAh:bus?150:55,batteryCrank:.85},bus?-12:-6)],
+ tank:[stock(bus?'300 L':'80 L'),item('range',bus?'450 L longue distance':'105 L longue distance','Autonomie supérieure','Plus de carburant et de masse',{fuelCapacity:bus?450:105},bus?20:6),item('compact',bus?'220 L régional':'55 L allégé','Masse embarquée réduite','Autonomie inférieure',{fuelCapacity:bus?220:55},bus?-8:-4),item('expedition',bus?'550 L grande autonomie':'125 L grande autonomie','Capacité maximale','Masse et inertie élevées',{fuelCapacity:bus?550:125},bus?35:12)],
+ cooling:[stock('Radiateur constructeur'),item('heavy','Radiateur haute capacité','Refroidissement +50 %','Masse et consommation +3 %',{cooling:1.5,fuelMultiplier:1.03},7*m),item('light','Circuit compact','Masse et consommation réduites','Refroidissement −20 %',{cooling:.8,fuelMultiplier:.98},-3*m)],
+ electrical:[stock('Alternateur constructeur'),item('high','Alternateur renforcé','Recharge +50 %','Consommation +2 %, masse accrue',{alternatorOutput:1.5,fuelMultiplier:1.02},2*m),item('eco','Alternateur économique','Consommation −2 %','Recharge −25 %',{alternatorOutput:.75,fuelMultiplier:.98},-1*m)]
+ };
+}
+export function workshopSpec(kind,p={}){
+ const out={extraMass:0},catalog=workshopCatalog(kind);
+ for(const [key] of workshopGroups){const list=catalog[key],part=list.find(o=>o.id===p[key])||list[0];out.extraMass+=part.mass;for(const [k,v] of Object.entries(part.spec)){if(['tireInertia','fuelMultiplier'].includes(k))out[k]=(out[k]??1)*v;else out[k]=v}}
+ return out;
+}
+export function workshopVisual(T,wheels,spec,radius){
+ const tread=Math.round(spec.treadStyle||0),rim=Math.round(spec.rimStyle||0);
+ for(const w of wheels||[]){
+  if(!w.spin)continue;const spin=w.spin;
+  if(spin.userData.workshopKey===tread+':'+rim)continue;
+  spin.userData.workshopKey=tread+':'+rim;
+  for(const old of [...spin.children].filter(o=>o.name==='WorkshopTread')){old.removeFromParent();old.geometry.dispose();old.material.dispose()}
+  spin.updateWorldMatrix(true,true);const inv=spin.matrixWorld.clone().invert(),tireBoxes=[];
+  spin.traverse(o=>{if(!o.isMesh||o.name==='WorkshopTread')return;const ms=Array.isArray(o.material)?o.material:[o.material],name=(o.userData.asset_node_name||o.name)+' '+ms.map(m=>m.name||'').join(' ');
+   if(ms.includes(w.tireMaterial)||/tire|tyre|pneu|rubber/i.test(name)){o.geometry.computeBoundingBox();const b=o.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(o.matrixWorld));tireBoxes.push(b);return}
+   for(const mat of ms){if(!mat.color||!/rim|hubcap|jante|alloy|wheel.?metal/i.test((mat.name||'')+' '+o.name)||/brake|disc|caliper/i.test(name))continue;if(!mat.userData.workshopOriginal)mat.userData.workshopOriginal={color:mat.color.getHex(),metalness:mat.metalness,roughness:mat.roughness};const base=mat.userData.workshopOriginal;mat.color.setHex(rim===1?0xc6d2da:rim===2?0x424b51:rim===3?0x8099aa:base.color);if('metalness'in mat)mat.metalness=rim===2?.45:rim?.82:base.metalness;if('roughness'in mat)mat.roughness=rim===2?.67:rim?.28:base.roughness;}
+  });
+  if(!tread||!tireBoxes.length)continue;
+  const bands=[];for(const box of tireBoxes.sort((a,b)=>a.min.x-b.min.x)){const band=bands.at(-1);if(band&&box.min.x<=band.max.x+.007)band.union(box);else bands.push(box.clone())}
+  for(const tireBounds of bands){const x0=tireBounds.min.x,x1=tireBounds.max.x,width=x1-x0,rr=Math.min(radius,Math.max(Math.abs(tireBounds.min.y),Math.abs(tireBounds.max.y),Math.abs(tireBounds.min.z),Math.abs(tireBounds.max.z)));if(width<.08||width>1.2||rr<.15)continue;
+  const n=tread===4?24:tread===3?36:44,rows=tread===4?3:4,depth=tread===4?.012:tread===3?.007:.004,geom=new T.BoxGeometry(width/rows*.70,depth*1.35,rr*2*Math.PI/n*(tread===4?.58:.72)),mat=new T.MeshStandardMaterial({color:0x202426,roughness:.96}),mesh=new T.InstancedMesh(geom,mat,n*rows),dummy=new T.Object3D();mesh.name='WorkshopTread';
+  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const a=(i+(j%2)*.5)*2*Math.PI/n;dummy.position.set(x0+width*(j+.5)/rows,Math.cos(a)*(rr+depth*.1),Math.sin(a)*(rr+depth*.1));dummy.rotation.set(a,0,0);dummy.rotateY((j%2?1:-1)*(tread===4?.25:.13));dummy.updateMatrix();mesh.setMatrixAt(j*n+i,dummy.matrix)}
+  mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();spin.add(mesh);}
+ }
+}
+// Real Tourismo components: visual finishes indicate simulation upgrades, never fake alternate OEM geometry.
+export function coachWorkshopVisual(root,spec={}){
+ if(!root)return;
+ const key=[spec.brakeForce||1,spec.brakeCooling||1,spec.batteryAh||180,spec.cooling||1].join(':');
+ if(root.userData.coachWorkshopKey===key)return;root.userData.coachWorkshopKey=key;
+ const applied=new Set();
+ root.traverse(o=>{if(!o.isMesh)return;let n=o.userData.asset_node_name||o.name;
+ for(let p=o.parent;p&&p!==root;p=p.parent){const q=p.userData.asset_node_name||p.name;if(/^(BRAKE_CALIPER_|BATTERY_CASE|Tourismo_Radiator)/i.test(q)){n=q;break}}
+ const kind=/^BRAKE_CALIPER_/i.test(n)?'brake':/^BATTERY_CASE/i.test(n)?'battery':/^Tourismo_Radiator/i.test(n)?'cooling':null;if(!kind)return;
+ const factor=kind==='brake'?Math.max(spec.brakeForce||1,spec.brakeCooling||1):kind==='battery'?(spec.batteryAh||180)/180:spec.cooling||1;
+ const mats=Array.isArray(o.material)?o.material:[o.material];
+ for(let i=0;i<mats.length;i++){let m=mats[i];if(!m?.color)continue;if(!m.userData.coachWorkshopOwned){m=m.clone();m.userData={...m.userData,coachWorkshopOwned:true,stockColor:m.color.getHex()};mats[i]=m}m.color.setHex(factor===1?m.userData.stockColor:kind==='brake'?0x586776:kind==='battery'?0x344354:0x78838a);applied.add(kind)}
+ o.material=Array.isArray(o.material)?mats:mats[0];
+ });root.userData.coachWorkshopComponents=[...applied]
+}
