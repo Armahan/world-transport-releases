@@ -1,0 +1,30 @@
+// Deterministic urban infill. No inferred roads or buildings; protect mapped land uses.
+const hash=(x,z,k)=>{let n=Math.imul(Math.floor(x*3)+k*197,374761393)+Math.imul(Math.floor(z*3),668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
+const gap=(x,z,b)=>Math.hypot(Math.max(b.minX-x,0,x-b.maxX),Math.max(b.minZ-z,0,z-b.maxZ));
+export function landClass(e={}){const t=e.tags||{},s=[e.kind,e.category,t.landuse,t.leisure,t.amenity,t.natural,t.highway,t.aeroway,t.railway].join(' ').toLowerCase();if(/airport|aerodrome|runway|railway|military|cemetery|graveyard|water|wetland|farmland|farmyard|orchard|forest|wood|pitch|school|hospital|university|industrial|construction|quarry|beach/.test(s))return 'protected';if(/parking/.test(s))return 'parking';if(/park|garden|playground|recreation|village_green/.test(s))return 'park';if(/pedestrian|square|plaza|marketplace/.test(s))return 'plaza';if(/commercial|retail/.test(s))return 'commercial';if(/residential/.test(s))return 'residential';return ''}
+export function point(p,u,v){const c=Math.cos(p.a),s=Math.sin(p.a);return {x:p.x+c*u+s*v,z:p.z-s*u+c*v}}
+export function* planVolume({nw,se,buildings,roads,ground,blocked,land,cover,biome,urban,budget=1}){
+ const out=[],candidates=[],dry=['desert','dunes','dry','canyon','polar','tundra'].includes(biome),limit=Math.round(26*Math.max(.5,Math.min(1,budget)));
+ if(!urban&&buildings.length<3)return out;
+ for(let x=Math.floor(nw.x/8)*8;x<se.x;x+=8)for(let z=Math.floor(nw.z/8)*8;z<se.z;z+=8){const xx=x+1+hash(x,z,31)*6,zz=z+1+hash(x,z,32)*6;if(xx>=nw.x&&xx<se.x&&zz>=nw.z&&zz<se.z)candidates.push({x:xx,z:zz,rank:hash(x,z,33)})}candidates.sort((a,b)=>a.rank-b.rank);
+ for(const {x,z} of candidates){yield;if(out.length>=limit)break;const use=land(x,z),id=cover(x,z),y=ground(x,z);if(use==='protected'||[4,7,8,9,10,11,12,13,15].includes(id)||!Number.isFinite(y))continue;
+ let best=null;for(const s of roads){if(s.bridge||s.tunnel||s.meta?.bridge||s.meta?.tunnel||s.meta?.ramp||['motorway','trunk','track','steps'].includes(s.meta?.kind))continue;const dx=s.b.x-s.a.x,dz=s.b.z-s.a.z,l=Math.hypot(dx,dz);if(l<.1)continue;const u=Math.max(0,Math.min(1,((x-s.a.x)*dx+(z-s.a.z)*dz)/(l*l))),d=Math.hypot(x-s.a.x-u*dx,z-s.a.z-u*dz)-s.w/2;if(!best||d<best.d)best={d,a:Math.atan2(dx,dz)}}
+ const b=buildings.reduce((n,b)=>Math.min(n,gap(x,z,b)),Infinity),mapped=['park','parking','plaza'].includes(use);if(!mapped&&(!best||best.d<3||best.d>22||b>18||b<2))continue;const r=hash(x,z,41),type=use==='parking'?'parking':use==='park'&&!dry?'garden':use==='plaza'||use==='commercial'&&r<.6?'plaza':r<.27?'rest':r<.67&&!dry?'garden':r<.85?'planter':'court';
+ const p={x,z,y,a:best?.a??0,type,w:type==='parking'?2.65:type==='garden'?4.8:type==='plaza'?4.5:type==='court'?3.8:2.6,l:type==='parking'?5.4:type==='garden'?4.8:type==='plaza'?4.5:type==='court'?3.6:2.7,variant:Math.floor(hash(x,z,52)*5),dry};p.rad=Math.hypot(p.w,p.l)/2;
+ if(out.some(q=>Math.hypot(x-q.x,z-q.z)<p.rad+q.rad+.7))continue;
+ let ok=true;for(const u of [-.5,0,.5])for(const v of [-.5,0,.5]){const q=point(p,u*p.w,v*p.l),h=ground(q.x,q.z),lu=land(q.x,q.z);if(q.x<nw.x+.15||q.x>se.x-.15||q.z<nw.z+.15||q.z>se.z-.15||blocked(q.x,q.z)||lu==='protected'||mapped&&lu!==use||!Number.isFinite(h)||Math.abs(h-y)>.48||buildings.some(b=>gap(q.x,q.z,b)<.35))ok=false}
+ if(ok)out.push(p)
+ }return out
+}
+export function* emitVolume(plan,{ground,add,surface,plant}){
+ for(const p of plan){yield;const {w,l,type,variant,dry,a}=p,put=(u,v,y,ww,h,ll,c,shape='box',range=210)=>{const q=point(p,u,v);add(q.x,ground(q.x,q.z)+y,q.z,ww,h,ll,a,c,shape,range)};
+ const paving=[0xb8b3a5,0xaaa79c,0xc0b29e,0x9d9c94,0xada396][variant],green=[0x566d43,0x66824e,0x64774d,0x748251,0x4c6942][variant],wood=[0x8e7154,0xa18b69,0x806950,0x826850,0x937557][variant],steel=0x5d6869;
+ const bench=(u,v)=>{for(const x of [-.60,.60])put(u+x,v,.23,.10,.46,.47,steel);put(u,v,.47,1.65,.10,.48,wood);put(u,v-.22,.76,1.65,.40,.08,wood)};
+ const bed=(u,v,ww,ll)=>{put(u,v,.16,ww,.32,ll,paving);put(u,v,.33,ww*.91,.06,ll*.90,0x6d5f48);if(!dry){put(u,v,.55,ww*.85,.52,ll*.84,green,'thicket');for(let j=0;j<3;j++)put(u+(j-1)*ww*.22,v,.72,.18,.18,.18,[0xe3bb60,0xc98779,0xe3d6c6][(variant+j)%3],'shrub',120)}else put(u,v,.44,ww*.6,.22,ll*.60,0x9e8d6e,'stone',160)};
+ if(type==='garden'){surface(p,0x77865a,6);for(const v of [-l*.42,l*.42]){put(0,v,.14,w,.28,.16,paving);if(!dry)for(let j=-1;j<=1;j++)put(j*w*.28,v,.65,w*.31,1.05,.82,green,'thicket')}for(const u of [-w*.44,w*.44])put(u,0,.14,.16,.28,l,paving);bench(0,l*.19);if(!dry&&variant%2===0)plant(p,Math.min(5.5,3.8+variant*.45));else bed(0,-l*.20,1.5,1.2)}
+ else if(type==='parking'){surface(p,0x61676a,14);for(const u of [-w*.46,w*.46])put(u,0,.045,.07,.025,l*.95,0xe3e1d3);put(0,-l*.46,.10,w*.78,.18,.18,0xa6a49a)}
+ else if(type==='plaza'){surface(p,paving,14);for(let u=-w*.33;u<=w*.34;u+=w/3)put(u,0,.036,.035,.02,l*.95,0x94918a);bench(0,-l*.29);bed(-w*.30,l*.26,1,1);bed(w*.30,l*.26,1,1);if(variant%2===0)put(0,l*.20,1.40,.10,2.8,.10,steel)}
+ else if(type==='rest'){surface(p,paving,14);bench(0,0);put(w*.36,-l*.27,.44,.40,.88,.40,0x536762);put(w*.36,-l*.27,.9,.45,.08,.45,steel)}
+ else if(type==='planter'){bed(0,0,w*.85,l*.78);if(!dry&&variant===3)plant(p,3.5)}
+ else {surface(p,paving,14);for(const u of [-w*.45,w*.45])put(u,0,.36,.17,.72,l*.86,paving);if(!dry)bed(0,-l*.26,2.3,.85);else put(0,-l*.26,.35,1.9,.70,.7,paving)}
+ }}
