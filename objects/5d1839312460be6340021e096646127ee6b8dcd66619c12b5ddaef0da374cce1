@@ -1,0 +1,9 @@
+// ESA WorldCover is a fallback for sparse vector coverage, never a dependency of road physics.
+// Match the categorical legend, not a continuous satellite photograph.
+const PALETTE=[[1,0x006400],[2,0xffbb22],[3,0xffff4c],[4,0xf096ff],[5,0xfa0000],[6,0xb4b4b4],[7,0xf0f0f0],[8,0x0064c8],[9,0x0096a0],[1,0x00cf75],[3,0xfae6a0]];
+export function worldCoverClass(r,g,b,a=255){if(a<200)return 0;let best=Infinity,id=0;for(const [k,c] of PALETTE){const d=(r-(c>>16&255))**2+(g-(c>>8&255))**2+(b-(c&255))**2;if(d<best){best=d;id=k}}return best<=144?id:0}
+export function vectorCover(base,id){return (id===4||id===5)&&base&&base!==id?base:id||base}
+export function firstCover(...ids){return ids.find(id=>id>0)||0}
+export function coverRequest(z,x,y,n){const size=2**z,lon=v=>v/size*360-180,lat=v=>Math.atan(Math.sinh(Math.PI*(1-2*v/size)))*180/Math.PI;const params=new URLSearchParams({SERVICE:'WMS',VERSION:'1.1.1',REQUEST:'GetMap',LAYERS:'esa-worldcover-map-10m-2021-v2_map',STYLES:'',SRS:'EPSG:4326',BBOX:[lon(x),lat(y+1),lon(x+1),lat(y)].join(','),WIDTH:String(n),HEIGHT:String(n),FORMAT:'image/png',TRANSPARENT:'TRUE'});return 'https://mapproxy.terrascope.be/mapproxy/service?'+params}
+export async function decodeWorldCover(blob,n){const image=await createImageBitmap(blob);try{const c=document.createElement('canvas');c.width=c.height=n;const ctx=c.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingEnabled=false;ctx.drawImage(image,0,0,n,n);const bytes=ctx.getImageData(0,0,n,n).data,out=new Uint8Array(n*n);let count=0;for(let i=0;i<out.length;i++){out[i]=worldCoverClass(bytes[i*4],bytes[i*4+1],bytes[i*4+2],bytes[i*4+3]);if(out[i])count++}return count>=out.length*.15?out:null}finally{image.close()}}
+export function sparseVectorCover(data){return (data.land||[]).length<14}
