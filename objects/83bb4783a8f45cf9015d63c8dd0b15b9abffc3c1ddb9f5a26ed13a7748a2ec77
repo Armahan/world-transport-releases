@@ -1,0 +1,129 @@
+const cap=(v,a,b)=>Math.max(a,Math.min(b,v)),finite=(v,f=0)=>Number.isFinite(v)?v:f;
+export function cabinDirection(yaw=0,pitch=0){const y=finite(yaw),p=cap(finite(pitch),-1.2,1.2);return [Math.sin(y)*Math.cos(p),Math.sin(p),Math.cos(y)*Math.cos(p)]}
+// A seated head is a damped neck/torso system, not a rigid camera attached to the chassis.
+const spring=()=>({x:0,v:0}),mix=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));
+const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+function follow(s,target,hz,damping,dt){const n=Math.max(1,Math.ceil(dt/.0075)),t=dt/n,w=hz*2*Math.PI;for(let i=0;i<n;i++){s.v+=(w*w*(target-s.x)-2*damping*w*s.v)*t;s.x+=s.v*t}return s.x}
+export function createHeadMotion(){return {x:0,y:0,z:0,pitch:0,roll:0,yaw:0,fov:0,phase:0,roadPhase:0,lastCompression:null,lastHeave:null,lastU:null,lastYaw:null,lastPitch:null,lastGround:null,vertical:0,side:0,long:0,rough:0,lastShock:0,lastImpact:0,gradePitch:null,gradeRoll:null,filteredJolt:0,filteredPitchV:0,filteredRollV:0,lastBumpAt:-Infinity,spr:Object.fromEntries(['x','y','z','pitch','roll','yaw','fov','impact'].map(k=>[k,spring()]))}}
+export function headMotion(h,s,dt,enabled=true,coach=false,o={}){
+ dt=cap(finite(dt),0,.10);s=s||{};h.phase+=dt;
+ const lookYaw=finite(o.yaw),lookPitch=finite(o.pitch),seat=o.seat||{},gain=coach?1.18:1,passenger=o.passenger?1.10:1,seated=o.seated===true,scale=cap(finite(o.scale,1),.3,1),belt=o.belt===true;
+ const u=finite(s.u),v=finite(s.v),speed=Math.hypot(u,v),speedFactor=cap(speed/25,0,1);
+ const g=cap(finite(s.acc),-2.5,2.5),lat=cap(finite(s.latG),-2.5,2.5);
+ const wheels=s.wheels||[];let count=0,compression=0,rough=0;
+ for(const w of wheels){if(!w.contact||w.detached)continue;count++;compression+=finite(w.compression);if(w.surface!==14)rough++}
+ compression/=Math.max(1,count);rough=count?rough/count:(s.rough??(speed>.5?.18:0));
+ h.rough=mix(h.rough,cap(finite(rough),0,1),5,dt);
+ // Vertical acceleration at this seat includes the pitch and roll lever arms (rear seats bounce differently).
+ const hv=finite(s.heaveV)+finite(s.rollV)*finite(seat.x)-finite(s.pitchV)*finite(seat.z);
+ const dv=Number.isFinite(s.verticalAccel)?cap(s.verticalAccel+finite(s.rollAccel)*finite(seat.x)-finite(s.pitchAccel)*finite(seat.z),-18,18):h.lastHeave==null||!dt?0:cap((hv-h.lastHeave)/Math.max(dt,.006),-18,18);
+ const jolt=h.lastCompression==null||!dt||!count?0:cap((compression-h.lastCompression)/Math.max(dt,.006),-2.8,2.8);
+ const omega=h.lastYaw==null||!dt?0:cap(angle(h.lastYaw,lookYaw)/dt,-15,15),tilt=h.lastPitch==null||!dt?0:cap((lookPitch-h.lastPitch)/dt,-12,12);
+ const longitudinalKick=h.lastU==null||!dt?0:cap((u-h.lastU)/Math.max(dt,.016)/9.81,-3,3);
+ const ground=Number.isFinite(s.groundImpact)?Math.max(0,s.groundImpact):0,shock=cap(finite(s.gearShock),0,1),impact=cap(finite(o.impact),0,1);
+ h.vertical=mix(h.vertical,dv,seated?8.5:5.5,dt);h.side=mix(h.side,lat,seated?12:12,dt);h.long=mix(h.long,g,seated?13:13,dt);h.filteredJolt=mix(h.filteredJolt,jolt,8,dt);h.filteredPitchV=mix(h.filteredPitchV,finite(s.pitchV),8,dt);h.filteredRollV=mix(h.filteredRollV,finite(s.rollV),8,dt);
+ if(enabled){
+  if(seated){
+   // One restrained impulse per bump; repeated axle contacts cannot pump the neck spring.
+   if((Math.abs(h.filteredJolt)>1.65||count&&h.lastGround===0&&Math.abs(h.lastHeave||0)>.65)&&h.phase-h.lastBumpAt>.19){h.lastBumpAt=h.phase;h.spr.impact.v+=cap(-h.filteredJolt*.055,-.12,.10);if(count&&h.lastGround===0)h.spr.impact.v-=cap(Math.abs(h.lastHeave||0)*.18,.025,.60)}
+  }else{
+   if(Math.abs(jolt)>1.65)h.spr.impact.v+=cap(-jolt*.075,-.12,.12)*dt*35;
+   if(count&&h.lastGround===0)h.spr.impact.v-=cap(Math.abs(h.lastHeave||0)*.32,.04,1.2);
+  }
+  if(shock>h.lastShock+.10)h.spr.impact.v-=shock*.10;
+  if(impact>h.lastImpact+.06)h.spr.impact.v-=impact*.95;
+  if(ground>Math.max(1800,(h.lastGroundImpact||0)*1.35))h.spr.impact.v-=cap(Math.sqrt(ground)*.003,0,1.3);
+ }else{h.spr.impact.x=0;h.spr.impact.v=0}
+ h.lastHeave=hv;h.lastCompression=count?compression:null;h.lastYaw=lookYaw;h.lastPitch=lookPitch;h.lastU=u;h.lastShock=shock;h.lastImpact=impact;h.lastGround=count;h.lastGroundImpact=ground;
+ h.roadPhase+=dt*(15+speed*1.35);
+ const t=h.phase,p=h.roadPhase,road=seated?0:Math.min(.004,speed*.00014)*(.12+h.rough*.85)*gain;
+ const noise=(a,b)=>Math.sin(p*a)*.63+Math.sin(p*b+.9)*.37;
+ const idle=s.engineOn?Math.min(.0022,.00055+finite(s.rpm)*.00000028):0;
+ const breath=Math.sin(t*1.63+.13*Math.sin(t*.41)),settle=Math.sin(t*.69+1.2);
+ if(seated)h.spr.impact.v=cap(h.spr.impact.v,-1.85,.45);const bounce=cap(follow(h.spr.impact,0,seated?3.0:coach?3.1:4.1,seated?1.0:.72,dt),seated?-.080:-.10,seated?.030:.08);
+ const sy=Math.sin(lookYaw),cy=Math.cos(lookYaw),sp=Math.sin(lookPitch),cp=Math.cos(lookPitch);
+ // Eye socket travels around the neck pivot when looking around, even if the car is stationary.
+ const neck=.095,eyeHeight=.105,neckX=sy*(neck*cp-eyeHeight*sp),neckY=eyeHeight*(cp-1)+neck*sp,neckZ=cy*(neck*cp-eyeHeight*sp)-neck;
+ const x=enabled?neckX+cap(-h.side*(seated?(belt?.095:.125):.075)*gain*passenger,-.17,.17)+cap(omega*.0035,-.025,.025)+road*.38*noise(.71,1.24)+.0025*settle:0;
+ const verticalTravel=seated?cap(-h.vertical*(belt?.0052:.0075)*gain,-.080,.038)+cap(-h.filteredJolt*.003,-.008,.008):cap(-h.vertical*.005*gain,-.075,.075)+cap(-jolt*.003,-.012,.012);
+ const y=enabled?(neckY+verticalTravel+road*noise(1,1.71)+idle*(seated?0:.25)*Math.sin(t*53)+.0018*breath+bounce+(seated&&h.lastGround===0&&wheels.length&&speed>2?(belt?.013:.030):0))*(seated?scale:1):0;
+ const z=enabled?neckZ+cap(-h.long*(seated?(belt?.12:.16):.085)*gain*passenger-shock*(seated?.038:.018),-.19,.19)+cap(-tilt*.0028,-.022,.022)+road*.23*noise(.57,1.19):0;
+ const gazeLong=h.long*cy+h.side*sy,gazeSide=h.side*cy-h.long*sy,bodyPitch=finite(s.pitch)*cy-finite(s.roll)*sy,bodyRoll=finite(s.roll)*cy+finite(s.pitch)*sy,bodyPitchV=finite(s.pitchV)*cy-finite(s.rollV)*sy,bodyRollV=finite(s.rollV)*cy+finite(s.pitchV)*sy;
+ // Separate sustained road grade from rapid chassis oscillation. The neck counters fast
+ // pitch changes, but follows a hill naturally. The player's intentional look is untouched.
+ h.gradePitch=h.gradePitch===null?finite(s.pitch):mix(h.gradePitch,finite(s.pitch),1.9,dt);
+ h.gradeRoll=h.gradeRoll===null?finite(s.roll):mix(h.gradeRoll,finite(s.roll),1.9,dt);
+ const gradeP=h.gradePitch*cy-h.gradeRoll*sy,gradeR=h.gradeRoll*cy+h.gradePitch*sy;
+ const pitch=enabled?(seated?cap(gazeLong*.092*passenger+(bodyPitch-gradeP)*.62+(h.filteredPitchV*cy-h.filteredRollV*sy)*.012-tilt*.008-h.vertical*.0022+bounce*.38-shock*.015,-.19,.19):cap(gazeLong*.080*passenger+bodyPitch*.42+bodyPitchV*.05-tilt*.009-h.vertical*.0035+bounce*.5,-.19,.19))+.003*breath:0;
+ const roll=enabled?(seated?cap(-gazeSide*.105*passenger+(bodyRoll-gradeR)*.48+(h.filteredRollV*cy+h.filteredPitchV*sy)*.014-omega*.008,-.19,.19):cap(-gazeSide*.085*passenger+bodyRoll*.38+bodyRollV*.06-omega*.010,-.18,.18))+road*.32*noise(.47,1.05):0;
+ const yaw=enabled?cap(-finite(s.r)*(seated?.063:.035)-omega*(seated?.013:.008),-.12,.12):0;
+ const fov=enabled?cap(speedFactor*(seated?3.8:2.5)+Math.max(0,h.long)*(seated?2.9:1.9)+Math.min(0,h.long)*(seated?3.4:2.0)+(seated?0:longitudinalKick*.24)+Math.abs(omega)*.045+bounce*10,-4.5,7):0;
+ const targets={x,y,z,pitch,roll,yaw,fov};for(const k of Object.keys(targets)){const freq=k==='y'?(seated?3.5:2.4):k==='yaw'?5.4:k==='fov'?2.4:seated?3.8:3.8;h[k]=follow(h.spr[k],targets[k],coach?freq*.90:freq,k==='y'?(seated?1.04:1.05):seated?.96:.89,dt)}
+ // All cabin movement now passes through the neck/torso springs; no raw acceleration
+ // or procedural high-frequency offsets are applied after the filter.
+ return h;
+}
+// Manual reach/lean has its own torso dynamics; it is independent of vehicle and look inertia.
+export function createCabinLeanMotion(){return {axes:[spring(),spring(),spring()],angles:[spring(),spring(),spring(),spring()],x:0,y:0,z:0,yaw:0,pitch:0,roll:0,fov:0}}
+export function cabinLeanMotion(h,target,dt,lookYaw=0,lookPitch=0,enabled=true){
+ dt=cap(finite(dt),0,.1);const values=[finite(target.x),finite(target.y),finite(target.z)],prev=h.axes.map(s=>s.v);
+ for(let i=0;i<3;i++)follow(h.axes[i],values[i],i===1?3.9:3.5,enabled?.83:1,dt);
+ const [x,y,z]=h.axes.map(s=>s.x),[vx,vy,vz]=h.axes.map(s=>s.v);
+ const ax=dt?cap((vx-prev[0])/dt,-18,18):0,ay=dt?cap((vy-prev[1])/dt,-18,18):0,az=dt?cap((vz-prev[2])/dt,-18,18):0;
+ const sy=Math.sin(lookYaw),cy=Math.cos(lookYaw),sp=Math.sin(lookPitch),cp=Math.cos(lookPitch);
+ const side=-x*cy+z*sy,forward=x*sy+z*cy,sideV=-vx*cy+vz*sy,forwardV=vx*sy+vz*cy,sideA=-ax*cy+az*sy,forwardA=ax*sy+az*cy;
+ const upV=vy*cp-forwardV*sp,depthV=forwardV*cp+vy*sp,upA=ay*cp-forwardA*sp,depthA=forwardA*cp+ay*sp;
+ // Balance the torso, then recover the eyes. Steady lean has a slight posture tilt; motion is stronger.
+ const targets=enabled?[
+  cap(sideV*.030+sideA*.0020,-.085,.085),
+  cap(-forward*.045-y*.035-depthV*.070+upV*.033-depthA*.0035+upA*.0015,-.145,.145),
+  cap(-side*.10-sideV*.085-sideA*.0035,-.19,.19),
+  cap(depthV*1.05-Math.abs(upV)*.25+depthA*.035,-2.6,2.6)
+ ]:[0,0,0,0];
+ h.x=x;h.y=y;h.z=z;[h.yaw,h.pitch,h.roll,h.fov]=h.angles.map((s,i)=>follow(s,targets[i],i===3?3.1:4.4,.87,dt));return h;
+}
+export function validDriverEye(p,d,coach=false){return !!p&&[p.x,p.y,p.z].every(Number.isFinite)&&p.x<-.12&&p.x> -d.width*.51&&p.y>(coach?1.25:.62)&&p.y<d.height-.08&&p.z>(coach?d.lf-.8:-.4)&&p.z<d.length*.5-.09}
+export function applyCabinView(T,cam,parent,eye,yaw,pitch,roll=0){parent.updateWorldMatrix(true,false);const p=eye.clone(),target=eye.clone().add(new T.Vector3(...cabinDirection(yaw,pitch)));parent.localToWorld(p);parent.localToWorld(target);const q=parent.getWorldQuaternion(new T.Quaternion());cam.position.copy(p);cam.up.set(0,1,0).applyQuaternion(q);cam.lookAt(target);if(roll)cam.rotateZ(roll);cam.updateMatrixWorld(true)}
+export function remoteMotion(prev,d,dt){
+ const t=cap(finite(dt,.1),.025,.5),yaw=finite(d.yaw),sn=Math.sin(yaw),cs=Math.cos(yaw),vx=finite(d.vx),vz=finite(d.vz),u=vx*sn+vz*cs,v=vx*cs-vz*sn;
+ const alt=finite(d.alt),pitch=finite(d.pitch),roll=finite(d.roll),vy=Number.isFinite(d.vy)?cap(d.vy,-12,12):prev?cap((alt-prev.alt)/t,-6,6):0;
+ const valid=!!prev&&dt<.65&&Math.abs(alt-prev.alt)<8&&Math.hypot(u-prev.u,v-prev.v)<30;
+ const r=valid?cap(angle(prev.yaw,yaw)/t,-2,2):0,pitchV=valid?cap(angle(prev.pitch,pitch)/t,-3,3):0,rollV=valid?cap(angle(prev.roll,roll)/t,-3,3):0;
+ const acc=valid?cap((u-prev.u)/t/9.81,-2.5,2.5):0,latG=valid?cap(((v-prev.v)/t+u*r)/9.81,-2.5,2.5):0;
+ const verticalAccel=valid?cap((vy-finite(prev.heaveV))/t,-18,18):0,pitchAccel=valid?cap((pitchV-finite(prev.pitchV))/t,-8,8):0,rollAccel=valid?cap((rollV-finite(prev.rollV))/t,-8,8):0;
+ return {u,v,acc,latG,r,heaveV:vy,verticalAccel,pitchAccel,rollAccel,pitch,roll,pitchV,rollV,yaw,alt,engineOn:d.engineOn,rpm:d.rpm,gearShock:valid&&d.gear!==prev.gear?.55:0,gear:d.gear};
+}
+
+// Final camera-only vestibular filter: yaw stays responsive; bounded vertical and angular correction cannot drift from the vehicle.
+export function stabilizeView(T,cam,rig,dt,key,impact=0){dt=cap(finite(dt),.001,.10);const q=new T.Euler().setFromQuaternion(cam.quaternion,'YXZ'),raw=cam.position.y,snap=rig.key!==key||!Number.isFinite(rig.y)||Math.abs(raw-rig.y)>2;const a=1-Math.exp(-dt*(impact>.35?13:5.5));if(snap){rig.key=key;rig.y=raw;rig.p=q.x;rig.r=q.z;return}rig.y=mix(rig.y,raw,impact>.35?16:6,dt);rig.p+=angle(rig.p,q.x)*a;rig.r+=angle(rig.r,q.z)*a;const lim=impact>.35?.035:.14;cam.position.y=raw+cap(rig.y-raw,-lim,lim);q.x+=cap(angle(q.x,rig.p),-.065,.065);q.z+=cap(angle(q.z,rig.r),-.09,.09);cam.quaternion.setFromEuler(q);cam.updateMatrixWorld(true)}
+
+// Camera eye stays inside the same seat-local vertical envelope as the IK head.
+ // Blend the approach to the upper limit to avoid a hard ceiling-bounce sensation.
+export function cabinEyeY(y,anchorY,headroom,scale=1){
+ const s=cap(finite(scale,1),.3,1),base=finite(anchorY),upper=Math.max(0,Math.min(.025*s,finite(headroom,.025*s))),delta=finite(y,base)-base;
+ if(delta<=0)return base+delta;
+ const soft=upper*.55;if(delta<=soft)return base+delta;
+ return base+soft+(upper-soft)*(1-Math.exp(-(delta-soft)/Math.max(.0001,upper-soft)));
+}
+
+// Exposed rider: the avatar supplies body position; add bounded neck inertia without a cabin ceiling.
+export function riderCameraFeel(k,s,dt,enabled=true,snap=false){
+ dt=cap(finite(dt),0,.05);const motor=!!s.motorcycle,moving=!!s.mounted&&!s.fall&&!s.riderCrash,speed=Math.max(0,finite(s.speed)),effort=cap(finite(s.effort),0,1),lean=finite(s.lean),vertical=finite(s.verticalAcc),sag=finite(s.frontSag)-finite(s.rearSag),acc=finite(s.acc);
+ const active=enabled&&moving;k.riderVertical=snap?vertical:mix(finite(k.riderVertical),vertical,9,dt);k.riderPitchV=snap?finite(s.pitchV):mix(finite(k.riderPitchV),finite(s.pitchV),9,dt);const target=active?cap(-k.riderVertical*.0045+sag*.20+finite(s.vy)*.007,-.075,.075):0;
+ k.riderY=snap?target:mix(finite(k.riderY),target,10,dt);k.riderZ=snap?0:mix(finite(k.riderZ),active?cap(-acc*(motor?.009:.012),-.085,.085):0,12,dt);
+ k.riderRoll=snap?0:mix(finite(k.riderRoll),active?cap(-lean*.48+finite(s.latG)*.065,-.50,.50):0,13,dt);
+ k.riderPhase=finite(k.riderPhase)+dt*(18+speed*2.1);const t=k.riderPhase,buzz=0;
+ const cadence=active&&!motor?Math.sin(finite(s.pedal)*2)*(.005+.010*effort):0,side=active&&!motor?Math.sin(finite(s.pedal))*(.006+.012*effort):0;
+ const engine=0;
+ const pitchTarget=active?cap(-acc*.010+k.riderPitchV*.018-k.riderVertical*.0023+sag*.10+cadence*.55,-.19,.19):0;k.riderPitch=snap?pitchTarget:mix(finite(k.riderPitch),pitchTarget,12,dt);const pitch=k.riderPitch;
+ return {x:side+cap(active?-finite(s.latG)*.024:0,-.045,.045),y:k.riderY+cadence+buzz+engine,z:k.riderZ,pitch,roll:k.riderRoll+buzz*.7,fov:active?cap(speed*.40+Math.abs(acc)*.23+finite(s.shiftDelay)*8,0,motor?24:18):0};
+}
+
+// Suppress fast chassis pitch/roll jitter without moving the eye through the roof.
+// Yaw and position remain authoritative; slow orientation changes retain their full amplitude.
+export function smoothSeatAngles(rig,pitch,roll,dt,key,impact=0){
+ dt=cap(finite(dt),.001,.10);if(rig.key!==key||!Number.isFinite(rig.p)||!Number.isFinite(rig.r)){rig.key=key;rig.p=pitch;rig.r=roll;return [pitch,roll]}
+ const rate=impact>.45?18:11,a=1-Math.exp(-dt*rate);rig.p+=angle(rig.p,pitch)*a;rig.r+=angle(rig.r,roll)*a;
+ const bound=impact>.45?.035:.085;return [pitch+cap(angle(pitch,rig.p),-bound,bound),roll+cap(angle(roll,rig.r),-bound,bound)]
+}
+export function stabilizeSeatAngles(T,cam,rig,dt,key,impact){const q=new T.Euler().setFromQuaternion(cam.quaternion,'YXZ');[q.x,q.z]=smoothSeatAngles(rig,q.x,q.z,dt,key,impact);cam.quaternion.setFromEuler(q);cam.updateMatrixWorld(true)}
