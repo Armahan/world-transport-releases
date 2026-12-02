@@ -1,0 +1,16 @@
+// Isolated physics instances: never touch player state, world, career or networking.
+export async function rehearsePhysics({makeBusDynamics,makeStructure,createBicycle,profiles,yieldFrame=()=>Promise.resolve()}){
+ const result=[],floor=()=>0;let weather={temperature:22,wind:0,windDirection:0,rain:0},surfaceId=14;
+ const surface=()=>({h:0,mu:surfaceId===7?.25:.85,surface:surfaceId,road:surfaceId===14,rut:0,normal:{x:0,y:1,z:0}});
+ for(const profile of profiles){try{const d=makeBusDynamics(surface,()=>weather,()=>null,profile),s=d.s,structure=makeStructure(profile.mass,profile);
+ d.reset({x:0,z:0,yaw:0});s.parking=false;s.engineOn=true;d.selectGear(1,false,1);
+ for(const scenario of [{rain:0,temperature:24,wind:0,id:14},{rain:.9,temperature:10,wind:30,id:14},{rain:0,temperature:-8,wind:10,id:7}]){
+ weather={...scenario,windDirection:90};surfaceId=scenario.id;for(let j=0;j<12;j++)d.step(1/45,{gas:.7,brake:j>7?.6:0,steer:j%2?.4:-.4});await yieldFrame()}
+ for(const door of s.doors||[]){d.toggleDoor(door.id,true);d.step(1/45,{});d.toggleDoor(door.id,false)}
+ for(const [x,z,nx,nz] of [[0,profile.length*.45,0,1],[profile.width*.45,0,1,0],[0,-profile.length*.45,0,-1]]){
+ d.impact(16,x,z,1.1,350000);structure.externalImpact(s,x,1.1,z,nx,nz,350000);structure.prepareSkin(s);structure.prepareSurface(s);structure.shapeMetrics(s);const b=structure.bind(x,1.1,z);structure.offset(b,s,{});await yieldFrame()}
+ for(let i=0;i<s.wheels.length;i++){d.wheelHurt(i,'tire',2);d.wheelHurt(i,'hub',2)}d.step(1/45,{brake:1});result.push({vehicle:profile.mass,ok:true})
+ }catch(e){console.warn('Physics rehearsal',e);result.push({vehicle:profile.mass,ok:false})}await yieldFrame()}
+ try{const b=createBicycle(surface);b.reset({x:0,z:0,yaw:0});for(let i=0;i<30;i++)b.step(.016,{pedal:.8,steer:.25,jump:i===10,rearBrake:i>20?.8:0});result.push({vehicle:'bicycle',ok:true})}catch(e){console.warn('Bicycle rehearsal',e);result.push({vehicle:'bicycle',ok:false})}
+ return result
+}
