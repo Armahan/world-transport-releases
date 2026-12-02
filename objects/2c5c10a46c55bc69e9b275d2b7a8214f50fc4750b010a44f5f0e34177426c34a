@@ -1,0 +1,36 @@
+export function createSky(T,scene){
+const u={sun:{value:new T.Vector3(0,1,0)},day:{value:1},warm:{value:0},cover:{value:0},rain:{value:0},time:{value:0},wind:{value:new T.Vector2()},eye:{value:new T.Vector3()},horizonColor:{value:new T.Color()},zenithColor:{value:new T.Color()},sunTint:{value:new T.Color()},sunAbove:{value:1},mist:{value:0},ocean:{value:0}};
+const material=new T.ShaderMaterial({uniforms:u,side:T.BackSide,depthWrite:false,depthTest:false,toneMapped:true,vertexShader:'varying vec3 direction;void main(){direction=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader: String.raw`
+varying vec3 direction;uniform vec3 sun,eye,horizonColor,zenithColor,sunTint;uniform float sunAbove,mist,ocean;uniform float day,warm,cover,rain,time;uniform vec2 wind;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);}
+float fbm(vec2 p){return noise(p)*.53+noise(p*2.03)*.27+noise(p*4.1)*.13+noise(p*8.2)*.07;}
+float density(vec2 p){return smoothstep(1.-cover*.82-.25,1.-cover*.82+.10,fbm(p));}
+void main(){vec3 d=normalize(direction);float h=clamp(d.y,0.,1.),s=clamp(dot(d,sun),0.,1.);vec3 c=mix(horizonColor,zenithColor,pow(h,.55));float halo=pow(s,12.)*(.055+.045*warm)+pow(s,85.)*.16+pow(s,550.)*.59;float disk=smoothstep(.999945,.999975,s);c+=sunTint*(halo+disk*3.)*sunAbove*(1.-cover*.92)*(1.-mist*.75);
+vec2 starUV=vec2(atan(d.z,d.x)/6.2831853+.5,asin(clamp(d.y,-1.,1.))/3.14159265+.5)*vec2(1100.,550.);vec2 cell=floor(starUV);float seed=hash(cell),spark=(1.-smoothstep(.04,.20,length(fract(starUV)-.5)));c+=vec3(.52,.65,.88)*step(.9975,seed)*spark*(1.-day)*(1.-cover)*(1.-mist)*smoothstep(.04,.23,h);
+vec3 moonDir=normalize(vec3(-sun.x,max(.19,-sun.y),-sun.z));float md=max(0.,dot(d,moonDir));float night=(1.-day)*(1.-cover*.9)*(1.-mist*.85);c+=vec3(.46,.58,.83)*(pow(md,120.)*.10+pow(md,1700.)*.16)*night;float moon=smoothstep(.99989,.99994,md);float maria=moon>.001&&night>.001?fbm(d.xz*900.):0.;c+=vec3(.75,.80,.88)*moon*(.62+.38*maria)*night;
+if(cover>.015){for(int j=0;j<2;j++){float altitude=mix(2300.,850.,rain)+float(j)*mix(2600.,1300.,rain);float t=(altitude-eye.y)/(abs(d.y)<.015?(d.y<0.?-.015:.015):d.y);if(t>0.&&t<100000.){vec2 p=(eye.xz+d.xz*t-wind*time)*(.0008-float(j)*.00028);float n=density(p),lit=clamp(.5+(n-density(p+sun.xz*.18))*1.35,0.,1.);vec3 skyLight=mix(horizonColor,zenithColor,.32),shadow=mix(vec3(.018,.026,.045),mix(vec3(.39,.44,.52),skyLight,.58),day);float dusk=max(warm*day,.35*warm*(1.-day));vec3 bright=mix(vec3(.055,.075,.12),vec3(.91,.92,.94),day);bright=mix(bright,bright*sunTint+skyLight*.18,clamp(dusk*(.60+.40*s)+.15*sunAbove,0.,.95));shadow=mix(shadow,skyLight*.72,dusk*.48);vec3 cloudColor=mix(shadow,bright,lit)*(1.-rain*.54)*(1.-cover*.18);float fade=smoothstep(1800.,10500.,t)*(1.-smoothstep(65000.,100000.,t));c=mix(c,cloudColor,n*fade*mix(.78,.98,rain)*smoothstep(.015,.13,h));}}}
+c=mix(c,horizonColor,(1.-smoothstep(.0,.12,abs(d.y)))*(.92+.08*mist));
+// Analytic ocean background: no DEM, depth buffer, mesh edge or network dependency.
+if(ocean>.5&&d.y<0.){
+ float t=max(0.,(eye.y-.12)/max(.00001,-d.y));
+ vec2 p=eye.xz+d.xz*min(t,160000.);
+ float detail=1.-smoothstep(2500.,18000.,t);
+ vec3 N=normalize(vec3(.018*sin(p.x*.016+p.y*.011-time*.6)*detail,1.,.018*cos(p.y*.017-time*.5)*detail));
+ vec3 V=-d,R=reflect(-V,N);
+ float fres=.02+.98*pow(1.-clamp(dot(N,V),0.,1.),5.);
+ vec3 reflected=mix(horizonColor,zenithColor,pow(max(0.,R.y),.42));
+ vec3 body=vec3(.009,.032,.060)*(.15+.85*day);
+ float glint=pow(max(0.,dot(reflect(-sun,N),V)),35.)*.7*day*(1.-cover*.8);
+ vec3 sea=mix(body,reflected,.27+.69*fres)+sunTint*glint;
+ float haze=1.-exp(-t*(.000025+mist*.0018+rain*rain*.003));
+ sea=mix(sea,horizonColor,clamp(haze*.92,0.,.97));
+ c=mix(sea,c,1.-smoothstep(0.,.003,-d.y));
+}
+if(!(c.r>=0.&&c.g>=0.&&c.b>=0.))c=max(horizonColor,vec3(.015));gl_FragColor=vec4(clamp(c,vec3(0.),vec3(32.)),1.); 
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+}`});
+const dome=new T.Mesh(new T.SphereGeometry(1,32,20),material);dome.frustumCulled=false;dome.renderOrder=-10000;scene.add(dome);
+return {update(cam,o){dome.position.copy(cam.position);dome.scale.setScalar(Math.max(10,cam.far*.75));u.eye.value.copy(cam.position);u.sun.value.copy(o.sun);u.day.value=o.day;u.warm.value=o.warm;u.cover.value=o.cloud;u.rain.value=o.rain;u.time.value=o.time;const visualWind=Math.min(300,Math.max(0,o.wind));u.wind.value.set(visualWind*.24,visualWind*.12);u.horizonColor.value.copy(o.horizon);u.zenithColor.value.copy(o.zenith);u.sunTint.value.copy(o.tint);u.sunAbove.value=o.sunAbove;u.mist.value=o.mist;u.ocean.value=o.ocean?1:0;dome.visible=cam.isPerspectiveCamera&&!o.underwater;}}
+}
