@@ -1,0 +1,8 @@
+export function steeringLimit(speed,wheelbase,sport=false){const v=Math.abs(speed),a=sport?7.2:4.4;return Math.min(.57,Math.max(.045,Math.atan(wheelbase*a/Math.max(1,v*v))))}
+export function deadzone(v,d=.12){return Math.abs(v)<=d?0:Math.sign(v)*Math.min(1,(Math.abs(v)-d)/(1-d))}
+export function readPad(p,options={}){if(!p?.connected||p.mapping!=='standard')return null;const d=Number.isFinite(options.gamepadDeadzone)?Math.max(0,Math.min(.4,options.gamepadDeadzone)):.12,s=Number.isFinite(options.gamepadSensitivity)?Math.max(.3,Math.min(2,options.gamepadSensitivity)):1,map=options.buttonMap||{},b=i=>p.buttons[i]?.value||0,axis=i=>Math.max(-1,Math.min(1,deadzone(p.axes[i]||0,d)*s));return {steer:-axis(0),pitch:axis(1),rudder:axis(2),gas:b(map.gas??7),brake:b(map.brake??6),clutch:b(map.clutch??4),buttons:p.buttons.map(x=>x.pressed)}}
+
+// Steering rack stays at the last angle at rest, self-aligns with rolling contact.
+export function steeringTarget(current,turn,limit,speed,autoCenter=false,contact=1,commandActive=Math.abs(turn)>.001){if(commandActive)return turn*limit;if(autoCenter)return 0;const v=Math.abs(speed);if(v<.35||contact<.1)return current;return current*Math.max(0,1-Math.min(1,(v-.35)/3)*Math.max(0,Math.min(1,contact)));}
+// Reject suspension jitter and brief wheel slip: measured net displacement over a time window.
+export function rollingSteerSpeed(track,x,z,dt,speed,locked=false){if(!Number.isFinite(track.x+track.z)||locked||Math.abs(speed)<.22){Object.assign(track,{x,z,t:0,speed:0});return 0;}track.t+=dt;if(track.t>=.25){const d=Math.hypot(x-track.x,z-track.z),v=d/track.t;Object.assign(track,{x,z,t:0,speed:d>=.12&&v>=.42?Math.min(v,Math.abs(speed)):0});}return Math.abs(speed)<.42?0:track.speed;}

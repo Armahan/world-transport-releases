@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "minimumVersionCode": 1,
+  "latestVersionCode": 1,
+  "mandatory": false,
+  "reason": "Les mises à jour ordinaires du jeu sont communes à Android, macOS et Windows. Une mise à jour native Android utilise un APK signé avec la même clé et nécessite une installation explicite depuis le site officiel."
+}

@@ -1,0 +1,17 @@
+import {isTouchLayout} from './mobile-controls.js';
+import {installMobileUI,MOBILE_GRAPHICS} from './mobile-ui.js';
+import {mobileOptions,registerInputReset,resetMobileInputs} from './mobile-input-state.js';
+export async function installMobileRuntime(env){
+ if(!isTouchLayout())return {tick(){},busy:false};let device=null,policy='',lastDevice=0,suspended=false;
+ const native=window.worldTransportAndroid;
+ const choose=()=>device?.lowRam||device?.ramBytes>0&&device.ramBytes<=4*1024**3?'ultralight':device?.batterySaver||device?.thermalStatus>=3?'energy':'balanced';
+ function graphics(key){let name=key==='auto'?choose():key;const profile=MOBILE_GRAPHICS[name];if(!profile)return;if(key==='auto'&&policy===name)return;policy=name;const options={...profile};const saved=Number(localStorage.getItem('wt-mobile-fps'));if([20,30,45,60,90,120].includes(saved))options.fps=saved;env.graphics(options);}
+ try{device=await native?.deviceInfo?.()}catch{}
+ if(native)graphics(localStorage.getItem('wt-mobile-graphics')||'auto');
+ const ui=installMobileUI({...env,graphics,fps:n=>{if(n){localStorage.setItem('wt-mobile-fps',String(n));env.fps(n)}return env.fps()}});
+ registerInputReset(env.reset);
+ const pause=()=>{resetMobileInputs();if(!suspended){suspended=true;env.suspend()}};const resume=()=>{resetMobileInputs();if(suspended){suspended=false;env.resume()}};
+ window.addEventListener('wt-native-pause',pause);window.addEventListener('wt-native-resume',resume);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();else resume()});
+ env.canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();env.notice('Contexte graphique interrompu. Les commandes sont relâchées.');});env.canvas.addEventListener('webglcontextrestored',()=>{resume();env.notice('Contexte graphique restauré.');});
+ return {get busy(){return ui.busy||suspended;},tick(now){ui.tick(now);if(native&&now-lastDevice>30000){lastDevice=now;native.deviceInfo().then(info=>{device=info;if((localStorage.getItem('wt-mobile-graphics')||'auto')==='auto')graphics('auto')}).catch(()=>{})}}};
+}

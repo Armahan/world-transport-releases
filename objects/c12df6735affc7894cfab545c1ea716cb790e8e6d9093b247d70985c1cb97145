@@ -1,0 +1,18 @@
+// Shared touch preferences. No native privilege and no desktop defaults changed.
+export const MOBILE_INPUT_DEFAULTS=Object.freeze({pedalMode:'analog',pedalSensitivity:1,steering:'wheel',steeringSensitivity:1,autoCenter:false,gyroSensitivity:1,gyroDeadzone:2,gyroSmoothing:.25,gamepadDeadzone:.12,gamepadSensitivity:1,autoHideGamepad:true,leftHanded:false,buttonMap:{gas:7,brake:6,clutch:4}});
+export function sanitizeMobileOptions(raw={}){const finite=(k,min,max)=>Math.max(min,Math.min(max,Number.isFinite(Number(raw[k]))?Number(raw[k]):MOBILE_INPUT_DEFAULTS[k]));return {...MOBILE_INPUT_DEFAULTS,pedalMode:raw.pedalMode==='button'?'button':'analog',pedalSensitivity:finite('pedalSensitivity',.3,2.5),steering:['wheel','tilt','slider','buttons','pad'].includes(raw.steering)?raw.steering:'wheel',steeringSensitivity:finite('steeringSensitivity',.4,2),autoCenter:raw.autoCenter===true,gyroSensitivity:finite('gyroSensitivity',.3,3),gyroDeadzone:finite('gyroDeadzone',0,10),gyroSmoothing:finite('gyroSmoothing',.05,.8),gamepadDeadzone:finite('gamepadDeadzone',0,.4),gamepadSensitivity:finite('gamepadSensitivity',.3,2),autoHideGamepad:raw.autoHideGamepad!==false,leftHanded:raw.leftHanded===true,buttonMap:Object.fromEntries(['gas','brake','clutch'].map(k=>[k,Number.isInteger(raw.buttonMap?.[k])&&raw.buttonMap[k]>=0&&raw.buttonMap[k]<32?raw.buttonMap[k]:MOBILE_INPUT_DEFAULTS.buttonMap[k]]))}}
+let options=MOBILE_INPUT_DEFAULTS;try{options=sanitizeMobileOptions(JSON.parse(localStorage.getItem('wt-input-options-v1')||'{}'))}catch{}
+export const mobileOptions=()=>options;
+export function saveMobileOptions(next){options=sanitizeMobileOptions({...options,...next});try{localStorage.setItem('wt-input-options-v1',JSON.stringify(options))}catch{}if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('wt-input-settings',{detail:options}));resetMobileInputs();return options}
+const resets=new Set();let check=()=>typeof document==='undefined'||!document.hidden&&!document.body?.classList.contains('md-menu-open')&&!document.body?.classList.contains('md-settings'),interrupted=false;
+export const mobileInputAllowed=()=>!interrupted&&check();
+export const setMobileActivityCheck=fn=>{check=fn};
+export function resetMobileInputs(){for(const fn of [...resets])try{fn()}catch{}}
+export function registerInputReset(fn){resets.add(fn);return()=>resets.delete(fn)}
+export function gyroAxis(beta,gamma,angle=0){const a=angle*Math.PI/180;return gamma*Math.cos(a)+beta*Math.sin(a)}
+if(typeof window!=='undefined'){
+ for(const name of ['blur','pagehide','orientationchange','wt-input-reset'])window.addEventListener(name,resetMobileInputs);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)resetMobileInputs()});
+ window.addEventListener('wt-native-pause',()=>{interrupted=true;resetMobileInputs()});window.addEventListener('wt-native-resume',()=>{interrupted=false;resetMobileInputs()});
+ new MutationObserver(()=>{if(!mobileInputAllowed())resetMobileInputs()}).observe(document.body,{attributes:true,attributeFilter:['class']});
+}
