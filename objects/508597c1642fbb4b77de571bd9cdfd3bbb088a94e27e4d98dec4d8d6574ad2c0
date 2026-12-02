@@ -1,0 +1,28 @@
+// Deterministic simulated signage; never invent mapped priority rules.
+export const INFERRED_ROAD_SCALE=1.12;
+export function roadWidthWithScale(width,explicit,engineered,unsealed){return explicit||engineered||unsealed?width:width*INFERRED_ROAD_SCALE}
+const dist=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z),angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z),turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+export function* roadsideSigns(points,meta,profile,speed,options={}){
+ if(points.length<2||meta.bridge||meta.tunnel||meta.roundabout||meta.junction==='roundabout'||meta.ramp||profile.unsealed||profile.width<3||['path','footway','cycleway','pedestrian','track','service'].includes(meta.kind))return [];
+ const d=[0];for(let j=1;j<points.length;j++){d.push(d[j-1]+dist(points[j-1],points[j]));if(j%128===0)yield}
+ const length=d.at(-1),out=[],gap=profile.highway?450:meta.urban?105:180;
+ if(length<24)return out;
+ const dirs=meta.oneway===-1?[-1]:meta.oneway?[1]:[1,-1],drivingSide=options.leftHand?-1:1;
+ function sample(s){let lo=1,hi=d.length-1;while(lo<hi){const m=(lo+hi)>>1;if(d[m]<s)lo=m+1;else hi=m}const a=points[lo-1],b=points[lo],l=d[lo]-d[lo-1],u=Math.max(0,Math.min(1,(s-d[lo-1])/Math.max(.001,l)));return {x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,a:angle(a,b)}}
+ function place(s,dir,type,label){if(s<8||s>length-8)return false;const p=sample(s),a=p.a+(dir<0?Math.PI:0),dx=Math.sin(a),dz=Math.cos(a),off=(profile.width/2+(profile.highway?1.65:1.05))*drivingSide,x=p.x-dz*off,z=p.z+dx*off;
+  if(options.allowed&&!options.allowed(x,z,dx,dz,p))return false;
+  if(out.some(q=>Math.hypot(q.x-x,q.z-z)<5))return false;
+  out.push({x,z,a:Math.atan2(-dx,-dz),type,limit:label,mapped:type==='speed'&&speed.mapped});return true}
+ for(const dir of dirs){
+  for(let offset=Math.min(22,length*.4);offset<length-9;offset+=gap){yield;if(out.length>=48)break;const s=dir===1?offset:length-offset;for(const shift of [0,5,-5,10,-10])if(place(s+shift*dir,dir,'speed',speed.limit))break}
+  if(!profile.highway){let last=-Infinity;for(let s=28;s<length-20;s+=12){yield;const t=dir===1?s:length-s,delta=turn(sample(t-dir*9).a,sample(t+dir*9).a);if(Math.abs(delta)<.68||s-last<115)continue;if(place(t-dir*19,dir,'curve',delta>0?'left':'right'))last=s;if(out.length>=48)break}}
+ }
+ return out
+}
+export function paintRoadSign(c,type,label,back=false){
+ const red='#bd2826',white='#fff',dark='#191d20';c.clearRect(0,0,128,128);c.lineJoin='round';c.lineCap='round';
+ if(type==='curve'){c.beginPath();c.moveTo(64,9);c.lineTo(120,113);c.lineTo(8,113);c.closePath();c.fillStyle=back?'#90999e':white;c.fill();if(back)return;c.strokeStyle=red;c.lineWidth=11;c.stroke();c.save();if(label==='left'){c.translate(128,0);c.scale(-1,1)}c.beginPath();c.moveTo(47,97);c.lineTo(47,72);c.quadraticCurveTo(47,51,78,51);c.strokeStyle=dark;c.lineWidth=10;c.stroke();c.restore();return}
+ if(type==='device'){c.fillStyle=back?'#90999e':'#17466c';c.fillRect(4,20,120,88);if(back)return;c.strokeStyle=white;c.lineWidth=4;c.strokeRect(7,23,114,82);c.fillStyle=white;c.font='bold 24px system-ui'}
+ else{c.beginPath();c.arc(64,64,59,0,Math.PI*2);c.fillStyle=back?'#90999e':white;c.fill();if(back)return;c.strokeStyle=red;c.lineWidth=12;c.stroke();c.fillStyle=dark;c.font='bold '+(String(label).length>2?44:56)+'px system-ui'}
+ c.textAlign='center';c.textBaseline='middle';c.fillText(String(label),64,65,112)
+}

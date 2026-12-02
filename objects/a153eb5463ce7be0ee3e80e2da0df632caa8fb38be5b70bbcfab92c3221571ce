@@ -1,0 +1,58 @@
+// Categorical ground-material raster. No geometry, height or network changes.
+export const URBAN={asphalt:1,concrete:2,pavers:3,gravel:4,residential:5,commercial:6,industrial:7,natural:8,water:9};
+const U=URBAN,clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),hard=n=>n>=1&&n<=4;
+export function urbanContact(id){return id===U.gravel?13:hard(id)?14:0}
+export function urbanLand(e={}){
+ const t=e.tags||{},surface=String(t.surface||e.surface||'').toLowerCase(),k=[e.kind,e.category,t.landuse,t.leisure,t.amenity,t.natural,t.highway,t.aeroway,t.railway].join(' ').toLowerCase();
+ if(/\b(water|river|canal|lake|pond|reservoir|wetland|marsh|mangrove|ocean|sea|tidalflat|mudflat)\b/.test(k))return [U.water,9];
+ if(/^(asphalt|chipseal|tarmac)$/.test(surface))return [U.asphalt,7];
+ if(/^concrete(?::.*)?$/.test(surface))return [U.concrete,7];
+ if(/^(paving_stones|sett|cobblestone|unhewn_cobblestone|bricks|stone|paved)$/.test(surface))return [U.pavers,7];
+ if(/^(gravel|fine_gravel|pebblestone|compacted)$/.test(surface))return [U.gravel,7];
+ if(/^(grass|earth|ground|dirt|sand|mud|unpaved|wood|woodchips)$/.test(surface))return [U.natural,7];
+ if(/forest|wood|farmland|farmyard|orchard|vineyard|grass|meadow|park\b|garden|recreation_ground|nature_reserve|scrub|heath|beach|sand|glacier|bare_rock|cemetery|graveyard|pitch|playground|railway|aerodrome|runway|quarry|construction/.test(k))return [U.natural,6];
+ if(/\bparking\b|parking_space/.test(k))return [U.asphalt,5];
+ if(/pedestrian|plaza|square|marketplace/.test(k))return [U.pavers,5];
+ if(/commercial|retail|supermarket|shopping_centre/.test(k))return [U.commercial,3];
+ if(/industrial|warehouse|depot/.test(k))return [U.industrial,3];
+ if(/residential|urban|school|university|hospital/.test(k))return [U.residential,2];
+ return [0,0]
+}
+export function inferUrbanMaterial(use,base,road,building,variation){
+ if(use===U.natural||use===U.water||[1,4,7,8,9,10,11,12,15].includes(base))return 0;
+ if(hard(use))return use;
+ if(!road||!building)return 0;
+ if(use===U.commercial)return variation<.52?U.asphalt:variation<.87?U.concrete:U.pavers;
+ if(use===U.industrial)return variation<.52?U.concrete:variation<.83?U.asphalt:U.gravel;
+ if(use===U.residential||base===5)return variation<.36?0:variation<.66?U.concrete:variation<.84?U.pavers:variation<.94?U.asphalt:U.gravel;
+ return variation<.70?0:variation<.86?U.concrete:variation<.95?U.pavers:U.gravel;
+}
+export function urbanRasterAt(map,g,x,z){if(!map||!g||x<g.nx||z<g.nz||x>=g.nx+g.sx||z>=g.nz+g.sz)return 0;const n=map.n;return map.ids[Math.floor((z-g.nz)/g.sz*n)*n+Math.floor((x-g.nx)/g.sx*n)]||0}
+function bounds(points){let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;for(const p of points){x0=Math.min(x0,p.x);z0=Math.min(z0,p.z);x1=Math.max(x1,p.x);z1=Math.max(z1,p.z)}return [x0,z0,x1,z1]}
+export function* buildUrbanRaster({grid:g,land=[],water=[],buildings=[],roads=[],baseCover,height,noise}){
+ const classified=land.map(e=>({e,kind:urbanLand(e)})).filter(a=>a.kind[0]);if(!classified.some(a=>hard(a.kind[0]))&&(!roads.length||!buildings.length))return null;
+ const n=clamp(Math.ceil(Math.max(g.sx,g.sz)/5),128,512),dx=g.sx/n,dz=g.sz/n,types=new Uint8Array(n*n),priority=new Uint8Array(n*n),street=new Uint8Array(n*n),house=new Uint8Array(n*n),ids=new Uint8Array(n*n);
+ const col=x=>clamp(Math.floor((x-g.nx)/dx),0,n-1),row=z=>clamp(Math.floor((z-g.nz)/dz),0,n-1),cx=i=>g.nx+(i+.5)*dx,cz=j=>g.nz+(j+.5)*dz;
+ function* polygon(e,type,rank){const rings=(e.rings||[]).filter(r=>r.length>=3);if(!rings.length)return;const [x0,z0,x1,z1]=bounds(rings.flat());if(x1<g.nx||x0>g.nx+g.sx||z1<g.nz||z0>g.nz+g.sz)return;
+  for(let j=row(z0);j<=row(z1);j++){yield;const z=cz(j),cross=[];for(const r of rings)for(let k=0;k<r.length;k++){const a=r[k],b=r[(k+1)%r.length];if((a.z>z)!==(b.z>z))cross.push(a.x+(z-a.z)*(b.x-a.x)/(b.z-a.z))}cross.sort((a,b)=>a-b);
+   for(let k=0;k+1<cross.length;k+=2){const lo=cross[k],hi=cross[k+1];if(hi<g.nx||lo>g.nx+g.sx)continue;for(let i=col(lo);i<=col(hi);i++){const x=cx(i),q=j*n+i;if(x>=lo&&x<hi&&rank>=priority[q]){types[q]=type;priority[q]=rank}}}
+  }
+ }
+ for(const {e,kind:[type,rank]} of classified)yield* polygon(e,type,rank);
+ for(const e of water)yield* polygon(e,U.water,9);
+ for(const s of roads){yield;const m=s.meta||{},kind=m.kind||s.kind;if(!s.a||!s.b||s.bridge||s.tunnel||m.bridge||m.tunnel||m.ramp||m.profile?.unsealed||['motorway','trunk','track','path','footway','cycleway','steps'].includes(kind))continue;
+  const a=s.a,b=s.b,vx=b.x-a.x,vz=b.z-a.z,l2=vx*vx+vz*vz;if(l2<.01)continue;const r=(s.w||5)*.5+15;
+  for(let j=row(Math.min(a.z,b.z)-r);j<=row(Math.max(a.z,b.z)+r);j++)for(let i=col(Math.min(a.x,b.x)-r);i<=col(Math.max(a.x,b.x)+r);i++){const x=cx(i),z=cz(j),u=clamp(((x-a.x)*vx+(z-a.z)*vz)/l2,0,1);if(Math.hypot(x-a.x-u*vx,z-a.z-u*vz)<=r)street[j*n+i]=1}
+ }
+ for(const b of buildings){yield;const r=b.rings?.[0];if(!r?.length)continue;const [x0,z0,x1,z1]=bounds(r),pad=15;if(x1-x0>240||z1-z0>240)continue;
+  for(let j=row(z0-pad);j<=row(z1+pad);j++)for(let i=col(x0-pad);i<=col(x1+pad);i++){const x=cx(i),z=cz(j);if(Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1))<=pad)house[j*n+i]=1}
+ }
+ let count=0;for(let j=0;j<n;j++){yield;for(let i=0;i<n;i++){const q=j*n+i,use=types[q],x=cx(i),z=cz(j);if(use===U.natural||use===U.water||!hard(use)&&(!street[q]||!house[q]))continue;
+   const base=baseCover(x,z);if([7,8,9,10,15].includes(base))continue;
+   const id=hard(use)?use:inferUrbanMaterial(use,base,street[q],house[q],noise(x,z,24));
+   if(!id)continue;const y=height(x,z);if(!Number.isFinite(y)||y<.12)continue;
+   if(!hard(use)){const slope=Math.max(Math.abs(height(x+4,z)-y),Math.abs(height(x,z+4)-y))/4;if(slope>.40)continue}
+   ids[q]=id;count++;
+ }}return count?{n,ids,count}:null;
+}
+export const urbanGroundShader="\nif(mdUrbanEnabled>0.5){\n vec2 uvUrban=clamp((q-mdLandscapeBounds.xy)/(mdLandscapeBounds.zw-mdLandscapeBounds.xy),0.,1.);\n float urbanKind=floor(texture2D(mdUrbanSurface,uvUrban).r*255.+.5);\n if(urbanKind>0.5){\n  vec3 pavingColor=vec3(.125,.133,.14);\n  float smallGrain=mdNoise(q*15.),detailFade=1.-smoothstep(.035,.25,px),jointFade=1.-smoothstep(.04,.40,px);\n  if(urbanKind<1.5){pavingColor*=.84+.25*broad+.16*smallGrain*detailFade;}\n  else if(urbanKind<2.5){pavingColor=vec3(.38,.365,.325)*(.89+.18*broad+.11*smallGrain*detailFade);\n   vec2 joint=abs(fract(q/3.4+.5)-.5);float gap=1.-smoothstep(.004,.016,min(joint.x,joint.y));pavingColor*=1.-.24*gap*jointFade;}\n  else if(urbanKind<3.5){vec2 bq=q/vec2(.31,.19);bq.x+=.5*mod(floor(bq.y),2.);vec2 edge=min(fract(bq),1.-fract(bq));float joint=1.-smoothstep(.025,.075,min(edge.x,edge.y));float block=mdHash(floor(bq));\n   pavingColor=mix(vec3(.26,.235,.20),vec3(.43,.39,.33),block)*(.91+.17*broad);pavingColor*=1.-.38*joint*jointFade;}\n  else{pavingColor=vec3(.29,.25,.19)*(.79+.28*broad+.28*smallGrain*detailFade);}\n  diffuseColor.rgb=mix(pavingColor,vec3(.88,.91,.95),mdSnowMix);\n }\n}\n";
