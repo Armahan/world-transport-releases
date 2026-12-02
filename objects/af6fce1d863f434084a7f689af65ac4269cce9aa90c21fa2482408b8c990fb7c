@@ -1,0 +1,29 @@
+// Stable source-ordered spatial queries; build incrementally and yield during indexing.
+export function* tileBoundsQuery(tile,name,rows,bounds,nw,se,pad=0){
+ const size=96,key=(x,z)=>x+','+z,cache=tile._boundsCache||=(Object.create(null));let c=cache[name];
+ if(!c||c.rows!==rows||c.count>rows.length){c={rows,count:0,bins:new Map(),wide:[]};cache[name]=c}
+ while(c.count<rows.length){const i=c.count++,r=bounds(rows[i]);if(r&&r.every(Number.isFinite)){const x0=Math.floor(r[0]/size),z0=Math.floor(r[1]/size),x1=Math.floor(r[2]/size),z1=Math.floor(r[3]/size);if((x1-x0+1)*(z1-z0+1)>256)c.wide.push(i);else for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=key(x,z);let a=c.bins.get(k);if(!a)c.bins.set(k,a=[]);a.push(i)}}if(i%128===127)yield}
+ const x0=nw.x-pad,z0=nw.z-pad,x1=se.x+pad,z1=se.z+pad,seen=new Set(c.wide);
+ for(let x=Math.floor(x0/size);x<=Math.floor(x1/size);x++)for(let z=Math.floor(z0/size);z<=Math.floor(z1/size);z++)for(const i of c.bins.get(key(x,z))||[])seen.add(i);
+ return [...seen].sort((a,b)=>a-b).map(i=>rows[i]).filter(o=>{const r=bounds(o);return r&&r[2]>=x0&&r[0]<=x1&&r[3]>=z0&&r[1]<=z1})
+}
+export function parentTile(q,l){const scale=2**(q.z-l);return {x:Math.floor(q.x/scale),y:Math.floor(q.y/scale),z:l}}
+export function worldSlice(configured,targetMs,cpuMs,impact=false){const room=Math.max(0,targetMs*.88-Math.max(0,cpuMs));const cap=impact?.45:Math.min(5,Math.max(1.2,targetMs*.18));return Math.max(.18,Math.min(cap,configured*(impact?1:1.6),room*.50))}
+// RAF streaming runs independently of the game's FPS cap. Allow meaningful forward progress while stationary, but not during an impact or sustained CPU saturation.
+export function nearSlice(base,target,cpu,speed,impact=false){if(impact||!Number.isFinite(cpu)||speed>3||cpu>target*.83)return base;return Math.max(base,Math.min(5,Math.max(1.8,(target-cpu)*.29)))}
+
+// Lower score = sooner. The actual camera frustum wins over travel heading.
+// Physical road/collision work must use its own safety priority, not this score.
+export function viewPriority(p,nw,se){
+ const vx=p.viewX??p.x,vz=p.viewZ??p.z,x=(nw.x+se.x)*.5,z=(nw.z+se.z)*.5,dx=x-vx,dz=z-vz,r=Math.hypot(se.x-nw.x,se.z-nw.z)*.5;
+ const distance=(a,b)=>Math.hypot(Math.max(nw.x-a,0,a-se.x),Math.max(nw.z-b,0,b-se.z)),d=distance(vx,vz),near=distance(p.x,p.z),fx=p.viewDX??p.dx??0,fz=p.viewDZ??p.dz??0,len=Math.hypot(fx,fz),dot=len>.08?(dx*fx+dz*fz)/len:0;
+ const inView=(!p.visible||p.visible(nw,se,14))&&(!p.perspective||len<=.08||dot>=-r*.55);
+ const alignment=len>.08?dot/Math.max(1,Math.hypot(dx,dz)):1;
+ const band=inView?0:near<105?1:2;
+ return {inView,band,distance:d,near,score:band*170+Math.min(150,d*.42)+(inView?20*(1-Math.max(0,alignment)):0)};
+}
+export function admitViewJob(active,next){if(active.length<3)return true;if(active.length>=6||!next.inView)return false;return active.filter(q=>q.inView).length<3}
+export function viewAge(age,inView){return Math.min(inView?32:22,Math.max(0,age)/350)}
+
+// One overdue cooperative step per slice; never delay the first safety/visible step.
+export function overdueWork(ready,now,after=1500){let selected=null,oldest=Infinity;for(const j of ready){const at=j.lastRun??j.enqueued;if(now-at>=after&&at<oldest){selected=j;oldest=at}}return selected}
