@@ -1,0 +1,151 @@
+import {createBicycle,createMotorcycle,BIKE,MOTORCYCLE} from './bicycle-physics.js?v=286-garage';
+import {makeStructure} from './coach-structure.js';
+import {makeBusDynamics} from './bus-physics.js?v=204-static-brake';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Garage-only physical scale: compact motorcycle/cycle workshop and expanded heavy service bay.
+export function buildHangar(T,scene){
+ const g=new T.Group();scene.add(g);scene.background=new T.Color(0x26323a);scene.fog=new T.Fog(0x26323a,22,55);
+ const mat=(c,r=.7,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+ const steel=mat(0x535d62,.48,.52),wall=mat(0xa6a59d,.86),dark=mat(0x293135,.72,.16),yellow=mat(0xc3a044,.76),white=mat(0xd0d5d3,.62),red=mat(0x873e35,.57,.23),rubber=mat(0x15191b,.96),blue=mat(0x36505c,.53,.27),lamp=new T.MeshBasicMaterial({color:0xe6f4ff}),green=new T.MeshBasicMaterial({color:0x72d2a5});
+ const geo=new T.BoxGeometry(1,1,1),cyl=new T.CylinderGeometry(1,1,1,12),ring=new T.TorusGeometry(1,.19,8,24);
+ function mesh(parent,geometry,material,x,y,z,w,h,d){const q=new T.Mesh(geometry,material);q.position.set(x,y,z);q.scale.set(w,h,d);parent.add(q);return q}
+ const b=(parent,x,y,z,w,h,d,m)=>mesh(parent,geo,m,x,y,z,w,h,d);
+ const c=(parent,x,y,z,r,h,m)=>mesh(parent,cyl,m,x,y,z,r,h,r);
+ // Repeatable concrete surface with fine grain, trowel marks and subtle stains; no remote assets.
+ function concrete(){const a=document.createElement('canvas');a.width=a.height=512;const ctx=a.getContext('2d');let seed=112;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;ctx.fillStyle='#777b7b';ctx.fillRect(0,0,512,512);for(let i=0;i<24000;i++){const x=rnd()*512,y=rnd()*512,k=rnd();ctx.fillStyle=k>.5?'rgba(230,235,230,.055)':'rgba(30,34,32,.065)';ctx.fillRect(x,y,1+rnd()*3,1+rnd()*2)}for(let i=0;i<32;i++){const x=rnd()*512,y=rnd()*512,r=8+rnd()*42,gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(39,44,41,.12)');gr.addColorStop(1,'rgba(39,44,41,0)');ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2)}const tx=new T.CanvasTexture(a);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(5,7);tx.colorSpace=T.SRGBColorSpace;return tx}
+ const floor=mat(0xffffff,.82);floor.map=concrete();const room=new T.Group(),walls=[],equipment=new T.Group();g.add(room,equipment);
+ const slab=new T.Mesh(new T.PlaneGeometry(10,14),floor);slab.rotation.x=-Math.PI/2;slab.position.y=-.003;room.add(slab);
+ function sign(parent,copy,x,y,z,w,h){const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#233038';ctx.fillRect(0,0,512,128);ctx.fillStyle='#9adbc9';ctx.fillRect(0,0,512,8);ctx.fillStyle='#e3e5e2';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(copy,256,69);const tx=new T.CanvasTexture(canvas);tx.colorSpace=T.SRGBColorSpace;const q=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx}));q.position.set(x,y,z);parent.add(q);return q}
+ function shell(axis,side){const p=new T.Group();room.add(p);walls.push({p,axis,side});if(axis==='z'){p.position.z=side*6.9;p.rotation.y=side>0?Math.PI:0}else{p.position.x=side*4.9;p.rotation.y=-side*Math.PI/2}
+ const width=axis==='z'?10:14;
+ b(p,0,1.9,0,width,3.8,.15,wall);b(p,0,.37,.09,width,.74,.07,dark);
+ for(let x=-width/2+.4;x<width/2;x+=1.9){b(p,x,1.9,.13,.10,3.8,.18,steel);b(p,x,3.61,.14,.16,.17,.22,steel)}
+ // Ribbed upper wall, inset workshop glazing with mullions.
+ for(let x=-width/2+.95;x<width/2-.5;x+=1.9){b(p,x,2.85,.10,1.45,.65,.045,dark);b(p,x,2.85,.13,1.32,.53,.025,blue);b(p,x,2.85,.16,.045,.58,.04,steel);b(p,x,2.85,.16,1.4,.045,.04,steel)}
+ if(axis==='z'&&side<0){b(p,0,1.25,.13,3.0,2.5,.12,steel);for(let y=.12;y<2.5;y+=.13)b(p,0,y,.21,2.9,.022,.035,dark);sign(p,'WORLD : TRANSPORT  /  SERVICE',0,3.45,.24,2.6,.55);b(p,-1.62,1.1,.19,.09,2.2,.09,yellow);b(p,1.62,1.1,.19,.09,2.2,.09,yellow)}
+ }
+ for(const axis of ['x','z'])for(const side of [-1,1])shell(axis,side);
+ for(let z=-5.8;z<=5.8;z+=2.9){b(room,0,3.65,z,9.7,.14,.12,steel);for(const x of [-2.4,2.4]){b(room,x,3.49,z,2.2,.09,.19,steel);b(room,x,3.43,z,2.05,.035,.13,lamp)}}
+ for(let z=-6;z<7;z+=2.5)b(room,0,.001,z,9.6,.007,.012,dark);
+ for(const side of [-1,1]){b(room,side*1.5,.006,0,.055,.008,7,yellow);b(room,side*1.57,.006,0,.012,.008,7,white)}
+ // Tool trolley: steel carcass, individually inset drawers, pull handles, lock and castors.
+ function trolley(x,z){const p=new T.Group();equipment.add(p);p.position.set(x,0,z);p.rotation.y=x>0?-Math.PI/2:Math.PI/2;b(p,0,.46,0,.83,.76,.45,red);b(p,0,.87,0,.87,.065,.51,dark);for(let j=0;j<5;j++){b(p,0,.20+j*.135,.238,.76,.105,.032,dark);b(p,0,.23+j*.135,.263,.49,.022,.035,steel)}for(const dx of [-.30,.30])for(const dz of [-.15,.15]){const wheel=c(p,dx,.065,dz,.065,.055,rubber);wheel.rotation.z=Math.PI/2;b(p,dx,.12,dz,.05,.10,.05,steel)}c(p,.35,.74,.266,.018,.02,steel).rotation.x=Math.PI/2;return p}
+ function workbench(x,z){const p=new T.Group();equipment.add(p);p.position.set(x,0,z);p.rotation.y=x>0?-Math.PI/2:Math.PI/2;for(const dx of [-.85,.85])for(const dz of [-.26,.26])b(p,dx,.44,dz,.055,.88,.055,steel);b(p,0,.92,0,1.92,.075,.68,dark);b(p,0,.20,0,1.76,.045,.53,steel);b(p,0,1.40,-.28,1.9,.86,.06,dark);
+ // Real tool silhouettes: open-ended spanners, socket bar, screwdrivers, pliers and pegboard.
+ for(let ix=0;ix<17;ix++)for(let iy=0;iy<7;iy++)b(p,-.84+ix*.103,1.02+iy*.113,-.244,.018,.018,.008,steel);
+ for(let j=0;j<6;j++){const q=new T.Group();p.add(q);q.position.set(-.70+j*.14,1.36,-.21);b(q,0,0,0,.025,.28+j*.013,.025,steel);const r=mesh(q,ring,steel,0,.15+j*.006,0,.050,.050,.050);b(q,0,-.15,0,.042,.07,.025,steel)}
+ for(let j=0;j<4;j++){b(p,.26+j*.14,1.43,-.21,.027,.29,.027,steel);b(p,.26+j*.14,1.28,-.20,.045,.12,.045,j%2?red:blue)}
+ b(p,-.53,.99,.12,.20,.14,.18,steel);b(p,-.53,1.10,.12,.22,.07,.19,dark);b(p,-.53,1.12,.21,.23,.06,.025,steel);
+ for(let j=0;j<5;j++)c(p,.18+j*.09,.985,.05,.031,.06,steel);
+ b(p,.60,.99,.06,.25,.10,.19,red);b(p,.60,1.05,.06,.21,.025,.16,dark);
+ sign(p,'OUTILLAGE',0,1.99,-.20,.75,.19);return p}
+ workbench(-3.65,-2.1);workbench(3.65,-2.1);trolley(-2.95,.25);trolley(3.1,-.15);
+ // Compressor with tank, motor, pressure gauge, hose reel and wheel chocks.
+ for(const side of [-1,1]){const p=new T.Group();equipment.add(p);p.position.set(side*3.7,0,2.3);const tank=c(p,0,.29,0,.25,.86,blue);tank.rotation.z=Math.PI/2;for(const x of [-.43,.43])mesh(p,new T.SphereGeometry(.25,12,8),blue,x,.29,0,.65,1,1);b(p,0,.57,0,.50,.075,.30,dark);c(p,0,.72,0,.15,.23,steel);c(p,.25,.66,.06,.075,.07,white).rotation.x=Math.PI/2;for(const x of [-.30,.30]){const w=c(p,x,.10,0,.095,.075,rubber);w.rotation.x=Math.PI/2}const hose=mesh(p,ring,rubber,0,1.40,-.15,.28,.28,.28);for(let j=0;j<3;j++)mesh(p,ring,yellow,0,1.40,-.15+j*.035,.25,.25,.25);b(p,0,1.4,-.23,.65,.65,.09,steel);}
+ // Tire racks and diagnostic console on a wheeled stand.
+ const rack=new T.Group();equipment.add(rack);rack.position.set(-3.6,0,4.4);for(const x of [-.70,.70])for(const z of [-.28,.28])b(rack,x,.72,z,.045,1.44,.045,steel);for(const y of [.12,.76,1.43])for(const z of [-.28,.28])b(rack,0,y,z,1.5,.045,.045,steel);for(const y of [.43,1.09])for(let i=0;i<4;i++){const q=mesh(rack,ring,rubber,-.53+i*.35,y,0,.27,.27,.27);q.rotation.y=Math.PI/2}
+ const station=new T.Group();equipment.add(station);station.position.set(2.6,0,2.15);station.rotation.y=-.7;b(station,0,.35,0,.45,.6,.38,blue);b(station,0,.68,0,.5,.055,.42,dark);b(station,0,.93,-.14,.055,.5,.055,steel);b(station,0,1.20,-.13,.53,.34,.075,dark);const diag=sign(station,'DYNO  /  READY',0,1.20,-.087,.47,.27);b(station,.17,.60,.21,.055,.04,.025,green);
+ // Low cost material/geometry batches for static detail; preserve independently cutaway walls.
+ function batch(p){const sets=new Map();for(const o of [...p.children]){if(!o.isMesh||![geo,cyl,ring].includes(o.geometry))continue;const key=o.geometry.uuid+o.material.uuid;if(!sets.has(key))sets.set(key,{geo:o.geometry,mat:o.material,matrices:[]});o.updateMatrix();sets.get(key).matrices.push(o.matrix.clone());p.remove(o)}for(const v of sets.values()){const q=new T.InstancedMesh(v.geo,v.mat,v.matrices.length);v.matrices.forEach((a,i)=>q.setMatrixAt(i,a));q.instanceMatrix.needsUpdate=true;q.computeBoundingSphere();p.add(q)}for(const o of p.children)if(o.isGroup)batch(o)}
+ batch(room);batch(equipment);
+ const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;const sc=shadowCanvas.getContext('2d'),grad=sc.createRadialGradient(64,64,5,64,64,64);grad.addColorStop(0,'rgba(0,0,0,.45)');grad.addColorStop(1,'rgba(0,0,0,0)');sc.fillStyle=grad;sc.fillRect(0,0,128,128);const shadow=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.008;g.add(shadow);
+ const pads=new T.Group();g.add(pads);const rigs=[],rollerGeo=new T.CylinderGeometry(.075,.075,1,20),hubGeo=new T.CylinderGeometry(.021,.021,1,12);
+ const barrier=new T.Group();g.add(barrier);barrier.visible=false;b(barrier,0,.5,0,2.8,1,.28,steel);for(let i=-5;i<=5;i++){const q=b(barrier,i*.24,.50,-.15,.10,.88,.025,yellow);q.rotation.z=-.42}
+ let phase=0,roomScale=1,crashSide='front';
+ function vehicle(profile){
+ pads.clear();rigs.length=0;phase=0;barrier.visible=false;
+ roomScale=profile.twoWheel?.70:Math.max(.92,profile.length/5.7);room.scale.set(roomScale,roomScale,roomScale);equipment.scale.set(roomScale,roomScale,roomScale);
+ shadow.scale.set(Math.max(.45,profile.width*1.6),profile.length*1.2,1);barrier.position.set(0,0,profile.length*.5+.35);barrier.scale.setScalar(profile.twoWheel?.55:Math.max(1,profile.width/2.5));
+ const points=profile.wheelPositions||[[-profile.track/2,-profile.lr],[-profile.track/2,profile.lf],[profile.track/2,-profile.lr],[profile.track/2,profile.lf]];
+ for(const [x,z] of points){
+ const p=new T.Group();pads.add(p);p.position.set(x,0,z);const width=profile.twoWheel?.38:.66,length=profile.twoWheel?.44:.68,rotors=[],marks=[];
+ // Low-profile steel test bed with adjustable carriage and actual rotating drum surfaces.
+ b(p,0,.016,0,width+.05,.032,length+.12,steel);b(p,0,.031,0,width,.018,length,dark);
+ for(const side of [-1,1]){b(p,side*(width*.5+.014),.049,0,.022,.056,length+.11,steel);for(const z of [-length*.45,length*.45])c(p,side*(width*.5+.01),.079,z,.014,.012,yellow)}
+ for(const dz of [-length*.29,length*.29]){const pivot=new T.Group();p.add(pivot);pivot.position.set(0,-.025,dz);const r=new T.Mesh(rollerGeo,steel);r.rotation.z=Math.PI/2;r.scale.y=width*.90;pivot.add(r);for(let j=0;j<10;j++){const a=j*Math.PI/5;const mark=b(pivot,0,Math.cos(a)*.075,Math.sin(a)*.075,width*.87,.009,.009,j%2?dark:white);mark.rotation.x=a}rotors.push(pivot);for(const side of [-1,1]){const cap=new T.Mesh(hubGeo,dark);cap.rotation.z=Math.PI/2;cap.scale.y=.035;cap.position.set(side*width*.49,-.025,dz);p.add(cap)}}
+ for(let j=0;j<5;j++){const q=b(p,0,.052,0,width*.83,.007,.012,steel);marks.push({q,offset:j*length/5})}
+ rigs.push({p,rotors,marks,length});
+ }
+ }
+ function tick(dt,speed=0,crash=false,contacts=null){barrier.visible=!!crash;if(crash){const side=crash.side||'front';barrier.rotation.y=side==='side'?Math.PI/2:0;if(side!==crashSide){crashSide=side;const a=rigs.map(r=>r.p.position.z);const x=rigs.map(r=>Math.abs(r.p.position.x));barrier.position.set(side==='side'?Math.max(.6,...x)+.5:0,0,side==='side'?0:side==='rear'?Math.min(...a)-.65:Math.max(...a)+.65)}}const v=clamp(speed/3.6,-95,95);phase=(phase+Math.max(0,dt)*v)%100;
+ for(let i=0;i<rigs.length;i++){const r=rigs[i],p=contacts?.[i];if(p&&!crash)r.p.position.set(p.x,0,p.z);for(const rotor of r.rotors)rotor.rotation.x-=v*dt/.075;for(const mark of r.marks)mark.q.position.z=-r.length*.5+((mark.offset+phase)%r.length+r.length)%r.length}
+ }
+ function camera(p){for(const w of walls){const limit=(w.axis==='x'?4.9:6.9)*roomScale;w.p.visible=w.side*p[w.axis]<limit-.05}}
+ return {vehicle,tick,camera};
+}
+export function createGarageBench(T,root,profile,config){
+ const road=root.userData.remoteRoad;if(!road)return null;
+ const d=makeBusDynamics(()=>({h:0,mu:.86,surface:14}),()=>({temperature:24,wind:0,rain:0} ),()=>null,profile);
+ d.reset({x:0,z:0,yaw:0});d.s.engineOn=false;d.s.parking=true;d.s.automated=true;d.s.manual=false;d.s.gear=0;let accumulator=0,baseY=root.position.y;
+ function configure(values){d.restoreSpecs();d.configure(values||{});d.s.fuel=Math.min(d.s.fuel,d.specs.fuelCapacity)}
+ configure(config);let mode='auto',crash=null,selected=1;
+ function setTransmission(value){mode=value==='manual'&&profile.manual?'manual':value==='semi'?'semi':'auto';d.s.manual=mode==='manual';d.s.automated=!d.s.manual;d.s.holdGear=mode==='semi';}
+ function ignition(){return d.toggleEngine()}
+ function gear(n,clutch=false){if(crash)return false;const s=d.s;if(n<0&&s.u>.6||n>0&&s.u<-.6)return false;selected=clamp(n,-1,d.specs.gears.length);return d.selectGear(selected,s.manual,clutch?1:0)}
+ function shift(delta,clutch=false){if(mode==='auto')return false;return gear(clamp(d.s.gear+delta,0,d.specs.gears.length),clutch)}
+ function crashTest(kmh,side='front'){if(crash||Math.abs(d.s.u)>1)return false;const s=d.s,v=kmh/3.6,energy=.5*(s.loadedMass||profile.mass)*v*v,x=side==='side'?profile.width*.48:0,z=side==='rear'?-profile.length*.48:side==='front'?profile.length*.48:0,y=profile.height*.32;d.impact(v,x,z,y,energy);
+ // Allocate and bind the actual road structural lattice only on explicit impact.
+ const structure=makeStructure(profile.mass,profile);structure.externalImpact(s,x,y,z,side==='side'?-1:0,side==='front'?-1:side==='rear'?1:0,energy);structure.prepareSkin(s);road.ch.updateWorldMatrix(true,true);
+ const inv=road.ch.matrixWorld.clone().invert(),jobs=[],q=new T.Vector3(),out={};
+ road.ch.traverse(o=>{if(!o.isMesh||!o.geometry?.attributes.position||o.geometry.type==='PlaneGeometry')return;const old=o.geometry;o.geometry=old.clone();const attr=o.geometry.attributes.position,local=inv.clone().multiply(o.matrixWorld);jobs.push({o,attr,local,back:local.clone().invert(),i:0})});
+ crash={jobs,structure,q,out,energy,kmh,side,done:false};s.u=s.v=s.r=0;s.engineOn=false;s.parking=true;return true}
+ function processCrash(){if(!crash||crash.done)return;let budget=6500;while(budget>0&&crash.jobs.length){const j=crash.jobs[0],{q,out,structure}=crash;while(j.i<j.attr.count&&budget-->0){const i=j.i++;q.fromBufferAttribute(j.attr,i).applyMatrix4(j.local);structure.offset(structure.bind(q.x,q.y,q.z),d.s,out);q.x+=out.x;q.y+=out.y;q.z+=out.z;q.applyMatrix4(j.back);j.attr.setXYZ(i,q.x,q.y,q.z)}j.attr.needsUpdate=true;if(j.i===j.attr.count){j.o.geometry.computeBoundingSphere();crash.jobs.shift()}}crash.done=!crash.jobs.length}
+ 
+ function tick(dt,keys){
+  accumulator=Math.min(.12,accumulator+Math.max(0,dt||0));const s=d.s,forward=keys.has('w'),reverse=keys.has('s'),turn=(keys.has('a')?1:0)-(keys.has('d')?1:0),brake=keys.has(' ')||(!forward&&!reverse),clutch=keys.has('c')?1:0;
+ if(crash){processCrash();return {rpm:0,speed:0,gear:0,engine:false,temp:s.engineTemp,power:0,crash,damage:s.damage}}
+  while(accumulator>=1/120){let gas=0,stop=brake?1:0;const wanted=forward?1:reverse?-1:0;if(wanted&&s.engineOn){if(mode==='auto'&&reverse&&Math.abs(s.u)<.4&&s.gear!==-1)gear(-1);else if(mode==='auto'&&forward&&s.gear<0&&Math.abs(s.u)<.4)gear(1);else if(mode==='auto'&&forward&&s.gear===0&&selected!==0)gear(1);gas=1;s.parking=false;if(s.gear!==0&&Math.abs(s.u)>.4&&Math.sign(s.u)!==Math.sign(s.gear))stop=1}else if(Math.hypot(s.u,s.v)<.12)s.parking=true;d.step(1/120,{gas,brake:stop,clutch,steer:turn,steerActive:!!turn,autoCenter:true}); // The roller rig restrains translation and heading, not drivetrain speed.
+   s.x=s.z=s.yaw=s.v=s.r=0;accumulator-=1/120;}
+  const ch=road.ch;ch.position.y=s.heave;ch.rotation.order='YXZ';ch.rotation.set(s.pitch,0,s.roll);root.position.y=baseY;
+  for(let i=0;i<road.built.wheels.length;i++){const w=road.built.wheels[i],q=s.wheels[i],p=s.wheelPose[i];if(!q)continue;if(p)w.pivot.position.set(p.x,p.y,p.z);w.pivot.quaternion.copy(ch.quaternion);w.pivot.rotateY(q.steerAngle||0);w.spin.rotation.x=q.spin}
+  const sw=road.built.steeringWheel,a=(profile.manual?-1:1)*s.steer*(profile.manual?6.283:7.854)/.57;if(sw?.userData.restQuaternion)sw.quaternion.copy(sw.userData.restQuaternion).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),a));else if(sw)sw.rotation.z=(sw.userData.restRotationZ||0)+a;
+  return {rpm:s.engineOn||s.starting?s.rpm:0,speed:Math.abs(s.u)*3.6,gear:s.gear,engine:s.engineOn,starting:s.starting,temp:s.engineTemp,torque:s.shaftTorque||0,power:Math.max(0,s.enginePower||0),audioState:s,audioSpec:d.specs};
+ }
+ return {configure,setTransmission,ignition,gear,shift,crashTest,tick,maxGear:d.specs.gears.length};
+}
+export function garageFocus(T,root,profile,key){
+ const ch=root?.userData.remoteRoad?.ch;if(!ch)return null;const tag={engine:'ENGINE',gearing:'TRANSMISSION',tires:'WHEEL_FL',rims:'WHEEL_FL',brakes:'BRAKES',suspension:'SUSPENSION',battery:'BATTERY',tank:'TANK',cooling:'COOLING',electrical:'ENGINE',cockpit:'COCKPIT',passengers:'PASSENGERS',curtains:'CURTAINS',lighting:'LIGHTING',luggage:'LUGGAGE'}[key];let anchor=null;if(tag)ch.traverse(o=>{if((o.userData.asset_node_name||o.name)==='GARAGE_FOCUS_'+tag)anchor=o});const w=profile.width,l=profile.length,h=profile.height||1.5,bus=!profile.manual;
+ const fallback={tires:[w*.5,profile.radius,profile.lf],rims:[w*.5,profile.radius,profile.lf],brakes:[w*.5,profile.radius,profile.lf],suspension:[w*.5,profile.radius+.3,-profile.lr],engine:[0,h*.4,(bus?-1:1)*l*.42],gearing:[0,h*.25,-l*.25],battery:[w*.4,h*.3,-l*.35],tank:[w*.4,h*.25,-l*.12],cooling:[w*.4,h*.5,(bus?-1:1)*l*.39],electrical:[w*.4,h*.5,(bus?-1:1)*l*.39],cockpit:[0,h*.62,l*.32],passengers:[0,h*.65,0],curtains:[w*.42,h*.68,0],lighting:[0,h*.85,0],luggage:[w*.42,h*.28,0]};
+ if(!fallback[key])return null;const p=anchor?anchor.getWorldPosition(new T.Vector3()):ch.localToWorld(new T.Vector3(...fallback[key]));return {point:p,distance:['tires','rims','brakes','suspension'].includes(key)?2.4:Math.max(3.2,w*1.8),angle:key==='engine'||key==='cooling'?(bus?2.55:.55):1.16,pitch:.16,exact:!!anchor};
+}
+
+// Tire contact patch from the actual mesh hub, tire section and world orientation.
+export function benchLeanTarget(speed,steer,wheelbase,motor){
+ const v=Math.max(0,speed),lat=v*v*Math.tan(steer)/Math.max(.1,wheelbase);
+ return clamp(-Math.atan2(lat,9.81)*Math.min(1,v/2),motor?-.78:-.58,motor?.78:.58);
+}
+function wheelPatch(T,w,root){
+ const center=w.hub.getWorldPosition(new T.Vector3()),axis=new T.Vector3(1,0,0).applyQuaternion(w.hub.getWorldQuaternion(new T.Quaternion()));
+ const ay=clamp(axis.y,-.999,.999),k=Math.sqrt(1-ay*ay),scale=root.getWorldScale(new T.Vector3()).x,minor=w.minor,half=w.width*.5;
+ // Toroidal tire support, including the lateral section when the machine is banked.
+ const a=w.major*scale,b=Math.hypot(minor*k,half*ay)*scale;
+ return {x:center.x+axis.x*ay*a/k,y:center.y-a*k-b,z:center.z+axis.z*ay*a/k};
+}
+const BENCH_SURFACE=.055;
+export function createTwoWheelBench(T,root,kind,prefs){
+ const motor=kind==='motorcycle',spec=motor?MOTORCYCLE:BIKE,flat=()=>({h:0,mu:.86,surface:14}),d=(motor?createMotorcycle:createBicycle)(flat,prefs.bike||{}),s=d.reset({x:0,z:0,yaw:0});
+ s.engineOn=false;let active=false,mode='auto',steer=0,lean=0,leanV=0,acc=0,crash=null,crashOffset=0,contacts=[];
+ const model=root.userData.bike;
+ function ignition(){if(crash)return false;if(motor){d.toggleEngine();return true}active=!active;return true}
+ function setTransmission(value){mode=motor&&value==='semi'?'semi':'auto'}
+ function gear(n){if(!crash&&motor&&mode==='semi'&&n>=1&&n<=6){s.gear=n-1;s.shiftDelay=.15;return true}return false}
+ function shift(delta){return gear(clamp(s.gear+1+delta,1,6))}
+ function crashTest(kmh,side='front'){if(crash||s.speed>.5)return false;const v=kmh/3.6,energy=.5*spec.mass*v*v;crashOffset=root.position.y-s.y;d.hit(energy,side!=='rear',{side:side==='side'?1:0});s.engineOn=false;active=false;s.speed=0;crash={energy,kmh,side,done:true};return true}
+ function groundedPose(){
+ const pose={...s,x:0,z:0,y:0,yaw:0,steer,lean,pitch:clamp(s.pitch,-.2,.2)};
+ // Both axle contact points are constrained to the roller surface; no nominal wheelbase offset.
+ for(let i=0;i<3;i++){model.pose(pose);root.updateWorldMatrix(true,true);const [front,rear]=model.wheels.map(w=>wheelPatch(T,w,root));pose.pitch=clamp(pose.pitch+(front.y-rear.y)/Math.max(.2,front.z-rear.z),-.35,.35)}
+ model.pose(pose);root.updateWorldMatrix(true,true);const patches=model.wheels.map(w=>wheelPatch(T,w,root));pose.y=BENCH_SURFACE-Math.min(...patches.map(p=>p.y));model.pose(pose);root.updateWorldMatrix(true,true);contacts=model.wheels.map(w=>wheelPatch(T,w,root));model.updateEquipment?.(pose,performance.now(),null,'Banc atelier');
+ }
+ function tick(dt,keys){
+ dt=clamp(dt||0,0,.1);const turn=(keys.has('a')?1:0)-(keys.has('d')?1:0);
+ if(!crash){
+ const steerLimit=.48/(1+s.speed*.085);steer+=(turn*steerLimit-steer)*(1-Math.exp(-dt*7));
+ acc=Math.min(.10,acc+dt);while(acc>=1/120){const pedal=keys.has('w')&&(motor?s.engineOn:active)?1:0,brake=keys.has(' ')||keys.has('s')?1:0;d.step(1/120,{pedal,frontBrake:brake,rearBrake:brake,steer:0,benchHoldGear:motor&&mode==='semi'});s.x=s.z=s.yaw=s.side=s.yawRate=s.lean=s.leanV=0;const target=benchLeanTarget(s.speed,steer,spec.wheelbase,motor);leanV+=((target-lean)*23-leanV*8)/120;lean+=leanV/120;acc-=1/120}
+ groundedPose();
+ }else{d.step(Math.min(dt,.025),{});s.x=s.z=s.yaw=0;const pose={...s,x:0,z:0,y:s.y+crashOffset};model.pose(pose);model.updateEquipment?.(pose,performance.now(),null,'Crash-test')}
+ return {rpm:motor?(s.engineOn?s.rpm:0):s.cadence,speed:s.speed*3.6,gear:motor?s.gear+1:0,engine:motor?s.engineOn:active,temp:s.wheelCondition?.[1]?.brakeTemp||28,power:(s.watts||0)/1000,crash,damage:s.damage,bikeState:s,contacts};
+ }
+ groundedPose();return {tick,ignition,setTransmission,gear,shift,crashTest,maxGear:motor?6:0,get contacts(){return contacts}};
+}
+export function twoWheelBenchProfile(kind,contacts){const spec=kind==='motorcycle'?MOTORCYCLE:BIKE;return {twoWheel:true,width:.55,length:spec.wheelbase+spec.radius*2,height:.9,wheelPositions:contacts?.map(p=>[p.x,p.z])||[[0,spec.wheelbase*.5],[0,-spec.wheelbase*.5]]}}
