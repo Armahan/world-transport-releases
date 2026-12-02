@@ -1,0 +1,14 @@
+# Escalade sound sources
+
+Publicly licensed source candidates. Original Escalade recording dates to 2016, not Escalade-V. Other recordings are generic vehicle Foley. The generated engine bank is an original simulation, not an OEM recording. Downloaded WAV derivatives (if present) are mono, trimmed and resampled; no external streaming is required in game.
+
+- engine.wav — Cadillac Escalade Engine, Walking.With.Microphones, [Freesound 337809](https://freesound.org/s/337809/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- rev.wav — V8 engine rev, overmedium, [Freesound 651534](https://freesound.org/s/651534/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- door-open.wav — Car door open from inside, greatsoundstube, [Freesound 629321](https://freesound.org/s/629321/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- door-close.wav — Car door close, monotraum, [Freesound 208695](https://freesound.org/s/208695/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- horn.wav — Car Horn Honk, DeVern, [Freesound 349922](https://freesound.org/s/349922/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- window.wav — Car electric window, devy32, [Freesound 439247](https://freesound.org/s/439247/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- wiper.wav — Windshield Wiper In Car, RutgerMuller, [Freesound 50768](https://freesound.org/s/50768/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- selector.wav — Gear select, greatsoundstube, [Freesound 629324](https://freesound.org/s/629324/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- belt.wav — Car Seatbelt buckle and unbuckle, jdr3productions, [Freesound 396135](https://freesound.org/s/396135/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- gravel.wav — Car driving on a gravel dirt road, felix.blume, [Freesound 685231](https://freesound.org/s/685231/), [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
