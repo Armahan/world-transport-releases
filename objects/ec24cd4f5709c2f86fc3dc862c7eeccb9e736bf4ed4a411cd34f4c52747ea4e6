@@ -1,0 +1,14 @@
+# Nature audio — individual CC0 1.0 recordings
+
+Source excerpts from [ESC-50](https://github.com/karolpiczak/ESC-50/tree/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6), [individual licensing register](https://github.com/karolpiczak/ESC-50/blob/33c8ce9eb2cf0b1c2f8bcf322eb349b6be34dbb6/LICENSE). Only the following individually CC0 clips are selected; the dataset's collective noncommercial license is not used. Files downloaded and verified at publication; runtime uses local files, with procedural fallback. Runtime crossfades, filtering and segmentation.
+
+- `birds.wav`: bird chirps.wav — keweldog, [original recording](https://freesound.org/people/keweldog/sounds/181132/), CC0 1.0. ESC-50 excerpt `3-181132-A-14.wav`.
+- `insects.wav`: Crickets and Other Insects — kslagerman, [original recording](https://freesound.org/people/kslagerman/sounds/155766/), CC0 1.0. ESC-50 excerpt `3-155766-A-13.wav`.
+- `frogs.wav`: file0306_pond_frog_bird_3.wav — maphill, [original recording](https://freesound.org/people/maphill/sounds/187201/), CC0 1.0. ESC-50 excerpt `5-187201-A-4.wav`.
+- `waves.wav`: CFX-20130331-UK-DorsetSeaBeach02.wav — Carlvus, [original recording](https://freesound.org/people/Carlvus/sounds/182613/), CC0 1.0. ESC-50 excerpt `4-182613-A-11.wav`.
+- `wind.wav`: wind3.wav — eliasheuninck, [original recording](https://freesound.org/people/eliasheuninck/sounds/29532/), CC0 1.0. ESC-50 excerpt `1-29532-A-16.wav`.
+- `rain.wav`: Louisiana Rain 1.wav — uberhuberman, [original recording](https://freesound.org/people/uberhuberman/sounds/21189/), CC0 1.0. ESC-50 excerpt `1-21189-A-10.wav`.
+- `step-hard.wav`: Footsteps in Factory Hall on Wood and Concrete.wav — RutgerMuller, [original recording](https://freesound.org/people/RutgerMuller/sounds/155858/), CC0 1.0. ESC-50 excerpt `1-155858-A-25.wav`.
+- `step-gravel.wav`: footsteps - gravel pavement.wav — soundmary, [original recording](https://freesound.org/people/soundmary/sounds/117627/), CC0 1.0. ESC-50 excerpt `4-117627-A-25.wav`.
+- `step-leaves.wav`: 01-21 Footsteps, sneakers on gravel and leaves.wav — MentalSanityOff, [original recording](https://freesound.org/people/MentalSanityOff/sounds/218304/), CC0 1.0. ESC-50 excerpt `4-218304-A-25.wav`.
+- `step-snow.wav`: footsteps snow wet crunchy.wav — lwdickens, [original recording](https://freesound.org/people/lwdickens/sounds/263490/), CC0 1.0. ESC-50 excerpt `5-263490-A-25.wav`.
