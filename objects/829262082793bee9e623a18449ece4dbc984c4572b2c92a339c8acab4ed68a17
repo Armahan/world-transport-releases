@@ -1,0 +1,5 @@
+// Pointer angles in physical client pixels, with an unwrapped rotation and no sensitivity gain on the visual angle.
+export function wheelPointer(x,y,rect,minRadius=0){const dx=x-(rect.left+rect.width/2),dy=y-(rect.top+rect.height/2);return Math.hypot(dx,dy)<minRadius?null:Math.atan2(dx,-dy)}
+export function wheelDelta(previous,current){return Math.atan2(Math.sin(current-previous),Math.cos(current-previous))*180/Math.PI}
+export function wheelAdvance(current,previous,next,limit){if(previous===null||next===null)return current;return Math.max(-limit,Math.min(limit,current+wheelDelta(previous,next)))}
+export function wheelLimit(lock,sensitivity=1){return Math.max(1,lock/Math.max(.4,Math.min(2,sensitivity)))}
