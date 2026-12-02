@@ -1,0 +1,9 @@
+// Original cross-plane V8 approximation. All frequencies derive from crankshaft RPM.
+export const ESCALADE_BANDS=[650,1400,2400,3700,5100,6300];
+export function escaladeEngineBuffer(ctx,rpm){
+ const rate=ctx.sampleRate,cycles=Math.max(2,Math.round(rpm/120*1.35)),length=Math.round(cycles*120/rpm*rate),buffer=ctx.createBuffer(1,length,rate),out=buffer.getChannelData(0),TAU=Math.PI*2;
+ // Uneven exhaust-bank pulses within a complete 720-degree firing cycle.
+ const bank=[1,.72,.91,.65,.84,1,.69,.92],harmonics=Array.from({length:64},(_,k)=>{const h=k+1;let re=0,im=0;for(let j=0;j<8;j++){const p=TAU*h*j/8;re+=bank[j]*Math.cos(p);im-=bank[j]*Math.sin(p)}const env=Math.exp(-h/(rpm<1500?25:44))/Math.pow(h,.43);return [re*env,im*env]});
+ const size=2048,table=new Float32Array(size+1),limit=Math.min(harmonics.length,Math.floor(rate*.45/(rpm/120)));for(let j=0;j<size;j++){const phase=TAU*j/size;let x=.16*Math.sin(phase*2)+.09*Math.sin(phase*4+.4);for(let k=0;k<limit;k++){const [re,im]=harmonics[k],a=phase*(k+1);x+=(re*Math.cos(a)-im*Math.sin(a))*.13}table[j]=Math.tanh(x*1.7)}table[size]=table[0];let rms=0;for(let j=0;j<length;j++){const p=j/length*cycles*size%size,i=Math.floor(p),y=table[i]+(table[i+1]-table[i])*(p-i);out[j]=y;rms+=y*y}
+ const gain=Math.min(2,.21/Math.max(.001,Math.sqrt(rms/length)));for(let j=0;j<length;j++)out[j]=Math.max(-.95,Math.min(.95,out[j]*gain));return buffer;
+}
