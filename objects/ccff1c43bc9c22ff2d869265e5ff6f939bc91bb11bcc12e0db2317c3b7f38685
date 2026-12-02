@@ -1,0 +1,29 @@
+import {actorMetres} from './actor-scale.js';
+// Lightweight one-way pedestrian contact with road vehicles. No force is applied to the vehicle.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*clamp(t,0,1);
+export function localToWorld(p,v){let {x,y,z}=p;let c=Math.cos(v.roll||0),s=Math.sin(v.roll||0);[x,y]=[x*c-y*s,x*s+y*c];c=Math.cos(v.pitch||0);s=Math.sin(v.pitch||0);[y,z]=[y*c-z*s,y*s+z*c];c=Math.cos(v.yaw);s=Math.sin(v.yaw);return {x:v.x+x*c+z*s,y:v.y+y,z:v.z-x*s+z*c}}
+export function worldToLocal(p,v){let x=p.x-v.x,y=p.y-v.y,z=p.z-v.z,c=Math.cos(v.yaw),s=Math.sin(v.yaw);[x,z]=[x*c-z*s,x*s+z*c];c=Math.cos(v.pitch||0);s=Math.sin(v.pitch||0);[y,z]=[y*c+z*s,-y*s+z*c];c=Math.cos(v.roll||0);s=Math.sin(v.roll||0);return {x:x*c+y*s,y:-x*s+y*c,z}}
+export function bodyHeight(v,x,z,pad=0){
+ const a=Math.abs(x),q=z/(v.l*.5),w=v.w*.5,h=v.h;
+ if(Math.abs(z)>v.l*.49+pad||a>w*.96+pad)return null;
+ if(v.kind==='coach'||v.kind==='truck'){return h*(v.kind==='coach'?.985:.97)}
+ const roof=v.kind==='sport'?.92:.98,hood=v.kind==='offroad'?.68:v.kind==='sport'?.53:.61,trunk=v.kind==='sport'?.58:.64;
+ // Longitudinal sections: bumper, hood, windshield ramp, roof, rear glass, trunk.
+ let y=q>.86?lerp(hood*.73,hood,(1-q)/.14):q>.39?hood:q>.12?lerp(roof,hood,(q-.12)/.27):q>-.35?roof:q>-.67?lerp(trunk,roof,(q+.67)/.32):q>-.86?trunk:lerp(trunk*.77,trunk,(q+1)/.14);
+ const shoulder=a/w;if(shoulder>.77)y=lerp(y,Math.min(y,.61),(shoulder-.77)/.19);
+ return Math.max(.27,y*h)
+}
+export function topAt(v,x,z,pad=0){
+ const c=Math.cos(v.yaw),s=Math.sin(v.yaw),dx=x-v.x,dz=z-v.z;
+ let lx=dx*c-dz*s,lz=dx*s+dz*c;
+ // Solve vertical surface intersection with vehicle pitch/roll, not just its yaw.
+ for(let i=0;i<3;i++){const y=bodyHeight(v,lx,lz,pad);if(y===null)return null;const p=localToWorld({x:lx,y,z:lz},v),ex=x-p.x,ez=z-p.z;if(i===2||Math.hypot(ex,ez)<.003)return {v,y:p.y,local:{x:lx,y,z:lz}};lx+=ex*c-ez*s;lz+=ex*s+ez*c}
+ return null
+}
+export function groundContact(vehicles,x,z,feet,maxRise=.28,pad=0){let best=null;for(const v of vehicles){const q=topAt(v,x,z,pad);if(q&&q.y<=feet+maxRise&&(!best||q.y>best.y))best=q}return best}
+export function blockedByBody(vehicles,x,z,feet,height=actorMetres(1.65),pad=actorMetres(.15)){return vehicles.some(v=>{const q=topAt(v,x,z,pad);return q&&feet<q.y-.10&&feet+height>v.y+.15})}
+export function pushOut(v,p,pad=.22){const q=worldToLocal(p,v),top=bodyHeight(v,q.x,q.z,pad);if(top===null||q.y>=top-.10||q.y+actorMetres(1.65)<.15)return null;
+ const x=v.w*.5+pad,z=v.l*.5+pad,side=q.x>=0?1:-1,end=q.z>=0?1:-1,choices=[{x:side*x,y:q.y,z:q.z},{x:q.x,y:q.y,z:end*z}].sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z));
+ return choices.map(a=>localToWorld(a,v))
+}
+export function carryPoint(support,v){if(!support||!v||support.id!==v.id)return null;const q=localToWorld(support.local,v);if(![q.x,q.y,q.z].every(Number.isFinite))return null;return q}

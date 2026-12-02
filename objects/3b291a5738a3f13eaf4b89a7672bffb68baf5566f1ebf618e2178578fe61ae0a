@@ -1,0 +1,36 @@
+import {actorMetres} from './actor-scale.js';
+// Safe local vehicle recovery: only a ready, collision-free mapped roadway is acceptable.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export const BICYCLE_RESPAWN={width:actorMetres(.76),length:actorMetres(1.9),bicycle:true};
+export function rescuePlan(previous,p,now,world,kind){
+ const bike=kind==='bicycle',same=!!previous&&previous.world===world&&previous.kind===kind&&now>=previous.at&&now-previous.at<(bike?5000:180000)&&dist(p,previous.last)<(bike?4:22);
+ const attempts=same?previous.attempts+1:0,origin=same?previous.origin:{x:p.x,z:p.z},visited=same?previous.visited.slice(-24):[];
+ if(same)visited.push({x:p.x,z:p.z});
+ return {world,kind,at:now,attempts,origin,visited,last:{x:p.x,z:p.z},target:bike?0:[0,18,35,60,95,145,210,300,420][Math.min(attempts,8)]};
+}
+export function rescueCandidates(p,plan,profile,getRoads,radius=650){
+ const options=[],seen=new Set(),points=new Set(),bike=!!profile.bicycle,minGap=bike?5:Math.max(8,profile.length+3),reach=plan.target;
+ for(const e of getRoads(radius)){
+  if(seen.has(e)||!Number.isFinite(e.w)||e.w<profile.width+.30||e.bridge||e.tunnel||e.meta?.bridge||e.meta?.tunnel||/^(steps|footway|pedestrian|path|cycleway)$/.test(e.meta?.kind||'')&&!(bike&&e.meta?.kind==='cycleway'))continue;seen.add(e);
+  const dx=e.b.x-e.a.x,dz=e.b.z-e.a.z,l=Math.hypot(dx,dz);if(l<.1)continue;
+  const nx=dx/l,nz=dz/l,t=clamp(((p.x-e.a.x)*dx+(p.z-e.a.z)*dz)/l,0,l),dir=Math.atan2(nx,nz),one=e.meta?.oneway,h=one===-1?dir+Math.PI:one?dir:Math.cos(p.yaw-dir)>=0?dir:dir+Math.PI;
+  const stride=bike?5:Math.max(4,Math.min(15,profile.length*.8)),deltas=[0,1.5,-1.5,reach,-reach];for(let d=stride;d<=Math.min(l,Math.max(65,reach+65));d+=stride)deltas.push(d,-d);
+  const side=e.w>profile.width*2+.45?Math.min(e.w*.24,(e.w-profile.width)*.5-.15):0;
+  for(const delta of deltas){const along=clamp(t+delta,0,l),x=e.a.x+nx*along,z=e.a.z+nz*along;
+   for(const offset of side?[side,0]:[0]){const xx=x+Math.cos(h)*offset,zz=z-Math.sin(h)*offset,dd=Math.hypot(xx-p.x,zz-p.z),fromOrigin=Math.hypot(xx-plan.origin.x,zz-plan.origin.z);
+    if(dd>radius||plan.attempts&&(dd<minGap||plan.visited.some(v=>Math.hypot(xx-v.x,zz-v.z)<minGap)))continue;
+    const key=Math.round(xx*2)+','+Math.round(zz*2);if(points.has(key))continue;points.add(key);
+    const score=(!bike&&plan.attempts?Math.abs(fromOrigin-reach)*1.2+dd*.22:dd)+(offset===0&&side>0?.6:0);
+    options.push({x:xx,z:zz,yaw:h,score,fromOrigin});
+   }
+  }
+ }
+ return options.sort((a,b)=>a.score-b.score);
+}
+export function findRescuePoint(p,plan,profile,getRoads,safe){
+ for(const radius of [85,180,360,650]){
+  const list=rescueCandidates(p,plan,profile,getRoads,radius);const at=list.slice(0,800).find(safe);if(at)return at;
+ }
+ return null;
+}
+export function recordRescue(plan,at){plan.last={x:at.x,z:at.z};plan.visited.push(plan.last);return plan}
