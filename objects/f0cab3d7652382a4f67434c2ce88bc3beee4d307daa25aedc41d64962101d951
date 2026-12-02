@@ -1,0 +1,35 @@
+// Escalade-V: three bounded native oscillator voices; no decoded buffers, timers or shared-bank mutation.
+// Each voice owns its nodes. A failing voice is quarantined individually for this instance.
+export const V8_VOICES=['crossplane','exhaust','supercharger'];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+const profiles={
+ crossplane:{type:'triangle',frequency:r=>r/30,cut:(r,l)=>240+r*.17+l*330,level:(r,l)=>.095+l*.095},
+ exhaust:{type:'sawtooth',frequency:r=>r/60,cut:(r,l)=>125+r*.095+l*150,level:(r,l)=>.055+l*.085},
+ supercharger:{type:'sine',frequency:r=>420+r*.31,cut:(r,l)=>2600+r*.17,level:(r,l)=>.035*l*l*clamp(r/3500,0,1)}
+};
+export function createEscaladeVoices(ctx,engineOut,exhaustOut=engineOut,{warn=console.warn}={}){
+ const nodes=new Map(),failed=new Map();
+ function clean(v){if(!v)return;try{v.o?.stop()}catch{}for(const n of [v.o,v.f,v.g])try{n?.disconnect()}catch{}}
+ function fail(id,v,e){clean(v);nodes.delete(id);failed.set(id,String(e?.message||e));try{warn('Escalade audio layer '+id+' disabled:',e)}catch{}}
+ function create(id){
+  const v={last:[]},p=profiles[id];try{
+   v.o=ctx.createOscillator();v.f=ctx.createBiquadFilter();v.g=ctx.createGain();
+   v.o.type=p.type;v.o.frequency.value=80;v.f.type='lowpass';v.f.frequency.value=600;v.f.Q.value=.65;v.g.gain.value=0;
+   v.o.connect(v.f);v.f.connect(v.g);v.g.connect(id==='exhaust'?exhaustOut:engineOut);
+   v.o.start();nodes.set(id,v);return v;
+  }catch(e){fail(id,v,e);return null}
+ }
+ function stop(){for(const v of nodes.values())clean(v);nodes.clear()}
+ function update(rpm,load,running){
+  if(!running||ctx.state!=='running'){stop();return 0}
+  const r=clamp(rpm,450,7000),l=clamp(load,0,1);
+  for(const id of V8_VOICES){
+   if(failed.has(id))continue;const v=nodes.get(id)||create(id);if(!v)continue;
+   try{const p=profiles[id],values=[clamp(p.frequency(r),20,6500),clamp(p.cut(r,l),80,8000),clamp(p.level(r,l),0,.20)],params=[v.o.frequency,v.f.frequency,v.g.gain];
+    for(let i=0;i<3;i++){if(v.last[i]!==undefined&&Math.abs(values[i]-v.last[i])<(i===2?.003:2))continue;params[i].setTargetAtTime(values[i],ctx.currentTime,.065);v.last[i]=values[i]}
+   }catch(e){fail(id,v,e)}
+  }
+  return nodes.size;
+ }
+ return {update,stop,diagnostics:()=>({active:[...nodes.keys()],failed:Object.fromEntries(failed)})};
+}
