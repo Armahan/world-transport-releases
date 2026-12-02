@@ -1,0 +1,11 @@
+// Stable source-ordered spatial queries; build incrementally and yield during indexing.
+export function* tileBoundsQuery(tile,name,rows,bounds,nw,se,pad=0){
+ const size=96,key=(x,z)=>x+','+z,cache=tile._boundsCache||=(Object.create(null));let c=cache[name];
+ if(!c||c.rows!==rows||c.count>rows.length){c={rows,count:0,bins:new Map(),wide:[]};cache[name]=c}
+ while(c.count<rows.length){const i=c.count++,r=bounds(rows[i]);if(r&&r.every(Number.isFinite)){const x0=Math.floor(r[0]/size),z0=Math.floor(r[1]/size),x1=Math.floor(r[2]/size),z1=Math.floor(r[3]/size);if((x1-x0+1)*(z1-z0+1)>256)c.wide.push(i);else for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=key(x,z);let a=c.bins.get(k);if(!a)c.bins.set(k,a=[]);a.push(i)}}if(i%128===127)yield}
+ const x0=nw.x-pad,z0=nw.z-pad,x1=se.x+pad,z1=se.z+pad,seen=new Set(c.wide);
+ for(let x=Math.floor(x0/size);x<=Math.floor(x1/size);x++)for(let z=Math.floor(z0/size);z<=Math.floor(z1/size);z++)for(const i of c.bins.get(key(x,z))||[])seen.add(i);
+ return [...seen].sort((a,b)=>a-b).map(i=>rows[i]).filter(o=>{const r=bounds(o);return r&&r[2]>=x0&&r[0]<=x1&&r[3]>=z0&&r[1]<=z1})
+}
+export function parentTile(q,l){const scale=2**(q.z-l);return {x:Math.floor(q.x/scale),y:Math.floor(q.y/scale),z:l}}
+export function worldSlice(configured,targetMs,cpuMs,impact=false){const room=Math.max(0,targetMs*.78-Math.max(0,cpuMs));const cap=impact?.45:Math.min(5,Math.max(1.2,targetMs*.16));return Math.max(.18,Math.min(cap,configured*(impact?1:1.6),room*.40))}
