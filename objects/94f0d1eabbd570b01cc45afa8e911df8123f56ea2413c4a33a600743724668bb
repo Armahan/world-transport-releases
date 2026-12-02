@@ -1,0 +1,96 @@
+import {createHostAuthority} from './p2p-host.js?v=210-camp';
+import {DEFAULT_ICE,mergeIceServers,iceFailureMessage} from './p2p-ice.js';
+export const SIGNAL_HTTP='https://world-transport-signal.world-transport.workers.dev';
+const SIGNAL_WS=SIGNAL_HTTP.replace(/^https/,'wss')+'/signal';
+const ICE={iceServers:DEFAULT_ICE};
+const defer=fn=>queueMicrotask(fn);
+const size=s=>new TextEncoder().encode(s).length;
+// Keep obsolete position updates out of the reliable control queue.
+export function transmit(dc,raw){
+ if(dc.readyState!=='open')return false;
+ const m=JSON.parse(raw),volatile=['state','snapshot','proposal'].includes(m.type);
+ const max=volatile?65536:524288;
+ if(dc.bufferedAmount>max){if(volatile)return false;throw Error('Canal de contrôle saturé');}
+ if(size(raw)<=48000){dc.send(raw);return true;}
+ if(m.type!=='snapshot')throw Error('Message trop volumineux');
+ let chunk=[];
+ const flush=()=>{if(!chunk.length)return true;if(dc.bufferedAmount>max)return false;const data=JSON.stringify({...m,players:chunk});if(size(data)>48000)throw Error('État véhicule trop volumineux');dc.send(data);return true;};
+ for(const player of m.players){
+  const candidate=JSON.stringify({...m,players:[...chunk,player]});
+  if(size(candidate)>48000&&chunk.length){if(!flush())return false;chunk=[];}
+  chunk.push(player);
+ }
+ return flush();
+}
+export class P2PSocket {
+ constructor({room,name,mode='join',public:isPublic=true,signalUrl=SIGNAL_WS,iceServers=ICE.iceServers,protocol=6}){
+  this.room=String(room).trim().slice(0,32).toLowerCase();this.readyState=0;this.isHost=mode==='create';this.peers=new Map();this.closed=false;this.authority=null;this.local=null;
+  if(!/^[a-z0-9_-]{1,32}$/.test(this.room))throw Error('Code de session invalide');
+  this.protocol=protocol;this.baseIce=iceServers;this.iceServers=iceServers;this.candidateTypes=new Set();this.iceErrors=new Set();this.lastFailure=null;const u=new URL(signalUrl);this.trustedIce=u.protocol==='wss:'&&u.hostname===new URL(SIGNAL_HTTP).hostname;for(const [k,v] of Object.entries({room,name,mode,public:isPublic?'1':'0'}))u.searchParams.set(k,v);
+  this.signal=new WebSocket(u);this.signal.onmessage=e=>{try{this.handle(JSON.parse(e.data));}catch(err){this.fail(err);}};
+  this.signal.onerror=()=>this.fail(Error('Signalisation inaccessible ou session indisponible'));
+  this.signal.onclose=()=>{if(!this.closed)this.fail(Error('Connexion à l’annuaire interrompue'));};
+  this.phase='directory';this.timeout=setTimeout(()=>{if(this.readyState===0)this.fail(Error(this.failureMessage()));},25000);
+ }
+ progress(phase,message){this.phase=phase;this.onprogress?.(message)}
+ failureMessage(){return iceFailureMessage({phase:this.phase,candidateTypes:[...this.candidateTypes],errors:[...this.iceErrors],turn:this.iceServers.length>this.baseIce.length})}
+ applyIce(servers){if(!this.trustedIce)return;const next=mergeIceServers(this.baseIce,servers);if(next.length===this.baseIce.length)return;this.iceServers=next;for(const p of this.peers.values()){try{p.pc.setConfiguration({...p.pc.getConfiguration(),iceServers:next});if(p.dc?.readyState!=='open')this.recoverPeer(p)}catch{}}}
+ emit(raw){if(!this.closed)defer(()=>{if(!this.closed)this.onmessage?.({data:raw});});}
+ open(){if(this.closed||this.readyState===1)return;clearTimeout(this.timeout);this.readyState=1;this.onopen?.();}
+ fail(err){if(this.closed)return;this.lastFailure={phase:this.phase,message:err?.message||'Erreur réseau',candidateTypes:[...this.candidateTypes],iceErrors:[...this.iceErrors],turn:this.iceServers.length>this.baseIce.length};console.warn('P2P:',err);this.onerror?.(err);this.close();}
+ send(raw){if(this.readyState!==1)return;const m=JSON.parse(raw);if(m.type==='create'||m.type==='join')raw=JSON.stringify({...m,protocol:this.protocol});if(this.isHost)this.local?.receive(raw);else {const p=this.peers.get(this.hostId);if(p?.dc){try{return transmit(p.dc,raw);}catch(err){this.fail(err);return false;}}}}
+ get bufferedAmount(){return this.isHost?0:(this.peers.get(this.hostId)?.dc?.bufferedAmount||0);}
+ signalTo(id,data){if(!this.closed&&this.signal.readyState===1)this.signal.send(JSON.stringify({type:'signal',to:id,data}));}
+ handle(m){
+  if(this.closed)return;
+  if(m.type==='welcome'){
+   this.id=m.id;this.hostId=m.host;this.applyIce(m.iceServers);if(!this.isHost)this.progress('offer','Session trouvée · attente de l’hôte…');
+   if(this.isHost){this.authority=createHostAuthority();this.local=this.authority.addPeer(raw=>this.emit(raw),()=>this.close());this.open();}
+   return;
+  }
+  if(m.type==='ice-config'){this.applyIce(m.iceServers);return;}
+  if(m.type==='closed'){this.emit(JSON.stringify(m));defer(()=>this.close());return;}
+  if(m.type==='peer-left'){this.drop(m.id);return;}
+  if(m.type==='peer-joined'&&this.isHost){const p=this.makePeer(m.id);this.enqueue(p,async()=>{const offer=await p.pc.createOffer();await p.pc.setLocalDescription(offer);this.signalTo(m.id,{kind:'offer',description:p.pc.localDescription.toJSON()});});return;}
+  if(m.type!=='signal'||!m.data||typeof m.from!=='string')return;
+  if(!this.isHost&&m.from!==this.hostId)return;
+  const p=this.peers.get(m.from)||(!this.isHost?this.makePeer(m.from):null);if(!p)return;
+  this.enqueue(p,async()=>{
+   const d=m.data;
+   if(d.kind==='ice'){if(!p.pc.remoteDescription)p.ice.push(d.candidate);else {try{await p.pc.addIceCandidate(d.candidate)}catch(err){console.warn('Candidat ICE rejeté',err)}}return;}
+   if(d.kind==='offer'&&!this.isHost||d.kind==='answer'&&this.isHost){
+    if(!this.isHost)this.progress('ice','Hôte trouvé · établissement de la connexion directe…');await p.pc.setRemoteDescription(d.description);
+    for(const ice of p.ice.splice(0)){try{await p.pc.addIceCandidate(ice)}catch(err){console.warn('Candidat ICE obsolète ignoré',err)}}
+    if(d.kind==='offer'){const answer=await p.pc.createAnswer();await p.pc.setLocalDescription(answer);this.signalTo(m.from,{kind:'answer',description:p.pc.localDescription.toJSON()});}
+   }
+  });
+ }
+ enqueue(p,fn){p.chain=p.chain.then(async()=>{if(!this.closed&&!p.dead)await fn();}).catch(err=>{if(!p.dead&&!this.closed){console.warn('Peer negotiation:',err);if(this.isHost)this.drop(p.id);else this.fail(err);}});}
+ makePeer(id){
+  if(this.peers.has(id))return this.peers.get(id);
+  const pc=new RTCPeerConnection({iceServers:this.iceServers}),p={id,pc,dc:null,adapter:null,ice:[],chain:Promise.resolve(),dead:false};this.peers.set(id,p);
+  p.timer=setTimeout(()=>{if(p.dc?.readyState!=='open'){if(this.isHost)this.drop(id);else this.fail(Error(this.failureMessage()));}},25000);
+  pc.onicecandidate=e=>{if(e.candidate){const type=e.candidate.type;if(['host','srflx','prflx','relay'].includes(type))this.candidateTypes.add(type);this.signalTo(id,{kind:'ice',candidate:e.candidate.toJSON()});}};pc.onicecandidateerror=e=>{if(Number.isInteger(e.errorCode))this.iceErrors.add(e.errorCode);};
+  pc.onconnectionstatechange=()=>{if(p.dead||this.closed)return;if(pc.connectionState==='connected'){clearTimeout(p.disconnectTimer);p.disconnectTimer=null;return;}if(['disconnected','failed'].includes(pc.connectionState)){if(!p.disconnectTimer){this.recoverPeer(p);p.disconnectTimer=setTimeout(()=>{if(pc.connectionState!=='connected')this.peerFailed(p,'Connexion interrompue depuis 15 secondes');},15000);}}else if(pc.connectionState==='closed')this.peerFailed(p,'Connexion directe perdue');};
+  if(this.isHost)this.bind(p,pc.createDataChannel('world-transport-v6',{ordered:true}));
+  else pc.ondatachannel=e=>{if(!p.dc&&e.channel.label==='world-transport-v6')this.bind(p,e.channel);else e.channel.close();};
+  return p;
+ }
+ peerFailed(p,reason){if(p.dead||this.closed)return;if(this.isHost)this.drop(p.id);else this.fail(Error(reason));}
+ recoverPeer(p){if(!this.isHost||p.dead||this.closed||this.signal.readyState!==1||(p.restarts||0)>=2)return;p.restarts=(p.restarts||0)+1;this.enqueue(p,async()=>{const offer=await p.pc.createOffer({iceRestart:true});await p.pc.setLocalDescription(offer);this.signalTo(p.id,{kind:'offer',description:p.pc.localDescription.toJSON()});});}
+ bind(p,dc){
+  p.dc=dc;dc.onopen=()=>{clearTimeout(p.timer);if(p.dead||this.closed)return;if(this.isHost){p.adapter=this.authority.addPeer(raw=>{try{transmit(dc,raw);}catch(err){defer(()=>this.drop(p.id));}},()=>defer(()=>this.drop(p.id)));p.admissionTimer=setTimeout(()=>{if(!p.joined)this.drop(p.id);},10000);}else {this.progress('admission','Canal P2P ouvert · admission dans la session…');this.open();}};
+  dc.onmessage=e=>{if(p.dead||this.closed||typeof e.data!=='string'||e.data.length>131072)return;if(this.isHost){const now=Date.now();if(!p.rateStart||now-p.rateStart>=1000){p.rateStart=now;p.rateCount=0;p.rateBytes=0;}p.rateCount++;p.rateBytes+=size(e.data);if(p.rateCount>90||p.rateBytes>1024*1024){this.drop(p.id);return;}let m;try{m=JSON.parse(e.data);}catch{return;}if(!m||typeof m!=='object')return;if(!p.joined){if(m.type!=='join'||String(m.room).trim().toLowerCase()!==this.room){this.drop(p.id);return;}p.joined=true;clearTimeout(p.admissionTimer);}else if(m.type==='create'||m.type==='join')return;p.adapter?.receive(e.data);}else this.emit(e.data);};
+  dc.onclose=()=>{if(p.dead||this.closed)return;if(this.isHost)this.drop(p.id);else this.fail(Error('L’hôte est déconnecté'));};
+  dc.onerror=()=>{if(p.dead||this.closed)return;if(this.isHost)this.drop(p.id);else this.fail(Error('Erreur du canal P2P'));};
+ }
+ async diagnostics(){
+  const peers=await Promise.all([...this.peers.values()].map(async p=>{
+   const result={connection:p.pc.connectionState,ice:p.pc.iceConnectionState,channel:p.dc?.readyState||'none',queuedBytes:p.dc?.bufferedAmount||0,iceRestarts:p.restarts||0,route:'unknown',rttMs:null};
+   try{const stats=await p.pc.getStats();let pair;for(const row of stats.values())if(row.type==='transport'&&row.selectedCandidatePairId)pair=stats.get(row.selectedCandidatePairId);if(!pair)for(const row of stats.values())if(row.type==='candidate-pair'&&row.nominated&&row.state==='succeeded'){pair=row;break;}if(pair){const local=stats.get(pair.localCandidateId),remote=stats.get(pair.remoteCandidateId);result.route=local?.candidateType==='relay'||remote?.candidateType==='relay'?'relay':'direct';if(Number.isFinite(pair.currentRoundTripTime))result.rttMs=Math.round(pair.currentRoundTripTime*1000);}}catch{}
+   return result;
+  }));return {role:this.isHost?'host':'guest',signal:this.signal.readyState,state:this.readyState,phase:this.phase,candidateTypes:[...this.candidateTypes],iceErrors:[...this.iceErrors],turnAvailable:this.iceServers.length>this.baseIce.length,lastFailure:this.lastFailure,peers};
+ }
+ drop(id){const p=this.peers.get(id);if(!p)return;this.peers.delete(id);p.dead=true;clearTimeout(p.timer);clearTimeout(p.disconnectTimer);clearTimeout(p.admissionTimer);p.adapter?.close();try{p.dc?.close();p.pc.close();}catch{}}
+ close(){if(this.closed)return;this.closed=true;this.readyState=3;clearTimeout(this.timeout);for(const id of [...this.peers.keys()])this.drop(id);this.authority?.close();try{this.signal.close();}catch{}defer(()=>this.onclose?.());}
+}
