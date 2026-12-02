@@ -1,0 +1,12 @@
+// Secondary world work only: never changes physics, networking, road or collision LOD.
+export function worldDetailBudget(level=1,mobile=false,foot=false,speed=0){
+ const l=Math.max(.4,Math.min(1,Number.isFinite(level)?level:1)),fast=Math.abs(speed)>22,low=l<.68;
+ return {quality:!low&&!mobile?2:low?0:1,range:foot&&!low&&!mobile?2:1,instances:Math.max(.35,l*(mobile?.72:1)*(fast?.55:1)),buildMs:low?.36:mobile?.55:1,buildInterval:low?220:fast?180:foot?85:125,animationInterval:foot?(low?200:100):(fast?400:250),territoryMs:low?.35:mobile?.60:1.15,territoryInterval:low?220:100,territoryRadius:Math.round((mobile?320:430)*(.65+.35*l)),maxSites:Math.round(2200*l*(mobile?.70:1)),waterInterval:low?2800:1500};
+}
+export function makeWaterCache(probe,{clock=()=>performance.now(),max=8,ttl=1300,cell=12}={}){
+ const entries=new Map();let world=null;
+ return {get(x,z,r,key){if(key!==world){entries.clear();world=key}if(!Number.isFinite(x+z))return null;const k=Math.floor(x/cell)+','+Math.floor(z/cell),now=clock();let e=entries.get(k);if(!e||now-e.at>ttl){e={at:now,v:probe(x,z,90)};entries.delete(k);entries.set(k,e);while(entries.size>max)entries.delete(entries.keys().next().value)}const v=e.v;if(!v)return null;const distance=Math.hypot(x-v.x,z-v.z);return distance<=r?{...v,distance}:null},clear(){entries.clear()},get size(){return entries.size}};
+}
+export function distanceSquared(a,b){return (a.x-b.x)**2+(a.z-b.z)**2}
+export function shouldDiscardPlan(anchor,eye,radius){return !!anchor&&distanceSquared(anchor,eye)>Math.max(90,radius*.48)**2}
+export function trimInventory(bag,cap=16){const out={};let n=cap;for(const [id,value] of Object.entries(bag)){const q=Math.min(n,Math.max(0,Math.floor(Number(value)||0)));if(q){out[id]=q;n-=q}if(!n)break}return out}

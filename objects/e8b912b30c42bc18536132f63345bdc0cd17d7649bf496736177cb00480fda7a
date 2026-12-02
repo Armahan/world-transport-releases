@@ -1,0 +1,13 @@
+import {territoryKind,cropKind,insideParcel,fieldAxes,hash} from './territory-policy.js?v=213';
+export function* emitCrops(data,env,{nw,se,geo,biome,ground,blocked,groups,add,budget=1}){
+ let count=0,limit=Math.round(260*Math.max(.45,Math.min(1,budget))),visited=new Set();
+ for(const e of data.land||[]){yield;if(territoryKind(e)!=='farm')continue;const kind=cropKind(e,geo,biome);if(!kind)continue;for(const rs of groups(e.rings)){const r=rs[0];if(!r?.length)continue;const minX=Math.max(nw.x,Math.min(...r.map(p=>p.x))),maxX=Math.min(se.x,Math.max(...r.map(p=>p.x))),minZ=Math.max(nw.z,Math.min(...r.map(p=>p.z))),maxZ=Math.min(se.z,Math.max(...r.map(p=>p.z)));if(minX>=maxX||minZ>=maxZ)continue;
+ const angle=fieldAxes(r),cs=Math.cos(angle),sn=Math.sin(angle),tall=['orchard','olive','tropical'].includes(kind),row=tall?7:kind==='vine'?3.4:2.6,along=tall?6:kind==='vine'?2.9:3.2;
+ const projected=[[minX,minZ],[maxX,minZ],[minX,maxZ],[maxX,maxZ]].map(([x,z])=>[x*cs-z*sn,x*sn+z*cs]);const u0=Math.min(...projected.map(p=>p[0])),u1=Math.max(...projected.map(p=>p[0])),v0=Math.min(...projected.map(p=>p[1])),v1=Math.max(...projected.map(p=>p[1]));
+ for(let u=Math.ceil(u0/row)*row;u<u1;u+=row)for(let v=Math.ceil(v0/along)*along;v<v1;v+=along){yield;if(count>=limit)return count;const x=u*cs+v*sn,z=-u*sn+v*cs;if(x<nw.x||x>=se.x||z<nw.z||z>=se.z||!insideParcel(x,z,rs)||blocked(x,z))continue;const k=Math.round(x*2)+','+Math.round(z*2);if(visited.has(k))continue;const width=tall?2.1:kind==='vine'?1:.65,len=tall?2.1:Math.min(along*.85,2.4);let ok=true;for(const [dx,dz] of [[width,0],[-width,0],[0,len*.5],[0,-len*.5]]){const xx=x+cs*dx+sn*dz,zz=z-sn*dx+cs*dz;if(!insideParcel(xx,zz,rs)||blocked(xx,zz))ok=false}if(!ok)continue;const y=ground(x,z);if(!Number.isFinite(y))continue;visited.add(k);count++;const h=hash(x,z,21),green=kind==='dry'?0x9a8b5a:kind==='rice'?0x77994c:kind==='wheat'?0xbba36a:kind==='olive'?0x77865f:kind==='vine'?0x4e733b:kind==='tropical'?0x48763c:[0x738b49,0x82934f,0x879a54][Math.floor(h*3)];
+ if(tall){const height=kind==='tropical'?3.1:2.6+h*.8;add(x,y+height*.28,z,.19,height*.56,.19,angle,0x806848,'box',440);add(x,y+height*.74,z,2.5,height*.75,2.5,angle,green,'tree',520)}
+ else if(kind==='vine'){add(x,y+.67,z,.12,1.34,.12,angle,0x807361,'box',350);add(x,y+.77,z,.86,.66,len,angle,green,'tree',390)}
+ else{const height=kind==='maize'?1.32:kind==='rice'?.48:kind==='wheat'?.72:.51;for(let j=-1;j<=1;j++){const v=j*len*.31,xx=x+sn*v,zz=z+cs*v,yy=ground(xx,zz);add(xx,yy+height*.47,zz,.55,height*(.8+.25*h),len*.33,angle,green,'tuft',270)}}
+ }}}
+ return count;
+}
