@@ -1,0 +1,9 @@
+// Cheap first-pass facade. World-space metres, including scaled instanced skyline boxes.
+// No texture downloads, extra meshes or per-window draw calls.
+export function fastFacade(m){
+ const old=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(s){old.call(this,s);s.vertexShader='varying vec3 ffP; varying vec3 ffN; varying float ffY;\n'+s.vertexShader;
+ s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvec4 ffLocal=vec4(position,1.); ffY=position.y;\n#ifdef USE_INSTANCING\nffY=(position.y+.5)*length(instanceMatrix[1].xyz); ffLocal=instanceMatrix*ffLocal;\n#endif\nffP=(modelMatrix*ffLocal).xyz; ffN=normal;');
+ s.fragmentShader='varying vec3 ffP; varying vec3 ffN; varying float ffY;\n'+s.fragmentShader;
+ s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(abs(ffN.y)<.45){float ffU=abs(ffN.x)>abs(ffN.z)?ffP.z:ffP.x; vec2 f=fract(vec2(ffU/2.5,ffY/3.05)); vec2 fw=max(fwidth(vec2(ffU/2.5,ffY/3.05)),vec2(.008)); float win=smoothstep(.22-fw.x,.22+fw.x,f.x)*(1.-smoothstep(.78-fw.x,.78+fw.x,f.x))*smoothstep(.30-fw.y,.30+fw.y,f.y)*(1.-smoothstep(.77-fw.y,.77+fw.y,f.y)); float fade=1.-smoothstep(.22,.75,max(fw.x,fw.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.105,.145,.16),win*fade*.90); float sill=(1.-smoothstep(.035,.09,abs(f.y-.26)))*fade; diffuseColor.rgb*=1.-sill*.16;}');
+ };m.customProgramCacheKey=()=>key+'-fast-facade-v1';return m
+}
