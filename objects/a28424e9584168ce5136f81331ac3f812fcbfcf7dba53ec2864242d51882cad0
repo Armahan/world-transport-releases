@@ -1,0 +1,110 @@
+{
+  "main": [
+    "Escalade_V.glb",
+    "Escalade_V_LOD1.glb",
+    "Escalade_V_LOD2.glb"
+  ],
+  "variants": [
+    {
+      "file": "variants/Rim_oem.glb",
+      "bytes": 89404,
+      "sha256": "ad475d6f29184ea4ba30780d42fc496ffdc61e97422120fdbf33c68cf3e16aad",
+      "nodes": 2,
+      "mesh_nodes": 1,
+      "draw_primitives": 1,
+      "triangles": 4700,
+      "materials": 1,
+      "embedded_images": 0
+    },
+    {
+      "file": "variants/Rim_sport.glb",
+      "bytes": 79716,
+      "sha256": "71aa6cdeef7b4b9ddfe779e0b805f4e3999e2b922f4551f77eca704612adec49",
+      "nodes": 2,
+      "mesh_nodes": 1,
+      "draw_primitives": 1,
+      "triangles": 4172,
+      "materials": 1,
+      "embedded_images": 0
+    },
+    {
+      "file": "variants/Rim_black.glb",
+      "bytes": 45784,
+      "sha256": "e666fa27e97bb1206312a1d143213782222bf8bce7a56742d35254aa50d4687d",
+      "nodes": 2,
+      "mesh_nodes": 1,
+      "draw_primitives": 1,
+      "triangles": 2324,
+      "materials": 1,
+      "embedded_images": 0
+    },
+    {
+      "file": "variants/Rim_premium.glb",
+      "bytes": 50640,
+      "sha256": "e39e255bb6ecc21004c191a7a7aec3450374209014972d01f2dfd8c5b50a8869",
+      "nodes": 2,
+      "mesh_nodes": 1,
+      "draw_primitives": 1,
+      "triangles": 2588,
+      "materials": 1,
+      "embedded_images": 0
+    },
+    {
+      "file": "variants/Rim_offroad.glb",
+      "bytes": 53972,
+      "sha256": "2ea3e6849cf21cf054214ceb3c55d0159df3a679f7787a41a525455110aa7b59",
+      "nodes": 2,
+      "mesh_nodes": 1,
+      "draw_primitives": 2,
+      "triangles": 2672,
+      "materials": 2,
+      "embedded_images": 0
+    },
+    {
+      "file": "variants/Accessory_hitch.glb",
+      "bytes": 5620,
+      "sha256": "caae401ddbcd62c4e685337241c7cab97d884298b4fc56373d1e2609f357346d",
+      "nodes": 4,
+      "mesh_nodes": 3,
+      "draw_primitives": 3,
+      "triangles": 164,
+      "materials": 2,
+      "embedded_images": 0
+    },
+    {
+      "file": "variants/Accessory_carbon_mirror_caps.glb",
+      "bytes": 7644,
+      "sha256": "4e17cccd1c145fa36986367f229ed4d79a7c42fe03956fb63f15e5b431884318",
+      "nodes": 3,
+      "mesh_nodes": 2,
+      "draw_primitives": 2,
+      "triangles": 376,
+      "materials": 1,
+      "embedded_images": 0
+    },
+    {
+      "file": "variants/Accessory_chrome_trim.glb",
+      "bytes": 3000,
+      "sha256": "b17877124bca1c2eae6e6679cbfca406a07b9ba707245bab06ffc46c921d8303",
+      "nodes": 3,
+      "mesh_nodes": 2,
+      "draw_primitives": 2,
+      "triangles": 72,
+      "materials": 1,
+      "embedded_images": 0
+    }
+  ],
+  "embedded_images": [
+    {
+      "index": 0,
+      "mime_type": "image/png",
+      "bytes": 99463
+    },
+    {
+      "index": 1,
+      "mime_type": "image/png",
+      "bytes": 583774
+    }
+  ],
+  "optional_decode_extensions": []
+}

@@ -1,0 +1,80 @@
+/** Isolated asset adapter. It emits intentions; it does not operate game physics or multiplayer. */
+export function createEscaladeRig(T, root, rig, options = {}) {
+  const nodes = new Map(), rest = new Map(), entries = new Map(), original = new Map(), textures = new Map();
+  root.updateMatrixWorld(true);
+  root.traverse(o => {
+    if(o===root && !o.userData.asset_node_name) return;
+    const n = o.userData.asset_node_name || o.name;
+    if (nodes.has(n)) throw Error('Duplicate asset node: ' + n);
+    nodes.set(n, o); rest.set(n, {p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()});
+    if (o.isMesh && (n.startsWith('COL_') || o.userData.non_render)) o.visible = false;
+    if (o.isMesh && /GLASS_/.test([].concat(o.material).map(m => m.name).join(' '))) {
+      for (const m of [].concat(o.material)) m.depthWrite = false;
+    }
+  });
+  for (const a of rig.animatable) {
+    if (!nodes.has(a.name)) throw Error('Missing joint: ' + a.name);
+    entries.set(a.name,a);
+  }
+  const q = new T.Quaternion(), axis = new T.Vector3(), clamp = (x,a,b) => Math.max(a,Math.min(b,x));
+  function updateStruts(){
+    root.updateMatrixWorld(true);
+    for(const d of rig.struts||[]){
+      const joint=nodes.get(d.name),piston=nodes.get(d.piston),a=nodes.get(d.body_anchor),b=nodes.get(d.lid_anchor);if(!joint||!piston||!a||!b)continue;
+      const p=joint.parent,aa=p.worldToLocal(a.getWorldPosition(new T.Vector3())),bb=p.worldToLocal(b.getWorldPosition(new T.Vector3())),delta=bb.sub(aa),length=delta.length(),scale=joint.userData.actorScale||options.bakedActorScale||1;
+      joint.position.copy(aa);joint.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),delta.normalize());piston.scale.z=Math.max(.01,(length-d.sleeve_length_m*scale)/(d.rest_piston_visible_m*scale));
+    }root.updateMatrixWorld(true);
+  }
+  function pose(name, fraction, profile) {
+    const entry=entries.get(name),o=nodes.get(name),r=rest.get(name);
+    if (!entry || !Number.isFinite(fraction)) return false;
+    const a=profile ? entry.motion_profiles.find(p => p.function===profile) : entry;
+    if (!a) throw Error('Unknown motion profile: '+name+' / '+profile);
+    const f=a.motion_type==='continuous' ? fraction : clamp(fraction,...(a.limits_normalized||[0,1]));
+    o.position.copy(r.p);o.quaternion.copy(r.q);o.scale.copy(r.s);
+    if (a.max_angle_rad) o.quaternion.multiply(q.setFromAxisAngle(axis.fromArray(a.rotation_axis_local).normalize(),a.max_angle_rad*f));
+    if (a.translation_parent_m) o.position.addScaledVector(axis.fromArray(a.translation_parent_m),f*(o.userData.actorScale||options.bakedActorScale||1));
+    if (a.morph_target) o.traverse(m => {const i=m.morphTargetDictionary?.[a.morph_target];if(i!==undefined)m.morphTargetInfluences[i]=f;});
+    root.updateMatrixWorld(true);updateStruts(); return true;
+  }
+  const controls = new Map(rig.controls.map(c=>[c.id,c]));
+  function press(id, down=true) {
+    const c=controls.get(id);if (!c) return false;
+    if (c.permission==='driver' && options.isDriver?.()!==true) return false;
+    pose(c.node,down?1:0,c.function);
+    if (down) options.onAction?.({id,action:c.function,permission:c.permission,requiresGameImplementation:true});
+    return true;
+  }
+  function setCanvas(name, canvas) {
+    const def=rig.screens.find(s=>s.name===name),o=nodes.get(name);
+    if (!def || !o?.isMesh) throw Error('Missing screen: '+name);
+    if (!original.has(name)) original.set(name,o.material);
+    const t=new T.CanvasTexture(canvas);t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.generateMipmaps=false;t.minFilter=T.LinearFilter;t.magFilter=T.LinearFilter;
+    const m=new T.MeshBasicMaterial({map:t,toneMapped:false,side:T.DoubleSide});m.name=def.material;
+    if (textures.has(name)) {textures.get(name).texture.dispose();textures.get(name).material.dispose();}
+    o.material=m;textures.set(name,{texture:t,material:m});return t;
+  }
+  function refresh(name){const t=textures.get(name);if(t)t.texture.needsUpdate=true;}
+  function displayPower(on){for(const x of textures.values())x.material.color.setScalar(on?1:0);}
+  function lightChannel(channel,on,intensity=1.5){
+    for (const d of rig.lights.filter(d=>d.function===channel)) {
+      nodes.get(d.name)?.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material)){m.emissive?.setRGB(...d.emission_colour_linear_rgb);if(m.emissive)m.emissiveIntensity=on?intensity:0;}});
+    }
+  }
+  function swapRim(wheelName,loadedVariant){
+    const w=rig.wheels.find(w=>w.name===wheelName);if(!w)throw Error('Unknown wheel: '+wheelName);
+    const copy=loadedVariant.clone(true),old=nodes.get(w.rim),wheel=nodes.get(w.name);
+    const previous=wheel.getObjectByName('SWAPPED_RIM_'+wheelName);if(previous)wheel.remove(previous);
+    copy.name='SWAPPED_RIM_'+wheelName;copy.position.set(0,0,0);copy.quaternion.identity();copy.scale.set(1,1,1);
+    if (w.position_xyz_m[0]<0) copy.traverse(o=>{
+      if(!o.isMesh)return;o.geometry=o.geometry.clone();o.geometry.scale(-1,1,1);
+      let g=o.geometry;if(!g.index){g=g.toNonIndexed();const p=g.getAttribute('position'),uv=g.getAttribute('uv');for(let i=0;i<p.count;i+=3){for(const a of Object.values(g.attributes)){for(let c=0;c<a.itemSize;c++){const t=a.array[(i+1)*a.itemSize+c];a.array[(i+1)*a.itemSize+c]=a.array[(i+2)*a.itemSize+c];a.array[(i+2)*a.itemSize+c]=t;}a.needsUpdate=true;}}o.geometry=g;}
+      else {const ix=g.index;for(let i=0;i<ix.count;i+=3){const t=ix.getX(i+1);ix.setX(i+1,ix.getX(i+2));ix.setX(i+2,t);}ix.needsUpdate=true;}
+      o.geometry.computeVertexNormals();
+    });
+    old.visible=false;wheel.add(copy);return copy;
+  }
+  function reset(){for(const [n,r] of rest){const o=nodes.get(n);o.position.copy(r.p);o.quaternion.copy(r.q);o.scale.copy(r.s);o.traverse(m=>{if(m.morphTargetInfluences)m.morphTargetInfluences.fill(0);});}root.updateMatrixWorld(true);}
+  function dispose(){for(const [n,m]of original)nodes.get(n).material=m;for(const t of textures.values()){t.texture.dispose();t.material.dispose();}textures.clear();}
+  return {nodes,controls,entries,pose,press,setCanvas,refresh,displayPower,lightChannel,swapRim,reset,dispose,updateStruts};
+}

@@ -1,0 +1,1219 @@
+{
+  "asset": "Escalade_V",
+  "asset_version": "0.1.0",
+  "status": "asset_checks_passed",
+  "completed_at_utc": "2026-12-02T17:41:10.210945+00:00",
+  "published": false,
+  "existing_models_replaced": false,
+  "units": "metre",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "transverse": "X",
+    "left": "+X",
+    "right": "-X",
+    "driver_side": "+X",
+    "handedness": "right",
+    "quaternion_order": "XYZW",
+    "angles": "radians",
+    "matrices": "column-major"
+  },
+  "default_pose": "closed/intact/rest; tailgate closed",
+  "measured_visible_bounds_xyz_m": {
+    "min": [
+      -1.2430421113967896,
+      0.0,
+      -2.697438955307007
+    ],
+    "max": [
+      1.2430421113967896,
+      1.9495997428894043,
+      2.69099760055542
+    ],
+    "dimensions": [
+      2.486084222793579,
+      1.9495997428894043,
+      5.388436555862427
+    ]
+  },
+  "lods": [
+    {
+      "file": "Escalade_V.glb",
+      "bytes": 5764308,
+      "sha256": "43ca791596efdc7cf5b02c99281348f84780f8b68dab20d14c8c0a8ccfa8d067",
+      "nodes": 1009,
+      "mesh_nodes": 524,
+      "draw_primitives": 524,
+      "triangles": 145759,
+      "materials": 77,
+      "embedded_images": 2,
+      "level": 0,
+      "non_render_detail_nodes": [],
+      "visible_bounds_xyz_m": {
+        "min": [
+          -1.2430421113967896,
+          0.0,
+          -2.697438955307007
+        ],
+        "max": [
+          1.2430421113967896,
+          1.9495997428894043,
+          2.69099760055542
+        ],
+        "dimensions": [
+          2.486084222793579,
+          1.9495997428894043,
+          5.388436555862427
+        ]
+      },
+      "essential_node_count": 182
+    },
+    {
+      "file": "Escalade_V_LOD1.glb",
+      "bytes": 3555632,
+      "sha256": "dbdb347770d684a19b116c4e439aaaa6e0afc963875d6c91ef385f6123a536df",
+      "nodes": 1009,
+      "mesh_nodes": 524,
+      "draw_primitives": 524,
+      "triangles": 52337,
+      "materials": 77,
+      "embedded_images": 2,
+      "level": 1,
+      "non_render_detail_nodes": [],
+      "visible_bounds_xyz_m": {
+        "min": [
+          -1.2385860681533813,
+          0.0,
+          -2.697438955307007
+        ],
+        "max": [
+          1.240698218345642,
+          1.9495997428894043,
+          2.690983533859253
+        ],
+        "dimensions": [
+          2.4792842864990234,
+          1.9495997428894043,
+          5.38842248916626
+        ]
+      },
+      "essential_node_count": 182
+    },
+    {
+      "file": "Escalade_V_LOD2.glb",
+      "bytes": 1934780,
+      "sha256": "78989c1b158132a84a9b4413835b30ac4a77f16f5291676fd1f10aae27cdd96b",
+      "nodes": 1009,
+      "mesh_nodes": 318,
+      "draw_primitives": 318,
+      "triangles": 16297,
+      "materials": 59,
+      "embedded_images": 2,
+      "level": 2,
+      "non_render_detail_nodes": [
+        "CARGO_ACCESS_PANEL_L",
+        "CARGO_ACCESS_PULL_L",
+        "CARGO_ACCESS_SEAM_L",
+        "CARGO_LATCH_STRIKER",
+        "CARGO_MOULDED_END_L_-1.7",
+        "CARGO_LID_PULL_RECESS",
+        "CARGO_MAT_DIAGONAL_-1",
+        "CLIMATE_CONSOLE",
+        "ARMREST_PAD",
+        "CONSOLE_BODY",
+        "CONSOLE_CONTROL_INSET",
+        "CONSOLE_DRIVER_WING",
+        "CONSOLE_WOOD_DECK",
+        "CTRL_CONSOLE_AUTO_HOLD",
+        "CTRL_CONSOLE_HAZARD",
+        "CTRL_CONSOLE_MEDIA_BACK",
+        "CTRL_CONSOLE_MEDIA_HOME",
+        "CTRL_CONSOLE_RADIO_POWER",
+        "CTRL_CONSOLE_V_MODE",
+        "CTRL_REAR_REAR_FAN_DOWN",
+        "CTRL_REAR_REAR_FAN_UP",
+        "CTRL_REAR_REAR_TEMP_DOWN",
+        "CTRL_REAR_REAR_TEMP_UP",
+        "CUPHOLDER_PULL",
+        "CUPHOLDER_SLIDING_WOOD",
+        "DIAL_MENU",
+        "DIAL_MENU_TOP",
+        "DIAL_VOLUME",
+        "DIAL_VOLUME_TOP",
+        "SCREEN_REAR_CLIMATE",
+        "SELECTOR_KNOB",
+        "SELECTOR_PRND",
+        "SELECTOR_STEM",
+        "CTRL_CARGO_FOLD_ROW2_L",
+        "CTRL_CARGO_FOLD_ROW2_R",
+        "CTRL_CARGO_FOLD_ROW3_L",
+        "CTRL_CARGO_FOLD_ROW3_R",
+        "CTRL_CLIMATE_AIR_RECIRCULATE",
+        "CTRL_CLIMATE_CLIMATE_AUTO",
+        "CTRL_CLIMATE_CLIMATE_FAN_DOWN",
+        "CTRL_CLIMATE_CLIMATE_FAN_UP",
+        "CTRL_CLIMATE_CLIMATE_SYNC",
+        "CTRL_CLIMATE_CLIMATE_TEMP_DOWN",
+        "CTRL_CLIMATE_CLIMATE_TEMP_UP",
+        "CTRL_CLIMATE_DEFROST",
+        "CTRL_CLIMATE_SEAT_HEATING",
+        "CTRL_CLIMATE_SEAT_VENTILATION",
+        "CTRL_DASH_AIR_SUSPENSION_LOWER",
+        "CTRL_DASH_AIR_SUSPENSION_RAISE",
+        "CTRL_DASH_EXTERIOR_LIGHTS",
+        "CTRL_DASH_INTERIOR_BRIGHTNESS",
+        "CTRL_ENGINE_START",
+        "LABEL_ENGINE_START",
+        "CTRL_PARKING_BRAKE",
+        "CTRL_ROOF_AMBIENT_LIGHT",
+        "CTRL_ROOF_INTERIOR_LIGHT",
+        "CTRL_ROOF_SUNROOF",
+        "CTRL_ROOF_SUNROOF_SHADE",
+        "CTRL_ROOF_TAILGATE",
+        "DASH_DOUBLE_STITCH_1",
+        "DASH_ZEBRA_WOOD",
+        "DRIVER_FOOTREST",
+        "FOOTREST_RUBBER_0",
+        "FOOTWELL_OUTER_KICK_DRIVER",
+        "FOOTWELL_TOEBOARD_DRIVER",
+        "FOOTWELL_TUNNEL_DRIVER",
+        "GLOVEBOX_HANDLE",
+        "GLOVEBOX_INNER",
+        "GLOVEBOX_LID",
+        "GRAB_HANDLE_-1_-0.86",
+        "LABEL_CLIMATE_0",
+        "LIGHT_AMBIENT_DASH",
+        "LIGHT_CARGO",
+        "LIGHT_DOME_L",
+        "LIGHT_DOME_R",
+        "LIGHT_FOOTWELL_L",
+        "LIGHT_FOOTWELL_R",
+        "LIGHT_READING_L_2",
+        "LIGHT_READING_L_3",
+        "LIGHT_READING_R_2",
+        "LIGHT_READING_R_3",
+        "MIRROR_CENTRE_HOUSING",
+        "MIRROR_SURFACE_CENTRE",
+        "OLED_CADILLAC_SCRIPT",
+        "OVERHEAD_CONSOLE",
+        "SHADE_RETRACTED",
+        "PEDAL_ARM_ACCELERATOR",
+        "PEDAL_PAD_ACCELERATOR",
+        "PEDAL_ARM_BRAKE",
+        "PEDAL_PAD_BRAKE",
+        "ROOF_AIR_SLAT_-1_-0.84_0",
+        "SCREEN_CLIMATE",
+        "SCREEN_DRIVER_CONTROL",
+        "SCREEN_INFOTAINMENT",
+        "SCREEN_INSTRUMENTS",
+        "BUCKLE_DRIVER",
+        "CTRL_BUCKLE_DRIVER",
+        "CTRL_DRIVER_SEAT_HEAT",
+        "CTRL_DRIVER_SEAT_HEIGHT",
+        "CTRL_DRIVER_SEAT_MASSAGE",
+        "CTRL_DRIVER_SEAT_RECLINE",
+        "CTRL_DRIVER_SEAT_SLIDE",
+        "CTRL_DRIVER_SEAT_VENTILATE",
+        "CUSHION_BOLSTER_DRIVER_-1",
+        "QUILT_CUSHION_DRIVER",
+        "ARMREST_PAD_DRIVER_-1",
+        "ARMREST_PAD_DRIVER_1",
+        "BACK_BOLSTER_DRIVER_-1",
+        "HEADREST_POST_DRIVER_-1",
+        "HEADREST_TRIM_DRIVER_-1",
+        "QUILT_BACK_DRIVER",
+        "REAR_DISPLAY_ATTACHMENT_L",
+        "REAR_DISPLAY_EDGE_L",
+        "SCREEN_REAR_L",
+        "SEAT_RAIL_DRIVER_-1",
+        "BUCKLE_PASSENGER_FRONT",
+        "CTRL_BUCKLE_PASSENGER_FRONT",
+        "CTRL_PASSENGER_FRONT_SEAT_HEAT",
+        "CTRL_PASSENGER_FRONT_SEAT_HEIGHT",
+        "CTRL_PASSENGER_FRONT_SEAT_MASSAGE",
+        "CTRL_PASSENGER_FRONT_SEAT_RECLINE",
+        "CTRL_PASSENGER_FRONT_SEAT_SLIDE",
+        "CTRL_PASSENGER_FRONT_SEAT_VENTILATE",
+        "CUSHION_BOLSTER_PASSENGER_FRONT_-1",
+        "QUILT_CUSHION_PASSENGER_FRONT",
+        "ARMREST_PAD_PASSENGER_FRONT_-1",
+        "ARMREST_PAD_PASSENGER_FRONT_1",
+        "BACK_BOLSTER_PASSENGER_FRONT_-1",
+        "HEADREST_POST_PASSENGER_FRONT_-1",
+        "HEADREST_TRIM_PASSENGER_FRONT_-1",
+        "QUILT_BACK_PASSENGER_FRONT",
+        "REAR_DISPLAY_ATTACHMENT_R",
+        "REAR_DISPLAY_EDGE_R",
+        "SCREEN_REAR_R",
+        "SEAT_RAIL_PASSENGER_FRONT_-1",
+        "BUCKLE_ROW2_L",
+        "CTRL_BUCKLE_ROW2_L",
+        "CUSHION_BOLSTER_ROW2_L_-1",
+        "QUILT_CUSHION_ROW2_L",
+        "ARMREST_PAD_ROW2_L_-1",
+        "ARMREST_PAD_ROW2_L_1",
+        "BACK_BOLSTER_ROW2_L_-1",
+        "HEADREST_POST_ROW2_L_-1",
+        "HEADREST_TRIM_ROW2_L_-1",
+        "QUILT_BACK_ROW2_L",
+        "SEAT_RAIL_ROW2_L_-1",
+        "BUCKLE_ROW2_R",
+        "CTRL_BUCKLE_ROW2_R",
+        "CUSHION_BOLSTER_ROW2_R_-1",
+        "QUILT_CUSHION_ROW2_R",
+        "ARMREST_PAD_ROW2_R_-1",
+        "ARMREST_PAD_ROW2_R_1",
+        "BACK_BOLSTER_ROW2_R_-1",
+        "HEADREST_POST_ROW2_R_-1",
+        "HEADREST_TRIM_ROW2_R_-1",
+        "QUILT_BACK_ROW2_R",
+        "SEAT_RAIL_ROW2_R_-1",
+        "CTRL_BUCKLE_ROW3_C",
+        "CTRL_BUCKLE_ROW3_L",
+        "CTRL_BUCKLE_ROW3_R",
+        "HEADREST_POST_ROW3_R_-0.058",
+        "ROW3_TETHER_LOOP_-0.45",
+        "ROW3_TETHER_RECESS_-0.45",
+        "ROW3_UPHOLSTERY_SEAM_40_0",
+        "BELT_STOWED_ROW3_C",
+        "HEADREST_POST_ROW3_C_-0.058",
+        "HEADREST_POST_ROW3_L_-0.058",
+        "ROW3_TETHER_LOOP_0",
+        "ROW3_TETHER_RECESS_0",
+        "ROW3_UPHOLSTERY_SEAM_60_0",
+        "SHADE_CASSETTE",
+        "SILL_INSERT_-1_-0.74",
+        "SILL_TRIM_-1",
+        "STALK_END_L",
+        "STALK_END_R",
+        "CTRL_HORN",
+        "CTRL_STEERING_-1_0",
+        "CTRL_STEERING_-1_1",
+        "CTRL_STEERING_-1_2",
+        "CTRL_STEERING_-1_3",
+        "CTRL_STEERING_-1_4",
+        "CTRL_STEERING_1_0",
+        "CTRL_STEERING_1_1",
+        "CTRL_STEERING_1_2",
+        "CTRL_STEERING_1_3",
+        "CTRL_STEERING_1_4",
+        "PADDLE_L",
+        "PADDLE_R",
+        "STEERING_CREST_CREST",
+        "STEERING_CREST_FIELD_0_0",
+        "STEERING_CREST_FIELD_0_1",
+        "STEERING_CREST_FIELD_0_2",
+        "STEERING_CREST_FIELD_0_3",
+        "STEERING_RIM",
+        "STEERING_SPOKE_-1",
+        "VANITY_COVER_PANEL_L",
+        "VANITY_MIRROR_L",
+        "VISOR_PAD_L",
+        "VANITY_COVER_PANEL_R",
+        "VANITY_MIRROR_R",
+        "VISOR_PAD_R",
+        "VENT_ADJUSTER_0",
+        "VENT_ADJUSTER_1",
+        "VENT_ADJUSTER_2",
+        "VENT_ADJUSTER_3",
+        "VENT_BLADE_1.059"
+      ],
+      "visible_bounds_xyz_m": {
+        "min": [
+          -1.2316927909851074,
+          0.0,
+          -2.697438955307007
+        ],
+        "max": [
+          1.2316926717758179,
+          1.9495997428894043,
+          2.6909334659576416
+        ],
+        "dimensions": [
+          2.4633854627609253,
+          1.9495997428894043,
+          5.388372421264648
+        ]
+      },
+      "essential_node_count": 182
+    }
+  ],
+  "blender": {
+    "blender_version": "5.3.0",
+    "imports": [
+      {
+        "level": 0,
+        "objects": 1009,
+        "bounds": {
+          "min": [
+            -1.2430421113967896,
+            0.0,
+            -2.697438955307007
+          ],
+          "max": [
+            1.2430421113967896,
+            1.9495997428894043,
+            2.69099760055542
+          ],
+          "dimensions": [
+            2.486084222793579,
+            1.9495997428894043,
+            5.388436555862427
+          ]
+        }
+      },
+      {
+        "level": 1,
+        "objects": 1009,
+        "bounds": {
+          "min": [
+            -1.2385860681533813,
+            0.0,
+            -2.697438955307007
+          ],
+          "max": [
+            1.240698218345642,
+            1.9495997428894043,
+            2.690983533859253
+          ],
+          "dimensions": [
+            2.4792842864990234,
+            1.9495997428894043,
+            5.38842248916626
+          ]
+        }
+      },
+      {
+        "level": 2,
+        "objects": 1009,
+        "bounds": {
+          "min": [
+            -1.2316927909851074,
+            0.0,
+            -2.697438955307007
+          ],
+          "max": [
+            1.2316926717758179,
+            1.9495997428894043,
+            2.6909334659576416
+          ],
+          "dimensions": [
+            2.4633854627609253,
+            1.9495997428894043,
+            5.388372421264648
+          ]
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "LOD0 Blender import essential nodes",
+        "pass_": true,
+        "detail": 1009
+      },
+      {
+        "name": "LOD0 Blender import dimensions",
+        "pass_": true,
+        "detail": {
+          "min": [
+            -1.2430421113967896,
+            0.0,
+            -2.697438955307007
+          ],
+          "max": [
+            1.2430421113967896,
+            1.9495997428894043,
+            2.69099760055542
+          ],
+          "dimensions": [
+            2.486084222793579,
+            1.9495997428894043,
+            5.388436555862427
+          ]
+        }
+      },
+      {
+        "name": "LOD0 no negative scales",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "LOD0 self-contained textures",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "LOD1 Blender import essential nodes",
+        "pass_": true,
+        "detail": 1009
+      },
+      {
+        "name": "LOD1 Blender import dimensions",
+        "pass_": true,
+        "detail": {
+          "min": [
+            -1.2385860681533813,
+            0.0,
+            -2.697438955307007
+          ],
+          "max": [
+            1.240698218345642,
+            1.9495997428894043,
+            2.690983533859253
+          ],
+          "dimensions": [
+            2.4792842864990234,
+            1.9495997428894043,
+            5.38842248916626
+          ]
+        }
+      },
+      {
+        "name": "LOD1 no negative scales",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "LOD1 self-contained textures",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "LOD2 Blender import essential nodes",
+        "pass_": true,
+        "detail": 1009
+      },
+      {
+        "name": "LOD2 Blender import dimensions",
+        "pass_": true,
+        "detail": {
+          "min": [
+            -1.2316927909851074,
+            0.0,
+            -2.697438955307007
+          ],
+          "max": [
+            1.2316926717758179,
+            1.9495997428894043,
+            2.6909334659576416
+          ],
+          "dimensions": [
+            2.4633854627609253,
+            1.9495997428894043,
+            5.388372421264648
+          ]
+        }
+      },
+      {
+        "name": "LOD2 no negative scales",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "LOD2 self-contained textures",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "all articulation profiles evaluate after reimport",
+        "pass_": true,
+        "detail": {
+          "tested": 179,
+          "failures": []
+        }
+      },
+      {
+        "name": "DOOR_FRONT_L opens outward",
+        "pass_": true,
+        "detail": 0.8438063859939575
+      },
+      {
+        "name": "DOOR_REAR_L opens outward",
+        "pass_": true,
+        "detail": 1.2059346437454224
+      },
+      {
+        "name": "DOOR_FRONT_R opens outward",
+        "pass_": true,
+        "detail": 0.8438063859939575
+      },
+      {
+        "name": "DOOR_REAR_R opens outward",
+        "pass_": true,
+        "detail": 1.2059355974197388
+      },
+      {
+        "name": "WINDOW_FL fully lowered",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "WINDOW_FR fully lowered",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "WINDOW_RL fully lowered",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "WINDOW_RR fully lowered",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "seven conservative occupant head envelopes",
+        "pass_": true,
+        "detail": [
+          {
+            "seat": "DRIVER",
+            "eye_xyz_m": [
+              0.49000000953674316,
+              1.5,
+              0.1860000044107437
+            ],
+            "crown_clearance_conservative_m": 0.14500000000000002
+          },
+          {
+            "seat": "PASSENGER_FRONT",
+            "eye_xyz_m": [
+              -0.49000000953674316,
+              1.5,
+              0.1860000044107437
+            ],
+            "crown_clearance_conservative_m": 0.14500000000000002
+          },
+          {
+            "seat": "ROW2_L",
+            "eye_xyz_m": [
+              0.49000000953674316,
+              1.5199999809265137,
+              -0.7940000295639038
+            ],
+            "crown_clearance_conservative_m": 0.125
+          },
+          {
+            "seat": "ROW2_R",
+            "eye_xyz_m": [
+              -0.49000000953674316,
+              1.5199999809265137,
+              -0.7940000295639038
+            ],
+            "crown_clearance_conservative_m": 0.125
+          },
+          {
+            "seat": "ROW3_L",
+            "eye_xyz_m": [
+              0.44999998807907104,
+              1.5399999618530273,
+              -1.694000005722046
+            ],
+            "crown_clearance_conservative_m": 0.10499999999999998
+          },
+          {
+            "seat": "ROW3_C",
+            "eye_xyz_m": [
+              0.0,
+              1.5399999618530273,
+              -1.694000005722046
+            ],
+            "crown_clearance_conservative_m": 0.10499999999999998
+          },
+          {
+            "seat": "ROW3_R",
+            "eye_xyz_m": [
+              -0.44999998807907104,
+              1.5399999618530273,
+              -1.694000005722046
+            ],
+            "crown_clearance_conservative_m": 0.10499999999999998
+          }
+        ]
+      },
+      {
+        "name": "SCREEN_CLIMATE UVs after Blender import",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "SCREEN_REAR_CLIMATE UVs after Blender import",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "SCREEN_REAR_L UVs after Blender import",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "SCREEN_REAR_R UVs after Blender import",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "SCREEN_DRIVER_CONTROL UVs after Blender import",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "SCREEN_INSTRUMENTS UVs after Blender import",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "SCREEN_INFOTAINMENT UVs after Blender import",
+        "pass_": true,
+        "detail": null
+      },
+      {
+        "name": "default pose restored",
+        "pass_": true,
+        "detail": null
+      }
+    ],
+    "articulation_profiles_evaluated": 179,
+    "headroom": [
+      {
+        "seat": "DRIVER",
+        "eye_xyz_m": [
+          0.49000000953674316,
+          1.5,
+          0.1860000044107437
+        ],
+        "crown_clearance_conservative_m": 0.14500000000000002
+      },
+      {
+        "seat": "PASSENGER_FRONT",
+        "eye_xyz_m": [
+          -0.49000000953674316,
+          1.5,
+          0.1860000044107437
+        ],
+        "crown_clearance_conservative_m": 0.14500000000000002
+      },
+      {
+        "seat": "ROW2_L",
+        "eye_xyz_m": [
+          0.49000000953674316,
+          1.5199999809265137,
+          -0.7940000295639038
+        ],
+        "crown_clearance_conservative_m": 0.125
+      },
+      {
+        "seat": "ROW2_R",
+        "eye_xyz_m": [
+          -0.49000000953674316,
+          1.5199999809265137,
+          -0.7940000295639038
+        ],
+        "crown_clearance_conservative_m": 0.125
+      },
+      {
+        "seat": "ROW3_L",
+        "eye_xyz_m": [
+          0.44999998807907104,
+          1.5399999618530273,
+          -1.694000005722046
+        ],
+        "crown_clearance_conservative_m": 0.10499999999999998
+      },
+      {
+        "seat": "ROW3_C",
+        "eye_xyz_m": [
+          0.0,
+          1.5399999618530273,
+          -1.694000005722046
+        ],
+        "crown_clearance_conservative_m": 0.10499999999999998
+      },
+      {
+        "seat": "ROW3_R",
+        "eye_xyz_m": [
+          -0.44999998807907104,
+          1.5399999618530273,
+          -1.694000005722046
+        ],
+        "crown_clearance_conservative_m": 0.10499999999999998
+      }
+    ],
+    "default_pose": "closed/intact/rest",
+    "limitations": [
+      "No live World : Transport physics or multiplayer validation.",
+      "No exhaustive mesh/character collision solver validation.",
+      "Head envelopes are conservative authored estimates, not a population-wide ergonomic certification."
+    ]
+  },
+  "threejs": {
+    "engine": "Three.js 160",
+    "loader": "GLTFLoader",
+    "checks": [
+      {
+        "name": "node inventory",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "rest matrices and positive scales",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "wheelbase 3.071 m",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "four independent wheels and non-spinning calipers",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "positive X wheel rolling direction",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "front steering turns toward positive X",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "left front door opens outward",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "hood opens upward",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "tailgate raises above two metres and struts extend",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "window FL retracts below beltline",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "window FR retracts below beltline",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "window RL retracts below beltline",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "window RR retracts below beltline",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "third-row 60/40 fold clears upper cargo volume",
+        "pass": true,
+        "detail": {
+          "max_folded_height_m": 0.8679115748405459,
+          "within_authored_envelope": true
+        }
+      },
+      {
+        "name": "all seven seat and camera anchors",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "rear displays centred above seatbacks",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "all screens have full independent UVs and Canvas orientation",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "all control meshes and interaction/IK nodes",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "glass is simple alpha with no transmission extension",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "all light channels default off",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "LOD0 essential names",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "LOD0 SHA-256",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "LOD1 essential names",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "LOD1 SHA-256",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "LOD2 essential names",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "LOD2 SHA-256",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "variants/Rim_oem.glb independent load",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "variants/Rim_sport.glb independent load",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "variants/Rim_black.glb independent load",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "variants/Rim_premium.glb independent load",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "variants/Rim_offroad.glb independent load",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "variants/Accessory_hitch.glb independent load",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "variants/Accessory_carbon_mirror_caps.glb independent load",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "variants/Accessory_chrome_trim.glb independent load",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "real geometric rim variants",
+        "pass": true,
+        "detail": true
+      },
+      {
+        "name": "WebGL shader compile and draw",
+        "pass": true,
+        "detail": {
+          "renderer": "WebKit WebGL",
+          "calls": 522,
+          "triangles": 147265
+        }
+      }
+    ],
+    "files": [
+      {
+        "file": "Escalade_V.glb",
+        "bytes": 5764308,
+        "sha256": "43ca791596efdc7cf5b02c99281348f84780f8b68dab20d14c8c0a8ccfa8d067"
+      },
+      {
+        "file": "Escalade_V_LOD1.glb",
+        "bytes": 3555632,
+        "sha256": "dbdb347770d684a19b116c4e439aaaa6e0afc963875d6c91ef385f6123a536df"
+      },
+      {
+        "file": "Escalade_V_LOD2.glb",
+        "bytes": 1934780,
+        "sha256": "78989c1b158132a84a9b4413835b30ac4a77f16f5291676fd1f10aae27cdd96b"
+      }
+    ],
+    "limitations": [
+      "No live game physics, multiplayer, Android FPS or full-body capsule navigation validation."
+    ],
+    "passed": true,
+    "completedAt": "2026-12-02T17:33:29.356Z"
+  },
+  "binary_checks": [
+    {
+      "file": "Escalade_V.glb",
+      "passed": true,
+      "checks": [
+        "GLB length/chunk structure",
+        "embedded images",
+        "finite float accessors",
+        "accessor bounds",
+        "unique node names",
+        "no exported animation clips or punctual lamps"
+      ]
+    },
+    {
+      "file": "Escalade_V_LOD1.glb",
+      "passed": true,
+      "checks": [
+        "GLB length/chunk structure",
+        "embedded images",
+        "finite float accessors",
+        "accessor bounds",
+        "unique node names",
+        "no exported animation clips or punctual lamps"
+      ]
+    },
+    {
+      "file": "Escalade_V_LOD2.glb",
+      "passed": true,
+      "checks": [
+        "GLB length/chunk structure",
+        "embedded images",
+        "finite float accessors",
+        "accessor bounds",
+        "unique node names",
+        "no exported animation clips or punctual lamps"
+      ]
+    }
+  ],
+  "handle_motion_checks": [
+    {
+      "name": "HANDLE_OUTER_FL",
+      "passed": true,
+      "travel_x_m": 0.008459091186523438
+    },
+    {
+      "name": "HANDLE_INNER_FL",
+      "passed": true,
+      "travel_x_m": -0.008458971977233887
+    },
+    {
+      "name": "HANDLE_OUTER_RL",
+      "passed": true,
+      "travel_x_m": 0.008459091186523438
+    },
+    {
+      "name": "HANDLE_INNER_RL",
+      "passed": true,
+      "travel_x_m": -0.008458971977233887
+    },
+    {
+      "name": "HANDLE_OUTER_FR",
+      "passed": true,
+      "travel_x_m": -0.008459210395812988
+    },
+    {
+      "name": "HANDLE_INNER_FR",
+      "passed": true,
+      "travel_x_m": 0.008458971977233887
+    },
+    {
+      "name": "HANDLE_OUTER_RR",
+      "passed": true,
+      "travel_x_m": -0.008459210395812988
+    },
+    {
+      "name": "HANDLE_INNER_RR",
+      "passed": true,
+      "travel_x_m": 0.008458971977233887
+    }
+  ],
+  "renders": [
+    {
+      "file": "previews/01_Three_Quarter.png",
+      "bytes": 1214260,
+      "seconds": 16.41,
+      "sha256": "f4e00ef1929f68396e4be83ad82fea7a3f9b0b42f2e3afadea16b069c866c1bd",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "closed"
+    },
+    {
+      "file": "previews/02_Front.png",
+      "bytes": 1154162,
+      "seconds": 16.92,
+      "sha256": "61fa5fdd2bfd104d994d3bbd2d9090b531a8b3d05b7ad3931778ad06d56fd8b8",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "closed"
+    },
+    {
+      "file": "previews/03_Rear.png",
+      "bytes": 1107708,
+      "seconds": 16.12,
+      "sha256": "8623f939809e14944efc60f193e3c0b435494655ceed9f7e20662a07eaa8b07b",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "closed"
+    },
+    {
+      "file": "previews/04_Profile.png",
+      "bytes": 1134313,
+      "seconds": 16.43,
+      "sha256": "b42c59a51db469c478799433808fa101628010463400da225fd8b8d1c522a2e8",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "closed"
+    },
+    {
+      "file": "previews/05_Rear_Quarter.png",
+      "bytes": 1159587,
+      "seconds": 15.73,
+      "sha256": "bd536f15060abb5a846c590d6a0df507f082477056993aab834d0cfb22968aeb",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "closed"
+    },
+    {
+      "file": "previews/06_Driver_Cockpit.png",
+      "bytes": 1207184,
+      "seconds": 21.94,
+      "sha256": "8ddd8095506b1c8e5fe2b69d3380ea6b6dedd6b8e39d7ea06cfd26d52ed6be91",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "interior"
+    },
+    {
+      "file": "previews/07_Cockpit.png",
+      "bytes": 1227768,
+      "seconds": 21.39,
+      "sha256": "16134e7dabb9a1a0ba29b3353a4e0f8a92420540b00825532b86dbbf2c000abc",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "interior"
+    },
+    {
+      "file": "previews/08_Row2.png",
+      "bytes": 1144555,
+      "seconds": 18.27,
+      "sha256": "4708732a8c62d2c6b055fca77532179ae2354c2d8d6be6aa817a28342f2cdd8c",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "interior"
+    },
+    {
+      "file": "previews/09_Row3.png",
+      "bytes": 1050778,
+      "seconds": 19.27,
+      "sha256": "6e0a35a74d4d3e7ec816c77bc86629d33d95effbf400f4338eeedb4446a4a350",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "interior"
+    },
+    {
+      "file": "previews/10_Rear_Displays.png",
+      "bytes": 1121426,
+      "seconds": 23.12,
+      "sha256": "ccb5c6d699120b235178774a4bef9e3d14aa13e3a0c5a61a1cdd0bf4a4116cab",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "interior"
+    },
+    {
+      "file": "previews/11_Footwell.png",
+      "bytes": 978749,
+      "seconds": 25.02,
+      "sha256": "8e0ac6daad819212df12b4bae3ad5251f8204f8ff95a95af73bc8801ab0a6493",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "footwell"
+    },
+    {
+      "file": "previews/12_Cargo_Open.png",
+      "bytes": 1220618,
+      "seconds": 33.77,
+      "sha256": "99845d68dabd798fad9142c5229be867c3b8e62f05a79e0d75a96573867efd30",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "cargo"
+    },
+    {
+      "file": "previews/13_Cargo_Folded.png",
+      "bytes": 1228999,
+      "seconds": 26.64,
+      "sha256": "865903dd229c7a65c213c4fc6114bc68c37cd0468b453556e38acd5b35815fb0",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "fold"
+    },
+    {
+      "file": "previews/14_Engine.png",
+      "bytes": 1395442,
+      "seconds": 80.24,
+      "sha256": "51c0a7fbec7005fbc795eca6fa21ee2211c17c5835ebbba30b5b79b69b353ebe",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "engine"
+    },
+    {
+      "file": "previews/15_All_Open.png",
+      "bytes": 1212325,
+      "seconds": 43.4,
+      "sha256": "8c3932eb160c681fe80a69ab969baeead5e69d799d1ee7e12d6d0ff9d2c2719e",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "open"
+    },
+    {
+      "file": "previews/16_Wheel.png",
+      "bytes": 1173812,
+      "seconds": 35.59,
+      "sha256": "5347cdd7e38142a34fd124032a348760662e97ca62048b2893971239c26c935b",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "closed"
+    },
+    {
+      "file": "previews/17_Lighting.png",
+      "bytes": 1305481,
+      "seconds": 34.64,
+      "sha256": "0fa6664655331cdb9bdc6c14fe0ba161e0cf726bc0d24bdadb1db2fbd8aa2446",
+      "source": "final GLB reimported into Blender",
+      "inspection_pose": "light"
+    }
+  ],
+  "counts": {
+    "seats": 7,
+    "controls": 100,
+    "articulated_nodes": 175,
+    "motion_profiles": 179,
+    "screens": 7,
+    "light_emitters": 43,
+    "rim_geometries": 5,
+    "optional_accessories": 3,
+    "checks_blender": 30,
+    "checks_threejs": 36
+  },
+  "visual_review": {
+    "source": "final exported GLB reimported into Blender",
+    "references": "user-supplied exterior/interior and additional cargo photographs",
+    "changes_reviewed": [
+      "continuous front and rear surfaces",
+      "joined panel edges and corrected normals",
+      "unbroken steering torus",
+      "rear displays behind head restraints",
+      "curved shared OLED enclosure",
+      "usable pedal and footwell geometry",
+      "60/40 third row and cargo opening"
+    ],
+    "fidelity": "photo-based simplified reconstruction; residual authored approximations documented, not an OEM CAD certification"
+  },
+  "limitations": [
+    "Photograph-based authored reconstruction, not OEM CAD. Surfacing, minor trim and some mechanical dimensions remain approximations; no claim of photorealistic or production-equivalent fidelity.",
+    "The reference set identifies the pre-2025 Escalade-V standard-wheelbase configuration; photographs alone cannot distinguish every unchanged 2023/2024 detail. The delivered design targets MY2023 Dark Auburn, with rear entertainment option.",
+    "The provided 3D rendering references show tire and trim details that can differ from OEM data. Wheel centres, nominal tire dimensions and overall design use the published MY2023 Escalade-V specifications.",
+    "Joint amplitudes, telescoping strut travel, occupant body envelopes and service clearances are authored estimates. They are not manufacturer-approved kinematic measurements.",
+    "No game integration is published. A dedicated Escalade loader must be added: the current L580 path mirrors X, validates a negative-X driver position and truncates passenger seats to four.",
+    "No multiplayer, live physics, damage solver, navigation capsule, save system, performance upgrades, anti-pinch or dynamic mirror behaviour has been validated in the game.",
+    "LOD2 keeps stable nodes while small interior controls and screens have no renderable geometry. An occupied local vehicle must use LOD0 or LOD1.",
+    "Android frame time and GPU draw cost have not been measured on a physical Android device.",
+    "The engine bay, underbody and service parts are simplified; belt ribbons are stowed and require runtime deformation for occupied characters.",
+    "The supplied demonstration adapter animates poses and exposes bindings only. It does not implement vehicle physics or assert an action is supported simply because its mesh exists."
+  ]
+}
