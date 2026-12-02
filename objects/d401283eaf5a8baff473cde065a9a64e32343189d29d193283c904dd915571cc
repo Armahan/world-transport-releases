@@ -1,0 +1,15 @@
+// Validate before enabling the truck: the rig contract is independent of visual revisions.
+export const S730_REQUIRED=['DRIVER_EYE','DRIVER_SEAT','PASSENGER_EYE','PASSENGER_SEAT','BED_EYE','STEERING_WHEEL','DOOR_L','DOOR_R','FIFTH_WHEEL','WHEEL_FRONT_L','WHEEL_FRONT_R','WHEEL_DRIVE_L','WHEEL_DRIVE_R','DASHBOARD_DISPLAY','GPS_DISPLAY','RADIO_DISPLAY','CLIMATE_DISPLAY'];
+export const BOX_REQUIRED=['KINGPIN','REAR_DOOR_L','REAR_DOOR_R','LANDING_LEG_INNER_L','LANDING_LEG_INNER_R',...Array.from({length:3},(_,i)=>['L','R'].flatMap(s=>['WHEEL_AXLE'+(i+1)+'_'+s,'SUSPENSION_AXLE'+(i+1)+'_'+s])).flat()];
+const close=(a,b,t=.015)=>Array.isArray(a)&&a.length===b.length&&a.every((x,i)=>Number.isFinite(x)&&Math.abs(x-b[i])<=t);
+export function validateS730Pair(truck,trailer){
+ if(truck?.asset!=='S730'||trailer?.asset!=='Box_136'||truck.units!=='metre'||trailer.units!=='metre'||truck.axes?.forward!=='+Z'||trailer.axes?.forward!=='+Z')throw Error('Convention de rig incompatible');
+ if(!close(truck.coupling?.position_xyz_m,[0,1.15,-1.8])||!close(trailer.coupling?.position_xyz_m,[0,1.15,5.2]))throw Error('Sellette ou pivot incompatible');
+ const wheels=truck.wheels||[],box=trailer.vehicle?.wheels||[];
+ for(const [suffix,x,z] of [['FRONT_L',1.025,1.625],['FRONT_R',-1.025,1.625],['DRIVE_L',.92,-2.125],['DRIVE_R',-.92,-2.125]])if(!close(wheels.find(w=>w.name==='WHEEL_'+suffix)?.position_xyz_m,[x,.515,z]))throw Error('Pivot S730 incompatible : '+suffix);
+ for(let i=0;i<3;i++)for(const [side,x] of [['L',1.08],['R',-1.08]])if(!close(box.find(w=>w.name==='WHEEL_AXLE'+(i+1)+'_'+side)?.position_xyz_m,[x,.49,[-3.03,-4.34,-5.65][i]]))throw Error('Pivot Box_136 incompatible');
+ for(const [rig,names] of [[truck,S730_REQUIRED],[trailer,BOX_REQUIRED]])for(const name of names)if(!rig.objects?.[name])throw Error('Rig incomplet : '+name);
+ const steering=truck.animatable?.find(q=>q.name==='STEERING_WHEEL');if(!close(steering?.rotation_axis_local,[0,0,1]))throw Error('Axe volant incompatible');
+ return true;
+}
+export function validateVehicleNodes(root,required){const names=new Set();root.traverse(o=>names.add(o.userData?.asset_node_name||o.name));for(const n of required)if(!names.has(n))throw Error('GLB : ancrage manquant '+n);return true}
