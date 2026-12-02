@@ -1,0 +1,26 @@
+// Door interaction zones are independent of rendered triangles (an open doorway is empty).
+export function boardingDoors(d,entries,positions={},seats=[]){
+ if(['coach','truck'].includes(d.vehicle))return Object.entries(entries||{}).map(([id,e])=>({id,x:e.outside[0],y:e.outside[1],z:e.outside[2],halfZ:Math.max(.7,(e.halfWidth||.32)+.35)}));
+ return (d.doors||[]).filter(v=>/^[LR](Front|Rear)$/.test(v.id)).map(v=>{const side=v.id[0]==='L'?-1:1,front=v.id.endsWith('Front'),frontZ=Math.max(...seats.map(s=>s.z),0),c=seats.map((s,i)=>({s,i})).filter(({s})=>(s.z>=frontZ-.7)===front&&(Math.abs(s.x)<.16||Math.sign(s.x)===side));return {id:v.id,x:side*d.w*.5,y:0,z:Number.isFinite(positions[v.id])?positions[v.id]:c[0]?.s.z??(front?d.l*.15:-d.l*.19),seat:c[0]?.i,halfZ:.85}});
+}
+export function boardingStatus(d,door){const missing=(d.doors||[]).some(v=>v.id===door.id&&v.detached);if(d.cabinTelemetry?.settings?.locked&&!missing)return 'Ce véhicule est verrouillé.';if(Math.hypot(d.vx,d.vz)>.55)return 'Le véhicule doit être immobilisé.';if(d.crashed&&!missing)return 'Ce véhicule est accidenté.';return null}
+export function doorCandidates(d,doors,p){return doors.map(door=>({...door,distance:Math.hypot(p[0]-door.x,p[2]-door.z),reason:boardingStatus(d,door)})).filter(q=>Math.abs(p[1]-q.y)<=1.4&&Math.abs(p[2]-q.z)<=q.halfZ+1.05&&p[0]*Math.sign(q.x)>=Math.abs(q.x)-.55&&q.distance<=2.65).sort((a,b)=>a.distance-b.distance)}
+export function doorRayHit(door,o,d){const a=[door.x-.40,door.y-.35,door.z-door.halfZ],b=[door.x+.40,door.y+2.35,door.z+door.halfZ];let lo=0,hi=20;for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-8){if(o[i]<a[i]||o[i]>b[i])return null;continue}let u=(a[i]-o[i])/d[i],v=(b[i]-o[i])/d[i];if(u>v)[u,v]=[v,u];lo=Math.max(lo,u);hi=Math.min(hi,v);if(lo>hi)return null}return lo}
+
+export const DIRECT_BOARD_REACH=3;
+export function vehicleBodyDistance(side,long,w,l){return Math.hypot(Math.max(0,Math.abs(side)-w/2),Math.max(0,Math.abs(long)-l/2))}
+export function directBoardCandidate(d,pos,occupied=[]){
+ const distance=vehicleBodyDistance(pos[0],pos[2],d.w,d.l);
+ if(!Number.isFinite(distance)||distance>DIRECT_BOARD_REACH||Math.abs(pos[1])>3)return null;
+ const cap=d.vehicle==='coach'?59:d.vehicle==='escalade_v'?6:d.vehicle==='luxury'?4:d.vehicle==='truck'?1:3,taken=new Set([...(d.npcSeats||[]),...occupied]);if(d.driverSeat>=0)taken.add(d.driverSeat);if(!(d.npcSeats||[]).length)for(let i=0;i<Math.min(cap,d.passengers||0);i++)taken.add(i);
+ let seat=0;while(seat<cap&&taken.has(seat))seat++;
+ const missing=(d.doors||[]).some(v=>v.detached);const reason=d.cabinTelemetry?.settings?.locked&&!missing?'Ce véhicule est verrouillé.':Math.hypot(d.vx,d.vz)>.55?'Le véhicule doit être immobilisé.':d.crashed&&!missing?'Ce véhicule est accidenté.':seat>=cap?'Toutes les places sont occupées.':null;
+ return {distance,seat,direct:true,reason};
+}
+// Ray against the entire local vehicle box, including transparent or missing geometry.
+export function boardBodyHit(d,o,v){const a=[-d.w/2-.2,-.25,-d.l/2-.2],b=[d.w/2+.2,Math.max(d.h||1.7,1),d.l/2+.2];let lo=0,hi=20;for(let i=0;i<3;i++){if(Math.abs(v[i])<1e-8){if(o[i]<a[i]||o[i]>b[i])return null;continue}let u=(a[i]-o[i])/v[i],w=(b[i]-o[i])/v[i];if(u>w)[u,w]=[w,u];lo=Math.max(lo,u);hi=Math.min(hi,w);if(lo>hi)return null}return lo}
+export function closestBoardable(options){const sorted=options.filter(Boolean).sort((a,b)=>a.distance-b.distance);return sorted.find(q=>!q.reason)||sorted[0]||null}
+
+// A torn-off door leaves an opening even if its old hinge angle is zero.
+export function doorPassable(d,minAngle=.48){return !!d&&(d.detached===true||d.angle>=minAngle)}
+export function doorMissing(d,attachment,part){return !!d&&(d.detached===true||!!attachment?.failed||!!attachment?.suspended||!!part?.detached||part?.g?.visible===false)}
