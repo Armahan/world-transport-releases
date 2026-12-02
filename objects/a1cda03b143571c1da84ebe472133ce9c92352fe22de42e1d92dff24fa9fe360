@@ -1,0 +1,27 @@
+// Geographic infrastructure classification. No invented named locations or terrain edits.
+export function hash(x,z,k=0){let a=(Math.imul(Math.floor(x),374761393)+Math.imul(Math.floor(z),668265263)+Math.imul(k,1274126177))|0;a=Math.imul(a^(a>>>13),1274126177);return ((a^(a>>>16))>>>0)/4294967296}
+export function territoryKind(e={}){const t=e.tags||{},s=[e.kind,e.category,t.landuse,t.natural,t.man_made,t.industrial,t.power,t.generator_source,t.amenity,t.highway,t.railway,t.class,t.subclass,t.harbour,t.crop].filter(Boolean).join(' ').toLowerCase();
+ if(/wind_turbine|generator:wind|\bwind\b/.test(s))return 'wind';
+ if(/\bdam\b|hydroelectric/.test(s))return 'dam';
+ if(/harbou?r|port_terminal|container_terminal|shipyard|dockyard|marina|\bdock\b/.test(s))return 'port';
+ if(/solar|substation|power_plant|power_station|power_generator/.test(s))return 'energy';
+ if(/quarry|open_pit|mine/.test(s))return 'quarry';
+ if(/construction|roadworks/.test(s))return 'works';
+ if(/marketplace|street_market/.test(s))return 'market';
+ if(/vineyard|orchard|farmland|farmyard|greenhouse|plantation|crop|allotments/.test(s))return 'farm';
+ if(/industrial|warehouse|factory|works|logistics/.test(s))return 'industry';
+ if(/rest_area|services|service_area|toll_booth/.test(s))return 'service';
+ return null;
+}
+export function cropKind(e,geo,bio){const t=e.tags||{},s=[e.kind,e.category,t.crop,t.produce,t.trees,t.landuse].filter(Boolean).join(' ').toLowerCase();
+ if(/vineyard|grape/.test(s))return 'vine';if(/olive/.test(s))return 'olive';if(/orchard|fruit/.test(s))return 'orchard';if(/rice/.test(s))return 'rice';if(/maize|corn/.test(s))return 'maize';if(/wheat|barley|cereal/.test(s))return 'wheat';if(/banana|plantation|sugarcane/.test(s))return 'tropical';
+ if(/farmyard|greenhouse/.test(s))return null;if(!/farmland|crop|allotments/.test(s))return null;
+ // Generic mapped arable fields remain generic where crop is unknown.
+ if(['desert','dunes','polar','tundra'].includes(bio))return 'dry';return 'field';
+}
+export function insideRing(x,z,r){let yes=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a.z>z)!==(b.z>z)&&x<(b.x-a.x)*(z-a.z)/(b.z-a.z)+a.x)yes=!yes}return yes}
+export function insideParcel(x,z,rs){return !!rs?.[0]?.length&&insideRing(x,z,rs[0])&&!rs.slice(1).some(r=>insideRing(x,z,r))}
+export function fieldAxes(r){let best=0,angle=0;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],dx=b.x-a.x,dz=b.z-a.z,d=dx*dx+dz*dz;if(d>best){best=d;angle=Math.atan2(dx,dz)}}return angle}
+export function railPoints(e){return Array.isArray(e?.points)&&e.points.length>1&&!e.tunnel&&!e.bridge&&!/subway|funicular|monorail|abandoned|disused|construction|proposed|tram/.test(e.kind||'')?e.points:[]}
+export function railSegment(a,b){const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);return Number.isFinite(l)&&l>.7?{a,b,l,angle:Math.atan2(dx,dz),dx:dx/l,dz:dz/l}:null}
+export function trainPosition(segments,time,speed=9,offset=0){const total=segments.reduce((n,s)=>n+s.l,0);if(total<35)return null;let p=((time*speed+offset)%(2*total)+2*total)%(2*total),forward=p<total;if(!forward)p=2*total-p;for(let i=0;i<segments.length;i++){const s=segments[i];if(p<=s.l||i===segments.length-1){const u=Math.max(0,Math.min(1,p/s.l));return {x:s.a.x+(s.b.x-s.a.x)*u,z:s.a.z+(s.b.z-s.a.z)*u,y:s.a.y+(s.b.y-s.a.y)*u,angle:s.angle+(forward?0:Math.PI),forward}}p-=s.l}return null}
