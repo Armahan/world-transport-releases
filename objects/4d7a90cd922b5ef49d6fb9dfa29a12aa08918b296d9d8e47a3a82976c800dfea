@@ -1,0 +1,182 @@
+// Visual-only environmental memory and local contacts. Never writes collision/vehicle state.
+const clamp=(v,a=0,b=1)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):a;
+const finitePoint=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.z);
+const decay=(value,dt,seconds)=>value*Math.exp(-dt/seconds);
+export function weatherCell(lat,lon){
+ if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90)return null;
+ const x=((lon+180)%360+360)%360, row=Math.min(719,Math.floor((lat+90)*4)),midLat=(row+.5)/4-90,n=Math.max(1,Math.round(1440*Math.cos(midLat*Math.PI/180)));
+ return row+':'+n+':'+Math.floor(x/360*n);
+}
+export function evolveSurface(previous={},seconds=0,o={}){
+ const dt=clamp(seconds,0,1800),rain=clamp(o.rain),snow=o.snow?rain:0,liquid=o.snow?0:rain,wind=clamp(o.wind,0,130),day=clamp(o.day),temp=clamp(o.temperature,-50,60);
+ const drying=clamp(355-wind*1.8-Math.max(0,temp)*3.2-day*110,65,620);
+ const melt=clamp(1440-wind*4-Math.max(0,temp)*52-day*155,85,2200);
+ const oldSnow=clamp(previous.snow),nextSnow=snow>0?oldSnow+(1-oldSnow)*(1-Math.exp(-dt*snow/68)):decay(oldSnow,dt,temp<=0?2600:melt);
+ const initial=Math.max(clamp(previous.wet),Math.max(0,oldSnow-nextSnow)*.54);
+ const wet=liquid>0?1-(1-initial)*Math.exp(-dt*liquid/41):decay(initial,dt,drying);
+ return {wet:clamp(wet),snow:clamp(nextSnow)};
+}
+export function createSurfaceMemory(options={}){
+ const cells=new Map(),cap=Math.floor(clamp(options.max??48,1,128)),ttl=45*60*1000;
+ let last=-Infinity,current=null,value={wet:0,snow:0},space=null;
+ return {
+  update(now,position,weather={},world='outdoor'){
+   if(!Number.isFinite(now))return value;
+   if(world!==space){cells.clear();last=-Infinity;current=null;space=world;value={wet:0,snow:0};}
+   const cell=weatherCell(position?.lat,position?.lon);
+   if(!cell)return value;
+   if(cell===current&&now-last<500&&now>=last)return value;
+   const rain=clamp(weather.rain),snowing=!!weather.snow;
+   const prev=cells.get(cell),age=prev?Math.max(0,now-prev.at):Infinity;
+   // Weather away from the player is not simulated. Let old surface states relax.
+   const observed=prev&&cell===current&&age<=20000;
+   let next=prev&&age<=ttl?evolveSurface(prev,age/1000,observed?weather:{...weather,rain:0}):{wet:0,snow:0};
+   if(!prev&&!snowing&&rain>0)next.wet=Math.max(next.wet,Math.min(.34,rain*.5));
+   if(!prev&&snowing&&rain>0)next.snow=Math.min(.35,rain*.48);
+   value=next;current=cell;last=now;
+   cells.delete(cell);cells.set(cell,{...next,at:now});while(cells.size>cap)cells.delete(cells.keys().next().value);
+   return next;
+  },
+  snapshot:()=>value,
+  checkpoint(now,time=Date.now()){
+   if(!Number.isFinite(now+time)||!['earth','test'].includes(space))return null;
+   const rows=[];
+   for(const [id,q] of cells){const age=Math.max(0,now-q.at);if(age<=ttl&&(q.wet>.025||q.snow>.025))rows.push([id,Math.round(q.wet*255),Math.round(q.snow*255),Math.round(age)]);}
+   return rows.length?{v:1,world:space,at:time,rows}:null;
+  },
+  restore(save,world,now,time=Date.now()){
+   if(save?.v!==1||save.world!==world||!['earth','test'].includes(world)||!Number.isFinite(now+time)||!Number.isFinite(save.at)||save.at>time||time-save.at>ttl||!Array.isArray(save.rows)||save.rows.length>128)return false;
+   cells.clear();last=-Infinity;current=null;space=world;value={wet:0,snow:0};
+   for(const q of save.rows.slice(-cap)){
+    if(!Array.isArray(q)||q.length!==4||typeof q[0]!=='string'||!/^\d{1,3}:\d{1,4}:\d{1,4}$/.test(q[0])||!q.slice(1).every(Number.isFinite)||q[1]<0||q[2]<0||q[1]>255||q[2]>255||q[3]<0||q[3]+time-save.at>ttl)continue;
+    cells.set(q[0],{wet:q[1]/255,snow:q[2]/255,at:now-(q[3]+time-save.at)});
+   }
+   return cells.size>0;
+  },
+  diagnostics(){return {cells:cells.size,max:cap,wet:value.wet,snow:value.snow};}
+ };
+}
+const life=(now,row)=>clamp(1-(now-row.at)/row.ttl);
+export function createContactHistory(capacity=4){
+ const cap=Math.floor(clamp(capacity,1,8)),rows=[];
+ return {write(now,p){
+  if(!Number.isFinite(now)||!finitePoint(p)||!Number.isFinite(p.r)||p.r<=0)return false;
+  const i=rows.findIndex(q=>(q.x-p.x)**2+(q.z-p.z)**2<.24**2);
+  if(i>=0)rows.splice(i,1);
+  rows.unshift({x:p.x,z:p.z,r:clamp(p.r,.22,1.25),at:now,ttl:1350,strength:clamp(p.strength),dx:clamp(p.dx,-1,1),dz:clamp(p.dz,-1,1)});
+  if(rows.length>cap)rows.length=cap;
+  return true;
+ }, live(now){for(let i=rows.length-1;i>=0;i--)if(life(now,rows[i])<=0)rows.splice(i,1);return rows;},
+ influence(now,x,z,out={x:0,z:0,push:0}){
+  let dx=0,dz=0,w=0;for(const q of rows){const a=x-q.x,b=z-q.z,bend=clamp(1-Math.hypot(a,b)/q.r)*life(now,q)*q.strength;if(bend<=0)continue;const d=Math.hypot(a,b)||1;dx+=(a/d*.45+q.dx*.55)*bend;dz+=(b/d*.45+q.dz*.55)*bend;w=Math.max(w,bend);}
+  out.x=dx;out.z=dz;out.push=w;return out;
+ },clear(){rows.length=0;}};
+}
+export function contactKind(p,ground,cover,water){
+ if(!finitePoint(p)||!Number.isFinite(p.y)||!Number.isFinite(ground))return null;
+ if(water&&(cover===8||!Number.isFinite(cover))&&Number.isFinite(water.level)&&Number.isFinite(water.bottom)){
+  const depth=water.level-Math.max(ground,water.bottom);
+  if(depth>.025&&depth<.85&&p.y<=water.level+.23&&p.y>=water.bottom-.15)return {kind:'ripple',y:water.level};
+ }
+ if(Math.abs(p.y-ground)>.48||![1,2,3,4,9,10,11,15].includes(cover))return null;
+ return {kind:'vegetation',y:ground};
+}
+export function createPhysicalWorld(T,scene,env){
+ const input=Array.from({length:4},()=>new T.Vector4()),info=Array.from({length:4},()=>new T.Vector2()),history=createContactHistory(4),rows=[],obj=new T.Object3D();
+ const uniform={value:input},direction={value:info},count={value:0};
+ const mat=new T.MeshBasicMaterial({color:0xb8d0d5,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});
+ const geo=new T.RingGeometry(.78,1,16),alpha=new T.InstancedBufferAttribute(new Float32Array(8),1).setUsage(T.DynamicDrawUsage);
+ geo.setAttribute('wtContactAlpha',alpha);
+ mat.onBeforeCompile=s=>{
+  s.vertexShader='attribute float wtContactAlpha; varying float wtContactFade;\n'+s.vertexShader;
+  s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwtContactFade=wtContactAlpha;');
+  s.fragmentShader='varying float wtContactFade;\n'+s.fragmentShader;
+  s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=wtContactFade;');
+ };
+ mat.customProgramCacheKey=()=> 'outdoor-contact-ripple-v1';
+ const ripple=new T.InstancedMesh(geo,mat,8);
+ ripple.count=0;ripple.visible=false;ripple.frustumCulled=false;ripple.name='outdoor-contact-ripples';ripple.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(ripple);
+ let last=-Infinity,key=null,rejected=0,previous=null;
+ function clear(){history.clear();rows.length=0;count.value=0;ripple.count=0;ripple.visible=false;previous=null;last=-Infinity;}
+ function installGrass(material){
+  const before=material.onBeforeCompile,prior=material.customProgramCacheKey();material.customProgramCacheKey=()=>prior+'-contact-v1';
+  material.onBeforeCompile=function(s){
+   before.call(this,s);s.uniforms.wtContact=uniform;s.uniforms.wtContactDirection=direction;s.uniforms.wtContactCount=count;
+   s.vertexShader='uniform vec4 wtContact[4]; uniform vec2 wtContactDirection[4]; uniform float wtContactCount;\n'+s.vertexShader;
+   s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`#ifdef USE_INSTANCING
+   if (wtContactCount > .5) {
+    vec2 wtCenter=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xz;
+    vec2 wtBend=vec2(0.); float wtFlatten=0.;
+    for(int wtIndex=0;wtIndex<4;wtIndex++){
+     if(float(wtIndex)>=wtContactCount) break;
+     vec4 wtC=wtContact[wtIndex]; vec2 wtDelta=wtCenter-wtC.xy;
+     float wtDistance=length(wtDelta);
+     float wtInfluence=(1.-smoothstep(.06,max(.22,wtC.z),wtDistance))*wtC.w;
+     wtBend+=(wtDelta/max(wtDistance,.08)*.45+wtContactDirection[wtIndex]*.55)*wtInfluence;
+     wtFlatten=max(wtFlatten,wtInfluence);
+    }
+    vec2 wtAxisX=normalize((modelMatrix*instanceMatrix[0]).xz);
+    vec2 wtAxisZ=normalize((modelMatrix*instanceMatrix[2]).xz);
+    transformed.xz+=vec2(dot(wtBend,wtAxisX),dot(wtBend,wtAxisZ))*max(0.,position.y)*.55;
+    transformed.y*=1.-wtFlatten*.55;
+   }
+   #endif
+   #include <project_vertex>`);
+  };
+  material.needsUpdate=true;
+ }
+ function update(now,{enabled=false,key:world=null,quality=1,points=()=>[],speed=0}={}){
+  if(key!==world){clear();key=world;}
+  if(!enabled){if(previous||rows.length||count.value||last!==-Infinity)clear();return;}
+  if(!Number.isFinite(now)||now-last<(quality===0?125:85))return;
+  last=now;const pp=points();if(!Array.isArray(pp))return;
+  const lead=pp.find(finitePoint),ax=lead?.x??0,az=lead?.z??0,move=lead&&previous?Math.hypot(ax-previous.x,az-previous.z):0;
+  if(move>40){history.clear();rows.length=0;}
+  if(lead&&speed>.18&&(!previous||move>.10)){
+   const dx=previous&&move>.01&&move<40?(ax-previous.x)/move:0,dz=previous&&move>.01&&move<40?(az-previous.z)/move:0;
+   for(const p of pp.slice(0,quality===0?2:4)){
+    if(!finitePoint(p))continue;
+    const ground=env.ground(p.x,p.z),cover=env.cover(p.x,p.z),inWater=env.isWater(p.x,p.z),w=inWater?env.water(p.x,p.z):null;
+    const paved=env.paved(p.x,p.z,p.y),k=contactKind(p,ground,paved?14:inWater?8:cover,w);
+    if(k?.kind==='vegetation')history.write(now,{x:p.x,z:p.z,r:p.wheel?.76:.85,strength:Math.min(.95,.48+speed*.08),dx,dz});
+    else if(k?.kind==='ripple'){
+     if(!rows.some(q=>now-q.at<360&&Math.hypot(p.x-q.x,p.z-q.z)<.57))rows.push({x:p.x,z:p.z,y:k.y,at:now,ttl:quality===0?760:1100,scale:p.wheel?1:.67});
+     if(rows.length>8)rows.shift();
+    }else rejected++;
+   }
+   previous={x:ax,z:az};
+  }
+  const contacts=history.live(now);count.value=contacts.length;
+  for(let i=0;i<contacts.length;i++){const c=contacts[i];input[i].set(c.x,c.z,c.r,life(now,c)*c.strength);info[i].set(c.dx,c.dz);}
+  ripple.count=0;for(let i=rows.length-1;i>=0;i--){
+   const q=rows[i],l=life(now,q);if(l<=0){rows.splice(i,1);continue;}
+   const w=env.water(q.x,q.z);if(!w||!Number.isFinite(w.level))continue;
+   obj.position.set(q.x,w.level+.021,q.z);obj.rotation.set(-Math.PI/2,0,0);obj.scale.setScalar((.13+(1-l)*.95)*q.scale);obj.updateMatrix();
+   alpha.setX(ripple.count,Math.min(1,l*1.6,(1-l)*8));ripple.setMatrixAt(ripple.count++,obj.matrix);
+  }
+  ripple.visible=ripple.count>0;if(ripple.visible){ripple.instanceMatrix.needsUpdate=true;alpha.needsUpdate=true;}
+ }
+ return {update,installGrass,clear,hasInfluences:()=>count.value>0,influence:(now,x,z,out)=>history.influence(now,x,z,out),diagnostics:()=>({contacts:count.value,ripples:rows.length,rejected}),dispose(){clear();scene.remove(ripple);ripple.geometry.dispose();mat.dispose();}};
+}
+// Contextual one-shots feed the existing weather/effects mix and emitter pool.
+export function ambientDetail(o={},seed=0){
+ const q=clamp(seed),speed=clamp(o.speed,0,150),rain=clamp(o.rain),far=clamp(o.listenerHeight,0,1000);
+ if(!o.landscapeActive||o.air||o.underwater||clamp(o.tunnel)>.25||speed>13||far>16||rain>.76)return null;
+ const cabin=o.inside?(clamp(o.open)>.16?.22+clamp(o.open)*.38:.06):1;
+ const quiet=(1-speed/14)*(1-rain*.68)*cabin;
+ if(quiet<.07||q<.16)return null;
+ if(o.cover===1&&clamp(o.nature)>.45)return {kind:'understory',amp:quiet,distance:13+q*13,height:.38};
+ if([5,14].includes(o.cover)&&o.settled&&(!o.night||o.activityNight)&&q<.78)return {kind:q<.55?'door':'work',amp:quiet*.74,distance:13+q*9,height:1.15};
+ if([2,3,6,9,10].includes(o.cover)&&!o.night&&q<.53)return {kind:'rustle',amp:quiet*.70,distance:13+q*10,height:.35};
+ return null;
+}
+
+// Material appearance only; geographic seed stable after streaming or rebasing.
+export function patinaTint(hex,lat,lon,{material='wood',humidity=.5,use=.5}={}){
+ if(!Number.isFinite(hex)||!Number.isFinite(lat)||!Number.isFinite(lon))return hex;
+ const ix=Math.floor((((lon+180)%360+360)%360)*10000),iz=Math.floor((lat+90)*10000);
+ let a=(Math.imul(ix,374761393)+Math.imul(iz,668265263))|0;
+ a=Math.imul(a^(a>>>13),1274126177);const q=((a^(a>>>16))>>>0)/4294967296;
+ const wet=clamp(humidity),exposure=clamp(use),age=clamp((q-.18)*.85)*(1-exposure*.54),moss=wet*age*(material==='wall'?.29:.12),wash=(1-wet)*age*.13;
+ let out=0;for(let i=2;i>=0;i--){const c=(hex>>>(i*8))&255, damp=[.59,.77,.53][2-i],tan=[.91,.73,.52][2-i];out=(out<<8)|Math.round(clamp(c*(1-moss-wash)+255*(moss*damp+wash*tan)-age*7,0,255));}return out;
+}

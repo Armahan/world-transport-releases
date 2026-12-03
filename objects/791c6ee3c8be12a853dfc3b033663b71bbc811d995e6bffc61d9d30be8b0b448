@@ -1,0 +1,84 @@
+// Compact local world journal. Shared camp authority stays in the existing network contract.
+import {sanitizeCamp} from './exploration-shared.js?v=210';
+export const MEMORY_KEY='wt-world-memory-v1';
+export const MEMORY_LIMITS=Object.freeze({entries:144,cell:12,bytes:105000,writeInterval:2500});
+const sourceKinds=new Set(['mapped','inferred','simulated','legacy']);
+const categories=new Set(['refuge','viewpoint','picnic','cave','port','water','landscape','camp','halt','scenic']);
+const schemas={camp:0,discovery:0,visit:180*864e5,incident:7*864e5,trace:2*36e5};
+const finite=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
+const label=(s,n)=>typeof s==='string'?s.replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
+const utf8=new TextEncoder();
+const weight=v=>v.type==='camp'?5:v.note?4:v.type==='discovery'?3:v.type==='visit'?2:1;
+const lower=(a,b)=>weight(a)-weight(b)||a.at-b.at;
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+export function memoryCell(lat,lon){return Math.floor((lat+90)*100)+':'+Math.floor((lon+180)*100)}
+export function mappedStop(tags={}){
+ if(!tags||typeof tags!=='object')return null;
+ const a=tags.amenity,t=tags.tourism,n=tags.natural,l=tags.leisure;
+ let type=null;
+ if(t==='alpine_hut'||t==='wilderness_hut'||a==='shelter'&&['basic_hut','lean_to','weather_shelter','picnic_shelter'].includes(tags.shelter_type))type='refuge';
+ else if(t==='viewpoint')type='viewpoint';
+ else if(t==='picnic_site'||l==='picnic_table')type='picnic';
+ else if(n==='cave_entrance')type='cave';
+ else if(l==='marina'||a==='ferry_terminal')type='port';
+ if(!type)return null;
+ const title={refuge:'Refuge',viewpoint:'Belvédère',picnic:'Aire de pique-nique',cave:'Entrée de grotte',port:'Halte portuaire'}[type],name=label(tags.name,80);
+ return {type,label:title+(name?' · '+name:''),restricted:['private','no','customers','permit'].includes(tags.foot||tags.access)};
+}
+export function stopAccess(q={}){
+ return q.ready===true&&q.grounded!==false&&!q.blocked&&!q.water&&!q.restricted&&typeof q.road==='number'&&q.road>=1&&finite(q.slope,0,.26)&&finite(q.distance,0,9);
+}
+export function normalizeMemoryEntry(v,now){
+ if(!v||typeof v!=='object'||!own(schemas,v.type)||!['earth','test'].includes(v.world)||!finite(v.lat,-90,90)||!finite(v.lon,-180,180))return null;
+ const id=label(v.id,140),name=label(v.name,100);
+ if(!id||!name||!finite(v.at,0,now+300000))return null;
+ if(v.type==='camp'&&id!=='camp')return null;
+ const ttl=schemas[v.type];
+ if(ttl&&(!finite(v.expires,v.at,v.at+ttl)||v.expires<=now))return null;
+ const entry={id,type:v.type,world:v.world,lat:v.lat,lon:v.lon,at:v.at,name,category:categories.has(v.category)?v.category:'scenic',source:sourceKinds.has(v.source)?v.source:'simulated',cell:memoryCell(v.lat,v.lon)};
+ if(v.type==='camp')entry.heading=Number.isFinite(v.heading)?Math.atan2(Math.sin(v.heading),Math.cos(v.heading)):0;
+ const description=label(v.description,340),note=label(v.note,220),variant=label(v.variant,80);
+ if(description)entry.description=description;if(note)entry.note=note;if(variant)entry.variant=variant;if(ttl)entry.expires=v.expires;
+ return entry;
+}
+export function createWorldMemory(storage,{clock=()=>Date.now()}={}){
+ const entries=new Map();let dirty=false,lastFlush=-Infinity,rejected=0,writeErrors=0,migrated=0;
+ const key=v=>v.world+'|'+v.type+'|'+v.id;
+ function read(k){try{const s=storage?.getItem(k);return s&&s.length<=2*MEMORY_LIMITS.bytes?JSON.parse(s):null}catch{return null}}
+ function evict(now){
+  const before=entries.size,bins=new Map();
+  for(const [k,v] of entries){if(v.expires&&v.expires<=now){entries.delete(k);continue}
+   const b=v.world+'|'+v.cell;if(!bins.has(b))bins.set(b,[]);bins.get(b).push(v);}
+  for(const vs of bins.values())if(vs.length>MEMORY_LIMITS.cell)for(const v of vs.sort(lower).slice(0,vs.length-MEMORY_LIMITS.cell))entries.delete(key(v));
+  if(entries.size>MEMORY_LIMITS.entries)for(const v of [...entries.values()].sort(lower).slice(0,entries.size-MEMORY_LIMITS.entries))entries.delete(key(v));
+  if(entries.size!==before)dirty=true;
+ }
+ function stamp(v,now=clock()){const ttl=schemas[v.type];return normalizeMemoryEntry({...v,at:v.at??now,...(ttl?{expires:v.expires??now+ttl}:{})},now)}
+ const stored=read(MEMORY_KEY),now=clock();let future=stored?.version>1;
+ if(stored?.version===1&&Array.isArray(stored.entries)){
+  for(const raw of stored.entries.slice(-MEMORY_LIMITS.entries)){const v=normalizeMemoryEntry(raw,now);if(v)entries.set(key(v),v);else{rejected++;dirty=true}}
+ }else if(!future){
+  const previous=read('wt-discoveries-v1');
+  for(const raw of (Array.isArray(previous)?previous.slice(-100):[])){
+   const v=stamp({id:raw?.key,type:'discovery',name:raw?.name,world:'earth',lat:raw?.lat,lon:raw?.lon,at:0,source:'legacy',category:raw?.variant?'landscape':'scenic',description:raw?.description,variant:raw?.variant});
+   if(v){entries.set(key(v),v);migrated++}
+  }
+  const old=sanitizeCamp(read('wt-hiking-camp-v1'));
+  if(old){const v=stamp({...old,id:'camp',type:'camp',name:'Campement',world:old.test?'test':'earth',source:'legacy'});if(v){entries.set(key(v),v);migrated++}}
+  if(migrated)dirty=true;
+ }
+ evict(now);
+ function put(input){if(!input||typeof input!=='object')return false;const v=stamp(input);if(!v){rejected++;return false}const k=key(v),old=entries.get(k);if(old&&v.type==='discovery')return false;if(old?.note&&!v.note)v.note=old.note;entries.set(k,v);dirty=true;evict(clock());return entries.has(k)}
+ function remove(world,type,id){const yes=entries.delete(key({world,type,id}));if(yes)dirty=true;return yes}
+ function clearJournal(world){let n=0;for(const [k,v] of entries)if(v.world===world&&['discovery','visit'].includes(v.type)){entries.delete(k);n++}if(n)dirty=true;return n}
+ function get(world,type,id){evict(clock());const v=entries.get(key({world,type,id}));return v?{...v}:null}
+ function list(world){evict(clock());return [...entries.values()].filter(v=>v.world===world&&['discovery','visit'].includes(v.type)).sort((a,b)=>a.at-b.at).map(v=>({...v}))}
+ function setNote(world,type,id,note){if(!['discovery','visit'].includes(type))return false;const v=entries.get(key({world,type,id}));if(!v)return false;const t=label(note,220);if(t)v.note=t;else delete v.note;dirty=true;return true}
+ function flush(force=false){const now=clock();if(!dirty||!force&&now-lastFlush<MEMORY_LIMITS.writeInterval)return true;lastFlush=now;
+  evict(now);if(future){writeErrors++;return false}
+  const encode=()=>JSON.stringify({version:1,entries:[...entries.values()]});let s=encode(),bytes=utf8.encode(s).byteLength;
+  if(bytes>MEMORY_LIMITS.bytes){for(const v of [...entries.values()].sort(lower)){entries.delete(key(v));bytes-=utf8.encode(JSON.stringify(v)).byteLength+1;if(bytes<=MEMORY_LIMITS.bytes)break}s=encode()}
+  try{if(!storage)throw new Error('Memory storage unavailable');storage.setItem(MEMORY_KEY,s);dirty=false;return true}catch{writeErrors++;return false}
+ }
+ return {get,put,list,remove,clearJournal,setNote,flush,diagnostics:()=>({entries:entries.size,dirty,rejected,writeErrors,migrated,futureSchema:!!future})};
+}

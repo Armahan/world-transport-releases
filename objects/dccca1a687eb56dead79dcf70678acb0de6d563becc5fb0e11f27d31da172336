@@ -1,0 +1,49 @@
+// Pedestrians are a result of settlement/activity, never road proximity alone.
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+export function activityKind(tags={}){
+ const v=[tags.amenity,tags.shop,tags.tourism,tags.leisure,tags.office,tags.public_transport,tags.highway,tags.class,tags.subclass].filter(Boolean).join(' ').toLowerCase();
+ if(/marketplace|farmers_market/.test(v))return 'market';
+ if(/industrial|factory|warehouse|works/.test(v+' '+[tags.landuse,tags.building].filter(Boolean).join(' ')))return 'industry';
+ if(/beach|water_park/.test(v+' '+(tags.natural||'')))return 'beach';
+ if(/fuel|petrol|gas_station/.test(v))return 'fuel';
+ if(/school|college|university|kindergarten/.test(v))return 'school';
+ if(/hospital|clinic|pharmacy|doctors/.test(v))return 'health';
+ if(/restaurant|fast_food|cafe|bar|pub|food_court/.test(v))return 'food';
+ if(tags.shop||/shop|supermarket|marketplace|grocery|convenience|mall/.test(v))return 'retail';
+ if(/park|playground|sports_centre|stadium|garden/.test(v))return 'leisure';
+ if(/bus_stop|bus_station|stop_position|platform|station/.test(v+' '+(tags.railway||'')))return 'transit';
+ if(tags.office||/office|townhall|bank|post_office/.test(v))return 'work';
+ if(/hotel|motel|guest_house/.test(v))return 'hotel';
+ return null;
+}
+export function settlementActivity({buildings=0,cover=0,hubs=0,test=false}={}){
+ if(test)return 1;
+ // A solitary dwelling does not imply a public sidewalk network.
+ const b=Math.max(0,buildings),h=Math.max(0,hubs);
+ if(b<2&&!h)return 0;
+ return clamp((b>=2?Math.min(.70,.14+b*.065):0)+(cover===5&&b>=2?.12:0)+Math.min(.58,h*.28));
+}
+export function walkableRoad(meta={}){
+ return !meta.bridge&&!meta.tunnel&&!meta.ramp&&!meta.profile?.unsealed&&!/^(motorway|trunk|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link|track|construction|proposed|service_link)$/.test(meta.kind||'');
+}
+export function activitySchedule(kind,hour,rain=0){
+ const h=((Number(hour)||0)%24+24)%24;let v;
+ switch(kind){
+ case 'school':v=h>=7&&h<9||h>=14&&h<17?1:h>=9&&h<14?.28:.025;break;
+ case 'work':v=h>=7&&h<10||h>=16&&h<19?1:h>=10&&h<16?.36:.04;break;
+ case 'retail':v=h>=9&&h<20?.87:h>=7&&h<9||h>=20&&h<22?.26:.025;break;
+ case 'food':v=h>=11&&h<14||h>=18&&h<22?1:h>=7&&h<23?.32:.035;break;
+ case 'leisure':v=h>=8&&h<20?.82:h>=6&&h<22?.25:.02;break;
+ case 'health':v=h>=7&&h<20?.64:.20;break;
+ case 'transit':v=h>=6&&h<9||h>=16&&h<19?1:h>=9&&h<22?.48:.045;break;
+ case 'hotel':v=h>=7&&h<11||h>=17&&h<22?.65:.16;break;
+ default:v=h>=7&&h<20?.60:h>=5&&h<23?.25:.035;
+ }return v*(1-clamp(rain)*(kind==='transit'||kind==='health'?.18:.65));
+}
+export function passengerDemand({actual=false,activity=0,hour=12,rain=0}={}){
+ const a=clamp(activity);
+ if(!actual&&a<.2)return 0;
+ // An isolated mapped rural stop may have one occasional rider, not a crowd.
+ return (actual?Math.max(.065,a):a*.8)*activitySchedule('transit',hour,rain);
+}
+export function actorQuota(routeCount,cap){return Math.max(0,Math.min(Math.floor(cap||0),Math.floor(routeCount*2)))}

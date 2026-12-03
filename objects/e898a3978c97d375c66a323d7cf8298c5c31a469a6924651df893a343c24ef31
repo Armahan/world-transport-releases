@@ -1,0 +1,48 @@
+// Secondary pose only: never drives position, input, camera, contact or networking.
+const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,Number.isFinite(x)?x:lo));
+const smooth=(a,b,dt,rate)=>a+(b-a)*(-Math.expm1(-dt*rate));
+const tau=2*Math.PI;
+function hash(id){let n=2166136261;for(const c of String(id))n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;}
+export function createSecondaryPose(seed=0){
+ const h=hash(seed),u=(h&65535)/65535,v=(h>>>16)/65535;
+ return {time:0,last:null,phase:u*tau,period:3.1+v*1.65,habit:v*tau,side:u<.5?-1:1,
+  rest:0,effort:0,exposure:0,shift:0,breathe:0,headYaw:0,headPitch:0,headRoll:0,shoulder:0,
+  feet:[0,0],footPitch:0,groundAt:-Infinity,groundKey:''};
+}
+// Shape state in seconds so pauses and independent rendering rates do not cause leaps.
+export function stepSecondaryPose(s,{dt=1/60,mode='standing',moving=false,grounded=true,protectedPose=false,speed=0,steering=0,context=null}={}){
+ dt=clamp(dt,0,.10); const standing=mode==='standing',mounted=mode==='mounted';
+ const quiet=grounded&&!protectedPose&&!moving;
+ const speedAbs=Math.abs(Number.isFinite(speed)?speed:0);
+ const effort=standing&&moving&&grounded&&!protectedPose?clamp((speedAbs-1.6)/2.8):0;
+ const wind=Math.abs(Number.isFinite(context?.wind)?context.wind:0),temperature=Number.isFinite(context?.temperature)?context.temperature:20;
+ const weather=context?clamp(.65*clamp(context.rain)+.4*clamp(context.snow)+.45*clamp((wind-3)/12)+.50*clamp((12-temperature)/19)+.30*clamp((temperature-33)/13)):0;
+ s.time+=dt;
+ s.rest=smooth(s.rest,quiet?1:0,dt,quiet?2.3:9);
+ s.effort=smooth(s.effort,effort,dt,effort>s.effort?.43:.15);
+ s.exposure=smooth(s.exposure,protectedPose||!grounded?0:weather,dt,2.4);
+ s.phase=(s.phase+dt*(1+.80*s.effort)/s.period*tau)%tau;
+ const cycle=s.phase;
+ const idleBeat=(s.time/(8+s.period))*tau+s.habit;
+ const rest=s.rest;
+ const glance=Math.sin(idleBeat)*Math.pow(Math.abs(Math.cos(idleBeat*.461)),9)*rest;
+ const mirror=mode==='seated'?clamp(steering,-.6,.6)*.20*rest:0;
+ const gripWeight=standing?1:mounted?.35:.50;
+ const blend=(key,target)=>s[key]=smooth(s[key],protectedPose||!grounded?0:target,dt,protectedPose?14:7.5);
+ blend('breathe',Math.sin(cycle)*(.006+.009*s.effort)*gripWeight);
+ blend('shift',standing?Math.sin(idleBeat)*.027*rest:0);
+ blend('headYaw',glance*(standing?.26:.13)+mirror);
+ blend('headPitch',glance*.035+s.exposure*.065*gripWeight);
+ blend('headRoll',Math.sin(idleBeat+s.phase)*.055*rest*gripWeight+s.side*s.exposure*.038*gripWeight);
+ blend('shoulder',s.exposure*.041*gripWeight);
+ return s;
+}
+export function steadyGroundPose({x,z,heading,reference,scale,sample}){
+ if(![x,z,heading,reference,scale].every(Number.isFinite)||scale<=0||typeof sample!=='function')return null;
+ const sin=Math.sin(heading),cos=Math.cos(heading),half=.10*scale,stride=.22*scale;
+ const a=sample(x-cos*half,z+sin*half),b=sample(x+cos*half,z-sin*half),front=sample(x+sin*stride,z+cos*stride);
+ if(![a,b,front].every(Number.isFinite)||Math.max(Math.abs(a-reference),Math.abs(b-reference),Math.abs(front-reference))>.19*scale)return null;
+ const grade=(front-(a+b)*.5)/stride;
+ if(Math.abs(grade)>.53||Math.abs(a-b)>.12*scale)return null;
+ return {left:clamp((a-reference)/scale,-.11,.11),right:clamp((b-reference)/scale,-.11,.11),pitch:-Math.atan(grade)};
+}

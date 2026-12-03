@@ -1,0 +1,103 @@
+import {stableSeed,activityRhythm} from './world-context.js';
+const specs={
+ branch:{rarity:.44,duration:42,space:2.1,distance:32},
+ roadsideHelp:{rarity:.34,duration:7,space:4.2,distance:48},
+ gathering:{rarity:.43,duration:26,space:5.4,distance:42},
+ trailPause:{rarity:.54,duration:10,space:1.9,distance:26},
+ siteWork:{rarity:.55,duration:18,space:3.2,distance:42}
+};
+const sq=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
+export function situationKind(tags={},context={}){
+ const facility=String(tags.amenity??tags.subclass??'');
+ if(tags.access==='private'||tags.access==='no'||tags.bridge==='yes'||tags.tunnel==='yes'||tags.location==='underground')return null;
+ const wooded=[1,9,10].includes(context.cover)&&!['desert','dunes','polar'].includes(context.biome);
+ if(wooded&&(context.wind>33||context.wet>.76&&context.wind>22)&&['trailhead','picnic_site','viewpoint','park'].includes(tags.highway||tags.tourism||tags.leisure||facility))return 'branch';
+ if(facility==='parking'&&['surface',undefined].includes(tags.parking))return context.day===0||context.day===6?'gathering':'roadsideHelp';
+ if((tags.landuse==='construction'||tags.construction)&&tags.highway!=='construction')return 'siteWork';
+ if(['trailhead','picnic_site','viewpoint'].includes(tags.highway||tags.tourism||facility))return 'trailPause';
+ return null;
+}
+export function localSituation(site,context){
+ const spec=specs[site.kind];if(!spec||!Number.isFinite(context?.hour)||!Number.isFinite(context?.dayKey))return null;
+ const hour=context.hour,minute=Math.floor(hour*60),window=Math.floor(minute/60),id=site.id;
+ if(site.kind==='siteWork'&&(context.day===0||hour<6.5||hour>17||context.rain>.7))return null;
+ if(site.kind==='gathering'&&(hour<15||hour>21||context.rain>.6))return null;
+ if(site.kind==='trailPause'&&(context.night||context.rain>.70||activityRhythm('leisure',context)<.2))return null;
+ if(site.kind==='roadsideHelp'&&(hour<5||hour>23))return null;
+ const epoch=context.dayKey*24+window,base=stableSeed(id,site.kind,epoch);
+ if(base>=spec.rarity)return null;
+ const start=Math.floor(stableSeed(id,epoch,'start')*(60-spec.duration));
+ const age=minute-window*60-start;
+ if(age<0||age>=spec.duration)return null;
+ return {id:id+':'+site.kind+':'+epoch,age,startsAt:epoch*60+start,endsAt:epoch*60+start+spec.duration,authority:'local-cosmetic'};
+}
+export function findSitePosition(site,env){
+ const spec=specs[site.kind];if(!spec)return null;
+ for(let i=0;i<5;i++){
+  const heading=stableSeed(site.id,i,'rotation')*Math.PI*2;
+  const r=i===0?0:4+i*2.7,x=site.x+Math.sin(heading)*r,z=site.z+Math.cos(heading)*r;
+  const s=spec.space,y=env.ground(x,z);if(!Number.isFinite(y))continue;
+  const points=[[0,0],[s,0],[-s,0],[0,s],[0,-s]];
+  if(!points.every(([dx,dz])=>{const xx=x+dx,zz=z+dz;return env.ready(xx,zz)&&!env.water(xx,zz)&&!env.blocked(xx,zz)&&env.road(xx,zz)>s+.35&&Math.abs(env.ground(xx,zz)-y)<s*.22}))continue;
+  return {x,y,z,heading};
+ }
+ return null;
+}
+export function createLocalHappenings(T,scene,env){
+ const box=new T.BoxGeometry(1,1,1),material=new T.MeshStandardMaterial({roughness:.89}),pieces=new T.InstancedMesh(box,material,42),o=new T.Object3D(),color=new T.Color();
+ pieces.count=0;pieces.frustumCulled=false;pieces.castShadow=false;scene.add(pieces);
+ const active=new Map();let world=null,next=0,rejected=0,candidateCount=0,frameMs=0,used=0;
+ function add(p,x,y,z,w,h,d,c,rot=0){
+  if(used>=42)return;
+  const a=p.heading,xx=p.x+x*Math.cos(a)+z*Math.sin(a),zz=p.z-x*Math.sin(a)+z*Math.cos(a);
+  o.position.set(xx,p.y+y,zz);o.scale.set(w,h,d);o.rotation.set(0,a+rot,0);o.updateMatrix();
+  pieces.setMatrixAt(used,o.matrix);pieces.setColorAt(used++,color.setHex(c));
+ }
+ function car(p,x,z,c,recovery=false){
+  add(p,x,.52,z,1.43,.57,recovery?3.7:2.9,c);
+  add(p,x,.95,z+(recovery?.64:0),1.2,.43,recovery?1.18:1.43,0x354c56);
+  for(const s of [-1,1])for(const end of [-1,1])add(p,x+s*.68,.28,z+end*.96,.24,.47,.45,0x292a28);
+  add(p,x-.39,.58,z-1.42,.25,.13,.06,0xd18d37);add(p,x+.39,.58,z-1.42,.25,.13,.06,0xd18d37);
+ }
+ function figure(p,x,z,c,angle=0){add(p,x,.87,z,.28,.46,.24,c,angle);add(p,x,1.19,z,.17,.19,.16,0x937760);add(p,x-.065,.37,z,.11,.73,.11,0x333e45);add(p,x+.065,.37,z,.11,.73,.11,0x333e45)}
+ function draw(){
+  used=0;for(const p of active.values()){
+   if(p.kind==='branch'){add(p,0,.14,0,3.8,.29,.28,0x62523b);add(p,-.82,.15,.46,1.9,.13,.11,0x756145,.65);add(p,1.24,.15,-.35,1.1,.13,.12,0x66573c,-.67);add(p,-1.7,.11,.65,1.0,.10,.46,0x516546)}
+   else if(p.kind==='roadsideHelp'){car(p,-1.05,0,0x8c5142);car(p,1.05,0,0xb5a474,true);figure(p,.4,1.85,0xdd9143)}
+   else if(p.kind==='gathering'){car(p,-1.8,-1,0x677e89);car(p,0,-1,0x625f4e);car(p,1.8,-1,0x744c4a);figure(p,-.55,1.6,0x718c84);figure(p,.85,1.9,0x627690,.6)}
+   else if(p.kind==='trailPause'){figure(p,-.48,.24,0x809068);figure(p,.38,.07,0x725965,1.2);add(p,-.62,.84,.12,.17,.29,.16,0xb17e42);add(p,.36,.78,-.13,.14,.27,.11,0x987150)}
+   else {add(p,-.9,.34,0,1.45,.68,.82,0xdb993f);add(p,-.63,.88,0,.65,.42,.71,0x4c5853);add(p,-.22,.55,0,.65,.17,.23,0xba8641,.7);for(const x of [.7,1.4,2.1])add(p,x,.23,.7,.27,.46,.24,0xb77b30);figure(p,.55,-.6,0xd99646)}
+  }
+  pieces.count=used;pieces.instanceMatrix.needsUpdate=true;if(pieces.instanceColor)pieces.instanceColor.needsUpdate=true;
+ }
+ function update(now,position,tiles,context,{enabled,worldKey,quality,mobile}={}){
+  if(world!==worldKey||!enabled){world=worldKey;if(active.size){active.clear();draw()}next=0;if(!enabled)return}
+  if(!context||now<next)return;next=now+(quality>0?800:1400);
+  const started=performance.now(),cap=quality>1&&!mobile?2:1,range=mobile?150:230,rangeSq=range*range;
+  let changed=false;
+  for(const [id,p] of active)if(context.dayKey*1440+context.hour*60>=p.endsAt||context.dayKey*1440+context.hour*60<p.startsAt||sq(position,p)>rangeSq*1.35||!env.ready(p.x,p.z)){active.delete(id);changed=true}
+  if(active.size>cap){active.delete([...active.keys()].at(-1));changed=true}
+  if(active.size<cap){
+   const sites=[];let examined=0;
+   tile: for(const t of tiles){const g=t.grid;
+    if(!g||position.x<g.nx-range||position.x>g.nx+g.sx+range||position.z<g.nz-range||position.z>g.nz+g.sz+range)continue;
+    for(const p of t.sceneryData?.pois||[]){
+     if(++examined>256)break tile;
+     const d=sq(position,p);if(d>rangeSq||d<26**2||!env.ready(p.x,p.z))continue;
+     const kind=situationKind(p.tags,{...context,cover:env.cover(p.x,p.z)});if(!kind||d<specs[kind].distance**2)continue;
+     const geo=env.geo(p.x,p.z);
+     if(!geo||!Number.isFinite(geo.lat+geo.lon))continue;
+     sites.push({id:Math.round(geo.lat*100000)+','+Math.round(geo.lon*100000),kind,x:p.x,z:p.z,d});
+    }
+   }
+   sites.sort((a,b)=>a.d-b.d||a.id.localeCompare(b.id));candidateCount=sites.length;
+   for(const site of sites.slice(0,12)){
+    const state=localSituation(site,context);if(!state||active.has(state.id))continue;
+    const pos=findSitePosition(site,env);if(!pos||sq(position,pos)<specs[site.kind].distance**2||sq(position,pos)<105**2&&env.visible?.(pos)||[...active.values()].some(p=>sq(p,pos)<35**2)){rejected++;continue;}
+    active.set(state.id,{...pos,...state,kind:site.kind});changed=true;if(active.size>=cap)break;
+   }
+  }
+  if(changed)draw();frameMs+=(performance.now()-started-frameMs)*.15;
+ }
+ return {update,diagnostics:()=>({active:[...active.values()].map(({kind,authority})=>({kind,authority})),pieces:pieces.count,candidateCount,rejected,updateMs:frameMs,networkBytes:0})};
+}
