@@ -1,0 +1,65 @@
+// Local at-grade road stitching. No DEM edits, new navigation links or per-frame work.
+// Coordinates are world metres; polygon vertices carry [x,y,z,...interpolated attributes].
+import {clipRoadOverlap,polygonArea} from './road-continuity.js?v=229-junctions';
+const EPS=1e-7,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function roadPolyBounds(poly){let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;for(const p of poly){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}return [x0,z0,x1,z1]}
+export const overlappingBounds=(a,b)=>a[0]<b[2]-EPS&&a[2]>b[0]+EPS&&a[1]<b[3]-EPS&&a[3]>b[1]+EPS;
+export function groundRoad(e,plan){return !!e&&!e.bridge&&!e.tunnel&&!plan?.raisedApproach&&Number(e.layer||0)===0}
+export function junctionInfluence(x,z,candidates,isGround=()=>true){
+ let a=null,b=null,da=Infinity,db=Infinity;
+ for(const q of candidates||[]){if(!isGround(q.e)||q.l<.01)continue;const u=clamp(((x-q.a.x)*q.dx+(z-q.a.z)*q.dz)/(q.l*q.l),0,1),d=Math.hypot(x-q.a.x-u*q.dx,z-q.a.z-u*q.dz)-q.w*.5;
+  if(d>6)continue;
+  if(q.e===a){da=Math.min(da,d);continue}
+  if(q.e===b){db=Math.min(db,d);if(db<da){[a,b]=[b,a];[da,db]=[db,da]}continue}
+  if(d<da){b=a;db=da;a=q.e;da=d}else if(d<db){b=q.e;db=d}
+ }
+ if(!b||da>1.25)return 0;
+ // Only one road in the immediate vicinity is insufficient to create a junction.
+ const t=clamp((db-1.25)/4.75,0,1);return 1-t*t*(3-2*t);
+}
+export function blendJunctionHeight(y,ground,weight,gap=.075){return Number.isFinite(ground)?Math.max(ground+gap,y+(ground+gap-y)*clamp(weight,0,1)):y}
+function clip(poly,distance){
+ if(poly.length<3)return [];
+ const out=[];let p=poly.at(-1),d=distance(p);
+ for(const q of poly){const e=distance(q),a=d>=-EPS,b=e>=-EPS;if(a!==b){const u=clamp(d/(d-e),0,1);out.push(p.map((v,k)=>v+(q[k]-v)*u))}if(b)out.push(q);p=q;d=e}
+ return out.filter((p,i)=>{const q=out[(i+out.length-1)%out.length];return Math.abs(p[0]-q[0])+Math.abs(p[2]-q[2])>EPS});
+}
+// Partition a road triangle along the exact two facets of each terrain grid cell.
+// The max of the two plane heights at the vertices covers the ground throughout
+// each piece. Only retain additional vertices if the original road needed correction.
+export function conformRoadTriangle(poly,grid,terrain,weight=()=>0,gap=.075){
+ const bb=roadPolyBounds(poly),{nx,nz,sx,sz,res}=grid,dx=sx/res,dz=sz/res;
+ const adjust=p=>{const y=blendJunctionHeight(p[1],terrain(p[0],p[2]),weight(p[0],p[2]),gap);return Math.abs(y-p[1])>1e-6?[p[0],y,...p.slice(2)]:p};
+ const simple=()=>{const out=poly.map(adjust);return [out.every((p,i)=>p===poly[i])?poly:out]};
+ if(!(dx>0&&dz>0&&res>0))return simple();
+ // Include the clamped terrain strips just outside a tile. A short seam lip or
+ // wide shoulder must not bypass the exact checks for its interior portion.
+ const lo=(v,n,d)=>clamp(Math.floor((v-n)/d),-1,res),hi=(v,n,d)=>clamp(Math.floor((v-n-EPS)/d),-1,res);
+ const i0=lo(bb[0],nx,dx),i1=hi(bb[2],nx,dx),j0=lo(bb[1],nz,dz),j1=hi(bb[3],nz,dz);
+ if((i1-i0+1)*(j1-j0+1)>64)return simple();
+ if(i0===i1&&j0===j1){if(i0<0||i0>=res||j0<0||j0>=res)return simple();const side=p=>(p[0]-nx-i0*dx)/dx+(p[2]-nz-j0*dz)/dz-1;if(poly.every(p=>side(p)<=EPS)||poly.every(p=>side(p)>=-EPS))return simple()}
+ let changed=false;const pieces=[];
+ for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
+  const x=i<0?bb[0]:nx+i*dx,z=j<0?bb[1]:nz+j*dz,X=i<0?nx:i>=res?bb[2]:x+dx,Z=j<0?nz:j>=res?bb[3]:z+dz;
+  const cell=clip(clip(clip(clip(poly,p=>p[0]-x),p=>X-p[0]),p=>p[2]-z),p=>Z-p[2]);if(cell.length<3)continue;
+  const outside=i<0||i>=res||j<0||j>=res,diag=p=>1-(p[0]-x)/dx-(p[2]-z)/dz;
+  const faces=outside?[cell]:[clip(cell,diag),clip(cell,p=>-diag(p))];
+  for(const face of faces){if(face.length<3||polygonArea(face)<EPS)continue;const next=face.map(adjust);if(next.some((p,k)=>p!==face[k]))changed=true;pieces.push(next)}
+ }
+ return changed&&pieces.length?pieces:[poly];
+}
+export function triangleRoadHeight(tri,x,z,tolerance=1e-6){
+ const [a,b,c]=tri,dx=b[0]-a[0],dz=b[2]-a[2],ex=c[0]-a[0],ez=c[2]-a[2],px=x-a[0],pz=z-a[2],den=dx*ez-dz*ex;
+ if(Math.abs(den)<EPS)return null;
+ const u=(px*ez-pz*ex)/den,v=(dx*pz-dz*px)/den;
+ return u>=-tolerance&&v>=-tolerance&&u+v<=1+tolerance?a[1]+(b[1]-a[1])*u+(c[1]-a[1])*v:null;
+}
+// Primary carriageway owns the overlap. Weld secondary edges to its actual plane,
+// not to their independent centreline height. Only called for at-grade geometry.
+export function mergeGroundOverlap(poly,owner,weld=true){
+ const pieces=clipRoadOverlap(poly,owner,true);
+ if(pieces.length===1&&pieces[0]===poly)return pieces;
+ if(!weld)return pieces;
+ return pieces.map(piece=>piece.map(p=>{const y=triangleRoadHeight(owner,p[0],p[2],2e-5);return y===null?p:[p[0],y,...p.slice(2)]}));
+}
+export function roadSurfaceId(e,profile){if(!profile.unsealed)return 14;const s=String(e.surface||'');return s==='sand'?12:s==='mud'?15:/gravel|pebblestone|fine_gravel|compacted/.test(s)?13:6}

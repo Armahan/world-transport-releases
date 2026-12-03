@@ -1,0 +1,33 @@
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function earthworkWeight(distance,step,offset){const core=Math.max(1.2,step*.42),margin=Math.min(16,Math.max(4,Math.abs(offset)*1.5+step*.45));const t=clamp((distance-core)/margin,0,1);return 1-t*t*(3-2*t)}
+export function roadSizeFactor(edge,vehicle){if(!vehicle||!Number.isFinite(vehicle.width))return 1;const width=edge.width??6,need=vehicle.width+.65,preferred=vehicle.length>8?Math.max(5.5,vehicle.width*2+.6):vehicle.width*2+.4;return width<need?25+(need-width)*12:width<preferred?1+(preferred-width)*1.7:1}
+export function exposedSlope(slope,wide,biome,id){if([7,8,12,15].includes(id))return {soil:0,rock:0};const r=clamp((slope-.16)*2.5,0,1),dry=['desert','dry','canyon','dunes'].includes(biome);return {soil:r*(dry?.85:.30+wide*.48),rock:clamp((slope-.38)*2.8,0,1)*(dry?.85:.6+wide*.35)}}
+export function subtractJunction(poly,hull){let inside=poly,out=[];for(let i=0;i<hull.length&&inside.length>=3;i++){const a=hull[i],b=hull[(i+1)%hull.length],side=p=>(b.x-a.x)*(p[2]-a.z)-(b.z-a.z)*(p[0]-a.x),pos=[],neg=[];for(let j=0;j<inside.length;j++){const p=inside[j],q=inside[(j+1)%inside.length],d=side(p),e=side(q);if(d>=-1e-8)pos.push(p);if(d<=1e-8)neg.push(p);if((d>0&&e<0)||(d<0&&e>0)){const t=d/(d-e),v=p.map((x,k)=>x+(q[k]-x)*t);pos.push(v);neg.push(v)}}if(neg.length>=3)out.push(neg);inside=pos;}return out}
+
+export function polygonArea(poly){return Math.abs(poly.reduce((s,p,i)=>{const q=poly[(i+1)%poly.length];return s+p[0]*q[2]-q[0]*p[2]},0))/2}
+export function clipRoadOverlap(poly,other,forceSameLevel=false){
+ const bounds=p=>{let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity,y=0;for(const v of p){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);z0=Math.min(z0,v[2]);z1=Math.max(z1,v[2]);if(!forceSameLevel)y+=v[1]}return [x0,z0,x1,z1,y/p.length]};
+ const a=bounds(poly),b=bounds(other);
+ if(a[2]<=b[0]+1e-6||b[2]<=a[0]+1e-6||a[3]<=b[1]+1e-6||b[3]<=a[1]+1e-6||!forceSameLevel&&Math.abs(a[4]-b[4])>.23)return [poly];
+ const hull=other.map(p=>({x:p[0],z:p[2]}));let signed=0;for(let i=0;i<hull.length;i++){const a=hull[i],b=hull[(i+1)%hull.length];signed+=a.x*b.z-b.x*a.z}if(Math.abs(signed)<1e-8)return [poly];if(signed<0)hull.reverse();const result=subtractJunction(poly,hull).filter(p=>polygonArea(p)>1e-6),area=polygonArea(poly);if(result.reduce((s,p)=>s+polygonArea(p),0)>=area-1e-6)return [poly];return result
+}
+export function lightImpactKind(kind){return ['sign','furniture','bush'].includes(kind)}
+export function bodyImpactEnergy(energy,kind){return kind==='bush'?0:kind==='sign'?Math.min(energy*.04,140):kind==='furniture'?Math.min(energy*.12,650):energy}
+
+/** Merge contact-node work into physical regions before applying vehicle-mass thresholds.
+ * Each joule is assigned once; bounded spatial samples preserve attachment locality. */
+export function aggregateBodyImpacts(hits,yaw=0){
+ const cs=Math.cos(yaw),sn=Math.sin(yaw),groups=new Map();
+ for(const h of hits){
+  const e=h.work;if(!Number.isFinite(e)||e<=0||lightImpactKind(h.target?.a?.kind)||![h.lx,h.ly??1.1,h.lz,h.nx,h.nz,h.speed].every(Number.isFinite))continue;
+  const ax=h.nx*cs-h.nz*sn,az=h.nx*sn+h.nz*cs;if(Math.hypot(ax,az)<1e-6)continue;
+  const side=Math.abs(ax)>Math.abs(az),key=side?(ax>0?'left':'right'):(az>0?'rear':'front');
+  let g=groups.get(key);if(!g){g={work:0,lx:0,ly:0,lz:0,nx:0,nz:0,speed:0,side,points:[],target:h.target};groups.set(key,g)}
+  g.work+=e;g.lx+=h.lx*e;g.ly+=(h.ly??1.1)*e;g.lz+=h.lz*e;g.nx+=h.nx*e;g.nz+=h.nz*e;g.speed=Math.max(g.speed,h.speed);g.points.push(h);
+ }
+ return [...groups.values()].map(g=>{
+  for(const k of ['lx','ly','lz'])g[k]/=g.work;const n=Math.hypot(g.nx,g.nz);if(n>0){g.nx/=n;g.nz/=n}
+  const bins=new Map();for(const h of g.points){const key=(h.ly??1.1)>=g.ly?2:0,side=(g.side?h.lz>=g.lz:h.lx>=g.lx)?1:0;let b=bins.get(key+side);if(!b){b={work:0,lx:0,ly:0,lz:0,nx:g.nx,nz:g.nz,target:h.target};bins.set(key+side,b)}b.work+=h.work;b.lx+=h.lx*h.work;b.ly+=(h.ly??1.1)*h.work;b.lz+=h.lz*h.work}
+  const samples=[...bins.values()].map(b=>({...b,lx:b.lx/b.work,ly:b.ly/b.work,lz:b.lz/b.work}));delete g.points;return {...g,samples};
+ });
+}
