@@ -1,0 +1,5 @@
+# Cybertruck — real EV recordings
+These are substitutes from real electric vehicles, not recordings of the Cybertruck itself. Files are created only after verified retrieval by the importer. No motor oscillator fallback.
+- motor-low.wav / motor-mid.wav / motor-high.wav: justVova, “Acceleration of an electric car”, Tesla Model S Plaid full-throttle recording, CC0 1.0, https://freesound.org/people/justVova/sounds/761685/. Three cropped, seam-crossfaded, normalized mono excerpts, resampled to 32 kHz.
+- road-cabin.wav (optional): tferrino, “electric car - bmw i3 - driving”, CC0 1.0, https://freesound.org/people/tferrino/sounds/405285/. Cropped, seam-crossfaded, normalized mono road recording, not an OEM Cybertruck recording.
+- Existing EV horn: see ../CREDITS.md.
