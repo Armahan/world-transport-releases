@@ -1,0 +1,92 @@
+import {easeGradeOnsets} from './road-grade-profile.js?v=2-curves';
+// Source-first cartography: no inferred connections, no propagated network grade,
+// no removal of legitimate dead ends, no changes to mapped road widths.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const level=e=>e.bridge?1:e.tunnel?-1:0;
+export function* preserveRoads(roads){
+ const out=[],seen=new Set();let duplicates=0,invalid=0;
+ for(const e of roads){const points=e.points.filter((p,i,a)=>finite(p)&&(!i||!finite(a[i-1])||distance(p,a[i-1])>1e-6));if(points.length<2){invalid++;continue}
+ // Exact duplicate with identical metadata only. Never round coordinates or snap endpoints.
+ const tags=Object.keys(e).filter(k=>k!=='points'&&k!=='engineeredWidth').sort().map(k=>[k,e[k]]);
+ const sig=JSON.stringify([tags,points.map(p=>[p.x,p.z])]);if(seen.has(sig)){duplicates++;continue}seen.add(sig);
+ const copy={...e,points};delete copy.engineeredWidth;out.push(copy);if(out.length%64===0)yield;
+ }out.repairStats={duplicates,invalid,gaps:0,orphanLinks:0,orphanRoads:0,deadStubs:0};return out
+}
+export function drapedSection(a,b,center,terrain,lift=.075){
+ const cy=terrain(center.x,center.z),ay=terrain(a.x,a.z),by=terrain(b.x,b.z);
+ // Preserve both sides of the actual terrain. Tiny raised camber keeps the deck visible.
+ let correction=cy-(ay+by)*.5;for(const t of [.25,.75])correction=Math.max(correction,terrain(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)-(ay+(by-ay)*t));correction=clamp(correction,0,.25);
+ return {ay:ay+lift+correction,by:by+lift+correction}
+}
+export function* faithfulNetwork(roads,densify,terrain,{raw=terrain,boundary=()=>false,width=e=>Number(e.width)||6,allowGrade=()=>true,allowGradeCut=false}={}){
+ const out=new Map(),ordinaryBins=new Map(),cell=32,joins=new Map(),key=p=>p.x+','+p.z;
+ for(const e of roads){
+  const pts=densify(e.points,2),n=pts.length;if(n<2)continue;
+  const h=new Float64Array(n),base=new Float64Array(n),d=new Float64Array(n);
+  for(let i=0;i<n;i++){if(i%96===0)yield;const p=pts[i],y=terrain(p.x,p.z);h[i]=base[i]=Number.isFinite(y)?y:i?h[i-1]:0;if(i)d[i]=d[i-1]+distance(p,pts[i-1])}
+  out.set(e,{pts,design:{h,base,d},sourcePreserved:true});
+  if(!level(e)){
+   // Only existing source nodes shared by multiple ways define junctions.
+   for(const p of e.points){const k=key(p);if(!joins.has(k))joins.set(k,{x:p.x,z:p.z,h:terrain(p.x,p.z),roads:new Set()});joins.get(k).roads.add(e)}
+   for(let i=1;i<n;i++){if(i%96===0)yield;const a=pts[i-1],b=pts[i],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);if(l<.001)continue;const q={e,a,b,dx,dz,l,y0:h[i-1],y1:h[i],w:width(e)};for(let x=Math.floor(Math.min(a.x,b.x)/cell);x<=Math.floor(Math.max(a.x,b.x)/cell);x++)for(let z=Math.floor(Math.min(a.z,b.z)/cell);z<=Math.floor(Math.max(a.z,b.z)/cell);z++){const k=x+','+z;if(!ordinaryBins.has(k))ordinaryBins.set(k,[]);ordinaryBins.get(k).push(q)}}
+  }yield
+ }
+ let clearanceStations=0,clearanceConflicts=0,maxGrade=0;const requirements=[],approachNodes=new Map();for(const [e,p] of out){if(e.tunnel)continue;for(const end of [0,p.pts.length-1]){const pt=p.pts[end],k=key(pt),other=p.pts[end===0?1:end-1],len=distance(pt,other)||1,record={e,p,end,dx:(other.x-pt.x)/len,dz:(other.z-pt.z)/len};if(!approachNodes.has(k))approachNodes.set(k,[]);approachNodes.get(k).push(record)}}
+ for(const [e,{pts,design:p}] of out){const n=pts.length,L=p.d[n-1];if(L<.01)continue;
+  if(e.tunnel){for(let i=1;i<n-1;i++){const t=p.d[i]/L,straight=p.base[0]*(1-t)+p.base[n-1]*t;p.h[i]=Math.min(p.base[i],straight)}}
+  else if(e.bridge){
+   // Tagged bridge: extend clearance only through aligned source-connected approaches.
+   const seeds=[];for(let i=0;i<n;i++){if(i%64===0)yield;const a=pts[Math.max(0,i-1)],b=pts[i],next=pts[Math.min(n-1,i+1)],dx=next.x-a.x,dz=next.z-a.z,l=Math.hypot(dx,dz)||1;
+    const gx=Math.floor(b.x/cell),gz=Math.floor(b.z/cell);let need=-Infinity;
+    for(let x=gx-1;x<=gx+1;x++)for(let z=gz-1;z<=gz+1;z++)for(const q of ordinaryBins.get(x+','+z)||[]){const cross=Math.abs(dx*q.dz-dz*q.dx)/(l*q.l);if(cross<.25)continue;const u=clamp(((b.x-q.a.x)*q.dx+(b.z-q.a.z)*q.dz)/(q.l*q.l),0,1),dist=Math.hypot(b.x-q.a.x-q.dx*u,b.z-q.a.z-q.dz*u);if(dist>q.w*.5+1.5)continue;const shared=[e.points[0],e.points.at(-1)].some(p=>distance(p,b)<2&&joins.get(key(p))?.roads.has(q.e));if(shared)continue;need=Math.max(need,q.y0+(q.y1-q.y0)*u+6.8)}
+    const t=p.d[i]/L,deck=p.base[0]*(1-t)+p.base[n-1]*t;
+    p.h[i]=Math.max(p.base[i],deck);
+    if(raw(b.x,b.z)<-.3&&L>20)need=Math.max(need,deck+4.8);
+    if(Number.isFinite(need)&&need>p.h[i]+.05){seeds.push({i,need});clearanceStations++}
+   }
+   for(const seed of seeds)requirements.push({e,at:p.d[seed.i],height:seed.need});
+  }
+  yield
+ }
+ // Local elevation envelope: clearance at every crossing, maximum approach grade 8% above the original profile. Only aligned source-connected approaches are followed.
+ const grade=.08;requirements.sort((a,b)=>b.height-a.height);const coverage=new Map();for(const req of requirements){const prev=coverage.get(req.e)||[];if(prev.some(a=>a.height-grade*Math.abs(a.at-req.at)>=req.height-1e-4))continue;prev.push(req);coverage.set(req.e,prev);const queue=[{e:req.e,at:req.at,height:req.height}],seen=new Map();while(queue.length){const q=queue.shift(),plan=out.get(q.e),p=plan.design,pts=plan.pts,L=p.d.at(-1),signature=q.e;const previous=seen.get(signature)||[];if(previous.some(a=>a.height-grade*Math.abs(a.at-q.at)>=q.height-1e-4))continue;previous.push(q);seen.set(signature,previous);for(let i=0;i<pts.length;i++){if(i%96===0)yield;const y=q.height-grade*Math.abs(p.d[i]-q.at);if(y>p.h[i])p.h[i]=y}for(const end of [0,pts.length-1]){const at=p.d[end],y=q.height-grade*Math.abs(at-q.at);if(y<=p.base[end]+.03)continue;const others=approachNodes.get(key(pts[end]))||[],self=others.find(a=>a.e===q.e&&a.end===end);if(!self)continue;const aligned=others.filter(a=>a.e!==q.e&&a.dx*self.dx+a.dz*self.dz<-.78).sort((a,b)=>(a.e.kind===q.e.kind?-1:0)-(b.e.kind===q.e.kind?-1:0));const next=aligned[0];if(next)queue.push({e:next.e,at:next.p.design.d[next.end],height:y});else if(!boundary(pts[end].x,pts[end].z))clearanceConflicts++}yield}}
+ // Add minor vertical sag curves only after structural planning, without feeding them back
+ // into bridge clearance, adjacency, DEM or tile boundary elevations.
+ const structureBins=new Map(),protectCell=32,structureKey=(x,z)=>Math.floor(x/protectCell)+','+Math.floor(z/protectCell);
+ for(const [e,plan] of out){const p=plan.design;plan.raisedApproach=!e.bridge&&!e.tunnel&&p.h.some((y,i)=>y>p.base[i]+.02);
+  if(e.bridge||e.tunnel||plan.raisedApproach){
+   const keep=Math.min(34,width(e)*.5+10),sq=keep*keep;
+   for(let i=0;i<plan.pts.length;i++){if(i%96===0)yield;const a=plan.pts[i];
+    for(let x=Math.floor((a.x-keep)/protectCell);x<=Math.floor((a.x+keep)/protectCell);x++)for(let z=Math.floor((a.z-keep)/protectCell);z<=Math.floor((a.z+keep)/protectCell);z++){
+     const k=x+','+z;if(!structureBins.has(k))structureBins.set(k,[]);structureBins.get(k).push({a,sq})}}
+  }yield
+ }
+ let gradeRepairs=0;
+ for(const [e,plan] of out){
+  const {design:p,pts}=plan,n=pts.length;
+  if(!e.bridge&&!e.tunnel&&!e.ramp&&!plan.raisedApproach&&!e.roundabout&&!['roundabout','circular'].includes(e.junction)){
+   const anchors=[0,...p.d.filter((_,i)=>joins.get(key(pts[i]))?.roads.size>1),p.d[n-1]];
+   let next=0;const anchorGap=new Float64Array(n);
+   for(let i=0;i<n;i++){while(next+1<anchors.length&&anchors[next+1]<p.d[i])next++;anchorGap[i]=Math.min(p.d[i]-anchors[next],(anchors[next+1]??Infinity)-p.d[i])}
+   plan.gradeCurves=easeGradeOnsets(p.d,p.h,(i,rise,sign)=>{
+    const a=pts[i];if(anchorGap[i]<5||boundary(a.x,a.z))return false;
+    if((structureBins.get(structureKey(a.x,a.z))||[]).some(q=>(q.a.x-a.x)**2+(q.a.z-a.z)**2<=q.sq))return false;
+    return allowGrade(a,pts[Math.max(0,i-1)],pts[Math.min(n-1,i+1)],width(e),rise,e,sign);
+   },{allowCut:allowGradeCut});gradeRepairs+=plan.gradeCurves;
+  }
+  for(let i=1;i<n;i++)maxGrade=Math.max(maxGrade,Math.abs(p.h[i]-p.h[i-1])/Math.max(.001,p.d[i]-p.d[i-1]));yield
+ }
+ out.junctions=[...joins.values()].filter(q=>q.roads.size>1&&Number.isFinite(q.h)).map(q=>({...q,roads:[...q.roads],roundabout:[...q.roads].some(e=>e.roundabout||e.junction==='roundabout'||e.junction==='circular')}));
+ Object.assign(out,{anchorConflicts:0,clearanceStations,clearanceConflicts,gradeRepairs,maxGrade,seamDeviation:0});return out
+}
+
+ // Conservative road crossfall treatment: keep the high edge and raise only the low edge.
+ export function balancedSection(a,b,center,terrain,lift=.075,strength=1){
+  const base=drapedSection(a,b,center,terrain,lift),width=distance(a,b),diff=base.by-base.ay;
+  if(!Number.isFinite(width+diff)||width<.1)return {...base,fillA:0,fillB:0};
+  const rise=Math.min(.70,Math.max(0,Math.abs(diff)-width*.025)*.96)*clamp(strength,0,1);
+  return {ay:base.ay+(diff>0?rise:0),by:base.by+(diff<0?rise:0),fillA:diff>0?rise:0,fillB:diff<0?rise:0}
+ }
+ export function crossfallTransition(distanceToJoin){const t=clamp(distanceToJoin/5,0,1);return t*t*(3-2*t)}

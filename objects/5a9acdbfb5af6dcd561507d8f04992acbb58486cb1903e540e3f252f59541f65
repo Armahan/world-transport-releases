@@ -1,0 +1,107 @@
+import {subtractJunction} from './road-continuity.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+export const ROAD_BANK_MIN=.035;
+export const ROAD_BANK_MAX_WIDTH=6;
+export const PAVED_CROSSFALL=.025;
+export const UNSEALED_CROSSFALL=.04;
+
+// The datum and profile are longitudinal; the terrain determines only which edge drains,
+// never the bank of the driving surface. Junctions and tile edges meet with zero bank.
+export function roadSection(a,b,datum,terrain,{blend=1,unsealed=false}={}){
+ const width=Math.hypot(b.x-a.x,b.z-a.z),ha=terrain(a.x,a.z),hb=terrain(b.x,b.z);
+ const max=width*(unsealed?UNSEALED_CROSSFALL:PAVED_CROSSFALL);
+ const cross=clamp(Number.isFinite(hb-ha)?hb-ha:0,-max,max)*clamp(blend,0,1);
+ return {a,b,ay:datum-cross*.5,by:datum+cross*.5};
+}
+export function sideBankWidth(delta){return delta<0?clamp(-delta*.55+.25,.18,2.4):clamp(delta*2.65,.18,ROAD_BANK_MAX_WIDTH)}
+const bounds=p=>[Math.min(...p.map(v=>v[0])),Math.min(...p.map(v=>v[2])),Math.max(...p.map(v=>v[0])),Math.max(...p.map(v=>v[2]))];
+const signed=(a,b,c)=>(b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]);
+const area=p=>Math.abs(p.reduce((s,q,i)=>s+signed(p[0],q,p[(i+1)%p.length]),0))*.5;
+
+const point=(p)=>[p.x,p.y,p.z];
+function convex(poly){
+ let sign=0;for(let i=0;i<poly.length;i++){const turn=signed(poly[i],poly[(i+1)%poly.length],poly[(i+2)%poly.length]);if(Math.abs(turn)<1e-8)continue;const q=Math.sign(turn);if(sign&&q!==sign)return 0;sign=q}return sign;
+}
+// Adjacent four-corner strips share an edge. On straight runs, expose only the four
+// outer corners to the terrain clipper, rather than fragments from every 2 m station.
+export function appendCutStrip(cuts,previous,a,b,c,d){
+ const A=point(a),B=point(b),C=point(c),D=point(d);
+ const poly=[A,B,D,C];if(!convex(poly)){cuts.push([A,B,C],[B,D,C]);return null}
+ const same=(p,q)=>Math.abs(p[0]-q[0])+Math.abs(p[2]-q[2])<1e-6;
+ const straight=(p,q,r)=>(q[0]-p[0])*(r[0]-q[0])+(q[2]-p[2])*(r[2]-q[2])>=0&&Math.abs(signed(p,q,r))<Math.hypot(r[0]-p[0],r[2]-p[2])*1e-5;
+ if(previous&&same(previous[3],A)&&same(previous[2],B)&&straight(previous[0],A,C)&&straight(previous[1],B,D)&&convex([previous[0],previous[1],D,C])){
+  previous[2]=D;previous[3]=C;return previous;
+ }
+ cuts.push(poly);return poly;
+}
+
+// CPU-side cut masks have the exact same XZ polygons as the replacement road/bank,
+// so there is no texture quantization leak and no extra sampling in material shaders.
+// Keep endpoints as references to the DEM triangle; delayed terrain colour/coast updates
+// can refresh appended vertices without changing the existing regular terrain grid.
+export function* carveRoadbed(g,positions,indices,cuts){
+ if(!cuts.length)return null;
+ const n=g.res,span=n+1,sx=g.sx/n,sz=g.sz/n,rows=new Map();
+ for(let i=0;i<cuts.length;i++){
+  if(i%128===0)yield;
+  const p=cuts[i],orientation=convex(p);if(!orientation)continue;
+  const bb=bounds(p);if(bb[0]>=g.nx+g.sx||bb[2]<=g.nx||bb[1]>=g.nz+g.sz||bb[3]<=g.nz)continue;
+  const hull=(orientation<0?p.slice().reverse():p).map(v=>({x:v[0],z:v[2]}));
+  for(let z=clamp(Math.floor((bb[1]-g.nz)/sz),0,n-1);z<=clamp(Math.floor((bb[3]-g.nz)/sz),0,n-1);z++)
+   for(let x=clamp(Math.floor((bb[0]-g.nx)/sx),0,n-1);x<=clamp(Math.floor((bb[2]-g.nx)/sx),0,n-1);x++){
+    const k=z*n+x;let row=rows.get(k);if(!row)rows.set(k,row=[]);row.push({bb,hull});
+   }
+ }
+ const count=positions.count,refs=[],newIndices=[],weld=new Map();
+ let cutWork=0;
+ for(let i=0;i<indices.length;i+=3){
+  if(i%576===0)yield;
+  const ids=[indices[i],indices[i+1],indices[i+2]];
+  // PlaneGeometry's two triangles are not both anchored at the same minimum vertex.
+  const xx=Math.min(...ids.map(id=>id%span)),zz=Math.min(...ids.map(id=>Math.floor(id/span))),row=rows.get(zz*n+xx);
+  if(!row){newIndices.push(...ids);continue}
+  const tri=ids.map((id,j)=>[positions.getX(id),positions.getY(id),positions.getZ(id),+(j===0),+(j===1),+(j===2)]),bb=bounds(tri);
+  let pieces=[tri];
+  for(const {bb:b,hull} of row){
+   if(b[0]>=bb[2]-1e-7||b[1]>=bb[3]-1e-7||b[2]<=bb[0]+1e-7||b[3]<=bb[1]+1e-7)continue;
+   cutWork+=pieces.length;if(cutWork>=140){cutWork=0;yield}
+   pieces=pieces.flatMap(p=>{const out=subtractJunction(p,hull).filter(q=>area(q)>1e-7);return out.reduce((s,q)=>s+area(q),0)>=area(p)-1e-7?[p]:out});
+   if(!pieces.length)break;
+  }
+  if(pieces.length===1&&pieces[0]===tri){newIndices.push(...ids);continue}
+  for(const piece of pieces){
+   const out=piece.map(p=>{
+    for(let j=0;j<3;j++)if(p[3+j]>.9999999)return ids[j];
+    const k=Math.round(p[0]*100000)+','+Math.round(p[2]*100000);
+    const prior=weld.get(k);if(prior!==undefined)return prior;
+    const index=count+refs.length;refs.push([ids[0],ids[1],ids[2],p[3],p[4],p[5]]);weld.set(k,index);return index;
+   });
+   for(let j=1;j+1<out.length;j++){if(area([piece[0],piece[j],piece[j+1]])>1e-7)newIndices.push(out[0],out[j],out[j+1])}
+  }
+ }
+ return refs.length||newIndices.length!==indices.length?{refs,indices:newIndices}:null;
+}
+
+// Keep only a packed representation resident; each row is three DEM vertex IDs and weights.
+export function* packRoadbedRefs(rows){
+ const data=new Float32Array(rows.length*6);
+ for(let i=0;i<rows.length;i++){if(i%512===0)yield;data.set(rows[i],i*6)}
+ return {length:rows.length,data};
+}
+export function* expandRoadbedAttribute(T,attribute,refs){
+ const out=new attribute.array.constructor((attribute.count+refs.length)*attribute.itemSize);out.set(attribute.array);
+ const next=new T.BufferAttribute(out,attribute.itemSize,attribute.normalized);
+ yield* refreshRoadbedAttribute(next,attribute.count,refs);return next;
+}
+export function* refreshRoadbedAttribute(attribute,first,refs){
+ const stride=attribute.itemSize,data=attribute.array,integers=!(data instanceof Float32Array||data instanceof Float64Array);
+ for(let i=0;i<refs.length;i++){
+  if(i%512===0)yield;
+  let a,b,c,u,v,w;
+  if(refs.data){const d=refs.data,j=i*6;a=d[j];b=d[j+1];c=d[j+2];u=d[j+3];v=d[j+4];w=d[j+5]}
+  else [a,b,c,u,v,w]=refs[i];
+  const k=(first+i)*stride;
+  for(let s=0;s<stride;s++){const value=data[a*stride+s]*u+data[b*stride+s]*v+data[c*stride+s]*w;data[k+s]=integers?Math.round(value):value}
+ }
+ attribute.needsUpdate=true;
+}
