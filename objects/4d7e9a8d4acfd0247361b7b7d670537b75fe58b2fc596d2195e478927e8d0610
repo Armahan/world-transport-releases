@@ -1,0 +1,21 @@
+// Continuous horn sustain and tyre texture. Pure buffer preparation, no runtime downloads.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function sustainWindow(ch,rate,maxSeconds=.8,minSeconds=.12){
+ const n=ch.length;if(!n||!(rate>0))return {start:0,length:0};const win=Math.max(1,Math.floor(rate*.02)),energies=[];let peak=0;
+ for(let a=0;a<n;a+=win){let sum=0;for(let i=a;i<Math.min(n,a+win);i++)sum+=ch[i]*ch[i];const e=Math.sqrt(sum/Math.min(win,n-a));energies.push(e);peak=Math.max(peak,e)}
+ const min=Math.min(n,Math.max(32,Math.floor(minSeconds*rate))),max=Math.min(n,Math.max(min,Math.floor(maxSeconds*rate)));let bestStart=0,bestLen=Math.min(n,max),best=-Infinity;
+ for(let a=0;a<energies.length;a++){if(energies[a]<peak*.43)continue;let sum=0,lo=Infinity,hi=0;for(let b=a;b<energies.length&&(b-a+1)*win<=max+win;b++){const e=energies[b];if(e<peak*.37)break;sum+=e;lo=Math.min(lo,e);hi=Math.max(hi,e);const len=Math.min(n-a*win,(b-a+1)*win);if(len<min)continue;const score=(sum/(b-a+1))/Math.max(1e-8,peak)+.18*len/max-.40*(hi-lo)/Math.max(1e-8,peak);if(score>best){best=score;bestStart=a*win;bestLen=len}}}
+ return {start:bestStart,length:bestLen};
+}
+export function seamlessSustain(ch,rate,{maxSeconds=.8,minSeconds=.12,fadeSeconds=.022,target=.18}={}){
+ const {start,length}=sustainWindow(ch,rate,maxSeconds,minSeconds);if(length<16)return new Float32Array(0);
+ const fade=Math.max(2,Math.min(Math.floor(rate*fadeSeconds),Math.floor(length/5))),n=length-fade,out=new Float32Array(n);let sum=0;
+ for(let i=0;i<n;i++){let x=ch[start+fade+i]||0;if(i>=n-fade){const j=i-(n-fade),a=.5-.5*Math.cos(Math.PI*j/(fade-1));x=x*(1-a)+(ch[start+j]||0)*a}out[i]=x;sum+=x*x}
+ const scale=Math.min(5,target/Math.max(.005,Math.sqrt(sum/n)));for(let i=0;i<n;i++)out[i]=clamp(out[i]*scale,-.92,.92);return out;
+}
+export function driftMix({level=0,speed=0,slip=0,time=0,heavy=false,recorded=false}={}){
+ const s=clamp(level,0,.32),p=clamp(slip,0,2),v=clamp(speed,0,65),t=Number.isFinite(time)?time:0;
+ const blend=clamp(.52+.20*Math.sin(t*.81)+.13*Math.sin(t*2.37+.4)+.09*p,.16,.88);
+ const base=(heavy?.72:.90)+Math.min(.33,v*.006)+Math.min(.18,p*.11);
+ return {primary:s*(recorded?Math.cos(blend*Math.PI/2)*.79:1),secondary:recorded?s*Math.sin(blend*Math.PI/2)*.88:0,texture:s*(recorded?.18:.30),rateA:base*(1+.035*Math.sin(t*1.71)),rateB:base*(.87+.05*Math.sin(t*.63+1.6)),cutoff:(heavy?1500:2450)+v*27+p*320};
+}
