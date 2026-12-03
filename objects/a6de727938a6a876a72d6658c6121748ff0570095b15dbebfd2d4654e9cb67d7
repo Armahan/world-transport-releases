@@ -1,0 +1,54 @@
+const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+export const ROAD_BANK_MIN=.035;
+export const ROAD_BANK_MAX_WIDTH=6;
+export const PAVED_CROSSFALL=.025;
+export const UNSEALED_CROSSFALL=.04;
+
+// The datum and profile are longitudinal; the terrain determines only which edge drains,
+// never the bank of the driving surface. Junctions and tile edges meet with zero bank.
+export function roadSection(a,b,datum,terrain,{blend=1,unsealed=false}={}){
+ const width=Math.hypot(b.x-a.x,b.z-a.z),ha=terrain(a.x,a.z),hb=terrain(b.x,b.z);
+ const max=width*(unsealed?UNSEALED_CROSSFALL:PAVED_CROSSFALL);
+ const cross=clamp(Number.isFinite(hb-ha)?hb-ha:0,-max,max)*clamp(blend,0,1);
+ return {a,b,ay:datum-cross*.5,by:datum+cross*.5};
+}
+export function sideBankWidth(delta){return clamp(delta*2.65,.18,ROAD_BANK_MAX_WIDTH)}
+
+// Never subtract terrain geometry. Raise only the existing surface and pair each visible
+// raised stretch with a fill shoulder. When the site's rise budget cannot support it,
+// blend to a draped edge rather than bury a tyre collision surface below the ground.
+export function sectionClearance(section,terrain,gap=.035){
+ const {a,b,ay,by}=section;let rise=0;
+ for(const u of [0,.25,.5,.75,1]){
+  const h=terrain(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u),y=ay+(by-ay)*u;
+  if(Number.isFinite(h))rise=Math.max(rise,h+gap-y)
+ }return rise;
+}
+export function approachFills(sections,d,gradient=.11){
+ const cap=Float64Array.from(sections,q=>Math.max(0,q.limit||0));
+ const step=i=>gradient*Math.max(0,d[i]-d[i-1]);
+ // Nearby junction/obstacle limits taper outward too, so a change in the limits
+ // at one station cannot introduce a fresh bump in an otherwise level deck.
+ for(let i=1;i<cap.length;i++)cap[i]=Math.min(cap[i],cap[i-1]+step(i));
+ for(let i=cap.length-2;i>=0;i--)cap[i]=Math.min(cap[i],cap[i+1]+step(i+1));
+ const out=Float64Array.from(sections,(q,i)=>Math.max(0,Math.min(q.required||0,cap[i])));
+ for(let i=1;i<out.length;i++)out[i]=Math.min(cap[i],Math.max(out[i],out[i-1]-step(i)));
+ for(let i=out.length-2;i>=0;i--)out[i]=Math.min(cap[i],Math.max(out[i],out[i+1]-step(i+1)));
+ return out;
+}
+export function withRoadSupport(section,rise,terrain,gap=.035){
+ const {a,b}=section;let ay=section.ay+rise,by=section.by+rise;
+ if(section.required>rise+.005){
+  const A=terrain(a.x,a.z),B=terrain(b.x,b.z);
+  if(Number.isFinite(A+B)){
+   // Grade separately only on a constrained, high-contrast transverse section.
+   ay=Math.max(ay,A+gap);by=Math.max(by,B+gap)
+  }
+  let correction=0;for(const u of [.25,.5,.75]){
+   const h=terrain(a.x+(b.x-a.x)*u,a.z+(b.z-a.z)*u);
+   if(Number.isFinite(h))correction=Math.max(correction,h+gap-(ay+(by-ay)*u));
+  }
+  ay+=correction;by+=correction;
+ }
+ return {...section,ay,by};
+}
