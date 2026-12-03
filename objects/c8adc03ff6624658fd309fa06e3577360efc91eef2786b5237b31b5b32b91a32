@@ -1,0 +1,73 @@
+// Visual weights derived from the same cover and normals already used by the streamed mesh.
+// Files, geometry, DEM and gameplay surface classifications remain unchanged.
+const clamp=(v)=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
+const aridity={dunes:1,desert:.86,canyon:.69,dry:.57,steppe:.36,savanna:.29,mediterranean:.24};
+const packed=x=>Math.round(clamp(x)*255);
+export function paintTerrainLayers(buffer,i,bio,{id=0,h=0,up=1,north=0,wide=.5,detail=.5,shore=0}={}){
+ const j=i*4;
+ if(h<.095||id===8){buffer[j]=buffer[j+1]=buffer[j+2]=buffer[j+3]=0;return}
+ const a=Math.abs(bio.lat??0),bias=clamp(wide),grain=clamp(detail),slope=1-clamp(Math.abs(up));
+ const steep=clamp((slope-.065)/.43),dryClimate=aridity[bio.key]??0;
+ // A wetland or known forest on the desert boundary is not painted with sand ripples.
+ const dry=clamp(dryClimate*((id===1||id===3||id===4||id===9)?.15:id===2?.55:1)+(id===12?.36:0));
+ const exposed=id===11?.88:id===6?.42:id===13?.40:id===12?.12:0;
+ const rock=clamp(exposed+steep*(id===12?.26:id===5||id===9?.30:dry>.85?.58:.93)+.19*(bias-.5));
+ const covered=id===1||id===3||id===4||id===9;
+ const bare=clamp((id===12?.90:id===6||id===15?.73:id===13?.66:id===11?.32:covered?.16:.26)+dry*.35+(grain-.5)*.24+steep*.25-shore*.08);
+ const exposure=clamp(.5+(bio.lat>=0?1:-1)*north*.60);
+ const snowline=(Number.isFinite(bio.snowline)?bio.snowline:2700)+190*(.5-exposure)+210*(bias-.5);
+ const permanent=id===7?1:a>=74?clamp(.82+.24*(bias-.5)):clamp((h-snowline+185)/400);
+ const snow=clamp(permanent*(id===7?.98:1-rock*.74));
+ buffer[j]=packed(rock);buffer[j+1]=packed(bare);buffer[j+2]=packed(snow);
+ // Alpha reserves 0 for mapped water and uses .22–1 for the dry terrain weight.
+ buffer[j+3]=packed(.22+.78*dry);
+}
+export const terrainMaskGLSL=`
+for(int j=0;j<32;j++){if(j>=mdMaskCount)break;vec4 r=mdMaskRects[j];if(mdGround.x>=r.x&&mdGround.z>=r.y&&mdGround.x<r.z&&mdGround.z<r.w)discard;}
+`;
+export const terrainCoordGLSL=`
+vec2 q=mdGround.xz;
+float px=max(length(dFdx(q)),length(dFdy(q)));
+float broad=mdNoise(q*.027);
+`;
+export const terrainMosaicGLSL=`
+float wtLand=smoothstep(.04,.20,wtTerrainLayers.w);
+float wtArid=clamp((wtTerrainLayers.w-.22)/.78,0.,1.);
+// Midsize strata and broad light/shade survive on far slopes; only grain fades.
+float wtMass=mdNoise(q*.0047);
+float wtMottle=mdNoise(q*.077+vec2(wtMass*1.18,broad*.72));
+float wtBandFade=1.-smoothstep(.55,5.40,px);
+float wtGrainFade=1.-smoothstep(.045,.32,px);
+float wtGrain=.5;
+if(px<.34)wtGrain=mdNoise(q*4.25);
+float wtRockBlend=clamp(wtTerrainLayers.x+(wtMottle-.5)*1.20*wtTerrainLayers.x*(1.-wtTerrainLayers.x),0.,1.);
+float wtBareBlend=clamp(wtTerrainLayers.y+(broad-.5)*.42,0.,1.)*(1.-wtRockBlend*.55);
+float wtSeam=sin(mdGround.y*.43+dot(q,vec2(.045,-.066))+(broad-.5)*2.8);
+float wtCrease=smoothstep(.70,.97,abs(wtSeam));
+float wtRidge=sin(dot(q,vec2(.091,.071))+(broad-.5)*4.0);
+float wtRipple=sin(dot(q,vec2(2.07,1.45))+(wtMottle-.5)*3.1);
+float wtVegetation=.82+.29*broad+(.32*(wtMottle-.5)+.073*(wtGrain-.5)*wtGrainFade)*wtBandFade;
+float wtEarth=.88+.22*broad+.26*(wtMottle-.5)*wtBandFade+.13*(wtGrain-.5)*wtGrainFade+wtArid*(.045*wtRidge+.033*wtRipple*wtBandFade);
+float wtStone=.83+.34*broad+(.09*wtSeam-.10*wtCrease)*wtBandFade+.16*(wtGrain-.5)*wtGrainFade;
+float wtShadow=smoothstep(.22,.77,wtMass);
+vec3 wtColor=mix(vec3(.86,.95,1.025),vec3(1.11,1.025,.91),wtShadow);
+vec3 wtVegetatedTone=mix(vec3(.90,1.045,.92),vec3(1.04,1.015,.95),wtArid);
+wtColor*=mix(wtVegetatedTone,vec3(1.),max(wtBareBlend,wtRockBlend));
+diffuseColor.rgb*=mix(vec3(1.),wtColor*mix(mix(wtVegetation,wtEarth,wtBareBlend),wtStone,wtRockBlend),wtLand);
+float wtSnowBase=max(wtTerrainLayers.z,clamp(wtTerrainWeather,0.,1.)*(1.-wtRockBlend*.74));
+float wtSnowCoverage=clamp(wtSnowBase+(broad-.5+wtMottle*.44-.22)*1.46*wtSnowBase*(1.-wtSnowBase),0.,1.);
+float mdSnowMix=wtLand*wtSnowCoverage;
+vec3 wtSnowColor=mix(vec3(.69,.77,.83),vec3(.88,.91,.94),clamp(.33+broad*.65+(wtGrain-.5)*wtGrainFade*.17,0.,1.));
+diffuseColor.rgb=mix(diffuseColor.rgb,wtSnowColor,mdSnowMix);
+`;
+const wtRoughGLSL=`
+roughnessFactor=mix(roughnessFactor,mix(.92,.81,wtRockBlend),wtLand);
+roughnessFactor=mix(roughnessFactor,.94,mdSnowMix);
+`;
+export function installTerrainMosaic(s,weather){
+ s.uniforms.wtTerrainWeather=weather;
+ s.vertexShader='attribute vec4 wtTerrainLayersPacked; varying vec4 wtTerrainLayers;\n'+s.vertexShader;
+ s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwtTerrainLayers=wtTerrainLayersPacked;');
+ s.fragmentShader='varying vec4 wtTerrainLayers; uniform float wtTerrainWeather;\n'+s.fragmentShader;
+ s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n'+wtRoughGLSL);
+}

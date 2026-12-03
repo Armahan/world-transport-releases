@@ -1,0 +1,81 @@
+// Short local sound cues only. No rendering, asset fetches, per-cell cache or network messages.
+import {stableSeed} from './world-context.js';
+
+const clamp=(v)=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
+const finite=(v,f=0)=>Number.isFinite(v)?v:f;
+const dry=new Set(['desert','dunes','canyon','polar','tundra']);
+const tropical=new Set(['island','tropical','volcanic']);
+const natural=new Set([1,2,3,4,9,10,11,12]);
+const bloom=(h,at,span)=>{const d=Math.abs(((h-at+36)%24)-12);return Math.max(0,1-d/span)};
+
+export function solarEdges(latitude,dayKey){
+ if(!Number.isFinite(latitude+dayKey))return {dawn:6,dusk:19,polar:false};
+ const d=new Date(dayKey*86400000),year=d.getUTCFullYear(),decl=.4091*Math.sin((d.getTime()-Date.UTC(year,0,1))/86400000/365.2422*2*Math.PI-1.397);
+ const lat=Math.max(-89.5,Math.min(89.5,latitude))*Math.PI/180;
+ const c=(Math.sin(-.833*Math.PI/180)-Math.sin(lat)*Math.sin(decl))/(Math.cos(lat)*Math.cos(decl));
+ const half=12/Math.PI*Math.acos(Math.max(-1,Math.min(1,c)));
+ return {dawn:12-half,dusk:12+half,polar:Math.abs(c)>=1};
+}
+export function soundHabitat(o={}){
+ const rain=clamp(o.rain),night=clamp(o.night),h=((finite(o.localHour,12)%24)+24)%24;
+ const solar=solarEdges(o.latitude,o.dayKey),dawn=solar.polar?0:bloom(h,solar.dawn,2.4),dusk=solar.polar?0:bloom(h,solar.dusk,2.6),tropic=tropical.has(o.biome);
+ const forest=o.cover===1,shore=o.waterKind==='coast'&&clamp(o.waterNear)>.28,pond=o.waterKind!=='coast'&&clamp(o.waterNear)>.30;
+ const wildlife=!dry.has(o.biome)&&clamp(o.nature)>.25;
+ return {
+  birds:wildlife?(1-night)*(1-rain)**2*(forest?1:tropic?.80:.49)*(.42+.63*dawn+.37*dusk):0,
+  coast:shore&&!dry.has(o.biome)?(1-night)*(1-rain)**2*(.49+.34*dusk):0,
+  night:wildlife&&(forest||pond)&&!o.snow?night*(1-rain)**2*(tropic?1:pond?.58:.34):0,
+  rustle:forest||[2,3,9,10].includes(o.cover)?(.20+.34*clamp(finite(o.wind)/13))*(1-rain*.8):0
+ };
+}
+
+const patterns={
+ birds:{distance:[15,30],height:[2.8,5.6],level:.23,cutoff:6500,habitat:'canopy'},
+ coast:{distance:[18,36],height:[4.0,7.5],level:.19,cutoff:6100,habitat:'coast'},
+ night:{distance:[14,30],height:[1.1,2.45],level:.20,cutoff:3900,habitat:'night'},
+ rustle:{distance:[13,23],height:[.20,.75],level:.23,cutoff:4000,habitat:'floor'}
+};
+const seedCell=o=>{const lat=finite(o.latitude),lon=finite(o.longitude),scale=Math.max(.15,Math.cos(lat*Math.PI/180));return [Math.floor(lat*111320/64),Math.floor(lon*111320*scale/64)]};
+export function createLivingSoundscape(){
+ let next=0,previous=-Infinity,world='',lastKind='',events=0,probes=0,misses=0;
+ function reset(){next=0;previous=-Infinity;world='';lastKind=''}
+ function update(t,o={},probe){
+  if(!Number.isFinite(t)||t<0)return null;
+  if(t<previous)reset();previous=t;
+  if(t<next||typeof probe!=='function')return null;
+  const speed=finite(o.speed),air=finite(o.listenerHeight),rain=clamp(o.rain),open=clamp(o.open);
+  if(!o.landscapeActive||o.air||o.underwater||clamp(o.tunnel)>.20||air>19||speed>13||rain>.76||o.inside&&open<.11){
+   // No queued catch-up calls after exiting a tunnel, menu or closed cabin.
+   next=t+1.25;return null;
+  }
+  if(!Number.isFinite(o.x+o.z))return null;
+  if(String(o.worldKey??'')!==world){world=String(o.worldKey??'');lastKind=''}
+  const cell=seedCell(o),slot=Math.floor(t/12),sample=key=>stableSeed(...cell,finite(o.dayKey),slot,key);
+  const habitat=soundHabitat(o),total=habitat.birds+habitat.coast+habitat.night+habitat.rustle;
+  const indoor=o.inside ? .12+.47*open : 1,quiet=indoor*(1-clamp(speed/16))*(1-clamp(air/31)*.60)*(1-rain*.55);
+  const activity=clamp(total*.66);
+  next=t+8+sample('gap')*14+(1-activity)*12;
+  if(quiet<.09||total<=0||sample('silence')>activity*.78)return null;
+  const weights=Object.entries(habitat).map(([k,v])=>[k,v*(k===lastKind ? .66 : 1)]),sum=weights.reduce((a,[,w])=>a+w,0);
+  let choose=sum*sample('kind'),kind;
+  for(const [k,v] of weights){choose-=v;if(choose<0){kind=k;break}}
+  if(!kind)return null;
+  const q=patterns[kind],rad=q.distance[0]+(q.distance[1]-q.distance[0])*sample('range');
+  for(let i=0;i<4;i++){
+   // Deterministically choose four directions, roughly a quadrant apart; probe only on a due cue.
+   const heading=sample('azimuth')*Math.PI*2+i*1.615,x=o.x+Math.sin(heading)*rad,z=o.z+Math.cos(heading)*rad;
+   const hit=probe(x,z,kind,q.habitat);
+   probes++;
+   if(!hit||!Number.isFinite(hit.y)||(!hit.water&&!natural.has(hit.cover)))continue;
+   if(q.habitat==='canopy'&&(![1,2,3,4,9,10].includes(hit.cover)||hit.water))continue;
+   if(q.habitat==='floor'&&(![1,2,3,9,10].includes(hit.cover)||hit.water))continue;
+   if(q.habitat==='coast'&&!(hit.shore||hit.water==='coast'))continue;
+   if(q.habitat==='night'&&!(hit.cover===1||hit.cover===9||hit.cover===10||hit.water&&hit.water!=='coast'))continue;
+   lastKind=kind;events++;
+   const alt=q.height[0]+(q.height[1]-q.height[0])*sample('height');
+   return {kind,point:[x,hit.y+alt,z],gain:q.level*quiet*(.70+.30*sample('level')),cutoff:q.cutoff*(o.inside?.49+.39*open:1),variant:sample('variant')};
+  }
+  misses++;return null;
+ }
+ return {update,reset,diagnostics:()=>({events,probes,misses})}
+}
