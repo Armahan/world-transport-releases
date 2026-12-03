@@ -1,0 +1,71 @@
+// Local-player ADAS. No autonomous vehicle instances or global graph construction.
+// All velocities and distances are world SI; controls use the existing physical rack and pedals.
+import {directionOf,trafficSide,laneOffset} from './road-graph.js?v=237';
+import {steeringLimit} from './drive-controls.js?v=196-steer';
+const cap=(x,a,b)=>Math.max(a,Math.min(b,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const pathKinds=new Set(['path','footway','steps','cycleway','pedestrian','bridleway','rail','railway']);
+function directions(s){const m=s.meta||{},d=directionOf(m.oneway)||((m.roundabout||m.junction==='roundabout')?1:0);return d?[d]:[1,-1]}
+function piece(s,sign){const a=sign===1?s.a:s.b,b=sign===1?s.b:s.a,l=dist(a,b);return {s,a,b,l,dx:(b.x-a.x)/l,dz:(b.z-a.z)/l,h:Math.atan2(b.x-a.x,b.z-a.z)}}
+function valid(s,width){return s?.a&&s?.b&&s.w>=width+.35&&dist(s.a,s.b)>.09&&!pathKinds.has(s.meta?.kind)&&!['no','private'].includes(s.meta?.motor_vehicle??s.meta?.access)}
+function proj(p,e){return cap((p.x-e.a.x)*e.dx+(p.z-e.a.z)*e.dz,0,e.l)}
+function lane(e,t,env,width){const off=cap(laneOffset(e.s,trafficSide(e.s.meta||{},env.geo?.(e.a.x,e.a.z))),-Math.max(0,(e.s.w-width)/2-.18),Math.max(0,(e.s.w-width)/2-.18));return {x:e.a.x+e.dx*t-e.dz*off,z:e.a.z+e.dz*t+e.dx*off,h:e.h,y:env.height?.(e.s,e.a.x+e.dx*t,e.a.z+e.dz*t)}}
+export function planLane(s,profile,env,range=90){
+ const width=profile.width||1.8,p={x:s.x,z:s.z},reference=s.heave,near=env.near(p.x,p.z,10);let best=null,score=Infinity;
+ for(const seg of near){if(!valid(seg,width))continue;for(const sign of directions(seg)){const e=piece(seg,sign),t=proj(p,e),cx=e.a.x+e.dx*t,cz=e.a.z+e.dz*t,d=Math.hypot(cx-p.x,cz-p.z),err=Math.abs(angle(e.h-s.yaw)),y=env.height?.(seg,cx,cz);if(d>seg.w/2+.5||err>1.05||Number.isFinite(y)&&Math.abs(y-reference)>1.65)continue;const q=lane(e,t,env,width),cost=dist(p,q)+err*3+(Number.isFinite(y)?Math.abs(y-reference)*2:0);if(cost<score){score=cost;best={e,t}}}}
+ if(!best)return null;
+ const points=[],turns=[],seen=new Set();let {e,t}=best,covered=0,ended=false,reason='',first=e;
+ // Walk only connected endpoints, prefer the existing road and the straightest continuation.
+ // Stop before a dead end, unsupported gap, or ambiguous sharp branch rather than inventing a road.
+ for(let n=0;n<100;n++){
+  seen.add(e.s);const start=lane(e,t,env,width),end=lane(e,e.l,env,width);if(!points.length)points.push({...start,d:0});let rem=dist(points.at(-1),end);if(rem>.02){covered+=rem;points.push({...end,d:covered})}
+  if(covered>=range)break;
+  let next=null,bestCost=Infinity;const endY=env.height?.(e.s,e.b.x,e.b.z);
+  for(const seg of env.near(e.b.x,e.b.z,2.2)){if(seen.has(seg)||!valid(seg,width))continue;for(const sign of directions(seg)){const q=piece(seg,sign),gap=dist(e.b,q.a),turn=Math.abs(angle(q.h-e.h)),y=env.height?.(seg,q.a.x,q.a.z);if(gap>1.5||turn>1.25||Number.isFinite(y)&&Number.isFinite(endY)&&Math.abs(y-endY)>1.1)continue;const same=seg.meta?.id!=null&&seg.meta.id===e.s.meta?.id,cost=turn+gap*.40-(same?.27:0);if(cost<bestCost){bestCost=cost;next=q}}}
+  if(!next){ended=true;reason='Fin de route / intersection';break}
+  const turn=Math.abs(angle(next.h-e.h));if(turn>.07)turns.push({d:covered,angle:turn,radius:Math.max(2.5,Math.min(50,(e.s.w+next.s.w)*.48/Math.max(.15,turn)))});
+  const q=lane(next,0,env,width),gap=dist(points.at(-1),q);if(gap>.025){covered+=gap;points.push({...q,d:covered})}e=next;t=0;
+ }
+ if(points.length<2)return null;return {points,turns,length:covered,ended,reason,first};
+}
+export function pointAt(path,d){const a=path.points;if(!a.length)return null;d=cap(d,0,path.length);let i=1;while(i<a.length-1&&a[i].d<d)i++;const p=a[i-1],q=a[i],t=cap((d-p.d)/(q.d-p.d||1),0,1);return {x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t,y:Number.isFinite(p.y)&&Number.isFinite(q.y)?p.y+(q.y-p.y)*t:undefined,h:Math.atan2(q.x-p.x,q.z-p.z),d}}
+export function speedForGap(distance,speed,leadSpeed=0,decel=3.0){if(!Number.isFinite(distance))return Infinity;const gap=Math.max(0,distance-2.7-Math.max(0,speed)*.65);return Math.sqrt(Math.max(0,leadSpeed)**2+2*decel*gap)}
+export function createDriverAssist(env){
+ let cruise=false,laneOn=false,target=0,integral=0,elapsed=1,plan=null,scan=null,status='Inactif',owner=null,hold=false,previous=null;
+ function clear(reason='Inactif',notify=false){const was=cruise||laneOn;cruise=laneOn=hold=false;target=0;integral=0;elapsed=1;plan=scan=previous=null;status=reason;if(was&&notify)env.notice?.(reason)}
+ function allowed(s){return !!s&&s.engineOn&&!s.parking&&s.gear>0&&!s.manual&&!s.split&&s.damage?.steering!==0}
+ function toggle(mode,s,profile){
+  if(mode==='off'){clear('Assistance désactivée',true);return true}
+  if(!allowed(s)){env.notice?.('Engage D, moteur allumé, frein parking relâché (boîte automatique).');return false}
+  if(mode==='auto'&&cruise&&laneOn){clear('Autopilote désactivé',true);return true}
+  if((mode==='cruise'&&!cruise||mode==='auto'&&!cruise)&&s.u<1.4){env.notice?.('Roule à au moins 5 km/h pour mémoriser la vitesse.');return false}
+  if((mode==='lane'&&!laneOn||mode==='auto'&&!laneOn)&&!planLane(s,profile,env,30)){env.notice?.('Aucune voie fiable dans le sens de conduite.');return false}
+  if(mode==='cruise')cruise=!cruise;else if(mode==='lane')laneOn=!laneOn;else if(mode==='auto')cruise=laneOn=true;else return false;
+  if(cruise&&target<=0)target=cap(s.u,1.4,100);if(!cruise)target=0;owner=s;elapsed=1;integral=0;hold=false;plan=scan=previous=null;status=label();env.notice?.(status+(cruise?' · '+Math.round(target*3.6)+' km/h':''));return true
+ }
+ function label(){return cruise&&laneOn?'Autopilote':cruise?'Régulateur adaptatif':laneOn?'Suivi de route':'Inactif'}
+ function adjust(kmh){if(!cruise)return false;target=cap(target+kmh/3.6,1.4,100);integral=0;env.notice?.('Consigne · '+Math.round(target*3.6)+' km/h');return true}
+ function update(s,profile,input,dt,permitted=true){
+  if(!cruise&&!laneOn)return null;
+  if(owner!==s||!permitted||!allowed(s)||s.u<-.3||s.damage?.steering<.35||s.wheels?.some(w=>w.detached)){clear('Assistance interrompue',true);return null}
+  if(previous&&dist(previous,s)>Math.max(6,Math.abs(s.u)*dt*3+2)){clear('Assistance interrompue : déplacement',true);return null}previous={x:s.x,z:s.z};
+  if(input.brake>.07||input.hand||input.clutch>.07){clear('Reprise manuelle · frein',true);return null}
+  if(input.steering&&laneOn){laneOn=false;elapsed=1;env.notice?.('Direction reprise en main');if(!cruise){clear();return null}}
+  const speed=Math.max(0,s.u),horizon=cap(speed*speed/6+speed*1.25+15,35,170);elapsed+=dt;
+  if(elapsed>=.1){elapsed=0;plan=laneOn?planLane(s,profile,env,horizon):null;scan=cruise||laneOn?env.scan?.(s,profile,plan,horizon):null;}
+  let steer,desired=cruise?Math.min(target,speedForGap(horizon,speed,0,3.2)):target,emergency=false;
+  if(laneOn&&!plan){status='Route perdue · freinage';hold=true;return {gas:0,brake:.8,steer:0,active:true}}
+  if(laneOn&&plan){const look=cap(4+speed*.45,4,25),p=pointAt(plan,look),dx=p.x-s.x,dz=p.z-s.z,localX=dx*Math.cos(s.yaw)-dz*Math.sin(s.yaw),localZ=dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw),curvature=2*localX/Math.max(2,localX*localX+localZ*localZ),wb=profile.L||2.8,actor=profile.actorScale||1,limit=Math.atan(actor*Math.tan(steeringLimit(s.u,wb/actor,!!(profile.manual||profile.passengerCar))));steer=cap(Math.atan(wb*curvature)/Math.max(.04,limit),-1,1);
+   if(cruise){desired=Math.min(desired,speedForGap(plan.length,speed,0,3.2));for(const turn of plan.turns){const bend=Math.sqrt(turn.radius*2.7);desired=Math.min(desired,Math.sqrt(bend*bend+2*2.8*Math.max(0,turn.d-5)))}if(plan.ended)desired=Math.min(desired,speedForGap(plan.length,speed,0,2.8));}
+   else if(plan.ended&&plan.length<Math.max(4,speed*.7)){hold=true;status='Fin de voie · freinage';return {gas:0,brake:.75,steer,active:true}}
+  }
+  if(scan&&Number.isFinite(scan.distance)){const safe=speedForGap(scan.distance,speed,scan.leadSpeed||0,3.2);if(cruise)desired=Math.min(desired,safe);emergency=scan.distance<Math.max(2.9,speed*.30+speed*speed/12)&&safe<speed-.4;}
+  if(hold){if(!plan&&laneOn)return {gas:0,brake:.8,steer:0,active:true};hold=false}
+  if(!cruise){status=emergency?'Obstacle · freinage':'Suivi de route';return {steer,gas:emergency?0:input.gas,brake:emergency?1:input.brake,active:true}}
+  if(emergency||desired<.22&&speed<.5){integral=0;status='Obstacle / arrêt · assistance';return {gas:0,brake:emergency?1:.75,steer,active:true}}
+  // Pedal override is temporary and never defeats obstacle braking.
+  const error=desired-speed;integral=cap(integral+error*dt*.065,-.20,.50);const power=cap(error*.22+integral,0,1),brake=cap(-error*.20-integral*.25,0,1),override=input.gas>.12&&desired>=target-.1&&(!scan||!Number.isFinite(scan.distance))&&speed<desired+.5;
+  status=desired<target-.6?(scan&&Number.isFinite(scan.distance)?'Distance de sécurité':'Virage / fin de voie'):label();
+  return {gas:override?Math.max(power,input.gas):power,brake:override?0:brake,steer,active:true};
+ }
+ return {toggle,adjust,update,clear,get active(){return cruise||laneOn},get cruise(){return cruise},get lane(){return laneOn},get target(){return target},get status(){return status},label};
+}
