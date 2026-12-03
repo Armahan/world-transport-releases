@@ -1,0 +1,108 @@
+// Local, secondary simulation only. Never used by vehicle forces or network authority.
+import {climateAt} from './world-climate.js';
+export const unit=(v)=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
+const finite=(v,f=0)=>Number.isFinite(v)?v:f;
+const hourOf=(n)=>((n%24)+24)%24;
+export function stableSeed(...values){
+ let h=2166136261;
+ for(const v of values){const s=String(v)+':';for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619)}
+ h^=h>>>16;h=Math.imul(h,0x45d9f3b);h^=h>>>16;return (h>>>0)/4294967296;
+}
+export function localWorldClock(date,longitude,latitude){
+ const d=new Date(finite(date?.getTime())+finite(longitude)/15*3600000);
+ const month=d.getUTCMonth()+1, north=finite(latitude)>=0,season=Math.floor(((month+(north?0:6))%12)/3);
+ return {hour:d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600,day:d.getUTCDay(),month,season:['winter','spring','summer','autumn'][season],dayKey:Math.floor(d.getTime()/86400000)};
+}
+export function createWorldContext(env,{cells=48,cellSize=48,interval=350,clock=()=>performance.now()}={}){
+ const cache=new Map();let world=null,last=null,probes=0,misses=0,sampleMs=0,smoothedWeather=null;
+ function sample(x,z,{worldKey='',date,weather={},wet=0,night=false,position,ready=true}={}){
+  if(!Number.isFinite(x+z))return last?.value??null;
+  if(worldKey!==world){cache.clear();world=worldKey;last=null;smoothedWeather=null}
+  const now=clock(),key=Math.floor(x/cellSize)+','+Math.floor(z/cellSize),changed=!last||last.key!==key||!last.ready&&ready;
+  if(!changed&&now-last.at<interval)return last.value;
+  const start=clock();
+  const geo=env.geo(x,z),g=geo&&Number.isFinite(geo.lat+geo.lon)?geo:{lat:0,lon:0};
+  let site=cache.get(key);
+  if(!site||ready&&!site.ready||now-site.at>4000){
+   const elevation=finite(env.ground(x,z)),cover=env.cover(x,z),road=env.road(x,z);
+   const cx=Math.floor(x/cellSize)*cellSize+cellSize*.5,cz=Math.floor(z/cellSize)*cellSize+cellSize*.5;
+   const near=ready?env.water(x,z,90):null,evidence=ready?env.evidence?.(x,z):null;
+   const terrainGradient=Math.max(Math.abs(finite(env.ground(cx+12,cz),elevation)-finite(env.ground(cx-12,cz),elevation)),Math.abs(finite(env.ground(cx,cz+12),elevation)-finite(env.ground(cx,cz-12),elevation)))/24;
+   site={at:now,ready,elevation,cover,roadClass:road?.meta?.kind??null,accessibility:ready&&!!road&&road?.meta?.access!=='no'&&road?.meta?.access!=='private',density:unit(evidence?.density),mappedActivities:evidence?.activity??{},nearWater:near?{x:near.x,y:near.y,z:near.z,kind:near.kind}:null,slope:terrainGradient};misses++;
+  }
+  cache.delete(key);cache.set(key,site);
+  while(cache.size>cells)cache.delete(cache.keys().next().value);
+  const local=localWorldClock(date,g.lon,g.lat),climate=climateAt(g.lat,g.lon,site.elevation,date);
+  const bio=env.biome?.(g.lat,g.lon,site.elevation)?.key??climate.key;
+  const target={rain:unit(weather.rain),snow:unit(Number(weather.snow)),wind:Math.max(0,finite(weather.wind)),wet:unit(wet)};
+  const alpha=smoothedWeather?1-Math.exp(-Math.max(0,now-smoothedWeather.at)/1700):1;
+  for(const key of ['rain','snow','wind','wet'])if(smoothedWeather)target[key]=smoothedWeather[key]+(target[key]-smoothedWeather[key])*alpha;
+  smoothedWeather={...target,at:now};
+  const value={...local,...target,night:!!night,temperature:finite(weather.temperature,climate.temp),biome:bio,cover:site.cover,elevation:site.elevation,roadClass:site.roadClass,accessibility:site.accessibility,density:site.density,mappedActivities:site.mappedActivities,slope:site.slope,nearWater:site.nearWater?{...site.nearWater,distance:Math.hypot(x-site.nearWater.x,z-site.nearWater.z)}:null,lat:g.lat,lon:g.lon,distance:position?Math.hypot(x-position.x,z-position.z):0};
+  last={key,at:now,ready,value};probes++;sampleMs+=(clock()-start-sampleMs)*.12;return value;
+ }
+ return {sample,get current(){return last?.value??null},diagnostics:()=>({contextCells:cache.size,contextReads:probes,siteRefreshes:misses,contextSampleMs:sampleMs,cellCap:cells})};
+}
+const DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
+export function parseSimpleHours(value){
+ if(value==='24/7')return [{days:127,open:0,close:24}];
+ if(typeof value!=='string'||value.length>240)return null;
+ const rules=[];
+ for(const raw of value.split(';')){
+  const m=raw.trim().match(/^(?:((?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?(?:,(?:Mo|Tu|We|Th|Fr|Sa|Su)(?:-(?:Mo|Tu|We|Th|Fr|Sa|Su))?)*)\s+)?((?:\d{2}:\d{2}-\d{2}:\d{2})(?:,\d{2}:\d{2}-\d{2}:\d{2})*)$/);
+  if(!m)return null;
+  let days=m[1]?0:127;
+  for(const range of m[1]?.split(',')??[]){const [a,b=a]=range.split('-'),end=DAYS.indexOf(b);for(let i=DAYS.indexOf(a),n=0;n<7;n++,i=(i+1)%7){days|=1<<i;if(i===end)break}}
+  for(const pair of m[2].split(',')){
+   const times=pair.split('-').map(t=>t.split(':').map(Number));
+   if(times.some(([h,mi])=>h>24||mi>59||h===24&&mi>0))return null;
+   const [open,close]=times.map(([h,m])=>h+m/60);
+   if(open===close||open===24)return null;rules.push({days,open,close});
+  }
+ }
+ return rules.length?rules:null;
+}
+export function mappedOpen(rules,h,d){
+ if(!rules)return null;
+ return rules.some(r=>r.close>r.open?!!(r.days&(1<<d))&&h>=r.open&&h<r.close:!!(r.days&(1<<d))&&h>=r.open||!!(r.days&(1<<((d+6)%7)))&&h<r.close);
+}
+const smooth=(a,b,x)=>{const t=unit((x-a)/(b-a));return t*t*(3-2*t)};
+const pulse=(h,a,b,f=.7)=>smooth(a-f,a+f,h)*(1-smooth(b-f,b+f,h));
+const flow=(h)=>Math.max(pulse(h,7,9.3),pulse(h,16,19.5));
+export function activityRhythm(kind,context={},site={}){
+ const day=context.day??2,weekend=day===0||day===6,rain=unit(context.rain),h=hourOf(finite(context.hour,12)+(finite(site.seed,.5)-.5)*.8);
+ const open=mappedOpen(site.hours,hourOf(finite(context.hour,12)),day);
+ const heat=smooth(29,38,finite(context.temperature,20)),cold=1-smooth(-5,7,finite(context.temperature,20)),wind=smooth(18,42,finite(context.wind));
+ let v=.025,exposure=.48;
+ switch(kind){
+ case 'school':v=weekend?.03:.05+Math.max(pulse(h,7.2,9),pulse(h,14.7,17.2))*.9+pulse(h,9,15)*.15;break;
+ case 'industry':v=.08+(weekend?.45:.9)*Math.max(pulse(h,5.3,9.5),.44*pulse(h,8,17));exposure=.2;break;
+ case 'work':v=.04+(weekend?.33:.92)*Math.max(flow(h),.4*pulse(h,9.7,16));exposure=.3;break;
+ case 'market':v=.02+(weekend?.98:.69)*pulse(h,7,15);exposure=.78;break;
+ case 'retail':v=.035+(weekend?.72:.90)*pulse(h,8.8,20.4);break;
+ case 'food':v=.12+.83*Math.max(pulse(h,11.8,14.3),pulse(h,18.1,22.3));exposure=.25;break;
+ case 'beach':v=.008+.95*pulse(h,9,19.2)*(1-.6*cold);exposure=.92;break;
+ case 'leisure':v=.025+(weekend?.90:.63)*pulse(h,8,20);exposure=.72;break;
+ case 'health':v=.20+.54*pulse(h,7,20);exposure=.15;break;
+ case 'fuel':v=.17+.61*Math.max(.73*pulse(h,6,23),flow(h));exposure=.24;break;
+ case 'transit':v=.07+.85*Math.max(flow(h),.53*pulse(h,5.7,23));exposure=.21;break;
+ case 'hotel':v=.14+.62*Math.max(pulse(h,6.8,10.7),pulse(h,17,22.8));exposure=.3;break;
+ default:v=.045+.83*Math.max(flow(h),.45*pulse(h,8,19));break;
+ }
+ if(open===false)v*=.23;else if(open===true&&kind!=='school')v=Math.max(.2,v);
+ const dryFactor=1-exposure*Math.max(rain*.82,wind*.67,heat*.47,cold*.36);
+ return unit(v*dryFactor);
+}
+export function trafficRhythm(context,settled=false){
+ if(!context)return 1;
+ const h=finite(context.hour,12),demand=settled?Math.max(.66*flow(h),.45*pulse(h,7,21)):.27*pulse(h,6,21);
+ return .48+.48*demand*(1-unit(context.rain)*.27);
+}
+export function personProfile(lat,lon,index){
+ const key=[Math.round(lat*100000),Math.round(lon*100000),index],at=n=>stableSeed(...key,n);
+ return {id:Math.floor(at('id')*1e9),threshold:at('activity'),pace:.9+at('pace')*.23,phase:at('phase')*6.28,posture:(at('lean')-.5)*.07,spacing:.56+at('space')*.35,patience:5+at('patience')*8,curiosity:at('curiosity'),stride:.88+at('stride')*.21};
+}
+export function idleIntent(profile,now,context,{stop=false,talking=false,leisure=false,nearBench=false,nearShelter=false}={}){
+ const roll=stableSeed(profile.id,Math.floor((now/1000+profile.phase)/profile.patience));
+ return talking?'talk':unit(context?.rain)>.55&&nearShelter?'shelter':stop&&roll<.40?'phone':nearBench&&leisure&&roll<.2?'sit':roll<.23?'look':roll<.44?'pockets':roll>.94?'stretch':roll>.83?'lean':'rest';
+}
