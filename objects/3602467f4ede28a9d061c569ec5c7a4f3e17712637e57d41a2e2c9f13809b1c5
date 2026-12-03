@@ -1,0 +1,17 @@
+{
+  "revision": "0.3.0",
+  "source_model": "sources/Cybertruck.blend",
+  "changes": [
+    "Face avant centrale et deux pans latéraux reculés de 150 mm",
+    "Capot, bandeau LED, optiques et pare-chocs suivent le même contour",
+    "Ailes avant raccordées à la bordure des passages de roue",
+    "Rails supérieurs et jonctions toit/C-piliers/panneaux de benne fermés",
+    "Extrémité de couverture reculée hors du vitrage arrière; lames alignées sur la pente"
+  ],
+  "verified": {
+    "surface_samples_export_vs_source": 50,
+    "maximum_surface_error_m": 0.0,
+    "nominal_cover_side_clearance_m": 0.003
+  },
+  "scope": "Comparaison visuelle photographique et contrôle géométrique. Les joints mobiles restent présents; aucune garantie de CAO exacte ni validation dans le jeu."
+}

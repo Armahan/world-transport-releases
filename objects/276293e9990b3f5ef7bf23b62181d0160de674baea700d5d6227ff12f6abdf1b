@@ -1,0 +1,123 @@
+{
+  "type": "battery_electric",
+  "verified": {
+    "length_m": 5.6829,
+    "body_width_m": 2.0316,
+    "width_mirrors_extended_m": 2.4133,
+    "wheelbase_m": 3.635,
+    "track_front_m": 1.772,
+    "track_rear_m": 1.772,
+    "height_medium_m": 1.7938,
+    "ground_clearance_medium_m": 0.257,
+    "bed_floor_width_m": 1.2954,
+    "bed_floor_length_m": 1.8246,
+    "front_rotor_diameter_m": 0.351,
+    "rear_rotor_diameter_m": 0.356,
+    "wheel_diameter_in": 20,
+    "tire": "LT285/65R20",
+    "fixed_reduction": 15.02,
+    "reverse_limit_mps": 6.666666666666666,
+    "steering_lock_to_lock_rad": 5.934119456780721,
+    "hv_nominal_V": 700,
+    "lv_nominal_V": 48
+  },
+  "estimated_gameplay": {
+    "label": "AUTHOR GAMEPLAY ESTIMATES \u2014 NOT TESLA CALIBRATION",
+    "battery_usable_kWh": 118,
+    "battery_gross_kWh": 123,
+    "motor_torque_Nm_awD": 780,
+    "motor_torque_Nm_cyberbeast": 1100,
+    "motor_peak_power_W_awd": 450000,
+    "motor_peak_power_W_cyberbeast": 630000,
+    "motor_efficiency": 0.94,
+    "reducer_efficiency": 0.97,
+    "regen_max_power_W": 180000,
+    "regen_max_torque_Nm": 300,
+    "regen_soc_fade_start": 0.9,
+    "regen_soc_disable": 0.98,
+    "regen_cold_disable_C": -10,
+    "regen_full_C": 15,
+    "motor_derate_start_C": 110,
+    "motor_derate_zero_C": 160,
+    "battery_derate_start_C": 50,
+    "battery_derate_zero_C": 65,
+    "low_soc_derate_start": 0.12,
+    "low_soc_zero": 0.02,
+    "cooling_W_per_K": 350,
+    "front_steer_limit_rad": 0.55,
+    "rear_steer_limit_rad": 0.174533,
+    "rear_counterphase_below_mps": 15,
+    "rear_inphase_above_mps": 25,
+    "suspension_travel_m": 0.26,
+    "body_lift_range_m": [
+      -0.055,
+      0.15
+    ]
+  },
+  "sources": {
+    "dimensions": "https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-12A976DD-EB60-431B-AFF1-5A37E95006DB.html",
+    "subsystems": "https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-32CD64C8-5661-45A8-BFB6-35603858F7FB.html",
+    "tires": "https://www.tesla.com/ownersmanual/cybertruck/en_us/GUID-9284C9F2-A2F2-4604-83BF-6599F47766B7.html",
+    "product": "https://www.tesla.com/cybertruck?trk=public_profile_project-title",
+    "battery": "https://www.tesla.com/cybertruck-delivery-event"
+  },
+  "configurations": [
+    {
+      "id": "premium_awd",
+      "mass_kg": 3025,
+      "motors": [
+        {
+          "node": "MOTOR_FRONT",
+          "axle": "front",
+          "type": "AC induction"
+        },
+        {
+          "node": "MOTOR_REAR",
+          "axle": "rear",
+          "type": "permanent magnet synchronous"
+        }
+      ],
+      "torque_split_estimate": [
+        0.48,
+        0.52
+      ],
+      "geometry_default": true
+    },
+    {
+      "id": "cyberbeast",
+      "mass_kg": 3129,
+      "motors": [
+        {
+          "node": "MOTOR_FRONT",
+          "axle": "front",
+          "type": "permanent magnet synchronous"
+        },
+        {
+          "node": "CYBERBEAST_REAR_MOTOR_-1",
+          "variant": "cyberbeast_rear_unit",
+          "axle": "rear",
+          "type": "AC induction"
+        },
+        {
+          "node": "CYBERBEAST_REAR_MOTOR_1",
+          "variant": "cyberbeast_rear_unit",
+          "axle": "rear",
+          "type": "AC induction"
+        }
+      ],
+      "torque_split_estimate": [
+        0.32,
+        0.34,
+        0.34
+      ],
+      "variant": "cyberbeast_rear_unit"
+    }
+  ],
+  "equations": {
+    "motor_speed": "abs(wheelAngularVelocity)*15.02",
+    "tractive_force": "sum(min(torque_limit_Nm,power_limit_W/max(omega,1))*reduction*efficiency)/tire_radius_m",
+    "battery_energy": "E_kWh += (regen_power_W*regen_efficiency-drive_power_W/motor_efficiency-aux_power_W)*dt/3.6e6",
+    "thermal": "T += (loss_W-cooling_W_per_K*(T-ambient_C))*dt/thermal_capacity_J_per_K"
+  },
+  "integration_status": "DATA ONLY \u2014 the current combustion engine solver requires a dedicated EV branch; do not activate manual/gears/start/fuel/alternator paths"
+}

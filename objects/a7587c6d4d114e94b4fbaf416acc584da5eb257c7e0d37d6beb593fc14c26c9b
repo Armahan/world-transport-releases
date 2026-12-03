@@ -1,0 +1,2575 @@
+{
+  "asset": "Cybertruck",
+  "version": "0.4.0",
+  "status": "asset_checks_passed",
+  "completed_at_utc": "2026-12-03T04:38:46.863283+00:00",
+  "published": false,
+  "game_integrated": false,
+  "blender": {
+    "checks": [
+      {
+        "name": "all_nodes_0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "sha256_0",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "all_nodes_1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "sha256_1",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "all_nodes_2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "sha256_2",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "references_exist",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "five_occupant_anchors",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "no_dynamic_lamps_or_cameras",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "positive_unit_scale",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "driver_positive_x",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "wheelbase_metres",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_FRUNK_LID",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_DOOR_FRONT_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WINDOW_FL",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_DOOR_REAR_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WINDOW_RL",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_DOOR_FRONT_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WINDOW_FR",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_DOOR_REAR_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WINDOW_RR",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_MIRROR_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_MIRROR_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_BED_UNDERFLOOR_LID",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TAILGATE",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_00",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_01",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_02",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_03",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_04",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_05",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_06",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_07",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_08",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_09",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_10",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_11",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_12",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_13",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_14",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_15",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_16",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_17",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_18",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_19",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_20",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_21",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_22",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_23",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_24",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_25",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_26",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_TONNEAU_SLAT_27",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_CHARGE_FLAP",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_SUSPENSION_FRONT_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_STEER_FRONT_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WHEEL_FRONT_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_SUSPENSION_FRONT_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_STEER_FRONT_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WHEEL_FRONT_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_SUSPENSION_REAR_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_STEER_REAR_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WHEEL_REAR_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_SUSPENSION_REAR_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_STEER_REAR_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WHEEL_REAR_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_RIDE_HEIGHT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_STEERING_WHEEL",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_PEDAL_ACCELERATOR",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_PEDAL_BRAKE",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_CONSOLE_ARMREST",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_SEAT_DRIVER",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_BACKREST_DRIVER",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_SEAT_FRONT_PASSENGER",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_BACKREST_FRONT_PASSENGER",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_CUSHION_REAR_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_BACKREST_REAR_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_CUSHION_REAR_C",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_BACKREST_REAR_C",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_CUSHION_REAR_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_BACKREST_REAR_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_SUNVISOR_L",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_SUNVISOR_R",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "rest_return_WIPER_FRONT",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "screen_uv_SCREEN_CENTRAL",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "screen_normal_SCREEN_CENTRAL",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "screen_uv_SCREEN_REAR",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "screen_normal_SCREEN_REAR",
+        "passed": true,
+        "detail": null
+      },
+      {
+        "name": "length_envelope",
+        "passed": true,
+        "detail": {
+          "measured": 5.687449932098389,
+          "target": 5.6829
+        }
+      },
+      {
+        "name": "height_envelope",
+        "passed": true,
+        "detail": {
+          "measured": 1.8039958477020264,
+          "target": 1.7938
+        }
+      },
+      {
+        "name": "tire_ground_clearance",
+        "passed": true,
+        "detail": 4.513481690082699e-05
+      },
+      {
+        "name": "rear_display_visible_from_rear",
+        "passed": true,
+        "detail": "SCREEN_REAR"
+      },
+      {
+        "name": "low_optic_visible_L",
+        "passed": true,
+        "detail": "LIGHT_LOW_L"
+      },
+      {
+        "name": "high_optic_visible_L",
+        "passed": true,
+        "detail": "LIGHT_HIGH_L"
+      },
+      {
+        "name": "door_insert_unobscured_FL",
+        "passed": true,
+        "detail": "DOOR_WHITE_INSERT_FL"
+      },
+      {
+        "name": "door_insert_unobscured_RL",
+        "passed": true,
+        "detail": "DOOR_WHITE_INSERT_RL"
+      },
+      {
+        "name": "low_optic_visible_R",
+        "passed": true,
+        "detail": "LIGHT_LOW_R"
+      },
+      {
+        "name": "high_optic_visible_R",
+        "passed": true,
+        "detail": "LIGHT_HIGH_R"
+      },
+      {
+        "name": "door_insert_unobscured_FR",
+        "passed": true,
+        "detail": "DOOR_WHITE_INSERT_FR"
+      },
+      {
+        "name": "door_insert_unobscured_RR",
+        "passed": true,
+        "detail": "DOOR_WHITE_INSERT_RR"
+      },
+      {
+        "name": "rear_backrest_unobscured_L",
+        "passed": true,
+        "detail": "HEADREST_REAR_L"
+      },
+      {
+        "name": "rear_backrest_unobscured_C",
+        "passed": true,
+        "detail": "HEADREST_REAR_C"
+      },
+      {
+        "name": "rear_backrest_unobscured_R",
+        "passed": true,
+        "detail": "HEADREST_REAR_R"
+      },
+      {
+        "name": "screen_corner_visible_SCREEN_CENTRAL_0",
+        "passed": true,
+        "detail": "SCREEN_CENTRAL"
+      },
+      {
+        "name": "screen_corner_visible_SCREEN_CENTRAL_1",
+        "passed": true,
+        "detail": "SCREEN_CENTRAL"
+      },
+      {
+        "name": "screen_corner_visible_SCREEN_CENTRAL_2",
+        "passed": true,
+        "detail": "SCREEN_CENTRAL"
+      },
+      {
+        "name": "screen_corner_visible_SCREEN_CENTRAL_3",
+        "passed": true,
+        "detail": "SCREEN_CENTRAL"
+      },
+      {
+        "name": "screen_corner_visible_SCREEN_REAR_0",
+        "passed": true,
+        "detail": "SCREEN_REAR"
+      },
+      {
+        "name": "screen_corner_visible_SCREEN_REAR_1",
+        "passed": true,
+        "detail": "SCREEN_REAR"
+      },
+      {
+        "name": "screen_corner_visible_SCREEN_REAR_2",
+        "passed": true,
+        "detail": "SCREEN_REAR"
+      },
+      {
+        "name": "screen_corner_visible_SCREEN_REAR_3",
+        "passed": true,
+        "detail": "SCREEN_REAR"
+      },
+      {
+        "name": "front_three_facet_depth",
+        "passed": true,
+        "detail": [
+          [
+            0.0,
+            0.9900000095367432,
+            2.8230342864990234
+          ],
+          [
+            0.9700000286102295,
+            0.9900000095367432,
+            2.6922452449798584
+          ],
+          [
+            -0.9700000286102295,
+            0.9900000095367432,
+            2.6922402381896973
+          ]
+        ]
+      },
+      {
+        "name": "front_side_face_angles",
+        "passed": true,
+        "detail": [
+          [
+            0.0,
+            -0.03172309324145317,
+            0.9994967579841614
+          ],
+          [
+            0.41402170062065125,
+            -0.028975151479244232,
+            0.9098057746887207
+          ],
+          [
+            -0.4139394760131836,
+            -0.028976501896977425,
+            0.9098431468009949
+          ]
+        ]
+      },
+      {
+        "name": "roof_bed_rail_surface_0",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_1",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_2",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_3",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_4",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_5",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_6",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_7",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_8",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_9",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_10",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_11",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_12",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_13",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_14",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_15",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_16",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_17",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_18",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_19",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_20",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_21",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_22",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_23",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_24",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_25",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_26",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_27",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_28",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_29",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_30",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_31",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_32",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_33",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_34",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_35",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_36",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_37",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_38",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_39",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_40",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_41",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_42",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_43",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_44",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_45",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_46",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_47",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_48",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "roof_bed_rail_surface_49",
+        "passed": true,
+        "detail": {
+          "error_m": 0.0,
+          "object": "A_PILLAR_L"
+        }
+      },
+      {
+        "name": "dash_closed_lod0_0",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_1",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_2",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_3",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_4",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_5",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_6",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_7",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_8",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_9",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_10",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_11",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_12",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_13",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_14",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod0_15",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_16",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_17",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_18",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_19",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_20",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod0_21",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod0_22",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_23",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_24",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_25",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_26",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_27",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod0_28",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_29",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_30",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_31",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_32",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_33",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_34",
+        "passed": true,
+        "detail": "DASH_EDGE_CAP_L"
+      },
+      {
+        "name": "dash_closed_lod0_35",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_36",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_37",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_38",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_39",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_40",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod0_41",
+        "passed": true,
+        "detail": "DASH_EDGE_CAP_L"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_-0.7_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_-0.7_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_-0.7_1.08",
+        "passed": true,
+        "detail": "DASH_WHITE_FASCIA"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_0_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_0_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_0_1.08",
+        "passed": true,
+        "detail": "SCREEN_CENTRAL"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_0.7_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_0.7_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod0_0.7_1.08",
+        "passed": true,
+        "detail": "DASH_WHITE_FASCIA"
+      },
+      {
+        "name": "windshield_view_lod0_-0.485",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      },
+      {
+        "name": "windshield_view_lod0_0",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      },
+      {
+        "name": "windshield_view_lod0_0.485",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      },
+      {
+        "name": "dash_closed_lod1_0",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_1",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_2",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_3",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_4",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_5",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_6",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_7",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_8",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_9",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_10",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_11",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_12",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_13",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_14",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod1_15",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_16",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_17",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_18",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_19",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_20",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod1_21",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod1_22",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_23",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_24",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_25",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_26",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_27",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod1_28",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_29",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_30",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_31",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_32",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_33",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_34",
+        "passed": true,
+        "detail": "DASH_EDGE_CAP_L"
+      },
+      {
+        "name": "dash_closed_lod1_35",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_36",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_37",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_38",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_39",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_40",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod1_41",
+        "passed": true,
+        "detail": "DASH_EDGE_CAP_L"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_-0.7_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_-0.7_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_-0.7_1.08",
+        "passed": true,
+        "detail": "DASH_WHITE_FASCIA"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_0_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_0_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_0_1.08",
+        "passed": true,
+        "detail": "SCREEN_CENTRAL"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_0.7_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_0.7_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod1_0.7_1.08",
+        "passed": true,
+        "detail": "DASH_WHITE_FASCIA"
+      },
+      {
+        "name": "windshield_view_lod1_-0.485",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      },
+      {
+        "name": "windshield_view_lod1_0",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      },
+      {
+        "name": "windshield_view_lod1_0.485",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      },
+      {
+        "name": "dash_closed_lod2_0",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_1",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_2",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_3",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_4",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_5",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_6",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_7",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_8",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_9",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_10",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_11",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_12",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_13",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_14",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_15",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_16",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_17",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_18",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_19",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_20",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_21",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod2_22",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_23",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_24",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_25",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_26",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_27",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_28",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod2_29",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_30",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_31",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_32",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_33",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_34",
+        "passed": true,
+        "detail": "DASH_EDGE_CAP_L"
+      },
+      {
+        "name": "dash_closed_lod2_35",
+        "passed": true,
+        "detail": "A_PILLAR_INNER_SEAL_L"
+      },
+      {
+        "name": "dash_closed_lod2_36",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_37",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_38",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_39",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_40",
+        "passed": true,
+        "detail": "DASH_UPPER"
+      },
+      {
+        "name": "dash_closed_lod2_41",
+        "passed": true,
+        "detail": "DASH_EDGE_CAP_L"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_-0.7_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_-0.7_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_-0.7_1.08",
+        "passed": true,
+        "detail": "DASH_WHITE_FASCIA"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_0_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_0_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_0_1.08",
+        "passed": true,
+        "detail": "SCREEN_CENTRAL"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_0.7_0.7",
+        "passed": true,
+        "detail": "CABIN_FRONT_FIREWALL"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_0.7_0.9",
+        "passed": true,
+        "detail": "CONSOLE_TRAY_FLOOR"
+      },
+      {
+        "name": "cabin_front_barrier_lod2_0.7_1.08",
+        "passed": true,
+        "detail": "DASH_WHITE_FASCIA"
+      },
+      {
+        "name": "windshield_view_lod2_-0.485",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      },
+      {
+        "name": "windshield_view_lod2_0",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      },
+      {
+        "name": "windshield_view_lod2_0.485",
+        "passed": true,
+        "detail": "GLASS_WINDSHIELD"
+      }
+    ],
+    "passed": true,
+    "measured_bounds_xyz_m": {
+      "min": [
+        -1.2055332660675049,
+        4.513481690082699e-05,
+        -2.8459999561309814
+      ],
+      "max": [
+        1.2055332660675049,
+        1.8039958477020264,
+        2.8414499759674072
+      ],
+      "dimensions": [
+        2.4110665321350098,
+        1.8039507128851255,
+        5.687449932098389
+      ]
+    },
+    "scope": "Blender GLB reimport, references, poses and geometry; no gameplay, WebGL FPS or network validation"
+  },
+  "threejs": {
+    "passed": true,
+    "tests": [
+      {
+        "name": "names_lod0",
+        "passed": true
+      },
+      {
+        "name": "hash_lod0",
+        "passed": true
+      },
+      {
+        "name": "names_lod1",
+        "passed": true
+      },
+      {
+        "name": "hash_lod1",
+        "passed": true
+      },
+      {
+        "name": "names_lod2",
+        "passed": true
+      },
+      {
+        "name": "hash_lod2",
+        "passed": true
+      },
+      {
+        "name": "pose_return_FRUNK_LID",
+        "passed": true
+      },
+      {
+        "name": "pose_return_DOOR_FRONT_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WINDOW_FL",
+        "passed": true
+      },
+      {
+        "name": "pose_return_DOOR_REAR_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WINDOW_RL",
+        "passed": true
+      },
+      {
+        "name": "pose_return_DOOR_FRONT_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WINDOW_FR",
+        "passed": true
+      },
+      {
+        "name": "pose_return_DOOR_REAR_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WINDOW_RR",
+        "passed": true
+      },
+      {
+        "name": "pose_return_MIRROR_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_MIRROR_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_BED_UNDERFLOOR_LID",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TAILGATE",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_00",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_01",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_02",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_03",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_04",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_05",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_06",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_07",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_08",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_09",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_10",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_11",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_12",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_13",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_14",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_15",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_16",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_17",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_18",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_19",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_20",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_21",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_22",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_23",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_24",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_25",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_26",
+        "passed": true
+      },
+      {
+        "name": "pose_return_TONNEAU_SLAT_27",
+        "passed": true
+      },
+      {
+        "name": "pose_return_CHARGE_FLAP",
+        "passed": true
+      },
+      {
+        "name": "pose_return_SUSPENSION_FRONT_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_STEER_FRONT_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WHEEL_FRONT_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_SUSPENSION_FRONT_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_STEER_FRONT_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WHEEL_FRONT_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_SUSPENSION_REAR_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_STEER_REAR_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WHEEL_REAR_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_SUSPENSION_REAR_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_STEER_REAR_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WHEEL_REAR_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_RIDE_HEIGHT",
+        "passed": true
+      },
+      {
+        "name": "pose_return_STEERING_WHEEL",
+        "passed": true
+      },
+      {
+        "name": "pose_return_PEDAL_ACCELERATOR",
+        "passed": true
+      },
+      {
+        "name": "pose_return_PEDAL_BRAKE",
+        "passed": true
+      },
+      {
+        "name": "pose_return_CONSOLE_ARMREST",
+        "passed": true
+      },
+      {
+        "name": "pose_return_SEAT_DRIVER",
+        "passed": true
+      },
+      {
+        "name": "pose_return_BACKREST_DRIVER",
+        "passed": true
+      },
+      {
+        "name": "pose_return_SEAT_FRONT_PASSENGER",
+        "passed": true
+      },
+      {
+        "name": "pose_return_BACKREST_FRONT_PASSENGER",
+        "passed": true
+      },
+      {
+        "name": "pose_return_CUSHION_REAR_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_BACKREST_REAR_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_CUSHION_REAR_C",
+        "passed": true
+      },
+      {
+        "name": "pose_return_BACKREST_REAR_C",
+        "passed": true
+      },
+      {
+        "name": "pose_return_CUSHION_REAR_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_BACKREST_REAR_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_SUNVISOR_L",
+        "passed": true
+      },
+      {
+        "name": "pose_return_SUNVISOR_R",
+        "passed": true
+      },
+      {
+        "name": "pose_return_WIPER_FRONT",
+        "passed": true
+      },
+      {
+        "name": "tailgate_opens_outward",
+        "passed": true
+      },
+      {
+        "name": "lid_opens_up_BED_UNDERFLOOR_LID",
+        "passed": true
+      },
+      {
+        "name": "lid_opens_up_CONSOLE_ARMREST",
+        "passed": true
+      },
+      {
+        "name": "mirror_folds_inward_MIRROR_L",
+        "passed": true
+      },
+      {
+        "name": "mirror_folds_inward_MIRROR_R",
+        "passed": true
+      },
+      {
+        "name": "wiper_sweeps_across_windscreen",
+        "passed": true
+      },
+      {
+        "name": "window_retracts_below_belt_FL",
+        "passed": true
+      },
+      {
+        "name": "window_retracts_below_belt_FR",
+        "passed": true
+      },
+      {
+        "name": "window_retracts_below_belt_RL",
+        "passed": true
+      },
+      {
+        "name": "window_retracts_below_belt_RR",
+        "passed": true
+      },
+      {
+        "name": "caliper_not_rolling_WHEEL_FRONT_L",
+        "passed": true
+      },
+      {
+        "name": "wheel_axes_WHEEL_FRONT_L",
+        "passed": true
+      },
+      {
+        "name": "caliper_not_rolling_WHEEL_FRONT_R",
+        "passed": true
+      },
+      {
+        "name": "wheel_axes_WHEEL_FRONT_R",
+        "passed": true
+      },
+      {
+        "name": "caliper_not_rolling_WHEEL_REAR_L",
+        "passed": true
+      },
+      {
+        "name": "wheel_axes_WHEEL_REAR_L",
+        "passed": true
+      },
+      {
+        "name": "caliper_not_rolling_WHEEL_REAR_R",
+        "passed": true
+      },
+      {
+        "name": "wheel_axes_WHEEL_REAR_R",
+        "passed": true
+      },
+      {
+        "name": "screen_uv_SCREEN_CENTRAL",
+        "passed": true
+      },
+      {
+        "name": "screen_material_SCREEN_CENTRAL",
+        "passed": true
+      },
+      {
+        "name": "screen_uv_SCREEN_REAR",
+        "passed": true
+      },
+      {
+        "name": "screen_material_SCREEN_REAR",
+        "passed": true
+      },
+      {
+        "name": "driver_permission_denied",
+        "passed": true
+      },
+      {
+        "name": "rear_permission_allowed",
+        "passed": true
+      },
+      {
+        "name": "touch_region_lookup",
+        "passed": true
+      },
+      {
+        "name": "variant_load_aero",
+        "passed": true
+      },
+      {
+        "name": "variant_load_turbine",
+        "passed": true
+      },
+      {
+        "name": "variant_load_forged",
+        "passed": true
+      },
+      {
+        "name": "variant_load_multi_spoke",
+        "passed": true
+      },
+      {
+        "name": "variant_load_beadlock",
+        "passed": true
+      },
+      {
+        "name": "variant_load_road",
+        "passed": true
+      },
+      {
+        "name": "variant_load_sport",
+        "passed": true
+      },
+      {
+        "name": "variant_load_allterrain",
+        "passed": true
+      },
+      {
+        "name": "variant_load_mud",
+        "passed": true
+      },
+      {
+        "name": "variant_load_bed_crossbars",
+        "passed": true
+      },
+      {
+        "name": "variant_load_bed_divider",
+        "passed": true
+      },
+      {
+        "name": "variant_load_offroad_skid",
+        "passed": true
+      },
+      {
+        "name": "variant_load_cyberbeast_rear_unit",
+        "passed": true
+      },
+      {
+        "name": "variant_load_brakes_performance",
+        "passed": true
+      },
+      {
+        "name": "variant_load_battery_touring",
+        "passed": true
+      },
+      {
+        "name": "variant_load_cooling_reinforced",
+        "passed": true
+      },
+      {
+        "name": "variant_load_controller_sport",
+        "passed": true
+      }
+    ],
+    "scope": "Real Three.js 0.160 GLTFLoader and animation matrices in Node; no WebGL framebuffer or gameplay execution"
+  },
+  "lods": [
+    {
+      "file": "Cybertruck.glb",
+      "bytes": 3500696,
+      "sha256": "6e637d1436c14f6833f7b19d3e47478470009f93d422b8a1332e115e214d9c68",
+      "triangles": 148326,
+      "nodes": 488,
+      "draw_primitives": 239,
+      "materials": 44,
+      "level": 0
+    },
+    {
+      "file": "Cybertruck_LOD1.glb",
+      "bytes": 2446824,
+      "sha256": "6a60226753c56491058fc74cc132e5ebe3e780b310e32a7c705e4d63403bc426",
+      "triangles": 66224,
+      "nodes": 488,
+      "draw_primitives": 239,
+      "materials": 44,
+      "level": 1
+    },
+    {
+      "file": "Cybertruck_LOD2.glb",
+      "bytes": 916472,
+      "sha256": "342fb2236d878ec267780926ad1d133be132214dc9a4d9fd603aa86eafb181e5",
+      "triangles": 19699,
+      "nodes": 488,
+      "draw_primitives": 224,
+      "materials": 43,
+      "level": 2
+    }
+  ],
+  "variants": [
+    {
+      "file": "variants/Rim_aero.glb",
+      "bytes": 159156,
+      "sha256": "ad0bf1b50f7d8f257e16dab5db640f5ebcfb387353944f47ed302f7de2448167",
+      "triangles": 3188,
+      "nodes": 3,
+      "draw_primitives": 2,
+      "materials": 2
+    },
+    {
+      "file": "variants/Rim_turbine.glb",
+      "bytes": 116728,
+      "sha256": "4949dd64b05d1aeb2f42cac5ba31698ab3a20db22bd133906606d1e7a4d057a1",
+      "triangles": 2436,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/Rim_forged.glb",
+      "bytes": 75220,
+      "sha256": "1fce7f35aa8c2880338e71c0daf4806878853485c0f71fe1714c2f353a2ff578",
+      "triangles": 1684,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/Rim_multi_spoke.glb",
+      "bytes": 137552,
+      "sha256": "be6aee14a4a4a791c0f5fe0774d7a0c7bd85cf1057c81ffb4c186ac80a453a2e",
+      "triangles": 2812,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/Rim_beadlock.glb",
+      "bytes": 95996,
+      "sha256": "5eb0b9da7fb15c26917e74046b339d5401b47d72365e4ffa5ae46f9e86a142ae",
+      "triangles": 2060,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/Tire_road.glb",
+      "bytes": 869576,
+      "sha256": "b47c7ce73b272ee8883a8792fd2c04940b02567f68f0bc53ee2e2084413790c2",
+      "triangles": 14000,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/Tire_sport.glb",
+      "bytes": 862644,
+      "sha256": "3551a25b073cde7f16a128bfd1d35899f8c0c8a51d914c203aa23169548810c9",
+      "triangles": 14000,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/Tire_allterrain.glb",
+      "bytes": 850972,
+      "sha256": "9eae6110116eb940feefa1747b135f0dd49a4f785d231eb5e310837b0c16bd04",
+      "triangles": 14000,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/Tire_mud.glb",
+      "bytes": 597820,
+      "sha256": "ca207a5947c8453b7dadafdbcf7eac10ad0d10ca3cf82e156e7e64ebdff4ca2e",
+      "triangles": 11296,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/bed_crossbars.glb",
+      "bytes": 22040,
+      "sha256": "f9d25b1df4e5d0f5b1aa13b018e736ce0d0ca59f7b4c30ddb479d544db03cc8a",
+      "triangles": 1128,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/bed_divider.glb",
+      "bytes": 4736,
+      "sha256": "48eff0232c249d36e774896868d2d13da3a83192cfd45ad27ae073a689f5b0cb",
+      "triangles": 188,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/offroad_skid.glb",
+      "bytes": 4728,
+      "sha256": "b04c5cedfe3194246502b9daf8ecd8088193f1dd7521759c7010a1029a1f544f",
+      "triangles": 188,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/cyberbeast_rear_unit.glb",
+      "bytes": 12908,
+      "sha256": "ca66799c31e2a98f2d33ce840c2196096202af332536d6d94dfa0b2bf9eb7b77",
+      "triangles": 624,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/brakes_performance.glb",
+      "bytes": 31184,
+      "sha256": "c83c7117ad246b30234fd51f88cf62833d3c5593cab49e47569404bb0654e453",
+      "triangles": 1372,
+      "nodes": 4,
+      "draw_primitives": 3,
+      "materials": 3
+    },
+    {
+      "file": "variants/battery_touring.glb",
+      "bytes": 4740,
+      "sha256": "07276763f77589b419c326f652ea8aee456b47cd0d69fcec9b723f632d588833",
+      "triangles": 188,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/cooling_reinforced.glb",
+      "bytes": 108604,
+      "sha256": "5e32dcfca8e3b6a3fccabcc011542ef7ace270441a95766bd6997bdea13790c8",
+      "triangles": 5828,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    },
+    {
+      "file": "variants/controller_sport.glb",
+      "bytes": 4752,
+      "sha256": "89fc0b53d56ec75e86a96280d79a7fa53ef2fb9d8c32a03980a584244910a3f5",
+      "triangles": 188,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1
+    }
+  ],
+  "renders": [
+    {
+      "file": "previews/01_Dashboard_Front.png",
+      "sha256": "6bb3930b1f5474533a3dca9f23cc9f60e9688ca3a10dbd00bd1bd23cfd1a15f3"
+    },
+    {
+      "file": "previews/02_Dashboard_From_Rear.png",
+      "sha256": "a4ea59b4100256360a8695bb730c435575b7ca838bb37995bc784d41d763b2a3"
+    },
+    {
+      "file": "previews/03_Dashboard_Junction.png",
+      "sha256": "5a96bab0edc36f778c6e593be6a107d9b2c30ea7f16546007cbd6460b597626e"
+    },
+    {
+      "file": "previews/04_Footwell.png",
+      "sha256": "584fc14fe748ad06f506dc8faed81d707396d771b6a26e19976ba33bbb3cf183"
+    },
+    {
+      "file": "previews/05_Exterior.png",
+      "sha256": "05958c87482b8aff7dc8210010ce7fbc78fc988082a9e25f90670199e37eef33"
+    },
+    {
+      "file": "previews/06_Screen_UV.png",
+      "sha256": "3316f0d02b5f0118764cf7e221e5d3b7f5e1b43176e75c21906e2b0bef9fe0c5"
+    }
+  ],
+  "counts": {
+    "nodes": 488,
+    "controls": 51,
+    "articulations": 72,
+    "seats": 5,
+    "screens": 2,
+    "rim_geometries": 5,
+    "tire_geometries": 4,
+    "optional_equipment": 8
+  },
+  "visual_review": {
+    "geometry": "Reimported delivered GLB, not only authoring scene",
+    "comparison": "User dashboard reference and back-seat screenshot; windshield base, upper dashboard, lateral caps and footwell",
+    "corrections": [
+      "closed dashboard upper shell to windshield",
+      "front firewall and side cheeks",
+      "continuous A-pillar and windshield seals",
+      "central screen height and touch anchors",
+      "closed steering wheel rim"
+    ],
+    "scope": "Manual visual comparison; residual photo-based approximations remain, no assertion of exact CAD fidelity"
+  },
+  "limitations": [
+    "Reconstruction originale à partir de photographies; écarts résiduels de formes et détails possibles, pas un modèle CAO constructeur.",
+    "Pack préparé: aucune intégration, conduite, dégâts, navigation ou synchronisation réseau validée dans le jeu.",
+    "Interfaces des écrans non gravées: CanvasTexture et logique de page à fournir par le moteur.",
+    "Enroulement du tonneau schématique dans une cassette; vérifier le dégagement réel de chaque lame avant activation finale.",
+    "Suspensions visuelles préparées, bras et flexibles ne disposent pas de solveur de contrainte mécanique complet.",
+    "Ceintures rangées: adaptation au corps et retenue dynamique à connecter au solveur occupants.",
+    "Pneus boue, capacités alternatives et améliorations sont des options de gameplay estimées, pas des configurations homologuées Tesla.",
+    "Limites des articulations, ergonomie et IK dérivées des références, non issues de plans constructeur."
+  ]
+}

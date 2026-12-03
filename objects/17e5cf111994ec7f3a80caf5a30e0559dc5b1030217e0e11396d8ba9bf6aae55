@@ -1,0 +1,252 @@
+{
+  "variants": [
+    {
+      "id": "aero",
+      "slot": "rims",
+      "root": "VARIANT_RIM_aero",
+      "file": "variants/Rim_aero.glb",
+      "geometry_distinct": true,
+      "axis": "+X",
+      "radius_m": 0.254,
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "turbine",
+      "slot": "rims",
+      "root": "VARIANT_RIM_turbine",
+      "file": "variants/Rim_turbine.glb",
+      "geometry_distinct": true,
+      "axis": "+X",
+      "radius_m": 0.254,
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "forged",
+      "slot": "rims",
+      "root": "VARIANT_RIM_forged",
+      "file": "variants/Rim_forged.glb",
+      "geometry_distinct": true,
+      "axis": "+X",
+      "radius_m": 0.254,
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "multi_spoke",
+      "slot": "rims",
+      "root": "VARIANT_RIM_multi_spoke",
+      "file": "variants/Rim_multi_spoke.glb",
+      "geometry_distinct": true,
+      "axis": "+X",
+      "radius_m": 0.254,
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "beadlock",
+      "slot": "rims",
+      "root": "VARIANT_RIM_beadlock",
+      "file": "variants/Rim_beadlock.glb",
+      "geometry_distinct": true,
+      "axis": "+X",
+      "radius_m": 0.254,
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "road",
+      "slot": "tires",
+      "root": "VARIANT_TIRE_road",
+      "file": "variants/Tire_road.glb",
+      "radius_m": 0.43925,
+      "width_m": 0.285,
+      "fitment": "285/65R20_envelope",
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "sport",
+      "slot": "tires",
+      "root": "VARIANT_TIRE_sport",
+      "file": "variants/Tire_sport.glb",
+      "radius_m": 0.43925,
+      "width_m": 0.285,
+      "fitment": "285/65R20_envelope",
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "allterrain",
+      "slot": "tires",
+      "root": "VARIANT_TIRE_allterrain",
+      "file": "variants/Tire_allterrain.glb",
+      "radius_m": 0.43925,
+      "width_m": 0.285,
+      "fitment": "285/65R20_envelope",
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "mud",
+      "slot": "tires",
+      "root": "VARIANT_TIRE_mud",
+      "file": "variants/Tire_mud.glb",
+      "radius_m": 0.452,
+      "width_m": 0.295,
+      "fitment": "author_estimate_requires_clearance_check",
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "bed_crossbars",
+      "slot": "accessory",
+      "root": "ACCESSORY_bed_crossbars",
+      "file": "variants/bed_crossbars.glb",
+      "replacement_nodes": [],
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "bed_divider",
+      "slot": "accessory",
+      "root": "ACCESSORY_bed_divider",
+      "file": "variants/bed_divider.glb",
+      "replacement_nodes": [],
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "offroad_skid",
+      "slot": "accessory",
+      "root": "ACCESSORY_offroad_skid",
+      "file": "variants/offroad_skid.glb",
+      "replacement_nodes": [],
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "cyberbeast_rear_unit",
+      "slot": "rear_drive_unit",
+      "root": "ACCESSORY_cyberbeast_rear_unit",
+      "file": "variants/cyberbeast_rear_unit.glb",
+      "replacement_nodes": [
+        "MOTOR_REAR"
+      ],
+      "requires_on_demand_load": true
+    },
+    {
+      "id": "brakes_performance",
+      "slot": "brakes",
+      "root": "UPGRADE_brakes_performance",
+      "file": "variants/brakes_performance.glb",
+      "fictional_gameplay": true,
+      "requires_on_demand_load": true,
+      "attachment": {
+        "UPGRADE_ROTOR": "wheel_roll_carrier",
+        "UPGRADE_CALIPER": "steering_carrier"
+      }
+    },
+    {
+      "id": "battery_touring",
+      "slot": "battery",
+      "root": "UPGRADE_battery_touring",
+      "file": "variants/battery_touring.glb",
+      "fictional_gameplay": true,
+      "requires_on_demand_load": true,
+      "replacement_nodes": [
+        "BATTERY_HV"
+      ]
+    },
+    {
+      "id": "cooling_reinforced",
+      "slot": "cooling",
+      "root": "UPGRADE_cooling_reinforced",
+      "file": "variants/cooling_reinforced.glb",
+      "fictional_gameplay": true,
+      "requires_on_demand_load": true,
+      "replacement_nodes": [
+        "COOLANT_RADIATOR"
+      ]
+    },
+    {
+      "id": "controller_sport",
+      "slot": "controller",
+      "root": "UPGRADE_controller_sport",
+      "file": "variants/controller_sport.glb",
+      "fictional_gameplay": true,
+      "requires_on_demand_load": true,
+      "replacement_nodes": [
+        "MOTOR_FRONT_INVERTER"
+      ]
+    }
+  ],
+  "on_demand": true,
+  "paint_slot": "BODY_BRUSHED_STAINLESS.001",
+  "finishes": [
+    {
+      "id": "stainless",
+      "metalness": 0.91,
+      "roughness": 0.31
+    },
+    {
+      "id": "brushed",
+      "metalness": 0.92,
+      "roughness": 0.42
+    },
+    {
+      "id": "matte",
+      "metalness": 0.35,
+      "roughness": 0.7
+    },
+    {
+      "id": "wrap",
+      "metalness": 0.04,
+      "roughness": 0.38,
+      "colour_dynamic": true
+    }
+  ],
+  "physics_options": {
+    "batteries": [
+      {
+        "id": "stock",
+        "gross_kWh": 123,
+        "usable_kWh": 118,
+        "mass_delta_kg": 0
+      },
+      {
+        "id": "touring",
+        "gross_kWh": 140,
+        "usable_kWh": 133,
+        "mass_delta_kg": 95,
+        "fictional_gameplay": true
+      }
+    ],
+    "brakes": [
+      {
+        "id": "stock",
+        "front_disc_m": 0.351,
+        "rear_disc_m": 0.356
+      },
+      {
+        "id": "performance",
+        "brake_torque_multiplier": 1.18,
+        "heat_capacity_multiplier": 1.25,
+        "fictional_gameplay": true
+      }
+    ],
+    "cooling": [
+      {
+        "id": "stock",
+        "cooling_multiplier": 1
+      },
+      {
+        "id": "reinforced",
+        "cooling_multiplier": 1.35,
+        "mass_delta_kg": 12,
+        "fictional_gameplay": true
+      }
+    ],
+    "controller": [
+      {
+        "id": "stock",
+        "power_multiplier": 1
+      },
+      {
+        "id": "sport",
+        "power_multiplier": 1.08,
+        "loss_multiplier": 1.16,
+        "fictional_gameplay": true
+      }
+    ]
+  }
+}

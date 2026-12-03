@@ -1,0 +1,20 @@
+{
+  "revision": "0.4.0",
+  "changes": [
+    "Dessus du tableau de bord fermé, de z=0.840 m à la base du pare-brise z=2.175 m",
+    "Raccords latéraux et joint de pare-brise continus",
+    "Cloison avant raccordée au repose-pieds et au dessous du tableau de bord",
+    "Écran central, boîtier et ancres tactiles remontés de 60 mm; support adapté",
+    "Anneau du volant fermé sans rupture de section"
+  ],
+  "verification": {
+    "dashboard_samples_per_lod": 42,
+    "lods": 3,
+    "front_barrier_rays_per_lod": 9,
+    "windshield_view_rays_per_lod": 3,
+    "blender_checks": 325,
+    "threejs_checks": 120,
+    "renders_current_revision": 6
+  },
+  "default": "Ouvrants fermés, écrans noirs. La vue UV colorée est uniquement un aperçu de validation."
+}

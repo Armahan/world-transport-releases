@@ -1,0 +1,39 @@
+{
+  "asset": "Cybertruck",
+  "required": [
+    "Cybertruck.glb",
+    "runtime-rig.json"
+  ],
+  "lods": [
+    "Cybertruck_LOD1.glb",
+    "Cybertruck_LOD2.glb"
+  ],
+  "on_demand": [
+    "variants/Rim_aero.glb",
+    "variants/Rim_turbine.glb",
+    "variants/Rim_forged.glb",
+    "variants/Rim_multi_spoke.glb",
+    "variants/Rim_beadlock.glb",
+    "variants/Tire_road.glb",
+    "variants/Tire_sport.glb",
+    "variants/Tire_allterrain.glb",
+    "variants/Tire_mud.glb",
+    "variants/bed_crossbars.glb",
+    "variants/bed_divider.glb",
+    "variants/offroad_skid.glb",
+    "variants/cyberbeast_rear_unit.glb",
+    "variants/brakes_performance.glb",
+    "variants/battery_touring.glb",
+    "variants/cooling_reinforced.glb",
+    "variants/controller_sport.glb"
+  ],
+  "screens": {
+    "start_black": true,
+    "canvas": true
+  },
+  "warmup": {
+    "compile_materials": true,
+    "upload_geometry": true
+  },
+  "do_not_preload_all_variants": true
+}

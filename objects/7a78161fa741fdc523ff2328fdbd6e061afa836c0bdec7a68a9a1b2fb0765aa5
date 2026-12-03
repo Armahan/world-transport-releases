@@ -1,0 +1,31 @@
+// Standalone asset demonstrator. Does not install a vehicle or change shared game modules.
+export function createCybertruckRig(T, root, rig, options={}) {
+ const nodes=new Map(); root.traverse(o=>nodes.set(o.name,o));
+ const rest=new Map(); for(const [name,o] of nodes) rest.set(name,{p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()});
+ const scale=options.localTranslationScale??1; // 1 in an isolated loader; .70 only after the game's baked coordinate calibration.
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ function pose(name,value,functionName){
+  const o=nodes.get(name),r=rest.get(name);if(!o||!r)throw Error('Missing Cybertruck node: '+name);
+  const a=rig.animatable.find(a=>a.name===name&&(!functionName||a.function===functionName));if(!a)throw Error('No motion: '+name);
+  const f=a.motion_type==='continuous_rotation'?value:clamp(value,...a.limits_normalized);
+  o.position.copy(r.p);o.quaternion.copy(r.q);o.scale.copy(r.s);
+  if(a.motion_type==='tonneau_path'){
+   const length=1.6874430360755885,s=a.path_rest_s+f*1.82;
+   let y,z,angle;
+   if(s<=length){y=1.258+.242*s/length;z=-2.785+1.67*s/length;angle=0;}
+   else {const d=s-length,q=Math.PI*.20/2;if(d<=q){const a=d/.20;y=1.5-.20*Math.sin(a);z=-1.315+.20*Math.cos(a);angle=Math.PI/2+a;}else{const a=(d-q)/.14,rad=.14+.019*a/(2*Math.PI);y=1.16+rad*Math.cos(a);z=-1.315-rad*Math.sin(a);angle=Math.PI+a;}}
+   o.position.set(0,y*scale,z*scale);o.quaternion.copy(r.q).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),angle));
+  }else{
+   o.position.add(new T.Vector3(...a.translation_parent_m).multiplyScalar(f*scale));
+   o.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(...a.rotation_axis_local).normalize(),a.max_angle_rad*f));
+  }
+  o.updateMatrix();root.updateMatrixWorld(true);return o;
+ }
+ function motion(functionName,value){for(const a of rig.animatable)if(a.function===functionName)pose(a.name,value,functionName);}
+ function reset(){for(const [name,r] of rest){const o=nodes.get(name);o.position.copy(r.p);o.quaternion.copy(r.q);o.scale.copy(r.s);o.updateMatrix();}root.updateMatrixWorld(true);}
+ function screen(name,canvas){const s=rig.screens.find(s=>s.name===name),o=nodes.get(name);if(!s||!o)throw Error('Missing screen');const texture=new T.CanvasTexture(canvas);texture.flipY=false;texture.colorSpace=T.SRGBColorSpace;o.material=o.material.clone();o.material.map=texture;o.material.emissiveMap=texture;o.material.emissive.set(0xffffff);o.material.emissiveIntensity=.7;o.material.needsUpdate=true;return texture;}
+ function light(functionName,intensity){for(const l of rig.lights.filter(l=>l.function===functionName)){const o=nodes.get(l.node);if(!o?.material)continue;o.material=o.material.clone();o.material.emissive.setRGB(...l.colour_linear_rgb);o.material.emissiveIntensity=Math.max(0,intensity);}}
+ function action(id,value=1){const c=rig.controls.find(c=>c.id===id);if(!c)throw Error('Unknown control: '+id);if(options.authorize&&!options.authorize(c))return false;options.onAction?.({id,action:c.action,value,permission:c.permission});return true;}
+ function pickTouch(name,uv){return rig.controls.filter(c=>c.node===name&&c.uv_rect).find(c=>{const [x0,y0,x1,y1]=c.uv_rect;return uv.x>=x0&&uv.x<=x1&&uv.y>=y0&&uv.y<=y1;});}
+ return {nodes,pose,motion,reset,screen,light,action,pickTouch};
+}
