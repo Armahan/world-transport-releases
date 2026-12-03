@@ -1,0 +1,33 @@
+// Road users and collision primitives share the rendered elevation, not the XZ footprint.
+export function verticalOverlap(lo,hi,min,max,pad=0){
+ return !Number.isFinite(lo)||!Number.isFinite(hi)||!Number.isFinite(min)||!Number.isFinite(max)||hi+pad>=min&&lo-pad<=max;
+}
+export function railBaseAt(rail,x,z,fallback){
+ const a=rail?.a,b=rail?.b;if(!Number.isFinite(a?.y)||!Number.isFinite(b?.y))return fallback;
+ const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz;
+ const t=l>1e-8?Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/l)):0;
+ return a.y+(b.y-a.y)*t;
+}
+export function obstacleOverlap(o,x,z,min,max,base){
+ const y=railBaseAt(o.rail,x,z,base);
+ return verticalOverlap(min,max,y,y+o.height,.03);
+}
+export function trafficBaseY(v,fallback){
+ return Number.isFinite(v?.phys?.s?.heave)?v.phys.s.heave:Number.isFinite(v?.y)?v.y:fallback;
+}
+export function trafficSameLevel(a,b,pad=.45){
+ const y=trafficBaseY(a),z=trafficBaseY(b);
+ return verticalOverlap(y,y+(a.type?.h??1.8),z,z+(b.type?.h??1.8),pad);
+}
+export function trafficGraphLevel(s){
+ const m=s.meta||{},layer=Number(m.layer);
+ if(Number.isFinite(layer)&&layer!==0)return layer;
+ return s.tunnel||m.tunnel?-1:s.bridge||m.bridge?1:0;
+}
+export function connectedRoadHeight(a,b,tolerance=.82){
+ return !Number.isFinite(a)||!Number.isFinite(b)||Math.abs(a-b)<=tolerance;
+}
+export function submergedRoad(water,feet){
+ // An unknown water level remains a conservative hazard; an actual deck above it is dry.
+ return !!water&&(!Number.isFinite(feet)||!Number.isFinite(water.level)||feet<water.level+.05);
+}

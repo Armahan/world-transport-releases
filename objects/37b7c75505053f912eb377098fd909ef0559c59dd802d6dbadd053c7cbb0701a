@@ -1,0 +1,37 @@
+// Local sag curves only: a short, supported approach without moving the mapped centre line.
+const grade=(d,h,a,b)=>(h[b]-h[a])/(d[b]-d[a]||1);
+export const MAX_GRADE_FILL=.55;
+export function easeGradeOnsets(d,h,allowed=()=>true){
+ if(d.length!==h.length||d.length<5)return 0;
+ let curves=0,last=-1;const spans=[9,7,5];
+ for(let i=2;i<d.length-2;i++){
+  if(i<=last||d[i]-d[i-1]<.05||d[i+1]-d[i]<.05)continue;
+  const before=grade(d,h,i-2,i),after=grade(d,h,i,i+2);
+  if(!Number.isFinite(before+after)||after-before<.09||Math.max(Math.abs(before),Math.abs(after))>.45)continue;
+  for(const radius of spans){
+   let a=i,b=i;while(a>1&&i-a<12&&d[i]-d[a]<radius)a--;while(b<d.length-2&&b-i<12&&d[b]-d[i]<radius)b++;
+   const left=d[i]-d[a],right=d[b]-d[i],span=left+right;
+   if(a<=last||left<3.6||right<3.6||span>22||Math.abs(left-right)>5)continue;
+   const start=grade(d,h,a,i),end=grade(d,h,i,b),delta=end-start;
+   if(delta<.085||Math.max(Math.abs(start),Math.abs(end))>.45)continue;
+   const curve=k=>{const x=d[k]-d[a],t=x/span;return h[a]*(1-t)+h[b]*t-.5*delta*x*(1-t)};
+   let changed=false,ok=true;
+   // Check the whole interval before editing. A profile that needs cutting the route, or would
+   // fill beyond budget, is left unchanged rather than hiding terrain beneath collision.
+   for(let k=a;k<=b;k++){const rise=curve(k)-h[k];if(!Number.isFinite(rise)||rise<-.025||rise>MAX_GRADE_FILL||!allowed(k,Math.max(0,rise))){ok=false;break}if(rise>.025)changed=true}
+   if(!ok||!changed)continue;
+   for(let k=a+1;k<b;k++)h[k]=Math.max(h[k],curve(k));
+   last=b;curves++;break;
+  }
+ }
+ return curves;
+}
+// Two passes only ever reduce fill. At clipped seams and constraints the taper sees the unchanged
+// station as a zero boundary; no hidden fill is added where the planner rejected it.
+export function taperRoadFills(stations,d,perMetre=.065){
+ for(const side of ['A','B']){
+  const fill='fill'+side,y=side==='A'?'ay':'by';
+  for(let i=1;i<stations.length;i++){const p=stations[i],max=stations[i-1][fill]+Math.max(0,d[i]-d[i-1])*perMetre;if(p[fill]>max){p[y]-=p[fill]-max;p[fill]=max}}
+  for(let i=stations.length-2;i>=0;i--){const p=stations[i],max=stations[i+1][fill]+Math.max(0,d[i+1]-d[i])*perMetre;if(p[fill]>max){p[y]-=p[fill]-max;p[fill]=max}}
+ }
+}

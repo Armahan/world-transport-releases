@@ -1,0 +1,47 @@
+// A fixed-size set of real GPU lights: toggles change uniforms, not NUM_*_LIGHTS.
+export function createStableLighting(T,scene,renderer,{spots=8,points=8}={}){
+ const sources=new Map(),tmp=new T.Vector3(),targets=new T.Vector3();let depth=0;
+ const pool=(count,spot)=>Array.from({length:count},()=>{const l=spot?new T.SpotLight(0xffffff,0,100,.68,.6,2):new T.PointLight(0xffffff,0,46,2);l.name='Stable GPU light';l.castShadow=false;l.position.set(1e6,1e6,1e6);scene.add(l);if(spot)scene.add(l.target);return l});
+ const S=pool(spots,true),P=pool(points,false);
+ function track(root,priority=40){root?.traverse?.(o=>{if((o.isSpotLight||o.isPointLight)&&!o.castShadow&&!S.includes(o)&&!P.includes(o))sources.set(o,Math.max(priority,sources.get(o)??0))});return root}
+ function untrack(root){root?.traverse?.(o=>sources.delete(o))}
+ function attached(o){for(let q=o;q;q=q.parent)if(q===scene)return true;return false}
+ function shown(o,cam){for(let q=o;q;q=q.parent){if(!q.visible)return false;if(q===scene)return !cam?.layers||o.layers.test(cam.layers)}return false}
+ function fill(list,slots){list.sort((a,b)=>b.rank-a.rank);for(let i=0;i<slots.length;i++){const l=slots[i],s=list[i]?.o;if(!s){l.intensity=0;l.position.set(1e6,1e6,1e6);if(l.target)l.target.position.set(1e6,1e6,1e6+1);continue}l.color.copy(s.color);l.intensity=s.intensity;l.distance=s.distance;l.decay=s.decay;l.position.copy(list[i].pos);if(l.isSpotLight){l.angle=s.angle;l.penumbra=s.penumbra;s.target.getWorldPosition(targets);l.target.position.copy(targets)}}}
+ function withLights(cam,fn){if(depth)return fn();depth++;const saved=[],sp=[],pt=[];try{for(const [o,priority] of sources){if(!attached(o)){sources.delete(o);continue}if(o.intensity>0&&shown(o,cam)){o.getWorldPosition(tmp);const pos=tmp.clone(),d=cam?.position?pos.distanceTo(cam.position):0;(o.isSpotLight?sp:pt).push({o,pos,rank:priority-Math.min(60,d*.15)})}if(o.visible){saved.push(o);o.visible=false}}fill(sp,S);fill(pt,P);return fn()}finally{for(const o of saved)o.visible=true;depth--}}
+ const render=renderer.render.bind(renderer),compile=renderer.compile.bind(renderer);
+ renderer.render=(s,c)=>s===scene?withLights(c,()=>render(s,c)):render(s,c);
+ renderer.compile=(s,c,target)=>s===scene||target===scene?withLights(c,()=>compile(s,c,target)):compile(s,c,target);
+ return {track,untrack,withLights,stats:()=>({spotSlots:S.length,pointSlots:P.length,sources:sources.size})};
+}
+
+// Light from the sky is diffuse and does not disappear with the direct sun.
+// Work in linear light and keep scene exposure/sun energy independent.
+// At low sun elevations the original dawn/twilight palette is intentionally retained.
+const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+function ramp(a,b,v){const t=unit((v-a)/(b-a));return t*t*(3-2*t);}
+export function skyDiffuseProfile({elevation,cloud=0,rain=0,snow=false,skyEnergy=0,twilight=0,day=0}={}){
+ const sky=Number.isFinite(skyEnergy)?Math.max(.06,skyEnergy):.06,d=unit(day),t=unit(twilight),c=unit(cloud),r=unit(rain);
+ const overcast=ramp(.22,.91,c)*ramp(1,15,elevation);
+ return {
+  sky,
+  intensity:.055+sky*1.95+t*.32+d*.32+overcast*(.35+.07*r),
+  skyTint:.12+overcast*.50,
+  bounce:.42+overcast*(snow?.29:.21),
+  bounceTint:.22+overcast*.42
+ };
+}
+export function createSkyIrradiance(T){
+ const sample=new T.Color(),clearSky=new T.Color(0xc8d7ef),cloudSky=new T.Color(0xc3cfdd),ground=new T.Color(0x706b60),cloudGround=new T.Color(0x9d9c97),snowGround=new T.Color(0xc5c9ca),tone=new T.Color();
+ return function apply(ambient,sky,zenith,settings){
+  sample.copy(sky).lerp(zenith,.30);
+  const energy=Math.max(.06,.2126*sample.r+.7152*sample.g+.0722*sample.b);
+  const q=skyDiffuseProfile({...settings,skyEnergy:energy});
+  const norm=1/Math.max(.12,q.sky),overcast=(q.skyTint-.12)/.50;
+  tone.copy(clearSky).lerp(cloudSky,overcast);
+  ambient.color.copy(sample).multiplyScalar(norm).lerp(tone,q.skyTint);
+  tone.copy(ground).lerp(settings.snow?snowGround:cloudGround,overcast);
+  ambient.groundColor.copy(sample).multiplyScalar(q.bounce*norm).lerp(tone,q.bounceTint);
+  ambient.intensity=q.intensity*Math.max(.5,Math.min(3,Number(settings.level)||1.15));
+ };
+}
