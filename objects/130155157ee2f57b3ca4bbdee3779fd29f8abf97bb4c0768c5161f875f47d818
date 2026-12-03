@@ -1,0 +1,10 @@
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+// Estimated Premium AWD parameters, not measured Tesla calibration.
+export function electricDrive({ready,gear,parking,gas,brake,omega,speed,energy,capacity=118,motorTemp=30,batteryTemp=30,health=1,contact=true,dt=1/120,torqueLimit=780,powerKW=450,ratio=15.02,regenLimit=300,efficiency=.94,topSpeed=50,crawl=false,regenHigh=false,shaftGrip=1}){
+ const soc=clamp(energy/capacity,0,1),rpm=Math.abs(omega)*30/Math.PI,derate=clamp(soc/.12,0,1)*clamp((160-motorTemp)/50,0,1)*clamp((65-batteryTemp)/15,0,1)*clamp(health,0,1),enabled=ready&&!parking&&gear!==0&&energy>0&&health>.07,limit=crawl?3.5:gear<0?6.6667:topSpeed,governor=clamp((limit-Math.abs(speed))/2,0,1)*clamp((18000-rpm)/1500,0,1);
+ const drive=enabled?Math.min(torqueLimit,powerKW*1000/Math.max(1,Math.abs(omega)))*Math.pow(clamp(gas,0,1),crawl?1.5:1)*(1-clamp(brake,0,1))*derate*governor:0;
+ const regen=enabled&&contact&&gas<.05&&Math.abs(speed)>.5&&Math.abs(omega)>1?Math.min(regenLimit*(regenHigh?1.45:1),180000/Math.abs(omega))*clamp((.98-soc)/.08,0,1)*clamp((batteryTemp+10)/25,0,1)*clamp((Math.abs(speed)-.5)/2,0,1)*((regenHigh?.65:.22)+(regenHigh?.35:.78)*clamp(brake,0,1))*Math.min(1,Math.abs(speed)/Math.max(.5,Math.abs(omega)*.43925/ratio)):0;
+ const torque=gear*drive-Math.sign(speed)*regen,traction=drive*Math.abs(omega),recovered=regen*Math.abs(omega),kw=(traction/efficiency-recovered*.85*clamp(shaftGrip,0,1)+(ready?650:0))/1000;
+ return {torque,rpm,kw,energy:clamp(energy-kw*dt/3600,0,capacity),heat:Math.max(0,traction*(1/efficiency-1)+recovered*.15)};
+}
+export function rearSteerAngle(front,speed){return clamp(front*(-.32+.46*clamp((Math.abs(speed)-5)/17,0,1)),-.174533,.174533)}
