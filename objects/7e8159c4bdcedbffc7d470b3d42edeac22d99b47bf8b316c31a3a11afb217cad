@@ -1,0 +1,83 @@
+// Closed, local terrain cuts derived from the FINAL at-grade road ownership map.
+// The DEM remains authoritative outside the narrow road footprint.
+import {subtractJunction,polygonArea} from './road-continuity.js';
+import {triangleRoadHeight,roadPolyBounds,overlappingBounds} from './road-junction.js?v=229';
+const E=1e-7;
+function clip(poly,distance){
+ if(!poly.length)return [];const out=[];let a=poly.at(-1),d=distance(a);
+ for(const b of poly){const e=distance(b);if((d>=-E)!==(e>=-E)){const t=d/(d-e);out.push(a.map((x,k)=>x+(b[k]-x)*t))}if(e>=-E)out.push(b);a=b;d=e}
+ return out.filter((p,i)=>{const q=out[(i+out.length-1)%out.length];return Math.abs(p[0]-q[0])+Math.abs(p[2]-q[2])>E});
+}
+const signed=p=>p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[2]-b[0]*a[2]},0);
+const fan=(p,fn)=>{for(let i=1;i<p.length-1;i++)if(polygonArea([p[0],p[i],p[i+1]])>E)fn(p[0],p[i],p[i+1])};
+function plane(tri,x,z){return triangleRoadHeight(tri,x,z,1e8)}
+// Input vertices carry barycentric coordinates of the original terrain face.
+// Partition into untouched terrain + a floor below the actual pavement; no
+// unfilled polygon is ever emitted. Wall intervals exclude adjacent pavement.
+export function partitionRoadCut(tri,roads,clearance=.055){
+ let outside=[tri],floors=[],walls=[];
+ for(const road of roads){
+  const hull=signed(road)>0?road:road.slice().reverse(),next=[];
+  for(const p of outside){
+   if(!overlappingBounds(roadPolyBounds(p),roadPolyBounds(road))){next.push(p);continue}
+   let inside=p;for(let i=0;i<hull.length&&inside.length>=3;i++){const a=hull[i],b=hull[(i+1)%hull.length];inside=clip(inside,v=>(b[0]-a[0])*(v[2]-a[2])-(b[2]-a[2])*(v[0]-a[0]))}
+   if(inside.length<3||polygonArea(inside)<E){next.push(p);continue}
+   // Do not change already-clear terrain under a raised road.
+   inside=clip(inside,v=>v[1]-plane(road,v[0],v[2])+clearance);
+   if(inside.length<3||polygonArea(inside)<E||!inside.some(v=>v[1]-plane(road,v[0],v[2])+clearance>.002)){next.push(p);continue}
+   const rest=subtractJunction(p,(signed(inside)>0?inside:inside.slice().reverse()).map(v=>({x:v[0],z:v[2]}))).filter(v=>polygonArea(v)>E);
+   next.push(...rest);
+   const lower=v=>[v[0],Math.min(v[1],plane(road,v[0],v[2])-clearance),...v.slice(2)];
+   const floor=inside.map(lower);floors.push(floor);
+   for(let i=0;i<inside.length;i++){
+    const a=inside[i],b=inside[(i+1)%inside.length],A=floor[i],B=floor[(i+1)%inside.length],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz);
+    if(len<.00001||Math.max(a[1]-A[1],b[1]-B[1])<.002)continue;
+    // Only the perimeter facing terrain gets a wall, not internal triangle
+    // seams or intersections. Split intervals where another road meets it.
+    const orient=Math.sign(signed(inside)),nx=dz/len*orient*.00001,nz=-dx/len*orient*.00001;
+    const intervals=[0,1];
+    for(const q of roads){const h=signed(q)>0?q:q.slice().reverse();let lo=0,hi=1;
+     for(let k=0;k<h.length;k++){const u=h[k],v=h[(k+1)%h.length],edge=t=>(v[0]-u[0])*(a[2]+dz*t+nz-u[2])-(v[2]-u[2])*(a[0]+dx*t+nx-u[0]),f=edge(0),g=edge(1);if(f<0&&g<0){lo=2;break}if(f<0)lo=Math.max(lo,f/(f-g));else if(g<0)hi=Math.min(hi,f/(f-g))}
+     if(lo<hi){intervals.push(lo,hi)}
+    }
+    intervals.sort((x,y)=>x-y);const mix=(p,q,t)=>p.map((x,k)=>x+(q[k]-x)*t);
+    for(let k=1;k<intervals.length;k++){const u=intervals[k-1],v=intervals[k];if((v-u)*len<.001)continue;const m=(u+v)*.5,x=a[0]+dx*m+nx,z=a[2]+dz*m+nz;
+     if(roads.some(q=>triangleRoadHeight(q,x,z,1e-8)!==null))continue;
+     // At a tile border there is no wall: adjacent tiles retain the seam datum.
+     walls.push([mix(a,b,u),mix(a,b,v),mix(A,B,u),mix(A,B,v)]);
+    }
+   }
+  }
+  outside=next;if(!outside.length)break;
+ }
+ return {outside,floors,walls};
+}
+export function* buildClosedRoadCuts(grid,positions,indices,roadBins){
+ const count=positions.count,refs=[],out=[],floorVerts=[],floorIndices=[];let cuts=0,wallCount=0;
+ const ref=(p,ids,kind=0)=>{if(kind===0){for(let j=0;j<3;j++)if(p[j+3]>.9999999)return ids[j]}const n=count+refs.length;refs.push([ids[0],ids[1],ids[2],p[3],p[4],p[5],kind===0||kind===2?NaN:p[1],kind]);return n};
+ for(let i=0;i<indices.length;i+=3){
+  if(i%192===0)yield;const ids=[indices[i],indices[i+1],indices[i+2]],tri=ids.map((k,j)=>[positions.getX(k),positions.getY(k),positions.getZ(k),+(j===0),+(j===1),+(j===2)]),bb=roadPolyBounds(tri),near=new Set(),pad=.005,query=[bb[0]-pad,bb[1]-pad,bb[2]+pad,bb[3]+pad];
+  for(let x=Math.floor(query[0]/8);x<=Math.floor(query[2]/8);x++)for(let z=Math.floor(query[1]/8);z<=Math.floor(query[3]/8);z++)for(const q of roadBins.get(x+','+z)||[])if(overlappingBounds(query,q.bb))near.add(q.poly);
+  if(!near.size){out.push(...ids);continue}if(near.size>12)yield;
+  // Limit work to actual road triangles in this original DEM face.
+  const {outside,floors,walls}=partitionRoadCut(tri,[...near]);if(!floors.length){out.push(...ids);continue}cuts++;
+  for(const poly of outside){const a=poly.map(p=>ref(p,ids));for(let j=1;j<a.length-1;j++)if(polygonArea([poly[0],poly[j],poly[j+1]])>E)out.push(a[0],a[j],a[j+1])}
+  for(const poly of floors){const a=poly.map(p=>ref(p,ids,1));const start=floorVerts.length/3;for(const p of poly)floorVerts.push(...p.slice(0,3));for(let j=1;j<a.length-1;j++)if(polygonArea([poly[0],poly[j],poly[j+1]])>E){out.push(a[0],a[j],a[j+1]);floorIndices.push(start,start+j,start+j+1)}}
+  for(const w of walls){const [a,b,A,B]=w,atEdge=(p,q)=>[['x',grid.nx,0],['x',grid.nx+grid.sx,0],['z',grid.nz,2],['z',grid.nz+grid.sz,2]].some(([_,v,k])=>Math.abs(p[k]-v)<.001&&Math.abs(q[k]-v)<.001);if(atEdge(a,b))continue;const k=[ref(a,ids,2),ref(b,ids,2),ref(A,ids,3),ref(B,ids,3)];out.push(k[0],k[1],k[2],k[1],k[3],k[2]);wallCount++}
+ }
+ return cuts?{refs,indices:out,floorVerts,floorIndices,cuts,wallCount}:null;
+}
+export function* packCutRefs(refs){const data=new Float32Array(refs.length*8);for(let i=0;i<refs.length;i++){if(i%512===0)yield;data.set(refs[i],i*8)}return {length:refs.length,data}}
+export function* refreshCutAttribute(attribute,first,refs,name){
+ const {array:a,itemSize:n}=attribute,integer=!(a instanceof Float32Array||a instanceof Float64Array);
+ for(let i=0;i<refs.length;i++){if(i%512===0)yield;const [A,B,C,u,v,w,y,kind]=refs.data?refs.data.subarray(i*8,i*8+8):refs[i],k=(first+i)*n;for(let j=0;j<n;j++){let value=a[A*n+j]*u+a[B*n+j]*v+a[C*n+j]*w;
+  if(name==='position'&&j===1&&Number.isFinite(y))value=y;
+  if(name==='color'&&kind>=2)value=value*.62+[.115,.072,.042][j];
+  if(name==='wtTerrainLayersPacked'&&kind>=2&&j<2)value=Math.max(value,185);
+  a[k+j]=integer?Math.round(value):value;
+ }}
+ attribute.needsUpdate=true;
+}
+export function* expandCutAttribute(T,attribute,refs,name){
+ const a=new attribute.array.constructor((attribute.count+refs.length)*attribute.itemSize);a.set(attribute.array);const out=new T.BufferAttribute(a,attribute.itemSize,attribute.normalized);yield* refreshCutAttribute(out,attribute.count,refs,name);return out;
+}

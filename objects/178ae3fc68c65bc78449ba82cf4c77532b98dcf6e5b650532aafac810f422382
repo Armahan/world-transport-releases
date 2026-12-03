@@ -1,0 +1,14 @@
+// Solar local time, with the same minute precision as the cockpit display.
+// Cache by shifted minute: moving east/west and crossing midnight remain correct.
+export function createLocalClock(){
+ const formatter=new Intl.DateTimeFormat('en-CA',{timeZone:'UTC',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ let minute=NaN,value;
+ return (date,longitude)=>{
+  const shifted=date.getTime()+longitude*240000,key=Math.floor(shifted/60000);
+  if(key!==minute){const parts=Object.fromEntries(formatter.formatToParts(new Date(shifted)).map(p=>[p.type,p.value]));value=Object.freeze({date:parts.year+'-'+parts.month+'-'+parts.day,time:parts.hour+':'+parts.minute});minute=key;}
+  return value;
+ };
+}
+
+export function sleepClockOffset(total,baseline=0){return Math.max(0,(Number.isFinite(total)?total:0)-(Number.isFinite(baseline)?baseline:0))}
+export function worldClockDate({now=Date.now(),longitude=0,offset=0,manual=false,preview=false,test=false,explicitReal=false,date,time}={}){const base=new Date(now),shift=Number.isFinite(offset)?offset:0;if(!manual&&!preview&&(!test||explicitReal))return new Date(now+shift);const local=new Date(now+longitude*240000),d=manual&&date?date:local.toISOString().slice(0,10),t=manual&&time?time:preview?'13:00':test?'12:00':local.toISOString().slice(11,16),ms=Date.parse(d+'T'+t+':00Z')-longitude*240000;return new Date((Number.isFinite(ms)?ms:base.getTime())+shift)}
