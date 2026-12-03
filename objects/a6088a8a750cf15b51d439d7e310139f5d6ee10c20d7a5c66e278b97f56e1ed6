@@ -1,0 +1,42 @@
+// Placement and daily waiting positions for actual streets and constructed furnishings.
+import {unit} from './world-context.js';
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export function onFootLine(a,b,safe,max=5.5){
+ const d=dist(a,b);if(!Number.isFinite(d)||d>max)return false;
+ const n=Math.max(1,Math.ceil(d/.22));
+ for(let k=0;k<=n;k++){const t=k/n;if(!safe(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t))return false}
+ return true;
+}
+export function localSeatPoint(item,x=0,z=0){
+ const sin=Math.sin(item.heading),cos=Math.cos(item.heading);
+ return {x:item.x+x*cos+z*sin,z:item.z-x*sin+z*cos};
+}
+export function stopHasCanopy(stop){
+ return ['shelter','terminal'].includes(stop?.kind)&&!!stop.canopy&&Number.isFinite(stop.canopy.x+stop.canopy.z+stop.canopy.heading);
+}
+export function stopQueue(stop,safe,limit){
+ const positions=[],front={x:-stop.dz*stop.side,z:stop.dx*stop.side};
+ const add=(a,shelter)=>{if(!safe(a.x,a.z)||positions.some(p=>dist(p.dry,a)<.47))return false;positions.push({dry:a,shelter});return true};
+ // Real built shelter slots, not the sign or the notional transit POI.
+ if(stopHasCanopy(stop)){
+  for(const side of [0,-.61,.61]){
+   if(positions.length>=limit)break;
+   const candidate=localSeatPoint(stop.canopy,side,.20),dry={x:candidate.x+front.x*.66,z:candidate.z+front.z*.66};
+   if(onFootLine(dry,candidate,safe,1.3))add(dry,candidate);
+  }
+ }
+ for(const i of [0,-1,1,-2,2,-3,3,-4,4,5,-5]){
+  if(positions.length>=limit)break;
+  const dry={x:stop.x+stop.dx*i*.61+front.x*.70,z:stop.z+stop.dz*i*.61+front.z*.70};
+  if(stop.sign&&dist(dry,stop.sign)<.26)continue;
+  add(dry,null);
+ }
+ return positions;
+}
+export function waitInShelter(rain,already=false){return unit(rain)>(already?.36:.56)}
+export function benchPlacement(bench,anchor,safe){
+ if(!bench||!Number.isFinite(bench.seatY)||dist(bench,anchor)>3.2)return null;
+ const at=localSeatPoint(bench,0,.03),approach=localSeatPoint(bench,0,.61);
+ if(!onFootLine(anchor,approach,safe,3.8)||!onFootLine(approach,at,safe,1))return null;
+ return {at,approach,anchor,seatY:bench.seatY,heading:bench.heading};
+}

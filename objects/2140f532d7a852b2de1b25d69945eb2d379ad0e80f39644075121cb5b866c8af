@@ -1,0 +1,73 @@
+// One opt-in snapshot from the final WebGL canvas. No additional scene render or preserved frame buffer.
+export const PHOTO_EDGE=1280, PHOTO_BYTES=384*1024, PHOTO_SLOTS=8;
+export function photoDimensions(width,height){
+ if(!Number.isFinite(width)||!Number.isFinite(height)||width<1||height<1)return null;
+ const scale=Math.min(1,PHOTO_EDGE/Math.max(width,height));
+ return [Math.max(1,Math.floor(width*scale)),Math.max(1,Math.floor(height*scale))];
+}
+const isScope=s=>s==='earth'||s==='test';
+export function scenicPhotoKey(scope,id){return isScope(scope)&&typeof id==='string'&&id.length>0&&id.length<=140?scope+'|'+id:null}
+export const photoName=(scope,at)=>'world-transport-'+(scope==='test'?'essai-':'')+new Date(at).toISOString().replaceAll(':','-')+'.jpg';
+export function oldestPhotos(rows,keep=PHOTO_SLOTS){
+ return [...rows].sort((a,b)=>a.at-b.at||(a.key<b.key?-1:a.key>b.key?1:0)).slice(0,Math.max(0,rows.length-keep));
+}
+export function createFramePhoto(makeCanvas,{schedule=setTimeout,unschedule=clearTimeout}={}){
+ let pending=null;
+ function settle(q,value){if(pending!==q)return;pending=null;unschedule(q.timeout);q.done(value)}
+ function request(guard=()=>true){
+  if(pending)return Promise.resolve(null);
+  return new Promise(done=>{const q={done,guard,encoding:false,timeout:null};pending=q;q.timeout=schedule(()=>settle(q,null),2800)});
+ }
+ function frame(source){
+  const q=pending;if(!q||q.encoding)return;
+  try{
+   if(!q.guard()){settle(q,null);return}
+   const size=photoDimensions(source?.width,source?.height);if(!size){settle(q,null);return}
+   q.encoding=true;const c=makeCanvas();[c.width,c.height]=size;
+   const ctx=c.getContext('2d',{alpha:false});if(!ctx){settle(q,null);return}
+   // Copy synchronously on the same render frame, before WebGL may clear the presentation buffer.
+   ctx.drawImage(source,0,0,...size);
+   const encode=(quality,retry)=>c.toBlob(blob=>{
+    if(pending!==q)return;
+    if(blob&&blob.type==='image/jpeg'&&blob.size>0&&blob.size<=PHOTO_BYTES)settle(q,{blob,width:c.width,height:c.height});
+    else if(retry&&blob?.type==='image/jpeg')encode(.64,false);
+    else settle(q,null);
+   },'image/jpeg',quality);
+   encode(.82,true);
+  }catch{settle(q,null)}
+ }
+ return {request,frame,cancel(){if(pending)settle(pending,null)},get busy(){return !!pending}};
+}
+export function createPhotoVault(database){
+ let opening=null;
+ function open(){
+  if(!database)return Promise.resolve(null);
+  if(!opening)opening=new Promise(resolve=>{
+   try{
+    const req=database.open('wt-scenic-photos-v1',1);let ended=false;
+    const finish=v=>{if(ended){try{v?.close()}catch{}return}ended=true;resolve(v)};
+    req.onupgradeneeded=()=>req.result.createObjectStore('photos',{keyPath:'key'});
+    req.onsuccess=()=>{const db=req.result;db.onversionchange=()=>{db.close();opening=null};finish(db)};
+    req.onerror=req.onblocked=()=>finish(null);
+   }catch{resolve(null)}
+  });
+  return opening;
+ }
+ function sane(row,key){
+  return row?.key===key&&isScope(row.scope)&&Number.isFinite(row.at)&&row.at>=0&&row.blob instanceof Blob&&row.blob.type==='image/jpeg'&&row.blob.size>0&&row.blob.size<=PHOTO_BYTES&&Number.isInteger(row.width)&&row.width>0&&row.width<=PHOTO_EDGE&&Number.isInteger(row.height)&&row.height>0&&row.height<=PHOTO_EDGE;
+ }
+ async function transaction(mode,op,fallback=null){
+  const db=await open();if(!db)return fallback;
+  return new Promise(resolve=>{
+   try{const tx=db.transaction('photos',mode);let value=fallback;tx.oncomplete=()=>resolve(value);tx.onabort=tx.onerror=()=>resolve(fallback);op(tx.objectStore('photos'),v=>value=v)}catch{resolve(fallback)}
+  });
+ }
+ async function get(scope,id){const key=scenicPhotoKey(scope,id);if(!key)return null;
+  return transaction('readonly',(s,ok)=>{const r=s.get(key);r.onsuccess=()=>{if(sane(r.result,key))ok(r.result)}});
+ }
+ async function save(scope,id,photo,at=Date.now()){const key=scenicPhotoKey(scope,id);if(!key)return false;const row={...photo,key,scope,at};if(!sane(row,key))return false;
+  return transaction('readwrite',(s,ok)=>{s.put(row);const r=s.getAll();r.onsuccess=()=>{for(const photo of oldestPhotos(r.result))s.delete(photo.key);ok(true)}},false);
+ }
+ async function clear(scope){if(!isScope(scope))return false;return transaction('readwrite',(s,ok)=>{const r=s.openCursor();r.onsuccess=()=>{const c=r.result;if(!c){ok(true);return}if(c.value.scope===scope)c.delete();c.continue()}},false)}
+ return {get,save,clear};
+}
