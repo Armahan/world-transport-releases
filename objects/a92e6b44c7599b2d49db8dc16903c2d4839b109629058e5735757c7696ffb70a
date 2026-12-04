@@ -1,0 +1,8 @@
+// A bounded regional tint, applied per instance rather than mutating shared
+// model materials. Existing baked shading and bark colours remain visible.
+export function regionalFoliageTint(T,biome,shade=1){
+ const reference=new T.Color(0x668447),target=new T.Color(biome?.colors?.[0]??0x668447);
+ if(biome?.grass!==undefined)target.lerp(new T.Color(biome.grass),.18);
+ const bound=v=>Math.max(.70,Math.min(1.35,v));
+ return new T.Color().setRGB(bound(target.r/Math.max(.001,reference.r))*shade,bound(target.g/Math.max(.001,reference.g))*shade,bound(target.b/Math.max(.001,reference.b))*shade);
+}
