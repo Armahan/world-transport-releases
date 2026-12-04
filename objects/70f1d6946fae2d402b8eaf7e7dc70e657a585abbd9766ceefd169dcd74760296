@@ -1,0 +1,46 @@
+// Conservative geometry repair. Explicit vertical levels and carriageways remain distinct.
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),cross=(a,b)=>a.x*b.z-a.z*b.x;
+export const infrastructureLevel=e=>Number(e.layer)|| (e.bridge?1:e.tunnel?-1:0);
+const direction=e=>e.oneway===-1||e.oneway==='-1'?-1:e.oneway===true||e.oneway===1||e.oneway==='yes'?1:0;
+const signature=e=>JSON.stringify([infrastructureLevel(e),!!e.bridge,!!e.tunnel,e.kind,e.subclass,e.name||'',e.ref||'',e.lanes||0,e.width||0,e.surface||'',!!e.ramp,e.access||'',Math.abs(direction(e))]);
+const fast=e=>['motorway','trunk'].includes(e.kind);
+const key=(x,z)=>Math.floor(x/32)+','+Math.floor(z/32);
+export function* roadTopology(input,{boundary=()=>false}={}){
+ const roads=[],seen=new Set(),stats={duplicates:0,invalid:0,gaps:0,junctions:0,parallelPreserved:0};
+ for(const source of input){
+  const points=[];for(const p of source.points||[])if(Number.isFinite(p.x+p.z)&&(!points.length||dist(p,points.at(-1))>1e-6))points.push({...p});
+  if(points.length<2){stats.invalid++;continue;}
+  const f=points.map(p=>[p.x,p.z]),r=f.slice().reverse(),a=JSON.stringify(f),b=JSON.stringify(r),way=direction(source),id=signature(source)+'|'+(way<0?b:way>0?a:a<b?a:b);
+  if(seen.has(id)){stats.duplicates++;continue;}seen.add(id);const e={...source,points};delete e.engineeredWidth;roads.push(e);if(roads.length%64===0)yield;
+ }
+ const ends=new Map(),rows=[];for(const e of roads)for(const i of [0,e.points.length-1]){
+  const p=e.points[i],q=e.points[i?i-1:1],l=dist(p,q);if(l<.01||boundary(p.x,p.z))continue;
+  const row={e,i,p,dx:(p.x-q.x)/l,dz:(p.z-q.z)/l};rows.push(row);const k=key(p.x,p.z);if(!ends.has(k))ends.set(k,[]);ends.get(k).push(row);
+ }
+ // Tiny clipping/rounding gaps only: mutual best aligned ends of the same identified road.
+ // This never merges two neighbouring carriageways based on proximity alone.
+ for(const a of rows){let best=null,dd=.65;for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)for(const b of ends.get((Math.floor(a.p.x/32)+x)+','+(Math.floor(a.p.z/32)+z))||[]){
+  if(a.e===b.e||signature(a.e)!==signature(b.e)||!(a.e.id!=null&&a.e.id===b.e.id||a.e.name&&a.e.name===b.e.name||a.e.ref&&a.e.ref===b.e.ref))continue;
+  if(fast(a.e)||a.e.bridge||a.e.tunnel||a.e.ramp)continue;
+  if(direction(a.e)&&((a.i===0)===(direction(a.e)>0))===((b.i===0)===(direction(b.e)>0)))continue;
+  const d=dist(a.p,b.p);if(d<1e-6||d>=dd||a.dx*b.dx+a.dz*b.dz>-.95)continue;
+  const dx=(b.p.x-a.p.x)/d,dz=(b.p.z-a.p.z)/d;if(a.dx*dx+a.dz*dz<.8||b.dx*dx+b.dz*dz>-.8)continue;best=b;dd=d;
+ }a.best=best;yield;}
+ for(const a of rows){const b=a.best;if(b?.best!==a)continue;const p={x:(a.p.x+b.p.x)/2,z:(a.p.z+b.p.z)/2};a.e.points[a.i]=p;b.e.points[b.i]=p;a.best=b.best=null;stats.gaps++;}
+ let work=0;const bins=new Map(),segments=[];for(const e of roads){for(let i=1;i<e.points.length;i++){const a=e.points[i-1],b=e.points[i],q={e,i,a,b,dx:b.x-a.x,dz:b.z-a.z,l:dist(a,b),cuts:[],id:segments.length};if(q.l<.01)continue;segments.push(q);for(let x=Math.floor(Math.min(a.x,b.x)/32);x<=Math.floor(Math.max(a.x,b.x)/32);x++)for(let z=Math.floor(Math.min(a.z,b.z)/32);z<=Math.floor(Math.max(a.z,b.z)/32);z++){const k=x+','+z;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(q);if(++work%256===0)yield;}}yield;}
+ for(const a of segments){const visited=new Set();for(let x=Math.floor(Math.min(a.a.x,a.b.x)/32);x<=Math.floor(Math.max(a.a.x,a.b.x)/32);x++)for(let z=Math.floor(Math.min(a.a.z,a.b.z)/32);z<=Math.floor(Math.max(a.a.z,a.b.z)/32);z++)for(const b of bins.get(x+','+z)||[]){
+  if(b.id<=a.id||a.e===b.e||visited.has(b.id))continue;visited.add(b.id);if(++work%256===0)yield;
+  if(infrastructureLevel(a.e)!==infrastructureLevel(b.e)||!!a.e.bridge!==!!b.e.bridge||!!a.e.tunnel!==!!b.e.tunnel)continue;
+  const den=cross({x:a.dx,z:a.dz},{x:b.dx,z:b.dz});if(Math.abs(den)<a.l*b.l*.12){stats.parallelPreserved++;continue;}
+  const q={x:b.a.x-a.a.x,z:b.a.z-a.a.z},u=cross(q,{x:b.dx,z:b.dz})/den,v=cross(q,{x:a.dx,z:a.dz})/den;
+  if(u<0||u>1||v<0||v>1)continue;
+  const atEndA=u*a.l<.05||(1-u)*a.l<.05,atEndB=v*b.l<.05||(1-v)*b.l<.05;
+  if((fast(a.e)||fast(b.e))&&!atEndA&&!atEndB)continue;
+  // Crossings inside structures need explicit source connection, never geometric inference.
+  if((a.e.bridge||a.e.tunnel)&&!(atEndA&&atEndB))continue;
+  const p={x:a.a.x+u*a.dx,z:a.a.z+u*a.dz};a.cuts.push({u,p});b.cuts.push({u:v,p});stats.junctions++;
+ }if(a.id%32===0)yield;}
+ const byRoad=new Map();for(const q of segments){if(!byRoad.has(q.e))byRoad.set(q.e,[]);byRoad.get(q.e).push(q)}
+ for(const [e,list] of byRoad){const points=[];for(const q of list)for(const c of [{u:0,p:q.a},...q.cuts,{u:1,p:q.b}].sort((a,b)=>a.u-b.u))if(!points.length||dist(c.p,points.at(-1))>1e-5)points.push(c.p);e.points=points;yield;}
+ roads.repairStats={...stats,orphanLinks:0,orphanRoads:0,deadStubs:0};return roads;
+}
