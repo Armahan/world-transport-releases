@@ -1,0 +1,5 @@
+/* World : Transport — shared journey palette. Source of truth for game and signed launcher UI. */
+:root{--wt-solar:#F29B42;--wt-coral:#ED705B;--wt-horizon:#66B5D8;--wt-natural:#7FA86C;--wt-gold:#F4D477;--wt-cream:#FFF0D6;--wt-ink:#283439;--wt-earth:#755343;--wt-panel:#3b4240;--wt-accent:var(--wt-solar);--wt-highlight:var(--wt-gold);--wt-muted:#e0d6c6;--wt-focus:var(--wt-gold);--wt-world-tint:#f0bb7a;--wt-card-route:#be793b;--wt-card-garage:#bb6654;--wt-card-online:#4a8ca7;--wt-card-resume:#708854;--wt-motion:180ms;--accent:var(--wt-solar);--muted:var(--wt-muted);--edge:#fff0d64d}
+:root[data-wt-time=dawn]{--wt-world-tint:#edac85;--wt-highlight:#f4cd91}
+:root[data-wt-time=night]{--wt-world-tint:#89b5ce;--wt-highlight:#f4d477}
+:root[data-wt-weather=rain]{--wt-world-tint:#92bbc8}

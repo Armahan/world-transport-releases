@@ -1,0 +1,189 @@
+@import url('./theme-tokens.css');
+:root{--wt-accent:#a8efd1;--wt-ink:#f4f4eb;--wt-shadow:#091218;--wt-safe-left:env(safe-area-inset-left,0px);--wt-safe-right:env(safe-area-inset-right,0px)}
+/* Single full-window 3D stage, with quiet left-hand navigation and rectangular tiles. */
+#meridianHome.wt-game-menu{background:linear-gradient(90deg,#061018ef 0%,#0610189a 35%,#06101800 70%),linear-gradient(0deg,#061018dd,transparent 58%)!important;overflow:hidden!important}
+#meridianHome.wt-game-menu:before{display:none!important}
+#meridianHome.wt-game-menu #mhSide{margin:0!important;max-width:none!important;padding:28px 42px 62px!important;display:flex!important;flex-direction:column;gap:16px;min-height:100%;height:100%;pointer-events:none}
+#meridianHome.wt-game-menu #mhSide>*{pointer-events:auto}
+#meridianHome.wt-game-menu .mdHeader{border:0!important;padding:0!important;flex-shrink:0}
+#meridianHome.wt-game-menu #mhLogo{font-weight:850;letter-spacing:-.03em;font-size:25px;color:var(--wt-ink)}
+#meridianHome.wt-game-menu .mdHeader .mdTag{border:0!important;border-radius:0!important;background:none!important;font-size:9px;opacity:.65}
+#meridianHome.wt-game-menu .mhNav{display:flex!important;align-self:flex-start;border:0!important;border-radius:0!important;background:none!important;gap:18px!important;flex-shrink:0}
+#meridianHome.wt-game-menu .mhNav button{padding:10px 0!important;min-width:0!important;flex:0 0 auto!important;border:0!important;border-bottom:3px solid transparent!important;background:none!important;border-radius:0!important;font-size:12px!important;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#meridianHome.wt-game-menu .mhNav button.on{border-bottom-color:var(--wt-accent)!important;color:var(--wt-accent)!important;box-shadow:none!important}
+#meridianHome.wt-game-menu .mdHero{min-height:0!important;padding:6px 0!important;border:0!important;flex-shrink:0;max-width:620px}
+#meridianHome.wt-game-menu .mdHero h2{font-size:38px!important;font-weight:850;letter-spacing:-.045em;text-transform:uppercase}
+#meridianHome.wt-game-menu .mdHero p{font-size:11px!important;max-width:450px}
+#meridianHome.wt-game-menu .mdHero .mdArt{display:none}
+#meridianHome.wt-game-menu section[data-page=main]{display:block!important;max-width:610px;margin-top:auto;overflow:auto;scrollbar-width:none}
+#meridianHome.wt-game-menu section[data-page=main][hidden]{display:none!important}
+#meridianHome.wt-game-menu section[data-page=main]>:not(.wtMenuTiles){display:none!important}
+.wtMenuTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:5px 5px 8px}
+#meridianHome.wt-game-menu .wtTile{position:relative;isolation:isolate;overflow:hidden;min-height:110px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:17px!important;color:var(--wt-ink);border:1px solid #fff4!important;border-radius:1px!important;background:#152b34a8!important;box-shadow:none!important;transition:transform .18s,border-color .18s,background .18s}
+#meridianHome.wt-game-menu .wtTile .mdArt{position:absolute;inset:0;width:100%;height:100%;z-index:-2;opacity:.24;object-fit:cover}
+#meridianHome.wt-game-menu .wtTile:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#07141ce6,transparent)}
+#meridianHome.wt-game-menu .wtTile strong{font-size:24px;font-weight:900;line-height:1.04;letter-spacing:-.03em;margin:8px 0}
+#meridianHome.wt-game-menu .wtTile small{font-size:8px;letter-spacing:.16em;color:var(--wt-accent)}
+#meridianHome.wt-game-menu .wtTile span{font-size:10px;color:#d2dfdf}
+#meridianHome.wt-game-menu .wtTile span svg{width:13px;height:13px;vertical-align:middle}
+#meridianHome.wt-game-menu .wtHeroTile{grid-row:span 2;min-height:240px;background:#1a5449b5!important}
+#meridianHome.wt-game-menu .wtHeroTile strong{font-size:37px}
+#meridianHome.wt-game-menu .wtOptionsTile{grid-column:span 2;min-height:58px;display:grid;grid-template-columns:24px 130px 1fr;align-items:center;gap:10px}
+#meridianHome.wt-game-menu .wtOptionsTile strong{font-size:16px;margin:0}
+#meridianHome.wt-game-menu :is(button,input,select){border-radius:2px!important}
+#meridianHome.wt-game-menu :is(button:focus-visible,button:hover){outline:2px solid var(--wt-accent)!important;outline-offset:2px;border-color:var(--wt-accent)!important}
+#meridianHome.wt-game-menu .wtTile:focus-visible{background:#356e5fe0!important;transform:scale(1.015)}
+.wtInputHints{position:fixed;bottom:15px;left:45px;color:#e5efeb;font:10px system-ui;letter-spacing:.06em;display:flex;gap:9px;align-items:center;text-shadow:0 1px 5px #000;pointer-events:none}
+.wtInputHints kbd{font:800 10px system-ui;padding:3px 6px;border:1px solid #f2f7ef88;background:#11252d}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide{padding-top:22px!important}
+#meridianHome.wt-game-menu .studioViewport{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:0!important;inset:0!important;z-index:-1!important;width:auto!important;height:auto!important;min-height:0!important;background:none!important;border:0!important;border-radius:0!important;pointer-events:none!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioViewport{pointer-events:auto!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioViewport> :not(canvas){pointer-events:auto}
+#meridianHome.wt-game-menu .studioViewport:before,#meridianHome.wt-game-menu .studioViewport:after{display:none!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioGarage{display:grid!important;grid-template-columns:260px 1fr 280px!important;gap:20px!important;background:none!important;min-height:0!important;height:100%}
+#meridianHome.wt-game-menu[data-page=garage] :is(.studioSidebar,.studioSetup,.studioControls,.studioRail,.studioWorkbench){background:#07141ac9!important;border-radius:0!important;border:0!important;max-height:62vh;overflow:auto}
+#meridianHome.wt-game-menu[data-page=location] section[data-page=location],#meridianHome.wt-game-menu[data-page=online] section[data-page=online]{overflow:auto;min-height:0;flex:1;background:#0a1a21b8;padding:14px}
+#meridianHome.wt-game-menu :is(.mdPanel,.mdProfile,.cinOnlineHero,.mdPlace,.mdVehicle){border-radius:2px!important;background:#0b1c25b8!important;box-shadow:none!important}
+#meridianHome.wt-game-menu .mdLiveCard,#meridianHome.wt-game-menu canvas.wtLiveVehicle{display:none!important}
+.wtLoadingPicture{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;opacity:0;transition:opacity .55s}
+.wtLoadingPicture.ready{opacity:1}.wtLoadingPicture:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#061018ee,transparent 70%)}
+:is(#mdBoot,#mhLoading,#loading)[data-loading-gallery]{isolation:isolate;background:radial-gradient(ellipse at 70% 20%,#28433c,#061018 75%)}
+#mhLoading .mdLoad{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;max-width:650px;width:75%;position:absolute;left:6%;bottom:9%;padding:0!important}
+#mhLoading .wtQuietOrbit{display:none!important}#mhLoading .mdLoad strong{font:850 24px system-ui;text-transform:uppercase;letter-spacing:.03em}
+#mhLoading .mdLoad i{height:3px!important;border-radius:0!important;background:#ffffff20!important}
+#mhLoading .mdLoad i b{background:var(--wt-accent)!important;box-shadow:none!important}
+#mhLoading button{border:1px solid #fff5!important;border-radius:1px!important;background:transparent!important;font:11px system-ui!important}
+/* HUD has no relation to input ownership: optional mouse wheel remains live and editable. */
+body.wt-playing:not(.wt-touch-playing) :is(#head,#hud,#cockpit,#touch,#help,#zoom,#rot,#transmissionPanel,#actionToggle,#mdInstrumentToggle,#mhReturn,#footHud,#credit){display:none!important}
+body.wt-playing #gps{left:calc(20px + var(--wt-safe-left))!important;bottom:22px!important;top:auto!important;width:215px!important;border:0!important;border-radius:0!important;background:#08151bc2!important;box-shadow:none!important;opacity:.85}
+body.wt-playing #gps :is(.panel-title,.muted){font-size:9px}
+body.wt-playing.wt-cockpit #gps{opacity:.5;width:170px!important}
+body.wt-freecam :is(#wtDriveInstrument,#wtPauseShortcut,#gps,#touch,#head,#hud,#cockpit,#footHud,#actionToggle,#mhReturn,#mdInstrumentToggle,#wt-world-touch,#notice,#mdPanel2D,#mdOS,#citySpeech){display:none!important}
+body.wt-photo-mode>:not(canvas):not(script):not(style):not(link){visibility:hidden!important}
+#wtDriveInstrument{position:fixed;right:calc(24px + var(--wt-safe-right));bottom:18px;width:210px;height:210px;z-index:20;color:#f5f5ec;font-family:system-ui;pointer-events:none;filter:drop-shadow(0 2px 6px #0008)}
+#wtDriveInstrument[hidden],#wtPauseShortcut[hidden]{display:none!important}
+#wtDriveInstrument svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(135deg)}
+#wtDriveInstrument circle{fill:none;stroke-width:3;stroke-dasharray:433 578;stroke-linecap:butt}
+#wtDriveInstrument .wtDialTrack{stroke:#f2eee755}#wtDriveInstrument .wtDialRPM{stroke:var(--wt-accent);stroke-dasharray:578;stroke-dashoffset:578;transition:stroke-dashoffset .08s linear}
+.wtDialSpeed{position:absolute;inset:43px 0 auto;text-align:center;display:grid}.wtDialSpeed strong{font-size:70px;font-weight:250;line-height:1;letter-spacing:-.07em;font-variant-numeric:tabular-nums}.wtDialSpeed small{font-size:9px;letter-spacing:.2em;color:#e4e9e3}
+.wtDialGear{position:absolute;bottom:48px;left:0;right:0;text-align:center;font-size:24px;font-weight:700}.wtDialIndicators{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#eac597;font-size:13px}.wtDialFuel{position:absolute;bottom:6px;width:100%;text-align:center;font-size:8px;letter-spacing:.1em;color:#e6efe4}
+#wtPauseShortcut{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(18px + var(--wt-safe-right));border:0;background:none;color:#f4f8eaca;font:bold 16px system-ui;z-index:20;cursor:pointer;text-shadow:0 2px 5px #000}
+#wheelControl{background:transparent!important;box-shadow:none!important;border:0!important}
+#wheelControl :is(.wheelRing,.wheelDisk,.wheel-visual,.rim){background:radial-gradient(circle,#17212522 42%,#c9d6d544 43%,#c9d6d544 46%,#101b2255 47%,#101b2255 65%,#e0e8e977 66%,transparent 69%)!important;box-shadow:none!important}
+body.wt-playing.wt-touch-playing #hud{display:none!important}
+body.wt-playing.wt-touch-playing #wtDriveInstrument{width:145px;height:145px;bottom:155px;right:18px}
+body.wt-touch-playing .wtDialSpeed{top:29px}body.wt-touch-playing .wtDialSpeed strong{font-size:46px}body.wt-touch-playing .wtDialGear{bottom:32px;font-size:18px}body.wt-touch-playing .wtDialIndicators{bottom:19px;font-size:10px}
+body.wt-touch-playing :is(#touch button,#wt-world-touch button,#mdPanel2D button,.wtTouchPedal){border-radius:4px!important;border:1px solid #f1f6ef66!important;box-shadow:none!important;background:#10262d55!important;backdrop-filter:none!important}
+body.wt-touch-playing :is(#touch button:active,#wt-world-touch button:active){background:#9cd8c955!important}
+.wtExperienceOptions{display:grid;gap:12px;padding:18px;border-top:1px solid #fff2}.wtExperienceOptions label{display:flex;justify-content:space-between;align-items:center;gap:20px}.wtExperienceOptions button{padding:11px;background:#173930;border:1px solid #aad7c755;border-radius:2px;color:#edf6ed;cursor:pointer}
+body.wt-high-contrast :is(#meridianHome,#gameSettings,#wtDriveInstrument){--wt-accent:#d6ff4f;color:white}body.wt-high-contrast .wtTile{background:#061016f5!important;border-color:#fff!important}
+body.wt-reduce-motion *,body.wt-reduce-motion *:before,body.wt-reduce-motion *:after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+@media(prefers-reduced-motion:reduce){.wt-game-menu *{transition:none!important;animation:none!important}}
+@media(max-height:600px){#meridianHome.wt-game-menu #mhSide{padding:16px 28px 44px!important;gap:8px}#meridianHome.wt-game-menu .mdHero h2{font-size:28px!important}.wtMenuTiles{max-width:570px;gap:7px}#meridianHome.wt-game-menu .wtTile{min-height:80px;padding:12px!important}#meridianHome.wt-game-menu .wtHeroTile{min-height:170px}#meridianHome.wt-game-menu .wtOptionsTile{min-height:44px}#meridianHome.wt-game-menu .wtTile strong{font-size:19px}#meridianHome.wt-game-menu .wtHeroTile strong{font-size:30px}}
+.wtShaderOption{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #fff1;font:13px system-ui}.wtShaderOption input{accent-color:var(--wt-accent);width:18px;height:18px}.wtExperienceOptions{grid-column:1/-1}
+/* The wheel lives separately from the hidden dashboard and retains pointer capture. */
+body.wt-playing #wheelControl{display:block!important;visibility:visible!important;pointer-events:auto!important}
+body.wt-playing.md-hide-wheel #wheelControl,body.wt-playing.wt-walking #wheelControl,body.wt-freecam #wheelControl,body.wt-photo-mode #wheelControl{display:none!important}
+#wtMouseWheel{position:fixed;left:calc(50% - 85px);bottom:18px;width:170px;height:170px;z-index:25;display:none;background:none;pointer-events:none}
+body.wt-playing:not(.md-hide-wheel):not(.wt-walking):not(.wt-freecam) #wtMouseWheel{display:block}
+#wtMouseWheel #wheelControl{width:100%;height:100%;pointer-events:auto;opacity:.72}
+#wtMouseWheel #wheelControl:hover,#wtMouseWheel #wheelControl:focus-visible{opacity:1;outline:1px solid var(--wt-accent);outline-offset:3px}
+#wtMouseWheel #wheelFace circle{stroke-width:6}#wtMouseWheel #wheelFace circle:first-of-type{stroke:#071219aa;stroke-width:12}
+body.md-menu-open #wtMouseWheel,body.wt-photo-mode #wtMouseWheel{display:none!important}
+body.wt-playing:not(.wt-touch-playing) #mdPanel2D :is(.health,.instruments,.console,.pedals,.yoke){display:none!important}
+body.wt-playing:not(.wt-touch-playing) #mdPanel2D{pointer-events:none;background:none!important}
+body.wt-playing.wt-no-mission #mdJobHUD{display:none!important}
+#wtEssentialAlert{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:10px 18px;font:600 12px system-ui;color:#ffe4b2;background:#142326cc;border-left:3px solid #e3b777;z-index:45;pointer-events:none}
+#wtEssentialAlert[hidden]{display:none}
+#meridianHome.wt-game-menu #mhSide>.mhNav{background:none!important;border-radius:0!important;align-self:flex-start!important;justify-content:flex-start!important;padding:0!important;border:0!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav button{background:none!important;border-radius:0!important;box-shadow:none!important;border:0!important;border-bottom:3px solid transparent!important;padding:10px 0!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav button.on{border-bottom-color:var(--wt-accent)!important}
+body.wt-touch-playing :is(#wt-world-touch,.wt-mobile-controls,#mdPanel2D){--safe-left:var(--wt-safe-left);--safe-right:var(--wt-safe-right);padding-left:var(--wt-safe-left);padding-right:var(--wt-safe-right);box-sizing:border-box}
+/* Owner's revised direction: warm exploration, harmonious per-destination identities. */
+:root{--wt-accent:var(--wt-solar);--wt-ink:var(--wt-cream);--wt-shadow:#30322e}
+#meridianHome.wt-game-menu{color:var(--wt-cream);background:linear-gradient(90deg,#40332982,transparent 58%),linear-gradient(0deg,#40332973,transparent 42%)!important}
+#meridianHome.wt-game-menu #mhLogo,#meridianHome.wt-game-menu .mdHero h2{color:var(--wt-cream)!important;text-shadow:0 2px 15px #52362260}
+#meridianHome.wt-game-menu .mdHero p{color:var(--wt-cream)!important;opacity:.85}
+#meridianHome.wt-game-menu .wtTile{background:linear-gradient(140deg,#d4a15de0,#91623eeb)!important;border-color:#fff0d655!important;color:var(--wt-cream)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=play]{background:linear-gradient(140deg,#eda158dd,#b36b38e8)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=garage]{background:linear-gradient(140deg,#e48a70d9,#a35247e8)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=online]{background:linear-gradient(140deg,#72b9d1da,#38748fe6)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=resume]{background:linear-gradient(140deg,#9bb87bda,#607a4fe8)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=settings]{background:linear-gradient(110deg,#c59a58cf,#94754dd8)!important}
+#meridianHome.wt-game-menu .wtTile:after{background:linear-gradient(0deg,#4d312a66,transparent 82%)}
+#meridianHome.wt-game-menu .wtTile .mdArt{opacity:.52;filter:saturate(.75)}
+#meridianHome.wt-game-menu .wtTile small{color:var(--wt-cream)!important;opacity:.85}
+#meridianHome.wt-game-menu .wtTile span{color:var(--wt-cream)!important}
+#meridianHome.wt-game-menu .wtTile:focus-visible,#meridianHome.wt-game-menu .wtTile:hover{outline-color:var(--wt-gold)!important;filter:brightness(1.09)}
+#meridianHome.wt-game-menu .mhNav button{color:var(--wt-cream)!important;text-shadow:0 1px 5px #473627}
+#meridianHome.wt-game-menu #mhSide>.mhNav button.on{color:var(--wt-gold)!important;border-bottom-color:var(--wt-solar)!important}
+#meridianHome.wt-game-menu :is(.mdPanel,.mdProfile,.cinOnlineHero,.mdPlace,.mdVehicle,.studioConfig,.mdGarage){background:#66513fcc!important;border-color:#fff0d633!important;color:var(--wt-cream)!important}
+#meridianHome.wt-game-menu :is(button,input,select){--cin-accent:var(--wt-solar);--md-gold:var(--wt-gold)}
+#meridianHome.wt-game-menu :is(.mdTag,.mdEyebrow,.studioStageTag){color:var(--wt-gold)!important}
+:is(#mdBoot,#mhLoading,#loading)[data-loading-gallery]{background:radial-gradient(ellipse at 68% 20%,#dd9b62,#8d6e58 38%,#465e69 80%);color:var(--wt-cream)}
+.wtLoadingPicture:after{background:linear-gradient(0deg,#403729d9,transparent 75%)}
+#mhLoading .mdLoad i b{background:var(--wt-gold)!important}
+#wtDriveInstrument{color:var(--wt-cream)}#wtDriveInstrument .wtDialRPM{stroke:var(--wt-solar)}#wtDriveInstrument .wtDialTrack{stroke:#fff0d655}
+body.wt-playing #gps{background:#465b59a8!important;border-left:2px solid #f4d47788!important;color:var(--wt-cream)}
+:is(#gameSettings,#mdUpdates,#desktopUpdates,.wt-mobile-dialog){--ms-accent:var(--wt-solar);--md-gold:var(--wt-gold);--md-ink:var(--wt-cream);color:var(--wt-cream)!important;background-color:#3e4744ed!important}
+#gameSettings :is(.ms-shell,.ms-page,.ms-nav){background:transparent!important}#gameSettings :is(button.on,.ms-tab.on,.ms-tab.active){background:#936747!important;border-color:var(--wt-gold)!important}
+#gameSettings :is(button,input,select){accent-color:var(--wt-solar);border-radius:2px!important}
+#wtEssentialAlert{background:#69513bcc;border-left-color:var(--wt-gold);color:var(--wt-cream)}
+#mdJobOffer{border:1px solid #fff0d640!important;border-radius:2px!important;background:linear-gradient(110deg,#756046e6,#455d65de)!important;color:var(--wt-cream)!important;box-shadow:none!important}
+#mdJobOffer button{border-radius:2px!important;background:#b57849!important;color:var(--wt-cream)!important}
+:is(#wtUpdates,#actionWheel,#failurePanel,#environmentPanel,#disasterPanel,#navModal,#vehiclePicker,#workshop){color:var(--wt-cream)!important;border-color:#fff0d64d!important}
+#wtUpdates>section{background:linear-gradient(145deg,#8c7057f5,#465c62f5)!important;color:var(--wt-cream)!important;border-radius:3px!important;border:1px solid #fff0d655!important}
+#wtUpdates button{border-radius:2px!important;background:#b57849!important;color:var(--wt-cream)!important;border-color:#f4d47766!important}#wtUpdates progress{accent-color:var(--wt-solar)}
+:is(#failurePanel,#environmentPanel,#disasterPanel,#navModal,#vehiclePicker,#workshop){background:#665b49e6!important;border-radius:3px!important}
+#actionWheel button{background:#657777dd!important;color:var(--wt-cream)!important;border-color:#fff0d655!important}#actionWheel button:hover,#actionWheel button:focus-visible{background:#bd8150!important;border-color:var(--wt-gold)!important}
+/* Clear top-corner utilities; the phone never masks the world. */
+body.wt-playing #mdOSLauncher{top:calc(10px + env(safe-area-inset-top,0px))!important;right:calc(56px + var(--wt-safe-right))!important;bottom:auto!important;left:auto!important;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:5px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;transform:none!important;color:var(--wt-cream)!important}
+body.wt-playing #mdOSLauncher svg{width:20px!important;height:20px!important}body.wt-playing #mdOSLauncher:hover{color:var(--wt-gold)!important}
+body.wt-playing #wtPauseShortcut{width:30px;height:30px;padding:4px;top:calc(10px + env(safe-area-inset-top,0px))}
+body.wt-freecam #mdOSLauncher{display:none!important}
+#wtDriveInstrument{width:284px;height:200px;right:calc(22px + var(--wt-safe-right));bottom:18px}
+#wtDriveInstrument .wtTachometer{transform:none;inset:0}
+.wtTachTrack,.wtTachRange{fill:none;stroke-width:2!important;stroke-linecap:butt}
+.wtTachTrack{stroke:#fff0d642;stroke-dasharray:none!important}.wtTachRange{stroke:url(#wtTachTint);transition:stroke-dasharray .09s linear}
+.wtTachTicks line{stroke:#fff0d66b;stroke-width:1}.wtTachTicks .major{stroke:#fff0d6ce;stroke-width:1.5}.wtTachLabels text{fill:#fff0d6ba;font:8px system-ui;text-anchor:middle}
+.wtTachNeedle{stroke:var(--wt-coral);stroke-width:1.5;transition:transform .09s linear}.wtTachHub{fill:var(--wt-coral)}
+#wtDriveInstrument .wtDialSpeed{inset:70px 0 auto;gap:4px}#wtDriveInstrument .wtDialSpeed strong{font-size:46px;font-weight:450;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em}#wtDriveInstrument .wtDialSpeed small{font-size:8px;letter-spacing:.24em}
+.wtGearGroup{position:absolute;right:25px;top:125px;display:grid;justify-items:center;gap:1px;border-left:1px solid #fff0d655;padding-left:12px}.wtGearGroup .wtDialGear{position:static;font-size:23px;font-weight:650;line-height:1}.wtGearGroup small{font-size:6px;letter-spacing:.08em;color:#fff0d6a8}
+.wtTachCaption{position:absolute;left:45px;right:45px;top:144px;text-align:center;font:6px system-ui;letter-spacing:.18em;color:#fff0d699}
+.wtEnergy{position:absolute;left:44px;right:44px;top:161px;display:grid;grid-template-columns:1fr 30px;gap:4px 8px;align-items:center;font:7px system-ui;letter-spacing:.1em;color:#fff0d6a8}.wtEnergyLabel{grid-column:1}.wtEnergy i{grid-column:1;height:2px;background:#fff0d62a;overflow:hidden}.wtEnergy i b{height:100%;display:block;background:var(--wt-natural);transition:width .5s linear}.wtEnergy .wtDialFuel{position:static;grid-column:2;grid-row:1/3;font-size:8px;width:auto;text-align:right}.wtEnergy.low i b{background:var(--wt-coral)}
+#wtDriveInstrument .wtDialIndicators{bottom:-2px;left:28px;right:28px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:16px;flex-wrap:wrap}
+.wtTelltale{display:inline-flex;width:16px;height:16px}.wtTelltale svg{position:static!important;inset:auto!important;width:16px!important;height:16px!important;transform:none!important}.wtTelltale.amber{color:var(--wt-gold)}.wtTelltale.green{color:#a7d383}.wtTelltale.red{color:var(--wt-coral)}.wtTelltale.blue{color:var(--wt-horizon)}
+body.wt-touch-playing #wtDriveInstrument{width:220px;height:155px;bottom:160px}body.wt-touch-playing #wtDriveInstrument .wtDialSpeed{top:54px}body.wt-touch-playing #wtDriveInstrument .wtDialSpeed strong{font-size:36px}body.wt-touch-playing .wtGearGroup{top:98px;right:20px}body.wt-touch-playing .wtGearGroup .wtDialGear{font-size:18px}body.wt-touch-playing .wtTachCaption{top:113px;font-size:5px}body.wt-touch-playing .wtEnergy{top:125px;left:35px;right:35px}body.wt-touch-playing .wtEnergyLabel{font-size:5px}body.wt-touch-playing #wtDriveInstrument .wtDialIndicators{bottom:-7px;gap:6px}
+.wtTelltale.off{color:#fff0d6;opacity:.22}.wtTachHub{display:none}.wtEnergy[hidden]{display:none}
+body.wt-playing #mdPanel2D :is(.health,.instruments){display:none!important}
+body.wt-touch-playing #wtMouseWheel{display:none!important}
+#wtDriveInstrument .wtGearGroup{right:60px;top:93px}
+#wtDriveInstrument .wtTelltale circle{stroke-width:1.7!important;stroke-dasharray:none!important;fill:none!important}
+body.wt-touch-playing :is(#mdOSLauncher,#wtPauseShortcut){width:calc(44px / var(--wt-ui-scale,1))!important;height:calc(44px / var(--wt-ui-scale,1))!important;top:calc(8px / var(--wt-ui-scale,1))!important}
+body.wt-touch-playing #wtPauseShortcut{right:calc((12px + var(--wt-safe-right)) / var(--wt-ui-scale,1))!important}
+body.wt-touch-playing #mdOSLauncher{right:calc((62px + var(--wt-safe-right)) / var(--wt-ui-scale,1))!important}
+body.wt-touch-playing #mdOSLauncher svg{width:calc(20px / var(--wt-ui-scale,1))!important;height:calc(20px / var(--wt-ui-scale,1))!important}
+#wtDriveInstrument .wtGearGroup{right:52px;top:88px;min-width:28px;padding-left:9px}
+#wtDriveInstrument .wtGearGroup .wtDialGear{font-size:21px}
+body.wt-touch-playing #wtDriveInstrument .wtGearGroup{right:37px;top:68px;min-width:20px;padding-left:7px}
+body.wt-touch-playing #wtDriveInstrument .wtGearGroup .wtDialGear{font-size:17px}
+#meridianHome.wt-game-menu:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 68% 15%,color-mix(in srgb,var(--wt-world-tint) 12%,transparent),transparent 65%)}
+#meridianHome.wt-game-menu #mhSide>.mhNav button.on{border-bottom-color:var(--wt-highlight)!important}
+/* Gear has its own column outside the tachometer, never on a tick or speed digit. */
+#wtDriveInstrument{width:320px}
+#wtDriveInstrument .wtTachometer{left:0;right:auto;width:284px;height:200px}
+#wtDriveInstrument .wtDialSpeed{left:0;right:auto;width:284px}
+#wtDriveInstrument .wtGearGroup{right:0;top:88px;width:28px;min-width:28px;padding-left:9px}
+#wtDriveInstrument .wtTachCaption{left:45px;right:auto;width:194px}
+#wtDriveInstrument .wtEnergy{left:44px;right:auto;width:196px}
+body.wt-touch-playing #wtDriveInstrument{width:250px;height:155px}
+body.wt-touch-playing #wtDriveInstrument .wtTachometer{width:220px;height:155px}
+body.wt-touch-playing #wtDriveInstrument .wtDialSpeed{width:220px}
+body.wt-touch-playing #wtDriveInstrument .wtGearGroup{right:0;top:68px;width:24px;min-width:24px;padding-left:7px}
+body.wt-touch-playing #wtDriveInstrument .wtTachCaption{left:35px;width:150px}
+body.wt-touch-playing #wtDriveInstrument .wtEnergy{left:35px;right:auto;width:150px}
+body.wt-playing.wt-touch-playing #wtDriveInstrument{width:250px;height:155px;bottom:auto;top:calc(58px / var(--wt-ui-scale,1));right:calc((12px + var(--wt-safe-right)) / var(--wt-ui-scale,1))}
+body.wt-playing #head{display:none!important}
+body.wt-playing.wt-touch-playing :is(#actionToggle,#wtMobileSettings){top:calc(8px / var(--wt-ui-scale,1))!important;bottom:auto!important;left:auto!important;width:calc(44px / var(--wt-ui-scale,1))!important;height:calc(44px / var(--wt-ui-scale,1))!important;min-width:0!important;min-height:0!important;padding:4px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--wt-cream)!important;transform:none!important}
+body.wt-playing.wt-touch-playing #actionToggle{right:calc((112px + var(--wt-safe-right)) / var(--wt-ui-scale,1))!important}
+body.wt-playing.wt-touch-playing #wtMobileSettings{right:calc((162px + var(--wt-safe-right)) / var(--wt-ui-scale,1))!important;font-size:calc(21px / var(--wt-ui-scale,1))!important}
