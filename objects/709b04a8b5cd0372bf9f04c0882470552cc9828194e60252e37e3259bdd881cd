@@ -1,0 +1,32 @@
+// PCM16 stereo, 20 ms frames. No perceptual codec, downmix, AGC or speech processing.
+export const RADIO_RATE=48000,RADIO_SAMPLES=960,RADIO_HEADER=6,RADIO_BYTES=RADIO_HEADER+RADIO_SAMPLES*4;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const validRate=r=>Number.isInteger(r)&&r>=8000&&r<=48000;
+const frames=r=>Math.round(r/50);
+export function isRadioPacket(data){
+ if(!(data instanceof Uint8Array)||data.length<RADIO_HEADER||data.length>RADIO_BYTES)return false;
+ const rate=new DataView(data.buffer,data.byteOffset,data.byteLength).getUint16(2);
+ return validRate(rate)&&data.length===RADIO_HEADER+frames(rate)*4;
+}
+export function encodeRadio(left,seq=0,right=left,rate=RADIO_RATE,volume=1){
+ if(!validRate(rate))throw Error('Invalid PCM rate');
+ const n=frames(rate),data=new Uint8Array(RADIO_HEADER+n*4),v=new DataView(data.buffer);
+ v.setUint16(0,seq&65535);v.setUint16(2,rate);v.setUint16(4,Math.round(clamp(Number(volume)||0,0,1)*65535));
+ for(let i=0;i<n;i++){v.setInt16(RADIO_HEADER+i*4,clamp(Math.round((Number(left[i])||0)*32768),-32768,32767),true);v.setInt16(RADIO_HEADER+i*4+2,clamp(Math.round((Number(right[i])||0)*32768),-32768,32767),true)}
+ return data;
+}
+export function decodeRadio(data){
+ if(!isRadioPacket(data))return null;
+ const v=new DataView(data.buffer,data.byteOffset,data.byteLength),rate=v.getUint16(2),n=frames(rate),samples=new Float32Array(n),right=new Float32Array(n);
+ for(let i=0;i<n;i++){samples[i]=v.getInt16(RADIO_HEADER+i*4,true)/32768;right[i]=v.getInt16(RADIO_HEADER+i*4+2,true)/32768}
+ return {seq:v.getUint16(0),rate,volume:v.getUint16(4)/65535,samples,right};
+}
+export function newerRadioSeq(next,previous){const d=(next-previous+65536)&65535;return d>0&&d<32768}
+export function radioSeqDelta(next,previous){return ((next-previous+98304)&65535)-32768}
+export function packRadioSource(id,packet){if(!/^\d{1,12}$/.test(id)||!isRadioPacket(packet))return null;const result=new Uint8Array(1+id.length+packet.length);result[0]=id.length;for(let i=0;i<id.length;i++)result[i+1]=id.charCodeAt(i);result.set(packet,1+id.length);return result}
+export function unpackRadioSource(raw){if(!(raw instanceof ArrayBuffer))return null;const b=new Uint8Array(raw),n=b[0];if(!n||n>12||b.length<=1+n)return null;const id=String.fromCharCode(...b.subarray(1,1+n)),packet=b.subarray(1+n);return /^\d{1,12}$/.test(id)&&isRadioPacket(packet)?{id,packet}:null}
+// Preserve native sample rate up to 48 kHz; high-rate devices are reduced to 48 kHz.
+export class RadioPacketizer{
+ constructor(rate){this.rate=Math.min(48000,Math.max(8000,Math.round(rate)));this.step=rate/this.rate;this.left=new Float32Array(frames(this.rate));this.right=new Float32Array(this.left.length);this.fill=0;this.phase=0;}
+ push(left,right,emit){if(!left?.length)return;right=right||left;for(;this.phase<left.length;this.phase+=this.step){const i=Math.floor(this.phase),j=Math.min(i+1,left.length-1),f=this.phase-i;this.left[this.fill]=left[i]*(1-f)+left[j]*f;this.right[this.fill]=right[i]*(1-f)+right[j]*f;if(++this.fill===this.left.length){emit(encodeRadio(this.left,0,this.right,this.rate));this.fill=0}}this.phase-=left.length;}
+}

@@ -1,0 +1,16 @@
+// Seat-relative speaker geometry. No absolute velocity or world panner in the cabin path.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export function cabinSpeakerLayout(kind,w,l,h,eye){
+ const width=clamp(Number(w)||1.4,.7,3),length=clamp(Number(l)||3,1.5,15),height=clamp(Number(h)||1.1,.7,4),heavy=kind==='coach'||kind==='truck',coach=kind==='coach';
+ const front=clamp((eye?.[2]??length*.18)+.30,-length*.35,length*.46),side=width*.39,y=clamp((eye?.[1]??height*.68)-height*.23,.2,height*.85),rear=coach?-length*.28:clamp(front-length*(heavy?.33:.44),-length*.44,length*.25),ry=coach?height*.85:y*.96;
+ return [[-side,y,front],[side,y,front],[-side,ry,rear],[side,ry,rear]];
+}
+export function cabinSpeakerMix(listener,speakers,opening=0,kind='luxury'){
+ const open=clamp(Number(opening)||0,0,1),p=listener?.p||[0,0,0],f=listener?.f||[0,0,1],up=listener?.up||[0,1,0],r=cross(f,up),norm=Math.hypot(...r)||1,right=r.map(v=>v/norm);
+ const rows=speakers.map((point,i)=>{const d=point.map((x,j)=>x-p[j]),dist=Math.hypot(...d),unit=d.map(v=>v/Math.max(.16,dist)),az=clamp(dot(unit,right),-1,1),ahead=clamp(dot(unit,f),-1,1),rear=i>=2,weight=(rear?(kind==='coach'?.90:.55):1)/(1+dist*.62);return {pan:clamp(az*.83,-.88,.88),gain:weight,hz:clamp(20500-2200*(1-ahead)*.5-950*dist,kind==='coach'?9000:12500,20500),ahead,dist}});
+ const normGain=Math.sqrt(rows.reduce((n,r)=>n+r.gain*r.gain,0))||1;
+ for(const row of rows)row.gain=row.gain/normGain*.61;
+ return {speakers:rows,reflection:(kind==='coach'?.13:.10)*(1-.66*open),bass:1.5*(1-.64*open),reflectionPan:clamp(-rows.reduce((n,r)=>n+r.pan*r.gain,0)*.35,-.3,.3)};
+}
