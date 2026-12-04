@@ -1,0 +1,147 @@
+{
+  "assets": [
+    {
+      "id": "forest-day",
+      "path": "assets/immersion/audio/forest-day.ogg",
+      "author": "TinyWorlds",
+      "source": "https://opengameart.org/content/forest-ambience",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "2ab1cb6f62b2e8aae9f560648d4f0f44fc97fe98",
+      "mirror": "https://github.com/BrenoBertucci/Terrarium/blob/main/assets/audio/forest.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "room-tone",
+      "path": "assets/immersion/audio/room-tone.ogg",
+      "author": "Littleboot",
+      "source": "https://freesound.org/people/Littleboot/sounds/147300/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "57324043245e2bacf65d769c9cdd31415246dd7c",
+      "mirror": "https://github.com/BrenoBertucci/Terrarium/blob/main/assets/audio/indoor.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "cicadas-regional",
+      "path": "assets/immersion/audio/cicadas-regional.ogg",
+      "author": "Siobhan Leachman",
+      "source": "https://commons.wikimedia.org/wiki/File:Chorus_Cicada_singing.ogg",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "d6e1a9ceea3e2cc10d3b2eeb14ab34160afe06f4",
+      "mirror": "https://github.com/BrenoBertucci/Terrarium/blob/main/assets/audio/cicadas.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "dawn-chorus",
+      "path": "assets/immersion/audio/dawn-chorus.ogg",
+      "author": "resaural",
+      "source": "https://freesound.org/people/resaural/sounds/634511/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "45604edef97c82c1882edba5c888a33d5869a77c",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/birds_dawn.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "forest-night",
+      "path": "assets/immersion/audio/forest-night.ogg",
+      "author": "felixblume",
+      "source": "https://freesound.org/people/felixblume/sounds/479041/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "72cfe2ae567a1236cf07d17f4dbbccb07a0c8230",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/crickets.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "city-wet",
+      "path": "assets/immersion/audio/city-wet.ogg",
+      "author": "klau78",
+      "source": "https://freesound.org/people/klau78/sounds/648786/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "d07a233c97569c4c110fd18521ddfe81b32fc02e",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/city_wet_road.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "city-crowd",
+      "path": "assets/immersion/audio/city-crowd.ogg",
+      "author": "psykophobia",
+      "source": "https://freesound.org/people/psykophobia/sounds/608996/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "330defc68dfead8f085439c89b84d0a1baf06eb9",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/crowd.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "cafe-room",
+      "path": "assets/immersion/audio/cafe-room.ogg",
+      "author": "arpeggio1980",
+      "source": "https://freesound.org/people/arpeggio1980/sounds/437461/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "4aab8b13ab3d203d878daf415abfbc5b05aaca95",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/cafe.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "kitchen-room",
+      "path": "assets/immersion/audio/kitchen-room.ogg",
+      "author": "AlexLane",
+      "source": "https://freesound.org/s/459843/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "6fa1f6c04b6b18d53704ce96f4e5eb412d6a2dfc",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/kitchen_room.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "brook-regional",
+      "path": "assets/immersion/audio/brook-regional.ogg",
+      "author": "cher1101",
+      "source": "https://freesound.org/people/cher1101/sounds/671883/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "a694ca43849744a8b6746f72a27ea54d13b3bff7",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/stream_brook.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "coast-calm",
+      "path": "assets/immersion/audio/coast-calm.ogg",
+      "author": "profispiesser",
+      "source": "https://freesound.org/people/profispiesser/sounds/543819/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "f3eee91eaef3bb8011c53aca0c72495595b1ddc6",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/waves_calm.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "rain-soft",
+      "path": "assets/immersion/audio/rain-soft.ogg",
+      "author": "joedeshon",
+      "source": "https://freesound.org/people/joedeshon/sounds/430765/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "302b063048de64dd1042c0e0794e78bf3036068f",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/rain_soft.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "city-traffic",
+      "path": "assets/immersion/audio/city-traffic.ogg",
+      "author": "DataJuggler",
+      "source": "https://freesound.org/s/750144/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "28fd02650b4a78c0ec350f027eecf8053a03fdfa",
+      "mirror": "https://github.com/Lelio88/dewdrop/blob/main/assets/audio/april_amb.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    }
+  ]
+}
