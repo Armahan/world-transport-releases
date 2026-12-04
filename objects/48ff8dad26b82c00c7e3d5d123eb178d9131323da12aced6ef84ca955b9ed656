@@ -1,0 +1,15 @@
+// The authored stainless primitive has KHR_materials_anisotropy but no TEXCOORD_0
+// or TANGENT. Do not retain the imported MeshPhysicalMaterial/shader variant.
+export function createCybertruckSteel(T,source){
+ const m=new T.MeshStandardMaterial({name:source.name,color:source.color?.clone()||new T.Color(0xa9afb3),roughness:.56,metalness:.65,envMapIntensity:.48,side:T.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true,toneMapped:true});
+ m.userData={...source.userData,garagePaint:true,paintZone:'primary',wtStableSteel:true};
+ return m;
+}
+// Only stock PBR parameters for steel. Never request procedural paint varyings,
+// anisotropic tangents, high-frequency texture noise or coat on this UV-less mesh.
+const profiles={gloss:[.40,.56],satin:[.57,.58],matte:[.83,.20],metallic:[.48,.67],pearl:[.46,.48],chameleon:[.48,.52],chrome:[.37,.72],brushed:[.55,.65],carbon:[.56,.36],candy:[.42,.51],frost:[.72,.35],prism:[.48,.55]};
+export function applyCybertruckSteelFinish(m,id){
+ const [roughness,metalness]=profiles[id]||profiles.satin;
+ m.roughness=roughness;m.metalness=metalness;m.envMapIntensity=.48;
+ m.emissive?.setHex(0);m.emissiveIntensity=0;
+}
