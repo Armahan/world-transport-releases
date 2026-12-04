@@ -1,0 +1,52 @@
+{
+  "impostors": [
+    {
+      "id": "pine_sapling_small",
+      "width": 2.232366544008255,
+      "height": 2.232366544008255,
+      "normalisedTreeHeight": 1,
+      "path": "assets/immersion/impostors/pine_sapling_small.png",
+      "bytes": 29947,
+      "sha256": "0dd456faedc8b308ae215f4a24fcabe34fd558e5fb78009630506f469cb01313",
+      "license": "CC0-1.0",
+      "sources": "../model-manifest.json",
+      "modifications": "Orthographic native Babylon render of the licensed LOD0 model; transparent 512px billboard for distant canopy."
+    },
+    {
+      "id": "island_tree_01",
+      "width": 1.098941057920456,
+      "height": 1.098941057920456,
+      "normalisedTreeHeight": 1,
+      "path": "assets/immersion/impostors/island_tree_01.png",
+      "bytes": 106160,
+      "sha256": "946ea81cc0999021de91047df49b57343bb866a4ec384021bd69fcfb7eabb2b2",
+      "license": "CC0-1.0",
+      "sources": "../model-manifest.json",
+      "modifications": "Orthographic native Babylon render of the licensed LOD0 model; transparent 512px billboard for distant canopy."
+    },
+    {
+      "id": "tree_small_02",
+      "width": 1.114689075946808,
+      "height": 1.114689075946808,
+      "normalisedTreeHeight": 1,
+      "path": "assets/immersion/impostors/tree_small_02.png",
+      "bytes": 74842,
+      "sha256": "6b922072c3f06b0618a7706fbdfa530449294ae118adaa71820f4f869ec96222",
+      "license": "CC0-1.0",
+      "sources": "../model-manifest.json",
+      "modifications": "Orthographic native Babylon render of the licensed LOD0 model; transparent 512px billboard for distant canopy."
+    },
+    {
+      "id": "palm-tree",
+      "width": 1.1,
+      "height": 1.1,
+      "normalisedTreeHeight": 1,
+      "path": "assets/immersion/impostors/palm-tree.png",
+      "bytes": 57913,
+      "sha256": "aa7d40555c80580435af2eb26822101c86a2bc28ff9e4abdbfb7bd322fc1057e",
+      "license": "CC0-1.0",
+      "sources": "../model-manifest.json",
+      "modifications": "Orthographic native Babylon render of the licensed LOD0 model; transparent 512px billboard for distant canopy."
+    }
+  ]
+}

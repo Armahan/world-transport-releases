@@ -1,0 +1,9 @@
+# IMMERSION — active low-poly environment
+
+Art direction changed by the owner on 4 December 2026: geometry, coherent matte colours and lighting, no photographic surface textures on terrain, roads or buildings. The rejected PBR pack is excluded from distribution.
+
+- Geometry: seven Poly Haven CC0 model sources and one Mint CC0 palm model. The latter is a generated model, not documented photogrammetry. Models are simplified and stripped of photographic colour, normal, ARM and emissive textures; only geometric silhouettes and matte palettes remain. Source URLs, authors, licences, sizes, modifications and SHA256: `model-manifest.json`.
+- Distant canopies: native Babylon orthographic renders of the stylised geometry, not photographs; `impostors/manifest.json` identifies sources and hashes.
+- Lighting only: local Poly Haven CC0 HDRI, metadata and hash in `hdri-source.json`; it is used for ambient illumination/reflections, not pasted on landscape surfaces.
+- Real environmental recordings: individual Freesound CC0 licences and derivative metadata in `audio-manifest.json` and `audio/CREDITS.md`.
+- Babylon and compiler licences: `immersion/licenses/` in the repository; locked runtime files in `vendor/babylon/runtime-lock.json`.

@@ -1,0 +1,44 @@
+{
+  "recordings": [
+    {
+      "path": "assets/audio/cybertruck/motor-mid.wav",
+      "bytes": 67870,
+      "sha256": "8cf61ebd7947bead62143c3fb789bb989c5eba1f0052a0e1ff40503d734313fa",
+      "duration": 1.05978125,
+      "rms": 4699.596199315131,
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/justVova/sounds/761685/",
+      "modifications": "Imported by the existing import-cybertruck-audio.py: real recording excerpt, high/low-pass, seam crossfade, mono PCM 32 kHz, peak-safe normalisation. Not an OEM Cybertruck recording."
+    },
+    {
+      "path": "assets/audio/cybertruck/road-cabin.wav",
+      "bytes": 571244,
+      "sha256": "85136aa93b5d0d9a4eaa60c2c217763f2cd3067216c4be9797f410c64dcfc031",
+      "duration": 8.925,
+      "rms": 2759.555333988528,
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/tferrino/sounds/405285/",
+      "modifications": "Imported by the existing import-cybertruck-audio.py: real recording excerpt, high/low-pass, seam crossfade, mono PCM 32 kHz, peak-safe normalisation. Not an OEM Cybertruck recording."
+    },
+    {
+      "path": "assets/audio/cybertruck/motor-high.wav",
+      "bytes": 67870,
+      "sha256": "2e0c99d6698adbe09d12e3cd76480618f0d3e702dfb951c5e4242cada31f975a",
+      "duration": 1.05978125,
+      "rms": 4699.596913440767,
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/justVova/sounds/761685/",
+      "modifications": "Imported by the existing import-cybertruck-audio.py: real recording excerpt, high/low-pass, seam crossfade, mono PCM 32 kHz, peak-safe normalisation. Not an OEM Cybertruck recording."
+    },
+    {
+      "path": "assets/audio/cybertruck/motor-low.wav",
+      "bytes": 61268,
+      "sha256": "edc2591605331fae4737534304f9107d479a8915b28ba9ca1c8c83deb943c4d9",
+      "duration": 0.956625,
+      "rms": 4699.60942596631,
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/justVova/sounds/761685/",
+      "modifications": "Imported by the existing import-cybertruck-audio.py: real recording excerpt, high/low-pass, seam crossfade, mono PCM 32 kHz, peak-safe normalisation. Not an OEM Cybertruck recording."
+    }
+  ]
+}

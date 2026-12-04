@@ -1,0 +1,502 @@
+{
+  "assets": [
+    {
+      "id": "waves",
+      "source": "https://freesound.org/people/Carlvus/sounds/182613/",
+      "download": "https://cdn.freesound.org/previews/182/182613_3244946-hq.mp3",
+      "author": "Carlvus",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 3369408,
+      "sourceSHA256": "573a92c27aa47080f8c57d8c56cde9968507cb9ecf4d4ee50c57ffb23220c42e",
+      "duration": 90,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/waves-0.ogg",
+          "bytes": 139184,
+          "sha256": "7c6cf491c0da693da0b024b3fc1516847f278056884844f325bd9cf4b53c01aa",
+          "offset": 0,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/waves-1.ogg",
+          "bytes": 136538,
+          "sha256": "5c6399c6b5e53003a918e220fef2b0810ea3d6c73478b7b52be5afe11d2cc467",
+          "offset": 18.6,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/waves-2.ogg",
+          "bytes": 137973,
+          "sha256": "1f8071959b68364e93d7aa5b0e78deb0ff0c47b764f9f812396cc9638ccfc7d0",
+          "offset": 37.2,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/waves-3.ogg",
+          "bytes": 138487,
+          "sha256": "fa443a0f4879409f696a4efde47542a402cd72c611d6252543217b53efd780e7",
+          "offset": 55.800000000000004,
+          "duration": 20,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/waves.ogg",
+        "bytes": 996113,
+        "sha256": "da3da3f67e39355d4f9771ba9f22810528f26882e363624123ee36a036d33352",
+        "duration": 90
+      }
+    },
+    {
+      "id": "wind",
+      "source": "https://freesound.org/people/eliasheuninck/sounds/29532/",
+      "download": "https://cdn.freesound.org/previews/29/29532_1407-hq.mp3",
+      "author": "eliasheuninck",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 539808,
+      "sourceSHA256": "24e1b442d164dab616e0fbe03de29b10c41cc420fb0a809346cf862b52f3e6d7",
+      "duration": 24.701208,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/wind-0.ogg",
+          "bytes": 135877,
+          "sha256": "ffa6c6c4f3be09f1767b67b44dc517f2f80213ad8d969f06d0c6c1a74b78d755",
+          "offset": 0,
+          "duration": 20,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/wind.ogg",
+        "bytes": 232055,
+        "sha256": "e1cf00cd585e3cea64fd6d2d79cad996f0f44f4ea24be58e659bd8b02224b332",
+        "duration": 24.701208
+      }
+    },
+    {
+      "id": "rain",
+      "source": "https://freesound.org/people/uberhuberman/sounds/21189/",
+      "download": "https://cdn.freesound.org/previews/21/21189_108939-hq.mp3",
+      "author": "uberhuberman",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 225880,
+      "sourceSHA256": "f40225729d0e5580a1be4554d832868299f9c43e2e9e410cef71eb49470713d2",
+      "duration": 10.000667,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/rain-0.ogg",
+          "bytes": 74177,
+          "sha256": "dae0b3e3bbb56bbaed18596408be0698274b4e71e44f6f4b91d1e495136b11f8",
+          "offset": 0,
+          "duration": 10.000667,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/rain.ogg",
+        "bytes": 176827,
+        "sha256": "e739aa6041da04b04e56c9b38d5c72fc09a361c91da21481159c491fd8ad4b7f",
+        "duration": 10.000667
+      }
+    },
+    {
+      "id": "birds",
+      "source": "https://freesound.org/people/keweldog/sounds/181132/",
+      "download": "https://cdn.freesound.org/previews/181/181132_3153523-hq.mp3",
+      "author": "keweldog",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 896262,
+      "sourceSHA256": "9076a95497d875a441aeb8d4d9e2d0cd35203a22f91a112e5b43380f268dd8d1",
+      "duration": 41.30125,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/birds-0.ogg",
+          "bytes": 52695,
+          "sha256": "7ebac4a1bde5017daac67f0ae41f626067a85106d9a110af003e0eb0d930308b",
+          "offset": 0,
+          "duration": 8,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/birds-1.ogg",
+          "bytes": 52298,
+          "sha256": "8fd7a4b870fe50418993fa45ed63473cb068e37d912c750aed6ed79ca88d4470",
+          "offset": 7.44,
+          "duration": 8,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/birds-2.ogg",
+          "bytes": 52156,
+          "sha256": "aac3e527f8e9180f41eadfc0398814b8d0246ec30799875dd487e4bb39ce073c",
+          "offset": 14.88,
+          "duration": 8,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/birds-3.ogg",
+          "bytes": 53515,
+          "sha256": "45e6c4487523b51134872be045796d7eeecc2d0f64ed30cdc941c4a9b7493a35",
+          "offset": 22.32,
+          "duration": 8,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/birds-4.ogg",
+          "bytes": 53311,
+          "sha256": "078cc07cff0d37cac517428f8e3ea5d8c9c2adb44da02375abb8bf1c7bddd629",
+          "offset": 29.76,
+          "duration": 8,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/birds.ogg",
+        "bytes": 336465,
+        "sha256": "206f80b0db9966ce4733905d0c2fb336335c4342ca1e20a6c52ebdbc29248440",
+        "duration": 41.30125
+      }
+    },
+    {
+      "id": "insects",
+      "source": "https://freesound.org/people/kslagerman/sounds/155766/",
+      "download": "https://cdn.freesound.org/previews/155/155766_1885653-hq.mp3",
+      "author": "kslagerman",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 1221366,
+      "sourceSHA256": "e5a470fcc84b714b5fdd20fa4a453499b807516c853c46ec3eb1ccfaba54ed66",
+      "duration": 52.700125,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/insects-0.ogg",
+          "bytes": 297676,
+          "sha256": "254a27ddf661993c2681d9f075805845e8171872e993b648dc7dbcb2b8a1f196",
+          "offset": 0,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/insects-1.ogg",
+          "bytes": 296512,
+          "sha256": "703207d129fdf1b63c8de75259f4c6a8e10f8fa1e818b45dc6d36b5ccc7a4af7",
+          "offset": 18.6,
+          "duration": 20,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/insects.ogg",
+        "bytes": 307996,
+        "sha256": "d35478f28effc75c854d4b759078d0b34776584b20eb7f0fdf3853da8844917d",
+        "duration": 52.700125
+      }
+    },
+    {
+      "id": "frogs",
+      "source": "https://freesound.org/people/maphill/sounds/187201/",
+      "download": "https://cdn.freesound.org/previews/187/187201_573247-hq.mp3",
+      "author": "maphill",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 1917418,
+      "sourceSHA256": "72587a25d46232d3f54fd323abe5761dc23034d23afb361be85fcabc4afe8c2b",
+      "duration": 60,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/frogs-0.ogg",
+          "bytes": 258251,
+          "sha256": "ffee14972e0913ee87a94d78437c61fa7b7a5279671fb6c8bd210fdd444f442f",
+          "offset": 0,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/frogs-1.ogg",
+          "bytes": 263105,
+          "sha256": "e169bd6ff889ba839d41c5215fb97df53c56414df967d411b8db1c80dad4ace4",
+          "offset": 18.6,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/frogs-2.ogg",
+          "bytes": 265042,
+          "sha256": "804dbcef4bd969c2f55954a8a2c2f54c0728b3a5a0c1251c867cc7375b720e38",
+          "offset": 37.2,
+          "duration": 20,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/frogs.ogg",
+        "bytes": 564035,
+        "sha256": "a1f2a17b0e2aa8302e7c2800a07cc796160f8b0353286d1055b692e3ede1749b",
+        "duration": 60
+      }
+    },
+    {
+      "id": "leaves",
+      "source": "https://freesound.org/people/teadrinker/sounds/403051/",
+      "download": "https://cdn.freesound.org/previews/403/403051_338690-hq.mp3",
+      "author": "teadrinker",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 1850269,
+      "sourceSHA256": "e83241dd2780ebb9771e6163deac01e731c2d0d9cea8f987755df45fbaa681e6",
+      "duration": 75,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/leaves-0.ogg",
+          "bytes": 149424,
+          "sha256": "6c513596bbee574a34053d5dab59968b9442cf8140f1270af0d251e33f9fd478",
+          "offset": 0,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/leaves-1.ogg",
+          "bytes": 148926,
+          "sha256": "6392344af1694a041c537dba35dc2aec5ba9ba167dd2823aa14d364b8cbbfce3",
+          "offset": 18.6,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/leaves-2.ogg",
+          "bytes": 151220,
+          "sha256": "8332d84a0eba5a12ae8e460d6866e98556d9f5f146ba371c9de49cdc41317ebf",
+          "offset": 37.2,
+          "duration": 20,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/leaves.ogg",
+        "bytes": 1121377,
+        "sha256": "89411a97584209473ceb8e06b6c0574d4eb6a712dedec91b9919b3f38b4845a7",
+        "duration": 75
+      }
+    },
+    {
+      "id": "river",
+      "source": "https://freesound.org/people/RyanKingArt/sounds/726522/",
+      "download": "https://cdn.freesound.org/previews/726/726522_11069322-hq.mp3",
+      "author": "RyanKingArt",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 1144172,
+      "sourceSHA256": "df9c76459b4cad535e1cefcc5b9b5f36b61a6de8913b297d8b0cfa65df580d02",
+      "duration": 60.001375,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/river-0.ogg",
+          "bytes": 139712,
+          "sha256": "6c9241ead80f058d54e02c84fc0ec8014945c6f7355c7b91ef33bad1a31f1cba",
+          "offset": 0,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/river-1.ogg",
+          "bytes": 134363,
+          "sha256": "2425f5de260fa2f2e4d5aedde919f960b9ad04fd25d4902b77472b784f996d14",
+          "offset": 18.6,
+          "duration": 20,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/river-2.ogg",
+          "bytes": 131860,
+          "sha256": "0916e139af2ebbe661691eb55f15afcb2dec9c278561e51b6e3c72e4931ccfff",
+          "offset": 37.2,
+          "duration": 20,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/river.ogg",
+        "bytes": 620774,
+        "sha256": "7ba20f41b4747d24ea02fd36084130324f394f7c62c33ffab3b28d636ffb8c77",
+        "duration": 60.001375
+      }
+    },
+    {
+      "id": "thunder",
+      "source": "https://freesound.org/people/daveincamas/sounds/161519/",
+      "download": "https://cdn.freesound.org/previews/161/161519_111413-hq.mp3",
+      "author": "daveincamas",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 16742736,
+      "sourceSHA256": "882f89a0669026e9129287c4cb39523fad341695d1201a10380e9a9d0c757944",
+      "duration": 25,
+      "sampleRate": 24000,
+      "channels": 2,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "segments": [
+        {
+          "path": "assets/immersion/audio/thunder-0.ogg",
+          "bytes": 148400,
+          "sha256": "9211c95b39db54f5611102af7ff9ce08ef57dc228d7c7fe28fbf4226df387883",
+          "offset": 0,
+          "duration": 12,
+          "codec": "Opus"
+        },
+        {
+          "path": "assets/immersion/audio/thunder-1.ogg",
+          "bytes": 155826,
+          "sha256": "af84825d900db1b220a48f1fc116c39e1f8ddcb4a829e92e1a78dde0e99d1729",
+          "offset": 11.16,
+          "duration": 12,
+          "codec": "Opus"
+        }
+      ],
+      "sourceExcerpt": {
+        "path": "assets/immersion/audio/thunder.ogg",
+        "bytes": 119764,
+        "sha256": "445845b7dcb57b3c2150a7f3ab3c44175e739998fecd8d8c97cce049a613a6ad",
+        "duration": 25
+      }
+    },
+    {
+      "id": "step-gravel",
+      "path": "assets/immersion/audio/step-gravel-mono.ogg",
+      "source": "https://freesound.org/people/soundmary/sounds/117627/",
+      "download": "https://cdn.freesound.org/previews/117/117627_1160789-hq.mp3",
+      "author": "soundmary",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 340818,
+      "sourceSHA256": "91abeaac26ed1b09dec7256009ba2e2cb5731819a2a31768b9526b405eb9cefc",
+      "sha256": "359f43ea3dc2e1770a60d093372edafba1fd72f4725721d81389b5e78627cfef",
+      "bytes": 78965,
+      "duration": 13.302292,
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "codec": "Opus"
+    },
+    {
+      "id": "step-leaves",
+      "path": "assets/immersion/audio/step-leaves-mono.ogg",
+      "source": "https://freesound.org/people/soundmary/sounds/117630/",
+      "download": "https://cdn.freesound.org/previews/117/117630_1160789-hq.mp3",
+      "author": "soundmary",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 1051200,
+      "sourceSHA256": "20c8a85cd73a44d749520aea5a727732e1dd421512abe3570ffebe7361761b3f",
+      "sha256": "07b40174bccb3bc94de7c15321b9247ebbc4c30f35acdb18bb04f09462880879",
+      "bytes": 127357,
+      "duration": 20,
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "codec": "Opus"
+    },
+    {
+      "id": "step-snow",
+      "path": "assets/immersion/audio/step-snow-mono.ogg",
+      "source": "https://freesound.org/people/lwdickens/sounds/263490/",
+      "download": "https://cdn.freesound.org/previews/263/263490_2663250-hq.mp3",
+      "author": "lwdickens",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 1657296,
+      "sourceSHA256": "a6ccf3862ca0fad010cc23ea8a2823b8aad679b87e71e9b3a16e2aed2e676694",
+      "sha256": "f71dd9f6caa17111a10ab48a42e7e64b55b4f65f045c5de09119a5c9c58b66af",
+      "bytes": 116306,
+      "duration": 20,
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "codec": "Opus"
+    },
+    {
+      "id": "step-hard",
+      "path": "assets/immersion/audio/step-hard-mono.ogg",
+      "source": "https://freesound.org/people/RutgerMuller/sounds/155858/",
+      "download": "https://cdn.freesound.org/previews/155/155858_179538-hq.mp3",
+      "author": "RutgerMuller",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 2570187,
+      "sourceSHA256": "6e5dd9cbe0c3d04264615e7f477a1bd1d2b212cc03ffc176709fab52edb26a38",
+      "sha256": "915bd8afada512caf2353a56902e42f9a88bdcc11cb67a855048d9805c40c8a9",
+      "bytes": 147305,
+      "duration": 25,
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "codec": "Opus"
+    },
+    {
+      "id": "step-wood",
+      "path": "assets/immersion/audio/step-wood-mono.ogg",
+      "source": "https://freesound.org/people/Mydo1/sounds/198962/",
+      "download": "https://cdn.freesound.org/previews/198/198962_3138963-hq.mp3",
+      "author": "Mydo1",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 380215,
+      "sourceSHA256": "326a4e7fceec6821fd05d0f6cc376a1ce2cf27511da4ee865ac188ae64db4a4e",
+      "sha256": "b4d57c12a5893de88cedbf62096c57f944b42f1ce68c52fcd9c751ce5546e39f",
+      "bytes": 101173,
+      "duration": 17,
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "codec": "Opus"
+    },
+    {
+      "id": "step-sand",
+      "path": "assets/immersion/audio/step-sand-mono.ogg",
+      "source": "https://freesound.org/people/Daphne_in_Wonderland/sounds/383490/",
+      "download": "https://cdn.freesound.org/previews/383/383490_667113-hq.mp3",
+      "author": "Daphne_in_Wonderland",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceBytes": 1981152,
+      "sourceSHA256": "2255806493d609716ff02a9b566ed0c24d1128a66726267aaeb7af915c85daed",
+      "sha256": "f7d3a674223cae5cea0c3ec28c53d44c66b1d0f5553e041494be521a3958b34f",
+      "bytes": 166140,
+      "duration": 25,
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Real field recording, downloaded provider MP3 preview; excerpt, high-pass 35 Hz, -26 LUFS/-3 dBTP normalisation, Vorbis 24 kHz. No synthesis.; distributed as segmented Opus, or mono Opus for step slicing.",
+      "codec": "Opus"
+    }
+  ]
+}
