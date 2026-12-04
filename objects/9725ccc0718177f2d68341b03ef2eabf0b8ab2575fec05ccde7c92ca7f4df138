@@ -1,0 +1,12 @@
+// Stateless 8-bit companded mono packets; independent frames survive packet loss.
+export const RADIO_RATE=24000,RADIO_SAMPLES=960,RADIO_BYTES=RADIO_SAMPLES+2;
+const MU=255,LOG=Math.log1p(MU);
+export function encodeRadio(samples,seq=0){
+ const data=new Uint8Array(RADIO_BYTES);new DataView(data.buffer).setUint16(0,seq&65535);
+ for(let i=0;i<RADIO_SAMPLES;i++){const x=Math.max(-1,Math.min(1,Number(samples[i])||0));data[i+2]=Math.round(128+Math.sign(x)*127*Math.log1p(MU*Math.abs(x))/LOG)}
+ return data;
+}
+export function decodeRadio(data){if(!(data instanceof Uint8Array)||data.length!==RADIO_BYTES)return null;const samples=new Float32Array(RADIO_SAMPLES);for(let i=0;i<samples.length;i++){const q=(data[i+2]-128)/127;samples[i]=Math.sign(q)*Math.expm1(Math.min(1,Math.abs(q))*LOG)/MU}return {seq:new DataView(data.buffer,data.byteOffset,data.byteLength).getUint16(0),samples}}
+export function newerRadioSeq(next,previous){const d=(next-previous+65536)&65535;return d>0&&d<32768}
+export function packRadioSource(id,packet){if(!/^\d{1,12}$/.test(id)||packet.length!==RADIO_BYTES)return null;const result=new Uint8Array(1+id.length+packet.length);result[0]=id.length;for(let i=0;i<id.length;i++)result[i+1]=id.charCodeAt(i);result.set(packet,1+id.length);return result}
+export function unpackRadioSource(raw){if(!(raw instanceof ArrayBuffer))return null;const b=new Uint8Array(raw),n=b[0];if(!n||n>12||b.length!==1+n+RADIO_BYTES)return null;const id=String.fromCharCode(...b.subarray(1,1+n));return /^\d{1,12}$/.test(id)?{id,packet:b.subarray(1+n)}:null}
