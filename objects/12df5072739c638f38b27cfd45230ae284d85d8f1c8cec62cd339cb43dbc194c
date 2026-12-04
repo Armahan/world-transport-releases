@@ -1,0 +1,10 @@
+// A deliberate, sustained severe braking event; not ordinary brake-pedal input.
+export function stepEmergencyBraking(e,{dt,before,after,brake,eligible,signal,battery}){
+ if(!eligible||!(dt>0&&dt<=.15)||!Number.isFinite(before+after)){const off=e.auto&&signal===2;Object.assign(e,{filtered:0,held:0,armed:0,auto:false,release:0,age:0});return off?'off':null}
+ const decel=Math.max(0,Math.min(16,(before-after)/dt));e.filtered+=(decel-e.filtered)*(1-Math.exp(-dt*12));
+ e.armed=before>=70/3.6?1.1:Math.max(0,e.armed-dt);
+ const severe=brake>=.8&&e.armed>0&&e.filtered>=7.5;
+ e.held=severe?e.held+dt:0;
+ if(e.auto){if(signal!==2){e.auto=false;return null}e.age=(e.age||0)+dt;e.release=!severe?(e.release||0)+dt:0;if(e.release>=.65||e.age>=5){e.auto=false;e.held=e.armed=e.release=e.age=0;return 'off'}return null}
+ if(signal===0&&battery>2&&e.held>=.35){e.auto=true;e.release=e.age=0;return 'on'}return null;
+}
