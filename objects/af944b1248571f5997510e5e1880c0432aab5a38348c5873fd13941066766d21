@@ -1,0 +1,622 @@
+@import url('./theme-tokens.css');
+:root{--wt-accent:#a8efd1;--wt-ink:#f4f4eb;--wt-shadow:#091218;--wt-safe-left:env(safe-area-inset-left,0px);--wt-safe-right:env(safe-area-inset-right,0px)}
+/* Single full-window 3D stage, with quiet left-hand navigation and rectangular tiles. */
+#meridianHome.wt-game-menu{background:linear-gradient(90deg,#061018ef 0%,#0610189a 35%,#06101800 70%),linear-gradient(0deg,#061018dd,transparent 58%)!important;overflow:hidden!important}
+#meridianHome.wt-game-menu:before{display:none!important}
+#meridianHome.wt-game-menu #mhSide{margin:0!important;max-width:none!important;padding:28px 42px 62px!important;display:flex!important;flex-direction:column;gap:16px;min-height:100%;height:100%;pointer-events:none}
+#meridianHome.wt-game-menu #mhSide>*{pointer-events:auto}
+#meridianHome.wt-game-menu .mdHeader{border:0!important;padding:0!important;flex-shrink:0}
+#meridianHome.wt-game-menu #mhLogo{font-weight:850;letter-spacing:-.03em;font-size:25px;color:var(--wt-ink)}
+#meridianHome.wt-game-menu .mdHeader .mdTag{border:0!important;border-radius:0!important;background:none!important;font-size:9px;opacity:.65}
+#meridianHome.wt-game-menu .mhNav{display:flex!important;align-self:flex-start;border:0!important;border-radius:0!important;background:none!important;gap:18px!important;flex-shrink:0}
+#meridianHome.wt-game-menu .mhNav button{padding:10px 0!important;min-width:0!important;flex:0 0 auto!important;border:0!important;border-bottom:3px solid transparent!important;background:none!important;border-radius:0!important;font-size:12px!important;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#meridianHome.wt-game-menu .mhNav button.on{border-bottom-color:var(--wt-accent)!important;color:var(--wt-accent)!important;box-shadow:none!important}
+#meridianHome.wt-game-menu .mdHero{min-height:0!important;padding:6px 0!important;border:0!important;flex-shrink:0;max-width:620px}
+#meridianHome.wt-game-menu .mdHero h2{font-size:38px!important;font-weight:850;letter-spacing:-.045em;text-transform:uppercase}
+#meridianHome.wt-game-menu .mdHero p{font-size:11px!important;max-width:450px}
+#meridianHome.wt-game-menu .mdHero .mdArt{display:none}
+#meridianHome.wt-game-menu section[data-page=main]{display:block!important;max-width:610px;margin-top:auto;overflow:auto;scrollbar-width:none}
+#meridianHome.wt-game-menu section[data-page=main][hidden]{display:none!important}
+#meridianHome.wt-game-menu section[data-page=main]>:not(.wtMenuTiles){display:none!important}
+.wtMenuTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:5px 5px 8px}
+#meridianHome.wt-game-menu .wtTile{position:relative;isolation:isolate;overflow:hidden;min-height:110px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:17px!important;color:var(--wt-ink);border:1px solid #fff4!important;border-radius:1px!important;background:#152b34a8!important;box-shadow:none!important;transition:transform .18s,border-color .18s,background .18s}
+#meridianHome.wt-game-menu .wtTile .mdArt{position:absolute;inset:0;width:100%;height:100%;z-index:-2;opacity:.24;object-fit:cover}
+#meridianHome.wt-game-menu .wtTile:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,#07141ce6,transparent)}
+#meridianHome.wt-game-menu .wtTile strong{font-size:24px;font-weight:900;line-height:1.04;letter-spacing:-.03em;margin:8px 0}
+#meridianHome.wt-game-menu .wtTile small{font-size:8px;letter-spacing:.16em;color:var(--wt-accent)}
+#meridianHome.wt-game-menu .wtTile span{font-size:10px;color:#d2dfdf}
+#meridianHome.wt-game-menu .wtTile span svg{width:13px;height:13px;vertical-align:middle}
+#meridianHome.wt-game-menu .wtHeroTile{grid-row:span 2;min-height:240px;background:#1a5449b5!important}
+#meridianHome.wt-game-menu .wtHeroTile strong{font-size:37px}
+#meridianHome.wt-game-menu .wtOptionsTile{grid-column:span 2;min-height:58px;display:grid;grid-template-columns:24px 130px 1fr;align-items:center;gap:10px}
+#meridianHome.wt-game-menu .wtOptionsTile strong{font-size:16px;margin:0}
+#meridianHome.wt-game-menu :is(button,input,select){border-radius:2px!important}
+#meridianHome.wt-game-menu :is(button:focus-visible,button:hover){outline:2px solid var(--wt-accent)!important;outline-offset:2px;border-color:var(--wt-accent)!important}
+#meridianHome.wt-game-menu .wtTile:focus-visible{background:#356e5fe0!important;transform:scale(1.015)}
+.wtInputHints{position:fixed;bottom:15px;left:45px;color:#e5efeb;font:10px system-ui;letter-spacing:.06em;display:flex;gap:9px;align-items:center;text-shadow:0 1px 5px #000;pointer-events:none}
+.wtInputHints kbd{font:800 10px system-ui;padding:3px 6px;border:1px solid #f2f7ef88;background:#11252d}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide{padding-top:22px!important}
+#meridianHome.wt-game-menu .studioViewport{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:0!important;inset:0!important;z-index:-1!important;width:auto!important;height:auto!important;min-height:0!important;background:none!important;border:0!important;border-radius:0!important;pointer-events:none!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioViewport{pointer-events:auto!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioViewport> :not(canvas){pointer-events:auto}
+#meridianHome.wt-game-menu .studioViewport:before,#meridianHome.wt-game-menu .studioViewport:after{display:none!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioGarage{display:grid!important;grid-template-columns:260px 1fr 280px!important;gap:20px!important;background:none!important;min-height:0!important;height:100%}
+#meridianHome.wt-game-menu[data-page=garage] :is(.studioSidebar,.studioSetup,.studioControls,.studioRail,.studioWorkbench){background:#07141ac9!important;border-radius:0!important;border:0!important;max-height:62vh;overflow:auto}
+#meridianHome.wt-game-menu[data-page=location] section[data-page=location],#meridianHome.wt-game-menu[data-page=online] section[data-page=online]{overflow:auto;min-height:0;flex:1;background:#0a1a21b8;padding:14px}
+#meridianHome.wt-game-menu :is(.mdPanel,.mdProfile,.cinOnlineHero,.mdPlace,.mdVehicle){border-radius:2px!important;background:#0b1c25b8!important;box-shadow:none!important}
+#meridianHome.wt-game-menu .mdLiveCard,#meridianHome.wt-game-menu canvas.wtLiveVehicle{display:none!important}
+.wtLoadingPicture{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center;opacity:0;transition:opacity .55s}
+.wtLoadingPicture.ready{opacity:1}.wtLoadingPicture:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#061018ee,transparent 70%)}
+:is(#mdBoot,#mhLoading,#loading)[data-loading-gallery]{isolation:isolate;background:radial-gradient(ellipse at 70% 20%,#28433c,#061018 75%)}
+#mhLoading .mdLoad{border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;max-width:650px;width:75%;position:absolute;left:6%;bottom:9%;padding:0!important}
+#mhLoading .wtQuietOrbit{display:none!important}#mhLoading .mdLoad strong{font:850 24px system-ui;text-transform:uppercase;letter-spacing:.03em}
+#mhLoading .mdLoad i{height:3px!important;border-radius:0!important;background:#ffffff20!important}
+#mhLoading .mdLoad i b{background:var(--wt-accent)!important;box-shadow:none!important}
+#mhLoading button{border:1px solid #fff5!important;border-radius:1px!important;background:transparent!important;font:11px system-ui!important}
+/* HUD has no relation to input ownership: optional mouse wheel remains live and editable. */
+body.wt-playing:not(.wt-touch-playing) :is(#head,#hud,#cockpit,#touch,#help,#zoom,#rot,#transmissionPanel,#actionToggle,#mdInstrumentToggle,#mhReturn,#footHud,#credit){display:none!important}
+body.wt-playing #gps{left:calc(20px + var(--wt-safe-left))!important;bottom:22px!important;top:auto!important;width:215px!important;border:0!important;border-radius:0!important;background:#08151bc2!important;box-shadow:none!important;opacity:.85}
+body.wt-playing #gps :is(.panel-title,.muted){font-size:9px}
+body.wt-playing.wt-cockpit #gps{opacity:.5;width:170px!important}
+body.wt-freecam :is(#wtDriveInstrument,#wtPauseShortcut,#gps,#touch,#head,#hud,#cockpit,#footHud,#actionToggle,#mhReturn,#mdInstrumentToggle,#wt-world-touch,#notice,#mdPanel2D,#mdOS,#citySpeech){display:none!important}
+body.wt-photo-mode>:not(canvas):not(script):not(style):not(link){visibility:hidden!important}
+#wtDriveInstrument{position:fixed;right:calc(24px + var(--wt-safe-right));bottom:18px;width:210px;height:210px;z-index:20;color:#f5f5ec;font-family:system-ui;pointer-events:none;filter:drop-shadow(0 2px 6px #0008)}
+#wtDriveInstrument[hidden],#wtPauseShortcut[hidden]{display:none!important}
+#wtDriveInstrument svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(135deg)}
+#wtDriveInstrument circle{fill:none;stroke-width:3;stroke-dasharray:433 578;stroke-linecap:butt}
+#wtDriveInstrument .wtDialTrack{stroke:#f2eee755}#wtDriveInstrument .wtDialRPM{stroke:var(--wt-accent);stroke-dasharray:578;stroke-dashoffset:578;transition:stroke-dashoffset .08s linear}
+.wtDialSpeed{position:absolute;inset:43px 0 auto;text-align:center;display:grid}.wtDialSpeed strong{font-size:70px;font-weight:250;line-height:1;letter-spacing:-.07em;font-variant-numeric:tabular-nums}.wtDialSpeed small{font-size:9px;letter-spacing:.2em;color:#e4e9e3}
+.wtDialGear{position:absolute;bottom:48px;left:0;right:0;text-align:center;font-size:24px;font-weight:700}.wtDialIndicators{position:absolute;bottom:24px;left:0;right:0;text-align:center;color:#eac597;font-size:13px}.wtDialFuel{position:absolute;bottom:6px;width:100%;text-align:center;font-size:8px;letter-spacing:.1em;color:#e6efe4}
+#wtPauseShortcut{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(18px + var(--wt-safe-right));border:0;background:none;color:#f4f8eaca;font:bold 16px system-ui;z-index:20;cursor:pointer;text-shadow:0 2px 5px #000}
+#wheelControl{background:transparent!important;box-shadow:none!important;border:0!important}
+#wheelControl :is(.wheelRing,.wheelDisk,.wheel-visual,.rim){background:radial-gradient(circle,#17212522 42%,#c9d6d544 43%,#c9d6d544 46%,#101b2255 47%,#101b2255 65%,#e0e8e977 66%,transparent 69%)!important;box-shadow:none!important}
+body.wt-playing.wt-touch-playing #hud{display:none!important}
+body.wt-playing.wt-touch-playing #wtDriveInstrument{width:145px;height:145px;bottom:155px;right:18px}
+body.wt-touch-playing .wtDialSpeed{top:29px}body.wt-touch-playing .wtDialSpeed strong{font-size:46px}body.wt-touch-playing .wtDialGear{bottom:32px;font-size:18px}body.wt-touch-playing .wtDialIndicators{bottom:19px;font-size:10px}
+body.wt-touch-playing :is(#touch button,#wt-world-touch button,#mdPanel2D button,.wtTouchPedal){border-radius:4px!important;border:1px solid #f1f6ef66!important;box-shadow:none!important;background:#10262d55!important;backdrop-filter:none!important}
+body.wt-touch-playing :is(#touch button:active,#wt-world-touch button:active){background:#9cd8c955!important}
+.wtExperienceOptions{display:grid;gap:12px;padding:18px;border-top:1px solid #fff2}.wtExperienceOptions label{display:flex;justify-content:space-between;align-items:center;gap:20px}.wtExperienceOptions button{padding:11px;background:#173930;border:1px solid #aad7c755;border-radius:2px;color:#edf6ed;cursor:pointer}
+body.wt-high-contrast :is(#meridianHome,#gameSettings,#wtDriveInstrument){--wt-accent:#d6ff4f;color:white}body.wt-high-contrast .wtTile{background:#061016f5!important;border-color:#fff!important}
+body.wt-reduce-motion *,body.wt-reduce-motion *:before,body.wt-reduce-motion *:after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+@media(prefers-reduced-motion:reduce){.wt-game-menu *{transition:none!important;animation:none!important}}
+@media(max-height:600px){#meridianHome.wt-game-menu #mhSide{padding:16px 28px 44px!important;gap:8px}#meridianHome.wt-game-menu .mdHero h2{font-size:28px!important}.wtMenuTiles{max-width:570px;gap:7px}#meridianHome.wt-game-menu .wtTile{min-height:80px;padding:12px!important}#meridianHome.wt-game-menu .wtHeroTile{min-height:170px}#meridianHome.wt-game-menu .wtOptionsTile{min-height:44px}#meridianHome.wt-game-menu .wtTile strong{font-size:19px}#meridianHome.wt-game-menu .wtHeroTile strong{font-size:30px}}
+.wtShaderOption{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #fff1;font:13px system-ui}.wtShaderOption input{accent-color:var(--wt-accent);width:18px;height:18px}.wtExperienceOptions{grid-column:1/-1}
+/* The wheel lives separately from the hidden dashboard and retains pointer capture. */
+body.wt-playing #wheelControl{display:block!important;visibility:visible!important;pointer-events:auto!important}
+body.wt-playing.md-hide-wheel #wheelControl,body.wt-playing.wt-walking #wheelControl,body.wt-freecam #wheelControl,body.wt-photo-mode #wheelControl{display:none!important}
+#wtMouseWheel{position:fixed;left:calc(50% - 85px);bottom:18px;width:170px;height:170px;z-index:25;display:none;background:none;pointer-events:none}
+body.wt-playing:not(.md-hide-wheel):not(.wt-walking):not(.wt-freecam) #wtMouseWheel{display:block}
+#wtMouseWheel #wheelControl{width:100%;height:100%;pointer-events:auto;opacity:.72}
+#wtMouseWheel #wheelControl:hover,#wtMouseWheel #wheelControl:focus-visible{opacity:1;outline:1px solid var(--wt-accent);outline-offset:3px}
+#wtMouseWheel #wheelFace circle{stroke-width:6}#wtMouseWheel #wheelFace circle:first-of-type{stroke:#071219aa;stroke-width:12}
+body.md-menu-open #wtMouseWheel,body.wt-photo-mode #wtMouseWheel{display:none!important}
+body.wt-playing:not(.wt-touch-playing) #mdPanel2D :is(.health,.instruments,.console,.pedals,.yoke){display:none!important}
+body.wt-playing:not(.wt-touch-playing) #mdPanel2D{pointer-events:none;background:none!important}
+body.wt-playing.wt-no-mission #mdJobHUD{display:none!important}
+#wtEssentialAlert{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:10px 18px;font:600 12px system-ui;color:#ffe4b2;background:#142326cc;border-left:3px solid #e3b777;z-index:45;pointer-events:none}
+#wtEssentialAlert[hidden]{display:none}
+#meridianHome.wt-game-menu #mhSide>.mhNav{background:none!important;border-radius:0!important;align-self:flex-start!important;justify-content:flex-start!important;padding:0!important;border:0!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav button{background:none!important;border-radius:0!important;box-shadow:none!important;border:0!important;border-bottom:3px solid transparent!important;padding:10px 0!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav button.on{border-bottom-color:var(--wt-accent)!important}
+body.wt-touch-playing :is(#wt-world-touch,.wt-mobile-controls,#mdPanel2D){--safe-left:var(--wt-safe-left);--safe-right:var(--wt-safe-right);padding-left:var(--wt-safe-left);padding-right:var(--wt-safe-right);box-sizing:border-box}
+/* Owner's revised direction: warm exploration, harmonious per-destination identities. */
+:root{--wt-accent:var(--wt-solar);--wt-ink:var(--wt-cream);--wt-shadow:#30322e}
+#meridianHome.wt-game-menu{color:var(--wt-cream);background:linear-gradient(90deg,#40332982,transparent 58%),linear-gradient(0deg,#40332973,transparent 42%)!important}
+#meridianHome.wt-game-menu #mhLogo,#meridianHome.wt-game-menu .mdHero h2{color:var(--wt-cream)!important;text-shadow:0 2px 15px #52362260}
+#meridianHome.wt-game-menu .mdHero p{color:var(--wt-cream)!important;opacity:.85}
+#meridianHome.wt-game-menu .wtTile{background:linear-gradient(140deg,#d4a15de0,#91623eeb)!important;border-color:#fff0d655!important;color:var(--wt-cream)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=play]{background:linear-gradient(140deg,#eda158dd,#b36b38e8)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=garage]{background:linear-gradient(140deg,#e48a70d9,#a35247e8)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=online]{background:linear-gradient(140deg,#72b9d1da,#38748fe6)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=resume]{background:linear-gradient(140deg,#9bb87bda,#607a4fe8)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=settings]{background:linear-gradient(110deg,#c59a58cf,#94754dd8)!important}
+#meridianHome.wt-game-menu .wtTile:after{background:linear-gradient(0deg,#4d312a66,transparent 82%)}
+#meridianHome.wt-game-menu .wtTile .mdArt{opacity:.52;filter:saturate(.75)}
+#meridianHome.wt-game-menu .wtTile small{color:var(--wt-cream)!important;opacity:.85}
+#meridianHome.wt-game-menu .wtTile span{color:var(--wt-cream)!important}
+#meridianHome.wt-game-menu .wtTile:focus-visible,#meridianHome.wt-game-menu .wtTile:hover{outline-color:var(--wt-gold)!important;filter:brightness(1.09)}
+#meridianHome.wt-game-menu .mhNav button{color:var(--wt-cream)!important;text-shadow:0 1px 5px #473627}
+#meridianHome.wt-game-menu #mhSide>.mhNav button.on{color:var(--wt-gold)!important;border-bottom-color:var(--wt-solar)!important}
+#meridianHome.wt-game-menu :is(.mdPanel,.mdProfile,.cinOnlineHero,.mdPlace,.mdVehicle,.studioConfig,.mdGarage){background:#66513fcc!important;border-color:#fff0d633!important;color:var(--wt-cream)!important}
+#meridianHome.wt-game-menu :is(button,input,select){--cin-accent:var(--wt-solar);--md-gold:var(--wt-gold)}
+#meridianHome.wt-game-menu :is(.mdTag,.mdEyebrow,.studioStageTag){color:var(--wt-gold)!important}
+:is(#mdBoot,#mhLoading,#loading)[data-loading-gallery]{background:radial-gradient(ellipse at 68% 20%,#dd9b62,#8d6e58 38%,#465e69 80%);color:var(--wt-cream)}
+.wtLoadingPicture:after{background:linear-gradient(0deg,#403729d9,transparent 75%)}
+#mhLoading .mdLoad i b{background:var(--wt-gold)!important}
+#wtDriveInstrument{color:var(--wt-cream)}#wtDriveInstrument .wtDialRPM{stroke:var(--wt-solar)}#wtDriveInstrument .wtDialTrack{stroke:#fff0d655}
+body.wt-playing #gps{background:#465b59a8!important;border-left:2px solid #f4d47788!important;color:var(--wt-cream)}
+:is(#gameSettings,#mdUpdates,#desktopUpdates,.wt-mobile-dialog){--ms-accent:var(--wt-solar);--md-gold:var(--wt-gold);--md-ink:var(--wt-cream);color:var(--wt-cream)!important;background-color:#3e4744ed!important}
+#gameSettings :is(.ms-shell,.ms-page,.ms-nav){background:transparent!important}#gameSettings :is(button.on,.ms-tab.on,.ms-tab.active){background:#936747!important;border-color:var(--wt-gold)!important}
+#gameSettings :is(button,input,select){accent-color:var(--wt-solar);border-radius:2px!important}
+#wtEssentialAlert{background:#69513bcc;border-left-color:var(--wt-gold);color:var(--wt-cream)}
+#mdJobOffer{border:1px solid #fff0d640!important;border-radius:2px!important;background:linear-gradient(110deg,#756046e6,#455d65de)!important;color:var(--wt-cream)!important;box-shadow:none!important}
+#mdJobOffer button{border-radius:2px!important;background:#b57849!important;color:var(--wt-cream)!important}
+:is(#wtUpdates,#actionWheel,#failurePanel,#environmentPanel,#disasterPanel,#navModal,#vehiclePicker,#workshop){color:var(--wt-cream)!important;border-color:#fff0d64d!important}
+#wtUpdates>section{background:linear-gradient(145deg,#8c7057f5,#465c62f5)!important;color:var(--wt-cream)!important;border-radius:3px!important;border:1px solid #fff0d655!important}
+#wtUpdates button{border-radius:2px!important;background:#b57849!important;color:var(--wt-cream)!important;border-color:#f4d47766!important}#wtUpdates progress{accent-color:var(--wt-solar)}
+:is(#failurePanel,#environmentPanel,#disasterPanel,#navModal,#vehiclePicker,#workshop){background:#665b49e6!important;border-radius:3px!important}
+#actionWheel button{background:#657777dd!important;color:var(--wt-cream)!important;border-color:#fff0d655!important}#actionWheel button:hover,#actionWheel button:focus-visible{background:#bd8150!important;border-color:var(--wt-gold)!important}
+/* Clear top-corner utilities; the phone never masks the world. */
+body.wt-playing #mdOSLauncher{top:calc(10px + env(safe-area-inset-top,0px))!important;right:calc(56px + var(--wt-safe-right))!important;bottom:auto!important;left:auto!important;width:30px!important;height:30px!important;min-width:0!important;min-height:0!important;padding:5px!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;transform:none!important;color:var(--wt-cream)!important}
+body.wt-playing #mdOSLauncher svg{width:20px!important;height:20px!important}body.wt-playing #mdOSLauncher:hover{color:var(--wt-gold)!important}
+body.wt-playing #wtPauseShortcut{width:30px;height:30px;padding:4px;top:calc(10px + env(safe-area-inset-top,0px))}
+body.wt-freecam #mdOSLauncher{display:none!important}
+#wtDriveInstrument{width:284px;height:200px;right:calc(22px + var(--wt-safe-right));bottom:18px}
+#wtDriveInstrument .wtTachometer{transform:none;inset:0}
+.wtTachTrack,.wtTachRange{fill:none;stroke-width:2!important;stroke-linecap:butt}
+.wtTachTrack{stroke:#fff0d642;stroke-dasharray:none!important}.wtTachRange{stroke:url(#wtTachTint);transition:stroke-dasharray .09s linear}
+.wtTachTicks line{stroke:#fff0d66b;stroke-width:1}.wtTachTicks .major{stroke:#fff0d6ce;stroke-width:1.5}.wtTachLabels text{fill:#fff0d6ba;font:8px system-ui;text-anchor:middle}
+.wtTachNeedle{stroke:var(--wt-coral);stroke-width:1.5;transition:transform .09s linear}.wtTachHub{fill:var(--wt-coral)}
+#wtDriveInstrument .wtDialSpeed{inset:70px 0 auto;gap:4px}#wtDriveInstrument .wtDialSpeed strong{font-size:46px;font-weight:450;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.035em}#wtDriveInstrument .wtDialSpeed small{font-size:8px;letter-spacing:.24em}
+.wtGearGroup{position:absolute;right:25px;top:125px;display:grid;justify-items:center;gap:1px;border-left:1px solid #fff0d655;padding-left:12px}.wtGearGroup .wtDialGear{position:static;font-size:23px;font-weight:650;line-height:1}.wtGearGroup small{font-size:6px;letter-spacing:.08em;color:#fff0d6a8}
+.wtTachCaption{position:absolute;left:45px;right:45px;top:144px;text-align:center;font:6px system-ui;letter-spacing:.18em;color:#fff0d699}
+.wtEnergy{position:absolute;left:44px;right:44px;top:161px;display:grid;grid-template-columns:1fr 30px;gap:4px 8px;align-items:center;font:7px system-ui;letter-spacing:.1em;color:#fff0d6a8}.wtEnergyLabel{grid-column:1}.wtEnergy i{grid-column:1;height:2px;background:#fff0d62a;overflow:hidden}.wtEnergy i b{height:100%;display:block;background:var(--wt-natural);transition:width .5s linear}.wtEnergy .wtDialFuel{position:static;grid-column:2;grid-row:1/3;font-size:8px;width:auto;text-align:right}.wtEnergy.low i b{background:var(--wt-coral)}
+#wtDriveInstrument .wtDialIndicators{bottom:-2px;left:28px;right:28px;display:flex;align-items:center;justify-content:center;gap:9px;min-height:16px;flex-wrap:wrap}
+.wtTelltale{display:inline-flex;width:16px;height:16px}.wtTelltale svg{position:static!important;inset:auto!important;width:16px!important;height:16px!important;transform:none!important}.wtTelltale.amber{color:var(--wt-gold)}.wtTelltale.green{color:#a7d383}.wtTelltale.red{color:var(--wt-coral)}.wtTelltale.blue{color:var(--wt-horizon)}
+body.wt-touch-playing #wtDriveInstrument{width:220px;height:155px;bottom:160px}body.wt-touch-playing #wtDriveInstrument .wtDialSpeed{top:54px}body.wt-touch-playing #wtDriveInstrument .wtDialSpeed strong{font-size:36px}body.wt-touch-playing .wtGearGroup{top:98px;right:20px}body.wt-touch-playing .wtGearGroup .wtDialGear{font-size:18px}body.wt-touch-playing .wtTachCaption{top:113px;font-size:5px}body.wt-touch-playing .wtEnergy{top:125px;left:35px;right:35px}body.wt-touch-playing .wtEnergyLabel{font-size:5px}body.wt-touch-playing #wtDriveInstrument .wtDialIndicators{bottom:-7px;gap:6px}
+.wtTelltale.off{color:#fff0d6;opacity:.22}.wtTachHub{display:none}.wtEnergy[hidden]{display:none}
+body.wt-playing #mdPanel2D :is(.health,.instruments){display:none!important}
+body.wt-touch-playing #wtMouseWheel{display:none!important}
+#wtDriveInstrument .wtGearGroup{right:60px;top:93px}
+#wtDriveInstrument .wtTelltale circle{stroke-width:1.7!important;stroke-dasharray:none!important;fill:none!important}
+body.wt-touch-playing :is(#mdOSLauncher,#wtPauseShortcut){width:calc(44px / var(--wt-ui-scale,1))!important;height:calc(44px / var(--wt-ui-scale,1))!important;top:calc(8px / var(--wt-ui-scale,1))!important}
+body.wt-touch-playing #wtPauseShortcut{right:calc((12px + var(--wt-safe-right)) / var(--wt-ui-scale,1))!important}
+body.wt-touch-playing #mdOSLauncher{right:calc((62px + var(--wt-safe-right)) / var(--wt-ui-scale,1))!important}
+body.wt-touch-playing #mdOSLauncher svg{width:calc(20px / var(--wt-ui-scale,1))!important;height:calc(20px / var(--wt-ui-scale,1))!important}
+#wtDriveInstrument .wtGearGroup{right:52px;top:88px;min-width:28px;padding-left:9px}
+#wtDriveInstrument .wtGearGroup .wtDialGear{font-size:21px}
+body.wt-touch-playing #wtDriveInstrument .wtGearGroup{right:37px;top:68px;min-width:20px;padding-left:7px}
+body.wt-touch-playing #wtDriveInstrument .wtGearGroup .wtDialGear{font-size:17px}
+#meridianHome.wt-game-menu:after{content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(ellipse at 68% 15%,color-mix(in srgb,var(--wt-world-tint) 12%,transparent),transparent 65%)}
+#meridianHome.wt-game-menu #mhSide>.mhNav button.on{border-bottom-color:var(--wt-highlight)!important}
+/* Gear has its own column outside the tachometer, never on a tick or speed digit. */
+#wtDriveInstrument{width:320px}
+#wtDriveInstrument .wtTachometer{left:0;right:auto;width:284px;height:200px}
+#wtDriveInstrument .wtDialSpeed{left:0;right:auto;width:284px}
+#wtDriveInstrument .wtGearGroup{right:0;top:88px;width:28px;min-width:28px;padding-left:9px}
+#wtDriveInstrument .wtTachCaption{left:45px;right:auto;width:194px}
+#wtDriveInstrument .wtEnergy{left:44px;right:auto;width:196px}
+body.wt-touch-playing #wtDriveInstrument{width:250px;height:155px}
+body.wt-touch-playing #wtDriveInstrument .wtTachometer{width:220px;height:155px}
+body.wt-touch-playing #wtDriveInstrument .wtDialSpeed{width:220px}
+body.wt-touch-playing #wtDriveInstrument .wtGearGroup{right:0;top:68px;width:24px;min-width:24px;padding-left:7px}
+body.wt-touch-playing #wtDriveInstrument .wtTachCaption{left:35px;width:150px}
+body.wt-touch-playing #wtDriveInstrument .wtEnergy{left:35px;right:auto;width:150px}
+body.wt-playing.wt-touch-playing #wtDriveInstrument{width:250px;height:155px;bottom:auto;top:calc(58px / var(--wt-ui-scale,1));right:calc((12px + var(--wt-safe-right)) / var(--wt-ui-scale,1))}
+body.wt-playing #head{display:none!important}
+body.wt-playing.wt-touch-playing :is(#actionToggle,#wtMobileSettings){top:calc(8px / var(--wt-ui-scale,1))!important;bottom:auto!important;left:auto!important;width:calc(44px / var(--wt-ui-scale,1))!important;height:calc(44px / var(--wt-ui-scale,1))!important;min-width:0!important;min-height:0!important;padding:4px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;color:var(--wt-cream)!important;transform:none!important}
+body.wt-playing.wt-touch-playing #actionToggle{right:calc((112px + var(--wt-safe-right)) / var(--wt-ui-scale,1))!important}
+body.wt-playing.wt-touch-playing #wtMobileSettings{right:calc((162px + var(--wt-safe-right)) / var(--wt-ui-scale,1))!important;font-size:calc(21px / var(--wt-ui-scale,1))!important}
+
+/* 0.0.241 — World : Transport / Horizon editorial direction.
+   Neutral warm charcoal, ivory typography, solar selection, actual 3D hero.
+   No changes to input, physics, network or save contracts. */
+#meridianHome.wt-game-menu{--wt-accent:#f4d477;--wt-ink:#fff5e4;--cin-accent:#f4d477;--studio-accent:#f4d477;background:linear-gradient(180deg,#141718eb 0%,#14171892 13%,transparent 34%,transparent 57%,#15191de8 100%)!important}
+#meridianHome.wt-game-menu:after{display:none!important}
+#meridianHome.wt-game-menu #mhSide{padding:clamp(14px,2.4vh,30px) clamp(18px,3.8vw,60px) 48px!important;gap:clamp(7px,1.3vh,15px)!important;box-sizing:border-box;min-height:0!important}
+#meridianHome.wt-game-menu .mdHeader{min-height:32px!important;gap:12px!important}
+#meridianHome.wt-game-menu #mhLogo{font-size:clamp(17px,2vw,27px)!important;letter-spacing:.13em!important;font-weight:900!important;color:#fff5e4!important;text-shadow:none!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav{align-self:flex-start!important;margin:0!important;gap:3px!important;padding:0!important;background:#222523!important;min-height:34px}
+#meridianHome.wt-game-menu #mhSide>.mhNav button{padding:8px 18px!important;min-height:34px;border:0!important;border-radius:0!important;color:#e5dfd1!important;font-size:12px!important;letter-spacing:.08em!important;text-shadow:none!important;background:transparent!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav button.on{background:#f4d477!important;color:#27221c!important;border:0!important;box-shadow:none!important}
+#meridianHome.wt-game-menu .mdHero{padding:0!important;max-width:100%!important}
+#meridianHome.wt-game-menu .mdHero h2{font-size:clamp(24px,3.2vw,45px)!important;line-height:1!important;letter-spacing:-.04em!important;text-shadow:0 2px 12px #0009!important}
+#meridianHome.wt-game-menu .mdHero em{font-size:12px!important;color:#eee3d2!important;text-shadow:0 1px 5px #000!important}
+#meridianHome.wt-game-menu[data-page=main] .mdHero{margin-top:auto;max-width:56%!important}
+#meridianHome.wt-game-menu section[data-page=main]{width:100%!important;max-width:none!important;margin-top:0!important;flex:0 0 auto!important;overflow:visible!important}
+#meridianHome.wt-game-menu .wtMenuTiles{grid-template-columns:1.55fr 1fr 1fr 1fr .74fr;grid-template-rows:minmax(108px,clamp(118px,20vh,210px));gap:7px!important;padding:3px!important;max-width:none!important}
+#meridianHome.wt-game-menu .wtTile,#meridianHome.wt-game-menu .wtHeroTile,#meridianHome.wt-game-menu .wtOptionsTile{grid-row:auto!important;grid-column:auto!important;min-height:0!important;display:flex!important;justify-content:flex-end!important;align-items:flex-start!important;gap:2px!important;padding:clamp(10px,1.3vw,20px)!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#30332f!important;color:#fff5e4!important;isolation:isolate;overflow:hidden}
+#meridianHome.wt-game-menu .wtTile[hidden]{display:none!important}
+#meridianHome.wt-game-menu .wtMenuTiles:not(:has([data-act=resume]:not([hidden]))){grid-template-columns:1.7fr 1fr 1fr .8fr}
+#meridianHome.wt-game-menu .wtTile[data-act=play]{background:#895335!important}
+#meridianHome.wt-game-menu .wtTile[data-act=resume]{background:#52664b!important}
+#meridianHome.wt-game-menu .wtTile[data-act=garage]{background:#6c4945!important}
+#meridianHome.wt-game-menu .wtTile[data-act=online]{background:#355f71!important}
+#meridianHome.wt-game-menu .wtTile .mdArt{position:absolute!important;inset:0!important;display:block!important;opacity:.92!important;filter:none!important;z-index:-2!important}
+#meridianHome.wt-game-menu .wtTile:after{background:linear-gradient(0deg,#121413f5 0%,#171a18a6 42%,transparent 100%)!important}
+#meridianHome.wt-game-menu .wtTile[data-act=settings]:after{background:linear-gradient(145deg,#454239,#252925)!important}
+#meridianHome.wt-game-menu .wtTile>svg:not(.mdArt){width:34px;height:34px;margin-bottom:auto;color:#f4d477}
+#meridianHome.wt-game-menu .wtTile small{font-size:clamp(8px,.72vw,10px)!important;letter-spacing:.12em!important;color:#ffe29d!important;white-space:normal!important}
+#meridianHome.wt-game-menu .wtTile strong{font-size:clamp(16px,1.65vw,27px)!important;line-height:.98!important;margin:3px 0!important;letter-spacing:-.04em!important}
+#meridianHome.wt-game-menu .wtHeroTile strong{font-size:clamp(23px,2.65vw,42px)!important}
+#meridianHome.wt-game-menu .wtTile span{font-size:clamp(9px,.8vw,12px)!important;line-height:1.2!important;color:#f0e9df!important}
+#meridianHome.wt-game-menu .wtTile:is(:focus-visible,:hover){outline:3px solid #f4d477!important;outline-offset:2px!important;transform:translateY(-3px)!important;filter:none!important;z-index:2}
+#meridianHome.wt-game-menu .wtTile:active{transform:translateY(0)!important}
+#meridianHome.wt-game-menu .wtInputHints{bottom:12px;left:clamp(18px,3.8vw,60px);font-size:11px}
+#meridianHome.wt-game-menu .wtInputHints kbd{border:0;background:#eee7d7;color:#232421;border-radius:0}
+#meridianHome.wt-game-menu[data-page=location],#meridianHome.wt-game-menu[data-page=online]{background:linear-gradient(180deg,#1c211ff5,#242a28e6 55%,#161b1af5)!important}
+#meridianHome.wt-game-menu :is(section[data-page=location],section[data-page=online]){padding:0!important;background:none!important;box-shadow:none!important;min-height:0!important}
+#meridianHome.wt-game-menu .cinDestination{gap:5px!important;grid-template-columns:minmax(185px,21%) minmax(0,1fr) minmax(185px,23%);min-height:0!important;height:100%}
+#meridianHome.wt-game-menu :is(.cinPanel,.mdPanel,.mdProfile,.studioConfig,.mdGarage){background:#292c28f5!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;border-radius:0!important;color:#fff5e4!important}
+#meridianHome.wt-game-menu :is(.cinPanel,.studioConfig,.mdGarage) h3{font-size:clamp(16px,1.7vw,23px)!important;font-weight:850!important;text-transform:uppercase;letter-spacing:-.035em!important}
+#meridianHome.wt-game-menu :is(.cinPlanet,.cinMap,.studioSearch,.mdPlace,.cinOnlineHero,.cinNetworkCard,.cinSessionRow,.studioConfigTabs button,.studioFilters button){border-radius:0!important;box-shadow:none!important}
+#meridianHome.wt-game-menu :is(.mdPlace,.cinSessionRow,.workshopPart,.workshopSummary){background:#3a3b33!important;border:0!important;border-bottom:1px solid #ffffff1a!important;border-radius:0!important}
+#meridianHome.wt-game-menu .cinOnline{gap:6px!important}
+#meridianHome.wt-game-menu .cinOnlineHero{gap:6px!important;background:none!important}
+#meridianHome.wt-game-menu .cinOnlineHero .cinNetworkCard{background:linear-gradient(115deg,#72513e,#2d3331)!important;border:0!important;min-height:clamp(110px,22vh,210px)!important}
+#meridianHome.wt-game-menu .cinOnlineHero .cinNetworkCard:nth-of-type(2){background:linear-gradient(115deg,#386577,#293d40)!important}
+#meridianHome.wt-game-menu .cinNetworkCard strong{font-size:clamp(23px,3vw,42px)!important;font-weight:850!important;text-transform:uppercase}
+#meridianHome.wt-game-menu :is(button.primary,.cinPanel button.primary,#mhStart){background:#f4d477!important;color:#25251f!important;border:0!important;font-weight:850!important}
+#meridianHome.wt-game-menu :is(input,select){background:#1b201e!important;border:1px solid #a9a89a66!important;color:#fff5e4!important;min-width:0}
+#meridianHome.wt-game-menu[data-page=garage]{background:linear-gradient(180deg,#131715d9,transparent 23%,transparent 72%,#151915ce),linear-gradient(90deg,#181b17a6,transparent 30%,transparent 70%,#181b17a6)!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide>section{min-height:0!important;overflow:auto!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .studioGarageGrid{grid-template-columns:minmax(148px,17%) minmax(0,1fr) minmax(225px,25%)!important;gap:9px!important;min-height:0!important;height:100%!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioStage{min-height:0!important}
+#meridianHome.wt-game-menu[data-page=garage] :is(.studioConfig,.mdGarage){padding:12px!important;background:#202520e6!important;max-height:100%!important;min-height:0!important}
+#meridianHome.wt-game-menu .mdVehicle{min-height:58px!important;background:#373b33!important;border:0!important;border-radius:0!important}
+#meridianHome.wt-game-menu .mdVehicle.on{background:#f4d477!important;color:#25251f!important}
+#meridianHome.wt-game-menu .mdVehicle.on :is(b,small){color:#25251f!important}
+#meridianHome.wt-game-menu .studioStageTag{background:#1d211cbd!important;color:#f4d477!important;border-radius:0!important}
+#meridianHome.wt-game-menu :is(.studioConfigTabs button.on,.studioFilters button.on,.wtBenchTabs button[aria-pressed=true]){background:#f4d477!important;color:#25251f!important;border:0!important}
+#meridianHome.wt-game-menu :is(.workshopPart button,.garageBench button){border-radius:0!important}
+#gameSettings[data-studio],#gameSettings[data-studio="2"]{background:#252a26!important;color:#fff5e4!important}
+#gameSettings :is(.studioSettingsNav,.ms-nav,.ms-page,.ms-group){border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important}
+#gameSettings :is(button.on,.ms-tab.on,.ms-tab.active){background:#f4d477!important;color:#262720!important}
+#gameSettings :is(input,select){accent-color:#f4d477}
+#wtUpdates{background:linear-gradient(125deg,#151b19f5,#303831f5)!important;place-items:end start!important;padding:clamp(20px,5vw,70px)!important;box-sizing:border-box}
+#wtUpdates>section{width:min(720px,100%)!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:0!important}
+#wtUpdates h2{font-size:clamp(30px,5vw,64px)!important;font-weight:900;text-transform:uppercase;letter-spacing:-.05em}
+#wtUpdates button{border:0!important;border-radius:0!important;background:#444a40!important;padding:12px 20px!important}
+#wtUpdates :is(#wtUpdateDownload,#wtUpdateInstall,#wtUpdateExit){background:#f4d477!important;color:#262720!important;font-weight:800}
+#wtUpdates progress{height:5px!important;accent-color:#f4d477}
+#wtUpdates pre{border-left:2px solid #f4d477;padding-left:14px}
+:is(#mdBoot,#mhLoading,#loading)[data-loading-gallery]{background:radial-gradient(ellipse at 74% 22%,#806d53 0%,#303b37 43%,#161e1c 78%)!important;color:#fff5e4!important}
+:is(#mdBoot,#mhLoading,#loading)[data-loading-gallery]:before{background:repeating-linear-gradient(124deg,transparent 0 110px,#fff0d60a 111px 112px)!important;opacity:.7}
+#mhLoading[data-loading-gallery] .mdLoad,#mdBoot[data-loading-gallery] .mdBootContent{position:absolute!important;left:clamp(24px,7vw,112px)!important;bottom:clamp(34px,10vh,110px)!important;top:auto!important;width:min(670px,85vw)!important;max-width:none!important;text-align:left!important}
+#mhLoading[data-loading-gallery] .mdLoad:before{content:'WORLD : TRANSPORT  /  EXPLORATION';display:block;color:#f4d477;font:800 11px system-ui;letter-spacing:.2em;margin-bottom:12px}
+#mhLoading[data-loading-gallery] .mdLoad strong{font-size:clamp(24px,4vw,55px)!important;line-height:1!important;font-weight:900!important;letter-spacing:-.04em!important}
+#mhLoading[data-loading-gallery] .mdLoad i,#mdBoot[data-loading-gallery] .mdBootTrack{height:5px!important;background:#ffffff25!important}
+#mhLoading[data-loading-gallery] .mdLoad i b,#mdBoot[data-loading-gallery] .mdBootTrack i{background:#f4d477!important;border-radius:0!important}
+#mhLoading[data-loading-gallery] button,#mdBoot[data-loading-gallery] button{border-radius:0!important;background:#272f2b!important;color:#fff5e4!important}
+#mdBoot[data-loading-gallery] .mdBootMark{border:0!important;border-radius:0!important;color:#f4d477!important}
+#mdBoot[data-loading-gallery] .mdBootBrand{letter-spacing:.08em!important;font-weight:900!important}
+.wtLoadingPicture{z-index:-1!important}
+.wtLoadingPicture:after{background:linear-gradient(0deg,#121715ef,transparent 75%),linear-gradient(90deg,#12171566,transparent 65%)!important}
+body.wt-playing #gps{background:#202722ca!important;border-left:2px solid #f4d477!important;box-shadow:none!important}
+:is(#failurePanel,#environmentPanel,#disasterPanel,#navModal,#vehiclePicker,#workshop,#mdJobOffer){background:#262c26ee!important;border-radius:0!important;box-shadow:none!important}
+#actionWheel button{border-radius:2px!important;background:#252e29e8!important}
+#actionWheel button:is(:hover,:focus-visible){background:#f4d477!important;color:#25251f!important}
+@media(max-width:850px){
+#meridianHome.wt-game-menu #mhSide{padding:12px 18px 37px!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav button{padding:7px 10px!important;font-size:10px!important}
+#meridianHome.wt-game-menu .wtMenuTiles{grid-template-rows:minmax(91px,18vh);gap:5px!important}
+#meridianHome.wt-game-menu .wtTile{padding:8px!important}
+#meridianHome.wt-game-menu .wtTile span{display:none}
+#meridianHome.wt-game-menu .cinDestination{grid-template-columns:1fr 1fr!important;height:auto!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .studioGarageGrid{grid-template-columns:1fr 1fr!important;height:auto!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioStage{grid-column:1/-1;min-height:40vh!important}
+}
+@media(max-width:520px) and (orientation:portrait){
+#meridianHome.wt-game-menu[data-page=main] .mdHero{max-width:100%!important}
+#meridianHome.wt-game-menu .wtMenuTiles,#meridianHome.wt-game-menu .wtMenuTiles:not(:has([data-act=resume]:not([hidden]))){grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none;grid-auto-rows:minmax(78px,11vh)}
+#meridianHome.wt-game-menu .wtHeroTile{grid-column:span 2!important}
+#meridianHome.wt-game-menu .cinDestination,#meridianHome.wt-game-menu .cinOnline{grid-template-columns:1fr!important}
+#meridianHome.wt-game-menu .cinOnlineHero{grid-template-columns:1fr!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .studioGarageGrid{grid-template-columns:1fr!important}
+}
+@media(max-height:460px) and (orientation:landscape){
+#meridianHome.wt-game-menu #mhSide{gap:5px!important;padding:8px 15px 28px!important}
+#meridianHome.wt-game-menu .mdHero h2{font-size:21px!important}
+#meridianHome.wt-game-menu .mdHero em{display:none}
+#meridianHome.wt-game-menu .wtMenuTiles{grid-template-rows:80px!important}
+#meridianHome.wt-game-menu .wtInputHints{bottom:5px}
+}
+body.wt-high-contrast #meridianHome.wt-game-menu .wtTile{background:#151815!important;color:#fff!important;outline:1px solid #fff}
+@media(prefers-reduced-motion:reduce){.wtLoadingPicture,#meridianHome.wt-game-menu *{transition:none!important;animation:none!important}}
+
+/* 0.0.242: game views with distinct navigation and actual spatial layout. */
+#meridianHome.wt-game-menu{--wt-accent:#fbcb43;--wt-ink:#fff;--md-muted:#c6cbd0;--studio-accent:#fbcb43;--cin-accent:#fbcb43;background:linear-gradient(90deg,#121b25ed 0%,#15202b92 32%,transparent 62%),linear-gradient(0deg,#111923d9,transparent 35%)!important}
+#meridianHome.wt-game-menu #mhSide{display:grid!important;grid-template-rows:auto auto minmax(0,1fr)!important;align-content:stretch!important;gap:12px!important;height:100%!important;padding:20px 36px 45px!important;position:relative!important;min-height:0!important;overflow:hidden!important}
+#meridianHome.wt-game-menu #mhSide>.mdHeader{grid-row:1;order:0!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav{grid-row:2;order:0!important;background:#f4f4ef!important;gap:0!important;align-self:start!important;justify-self:start!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav button{color:#1a2934!important;min-height:35px!important;border-right:1px solid #d5d9d8!important}
+#meridianHome.wt-game-menu #mhSide>.mhNav button.on{background:#fbcb43!important;color:#18242e!important}
+#meridianHome.wt-game-menu #mhSide>.mdHero,#meridianHome.wt-game-menu #mhSide>.mdFooter{display:none!important}
+#meridianHome.wt-game-menu #mhSide>section[data-page]{grid-row:3;order:0!important;min-height:0!important;margin:0!important;max-width:none!important;width:100%!important;animation:none!important}
+#meridianHome.wt-game-menu #mhSide>section[data-page][hidden]{display:none!important}
+#meridianHome.wt-game-menu section[data-page=main]{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:flex-start!important;overflow:auto!important;padding:0!important}
+#meridianHome.wt-game-menu section[data-page=main]>.wtHomeTitle{display:block!important;max-width:45%;margin:0 0 14px}
+.wtHomeTitle>span{font-size:10px;font-weight:800;letter-spacing:.18em;color:#fbcb43}
+.wtHomeTitle h2{font-size:clamp(35px,5.8vw,82px)!important;font-weight:950!important;line-height:.85!important;text-transform:uppercase;letter-spacing:-.06em!important;margin:9px 0!important;color:#fff}
+.wtHomeTitle p{font-size:13px;margin:6px 0;color:#e4e6e9}
+#meridianHome.wt-game-menu .wtMenuTiles,#meridianHome.wt-game-menu .wtMenuTiles:not(:has([data-act=resume]:not([hidden]))){width:min(420px,39vw)!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:clamp(57px,10vh,105px)!important;gap:5px!important;padding:0!important}
+#meridianHome.wt-game-menu .wtTile,#meridianHome.wt-game-menu .wtOptionsTile{background:#e8e9e5!important;color:#172733!important;justify-content:center!important;padding:10px 12px!important;gap:3px!important;min-width:0!important}
+#meridianHome.wt-game-menu .wtTile:after{display:none!important}
+#meridianHome.wt-game-menu .wtTile[data-act=play]{grid-column:span 2!important;background:#fbcb43!important;display:grid!important;grid-template-columns:44px 1fr;grid-template-rows:auto auto;align-content:center!important}
+#meridianHome.wt-game-menu .wtTile[data-act=play]>svg{grid-row:1/3;align-self:center}
+#meridianHome.wt-game-menu .wtTile>svg:not(.mdArt){width:25px;height:25px;color:#213744;margin:0!important}
+#meridianHome.wt-game-menu .wtTile small{color:#415561!important;font-size:8px!important;letter-spacing:.08em!important}
+#meridianHome.wt-game-menu .wtTile strong{font-size:clamp(15px,1.8vw,24px)!important;color:#182932!important;margin:0!important;line-height:1!important;overflow-wrap:anywhere}
+#meridianHome.wt-game-menu .wtTile span{display:none!important}
+#meridianHome.wt-game-menu .wtTile:is(:hover,:focus-visible){outline:3px solid white!important;background:#fbcb43!important;transform:none!important;outline-offset:2px!important}
+#meridianHome.wt-game-menu .wtTile[hidden]{display:none!important}
+#meridianHome.wt-game-menu[data-page=garage]{background:linear-gradient(180deg,#131e28ee,transparent 26%,transparent 70%,#121b25df)!important}
+#meridianHome.wt-game-menu #mhSide>section[data-page=garage]{display:flex!important;flex-direction:column!important;gap:8px!important;overflow:auto!important}
+#meridianHome.wt-game-menu #mhSide>section[data-page=garage][hidden]{display:none!important}
+.wtGarageModes,.wtNetworkModes{display:flex;gap:4px;flex-shrink:0;align-items:center;flex-wrap:wrap}
+#meridianHome.wt-game-menu :is(.wtGarageModes,.wtNetworkModes) button{border:0!important;border-radius:0!important;background:#e4e8e8!important;color:#243745!important;padding:9px 17px!important;font-weight:800!important;text-transform:uppercase;font-size:11px!important}
+#meridianHome.wt-game-menu :is(.wtGarageModes,.wtNetworkModes) button.on{background:#fbcb43!important;color:#172733!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .studioGarageGrid{position:relative!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;height:auto!important;flex:1;min-height:0!important;gap:0!important;overflow:visible!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioStage{grid-column:1;grid-row:1;min-height:0!important;height:100%!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;pointer-events:none!important;padding:8px 0 4px!important;position:relative!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioViewport{position:absolute!important;inset:0!important;z-index:0!important;pointer-events:auto!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioStage>:not(.studioViewport){position:relative!important;z-index:1}
+#meridianHome.wt-game-menu .studioStage .mdSpec{width:auto!important;margin:0!important;padding:0!important;text-align:left!important;align-self:flex-start!important;pointer-events:none!important;max-width:42%}
+#meridianHome.wt-game-menu .studioStage .mdSpec strong{font-size:clamp(28px,4vw,60px)!important;line-height:.98!important;text-transform:uppercase;color:#fff}
+#meridianHome.wt-game-menu .studioStage .mdSpec p{font-size:12px!important;color:#f5f5f2}
+#meridianHome.wt-game-menu .studioStageTag{display:none!important}
+#meridianHome.wt-game-menu .studioStageControls{margin-top:auto!important;align-self:center!important;pointer-events:auto!important;display:flex!important;flex-wrap:wrap;justify-content:center;gap:4px!important;margin-bottom:47px!important}
+#meridianHome.wt-game-menu .studioStageControls button{background:#192d3cde!important;border:0!important;border-radius:0!important}
+#meridianHome.wt-game-menu .wtGarageDepart{pointer-events:auto!important;position:absolute!important;bottom:0;right:0;z-index:3!important;border:0!important;border-radius:0!important;padding:13px 20px!important;font-weight:850!important;background:#fbcb43!important;color:#20303d!important}
+#meridianHome.wt-game-menu[data-page=garage] section[data-garage-view=collection] .studioStage{display:none!important}
+#meridianHome.wt-game-menu[data-page=garage] section[data-garage-view=collection] .mdGarage{grid-column:1;grid-row:1;display:flex!important;max-height:none!important;height:100%!important;background:#142534f0!important;padding:18px!important;overflow:auto!important;border-radius:0!important;border:0!important;backdrop-filter:none!important}
+#meridianHome.wt-game-menu .mdGarage .mhVehicles{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;overflow:visible!important}
+#meridianHome.wt-game-menu .mdGarage .mdVehicle{display:grid!important;grid-template-rows:auto minmax(75px,1fr)!important;align-items:stretch!important;justify-items:stretch!important;padding:9px!important;min-height:clamp(135px,23vh,220px)!important;min-width:0!important;background:#edf0ee!important;color:#172936!important;overflow:visible!important;border:0!important;border-radius:0!important}
+#meridianHome.wt-game-menu .mdGarage .mdVehicle[hidden]{display:none!important}
+#meridianHome.wt-game-menu .mdGarage .mdVehicle.on{outline:3px solid #fbcb43!important;outline-offset:-3px!important;background:#fff8df!important}
+#meridianHome.wt-game-menu .mdGarage .mdVehicle .studioThumb{grid-row:2;width:100%!important;height:100%!important;min-height:65px!important;background:transparent!important;display:grid!important;place-items:center}
+#meridianHome.wt-game-menu .mdGarage .mdVehicle>span:not(.studioThumb){grid-row:1;display:grid!important;gap:2px!important;min-width:0!important}
+#meridianHome.wt-game-menu .mdGarage .mdVehicle b{font-size:clamp(14px,1.4vw,21px)!important;color:#192d39!important;white-space:normal!important;overflow-wrap:anywhere}
+#meridianHome.wt-game-menu .mdGarage .mdVehicle small{color:#53636b!important;font-size:10px!important;white-space:normal!important}
+#meridianHome.wt-game-menu .studioThumb canvas,.studioThumb canvas{width:100%!important;height:100%!important;object-fit:contain!important}
+.wtVehicleSilhouette{display:grid;place-items:center;width:100%;height:100%;min-height:34px}.wtVehicleSilhouette svg{width:100%!important;height:100%!important;max-height:120px}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section:is([data-garage-view=workshop],[data-garage-view=bench]) .studioGarageGrid{grid-template-columns:minmax(0,1fr) minmax(250px,33%)!important;gap:10px!important}
+#meridianHome.wt-game-menu[data-page=garage] :is(.studioConfig,.wtGarageLab){grid-row:1;grid-column:2;display:flex;flex-direction:column;min-height:0!important;max-height:none!important;overflow:auto!important;padding:14px!important;background:#152838f2!important;color:#fff;border:0!important;border-radius:0!important;backdrop-filter:none!important}
+#meridianHome.wt-game-menu[data-page=garage] :is(.studioConfig,.wtGarageLab,.mdGarage)[hidden]{display:none!important}
+#meridianHome.wt-game-menu .studioConfig .studioConfigTabs{display:grid!important;grid-template-columns:1fr 1fr!important}
+#meridianHome.wt-game-menu .studioConfig .studioConfigTabs button{background:#344a59!important;color:white!important}
+#meridianHome.wt-game-menu .studioConfig .studioConfigTabs button.on{background:#fbcb43!important;color:#172733!important}
+#meridianHome.wt-game-menu #mhBenchPanel{position:static!important;width:100%!important;max-height:none!important;overflow:visible!important;padding:0!important;display:flex!important;flex-direction:column!important;background:none!important;border:0!important}
+#meridianHome.wt-game-menu #mhBenchPanel[hidden]{display:none!important}
+#meridianHome.wt-game-menu #mhBenchPanel .garageBenchStats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#meridianHome.wt-game-menu #mhBenchPanel .wtBenchRow{flex-wrap:wrap!important}
+#meridianHome.wt-game-menu #mhBenchPanel button{border-radius:0!important;background:#344a59!important;color:white!important}
+#meridianHome.wt-game-menu #mhBenchPanel button:is(.on,[aria-pressed=true]){background:#fbcb43!important;color:#172733!important}
+#meridianHome.wt-game-menu[data-page=location]{background:#152633!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide>section{overflow:hidden!important}
+#meridianHome.wt-game-menu .cinDestination{position:relative!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;height:100%!important;min-height:0!important;gap:0!important}
+#meridianHome.wt-game-menu .cinDestination .cinPlanet{grid-area:1/1!important;min-height:0!important;height:100%!important;position:relative!important;border:0!important}
+#meridianHome.wt-game-menu .cinDestination .cinPlanetHeader{display:none!important}
+#meridianHome.wt-game-menu .cinDestination .wtMapSearch,#meridianHome.wt-game-menu .cinDestination .wtMapTrip{grid-area:1/1!important;z-index:500;align-self:start!important;justify-self:start!important;width:min(310px,34%)!important;max-height:85%!important;overflow:auto!important;background:#152838ed!important;color:#fff;border:0!important;border-radius:0!important;padding:12px!important;gap:8px!important}
+#meridianHome.wt-game-menu .cinDestination .wtMapTrip{align-self:end!important;justify-self:end!important;margin:0 10px 44px 0!important}
+#meridianHome.wt-game-menu .cinDestination .wtMapSearch{margin:10px!important}
+#meridianHome.wt-game-menu .cinDestination .wtMapTrip .studioTripVehicle{display:grid!important;grid-template-columns:80px minmax(0,1fr) 36px!important;align-items:center!important}
+#meridianHome.wt-game-menu .cinDestination .wtMapTrip .studioThumb{height:48px!important;width:80px!important;background:#e7ecec!important}
+#meridianHome.wt-game-menu .cinDestination .wtMapTrip .mdSelected{padding:9px!important;background:#263f50!important;border:0!important;border-radius:0!important}
+#meridianHome.wt-game-menu .cinDestination .wtMapTrip button{min-height:35px!important;padding:7px!important}
+#meridianHome.wt-game-menu .cinDestination .studioSearch{display:flex!important;gap:5px!important;padding:0!important;background:none!important}
+#meridianHome.wt-game-menu .cinDestination .studioSearch>svg{display:none!important}
+#meridianHome.wt-game-menu .cinDestination #mhQuery{width:100%!important;flex:1!important;min-width:0!important;background:#f2f4f1!important;color:#182c38!important}
+#meridianHome.wt-game-menu .wtRecentFold{max-height:34vh;overflow:auto}
+#meridianHome.wt-game-menu .wtRecentFold summary{cursor:pointer;padding:9px;background:#344a59}
+#meridianHome.wt-game-menu[data-page=online]{background:linear-gradient(130deg,#142c40,#273e50)!important}
+#meridianHome.wt-game-menu .cinOnline{display:flex!important;flex-direction:column;gap:10px!important;height:100%;overflow:auto}
+#meridianHome.wt-game-menu .cinOnlineHero{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;flex:1;min-height:0}
+#meridianHome.wt-game-menu .cinOnlineHero .cinNetworkCard{display:flex!important;flex-direction:column;justify-content:flex-end;min-height:190px!important;background:#e6eeed!important;color:#1b3444!important;padding:24px!important;border:0!important}
+#meridianHome.wt-game-menu .cinOnlineHero .cinNetworkCard:nth-of-type(2){background:#69b8cb!important}
+#meridianHome.wt-game-menu .cinOnlineHero .cinNetworkCard b{font-size:clamp(27px,4vw,55px)!important;color:#173344!important;line-height:1}
+#meridianHome.wt-game-menu .cinOnlineHero .cinNetworkCard small{color:#344b58!important}
+#meridianHome.wt-game-menu .cinOnline[data-network-view=play] :is(.wtPublicSessions,.wtConnection),#meridianHome.wt-game-menu .cinOnline[data-network-view=public] :is(.cinOnlineHero,.wtConnection),#meridianHome.wt-game-menu .cinOnline[data-network-view=connection] :is(.cinOnlineHero,.wtPublicSessions){display:none!important}
+#meridianHome.wt-game-menu .cinOnline :is(.wtPublicSessions,.wtConnection){background:#1c3446!important;padding:20px!important;flex:1;overflow:auto}
+#meridianHome.wt-game-menu .cinOnline :is(.wtPublicSessions,.wtConnection)>button{max-width:420px!important}
+#meridianHome.wt-game-menu .mdDialog{z-index:1000!important}
+html body #gameSettings[data-studio="2"]{background:#122636!important;color:#fff!important}
+#gameSettings[data-studio="2"] .ms-shell{max-width:none!important;padding:22px 36px 0!important}
+#gameSettings[data-studio="2"] .ms-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:8px!important;padding-top:10px!important}
+#gameSettings[data-studio="2"] .ms-nav{flex-direction:row!important;gap:4px!important;overflow-x:auto!important;align-self:stretch!important}
+#gameSettings[data-studio="2"] .ms-tab{background:#e5e9e7!important;color:#203744!important;border-radius:0!important;flex:1 0 auto;justify-content:center}
+#gameSettings[data-studio="2"] .ms-tab svg{color:#203744!important}
+#gameSettings[data-studio="2"] .ms-tab.on,#gameSettings[data-studio="2"] .ms-option.on{background:#fbcb43!important;color:#172733!important}
+#gameSettings[data-studio="2"] .ms-page{max-width:none!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+#gameSettings[data-studio="2"] .ms-page[hidden]{display:none!important}
+#gameSettings[data-studio="2"] .ms-page>h2,#gameSettings[data-studio="2"] .ms-page>.ms-intro{grid-column:1/-1;margin:0!important}
+#gameSettings[data-studio="2"] .ms-group{min-width:0;margin:0!important;background:#1a3549!important;padding:12px}
+#gameSettings[data-studio="2"] .ms-group h3{color:#fbcb43!important}
+#gameSettings[data-studio="2"] .ms-rows{border:0!important;border-radius:0!important;background:none!important}
+#gameSettings[data-studio="2"] .ms-row{grid-template-columns:minmax(0,1fr)!important;gap:6px!important;padding:9px 0!important}
+#gameSettings[data-studio="2"] .ms-control{justify-content:flex-start!important}
+#gameSettings[data-studio="2"] .ms-option,#gameSettings[data-studio="2"] .ms-close{border-radius:0!important}
+:is(#mdBoot,#mhLoading,#loading)[data-loading-gallery]{background:radial-gradient(ellipse at 50% 30%,#3c6476,#122b40 48%,#101b27 86%)!important}
+#mhLoading[data-loading-gallery] .mdLoad,#mdBoot[data-loading-gallery] .mdBootContent{left:50%!important;bottom:7%!important;transform:translateX(-50%)!important;width:min(700px,82vw)!important;text-align:center!important}
+#mhLoading[data-loading-gallery] .mdLoad strong{font-size:clamp(22px,3vw,44px)!important}
+#mdBoot[data-loading-gallery] .mdBootMark{margin:0 auto 15px!important}
+#mdBoot[data-loading-gallery] .mdBootBrand{font-size:clamp(26px,4vw,48px)!important}
+#mhLoading[data-loading-gallery] .mdLoad i b,#mdBoot[data-loading-gallery] .mdBootTrack i{background:#fbcb43!important}
+#mhLoading[data-loading-gallery] .wtLoadReadout,#mdBoot[data-loading-gallery] .mdBootStatus{display:flex!important;justify-content:space-between!important}
+#wtUpdates{background:linear-gradient(135deg,#102739,#284858)!important;place-items:center!important}
+#wtUpdates>section{text-align:center!important;width:min(740px,86vw)!important}
+#wtUpdates pre{text-align:left}
+@media(max-width:850px){
+#meridianHome.wt-game-menu #mhSide{padding:10px 16px 31px!important;gap:6px!important}
+#meridianHome.wt-game-menu .wtMenuTiles{width:min(320px,43vw)!important}
+#meridianHome.wt-game-menu .mdGarage .mhVehicles{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section:is([data-garage-view=workshop],[data-garage-view=bench]) .studioGarageGrid{grid-template-columns:minmax(0,1fr) minmax(190px,42%)!important}
+#meridianHome.wt-game-menu .studioStageControls{align-self:flex-start!important}
+#meridianHome.wt-game-menu .wtGarageDepart{padding:8px 12px!important;font-size:10px!important}
+#gameSettings[data-studio="2"] .ms-shell{padding:10px 16px 0!important}
+}
+@media(max-width:560px) and (orientation:portrait){
+#meridianHome.wt-game-menu .wtMenuTiles{width:100%!important}
+#meridianHome.wt-game-menu section[data-page=main]{justify-content:flex-end!important}
+#meridianHome.wt-game-menu section[data-page=main]>.wtHomeTitle{max-width:none!important}
+#meridianHome.wt-game-menu .mdGarage .mhVehicles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section:is([data-garage-view=workshop],[data-garage-view=bench]) .studioGarageGrid{grid-template-columns:1fr!important;grid-template-rows:minmax(180px,40vh) auto!important}
+#meridianHome.wt-game-menu[data-page=garage] :is(.studioConfig,.wtGarageLab){grid-row:2;grid-column:1}
+#meridianHome.wt-game-menu .cinDestination .wtMapSearch,#meridianHome.wt-game-menu .cinDestination .wtMapTrip{width:68%!important;max-height:40%!important}
+#meridianHome.wt-game-menu .cinOnlineHero,#gameSettings[data-studio="2"] .ms-page{grid-template-columns:1fr!important}
+}
+@media(max-height:460px) and (orientation:landscape){
+#meridianHome.wt-game-menu #mhSide{padding:6px 12px 24px!important;gap:4px!important}
+#meridianHome.wt-game-menu .wtHomeTitle h2{font-size:30px!important}
+#meridianHome.wt-game-menu .wtHomeTitle p{display:none}
+#meridianHome.wt-game-menu .wtMenuTiles{grid-auto-rows:43px!important}
+#meridianHome.wt-game-menu .wtTile{padding:5px 8px!important}
+#meridianHome.wt-game-menu .wtTile>svg:not(.mdArt){width:17px;height:17px}
+#meridianHome.wt-game-menu .wtTile small{display:none}
+#meridianHome.wt-game-menu .wtGarageModes button{padding:5px 10px!important}
+}
+
+#meridianHome.wt-game-menu #mhSide>#mhStatus{grid-row:3;align-self:end;justify-self:start;pointer-events:none;z-index:800}
+#meridianHome.wt-game-menu #mhSide>#mhStatus:empty{display:none!important}
+#meridianHome.wt-game-menu[data-page=garage] .studioStage .mdSpec{max-width:min(42%,420px)}
+#meridianHome.wt-game-menu[data-page=garage] .studioStage .mdSpec small{color:#e1e9ed!important}
+#meridianHome.wt-game-menu .wtMapTrip .studioTripVehicle b{overflow-wrap:anywhere}
+#meridianHome.wt-game-menu .wtMapTrip .studioTripVehicle .studioThumb .wtVehicleSilhouette svg{max-height:48px}
+
+/* 0.0.244 — one full-viewport layout; references: owner's Forza screenshots. */
+#meridianHome.wt-game-menu #mhSide{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto minmax(0,1fr)!important;width:100%!important;max-width:none!important;align-items:stretch!important;justify-items:stretch!important;z-index:2!important}
+#meridianHome.wt-game-menu #mhSide>:is(.mdHeader,.mhNav,section[data-page]){grid-column:1/-1!important;min-width:0!important}
+#meridianHome.wt-game-menu #mhSide>section[data-page]{justify-self:stretch!important;align-self:stretch!important;box-sizing:border-box!important;position:relative!important;min-width:0!important}
+#meridianHome.wt-game-menu #mhSide>section[data-page][hidden],#meridianHome.wt-game-menu #mhSide [hidden]{display:none!important}
+#meridianHome.wt-game-menu .wtShotFade{position:absolute;inset:0;background:#000;z-index:1;pointer-events:none;opacity:0}
+#meridianHome.wt-game-menu:not([data-page=main]) .wtShotFade{display:none}
+#meridianHome.wt-game-menu #mhSide>section[data-page=main]{display:flex!important;justify-content:center!important;align-items:flex-start!important}
+#meridianHome.wt-game-menu #mhSide>section[data-page=main]>.wtHomeTitle{display:block!important}
+#meridianHome.wt-game-menu #mhSide .wtMenuTiles{grid-auto-rows:clamp(64px,11vh,112px)!important;width:min(410px,36vw)!important}
+#meridianHome.wt-game-menu #mhSide .wtTile{background:#f0ede7!important;color:#18242a!important}
+#meridianHome.wt-game-menu #mhSide .wtTile[data-act=play]{background:#f4d477!important}
+#meridianHome.wt-game-menu #mhSide .wtTile strong{font-stretch:condensed}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide>section[data-page=garage]{display:flex!important;flex-direction:column!important;overflow:hidden!important;gap:12px!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .wtGarageModes{position:relative!important;z-index:4;flex:none!important;margin:0!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .studioGarageGrid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;flex:1 1 0!important;height:auto!important;min-height:0!important;width:100%!important;max-width:none!important;gap:12px!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .studioStage{grid-column:1!important;grid-row:1!important;min-width:0!important;min-height:0!important;max-height:none!important;height:100%!important;display:flex!important;position:relative!important;overflow:hidden!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=collection] .studioStage{display:none!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=collection] .mdGarage{grid-area:1/1!important;position:relative!important;inset:auto!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;min-width:0!important;min-height:0!important;display:flex!important;background:none!important;border-radius:0!important;padding:0!important;gap:10px!important;overflow:hidden!important}
+#meridianHome.wt-game-menu[data-page=garage]:has(section[data-garage-view=collection]){background:linear-gradient(135deg,#202a33f5,#46505bf0)!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .studioSectionTitle{display:none}
+#meridianHome.wt-game-menu #mhSide .mdGarage .studioFilters{display:flex!important;gap:3px!important;flex:none}
+#meridianHome.wt-game-menu #mhSide .mdGarage .studioFilters button{border:0!important;border-radius:0!important;background:#f1eee8!important;color:#26323b!important;font-size:12px!important;text-transform:uppercase;font-weight:800;padding:8px 18px!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .studioFilters button.on{background:#f4d477!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mhVehicles{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-auto-rows:minmax(135px,1fr)!important;gap:7px!important;flex:1 1 0!important;min-height:0!important;overflow:auto!important;align-content:start!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle{display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;min-height:140px!important;height:auto!important;max-height:none!important;position:relative!important;padding:0!important;gap:0!important;overflow:hidden!important;background:radial-gradient(ellipse at 50% 70%,#66747a,#26323b 75%)!important;color:white!important;border:2px solid #ffffff25!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle[hidden]{display:none!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle.on{border:3px solid #f4d477!important;outline:none!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle:is(:hover,:focus-visible){outline:3px solid #fff!important;outline-offset:-3px!important;transform:none!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle .studioThumb{grid-row:1!important;min-height:0!important;min-width:0!important;height:100%!important;width:100%!important;background:none!important;border-radius:0!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle .studioThumb canvas{width:100%!important;height:100%!important;object-fit:contain!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle>span:not(.studioThumb){grid-row:2!important;background:#111b23ef!important;padding:8px 11px!important;min-height:44px!important}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle b{color:#fff!important;font-size:clamp(13px,1.3vw,20px)!important;text-transform:uppercase;font-weight:850}
+#meridianHome.wt-game-menu #mhSide .mdGarage .mdVehicle small{color:#d2dbe1!important;font-size:10px!important}
+.wtThumbPending{font:600 10px system-ui;color:#b8c2c8;letter-spacing:.08em;text-transform:uppercase;align-self:center;justify-self:center}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section:is([data-garage-view=workshop],[data-garage-view=bench]) .studioGarageGrid{grid-template-columns:minmax(0,1fr) minmax(245px,31%)!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide :is(.studioConfig,.wtGarageLab){grid-column:2!important;grid-row:1!important;width:100%!important;height:100%!important;max-height:none!important;min-height:0!important;overflow:auto!important;position:relative!important;border-radius:0!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .studioStage .mdSpec{position:relative!important;inset:auto!important;width:auto!important;max-width:45%!important;text-align:left!important;margin:0!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .studioStageControls{position:absolute!important;bottom:5px!important;left:0!important;right:auto!important;margin:0!important;max-width:68%!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide .wtGarageDepart{position:absolute!important;bottom:5px!important;right:0!important;top:auto!important;left:auto!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide{pointer-events:none}
+#meridianHome.wt-game-menu[data-page=location] #mhSide>.mdHeader,#meridianHome.wt-game-menu[data-page=location] #mhSide>.mhNav{position:relative!important;z-index:1001!important;pointer-events:auto!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide>section[data-page=location]{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;display:block!important;overflow:hidden!important;z-index:0!important;pointer-events:auto!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .cinDestination{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;max-width:none!important;min-width:0!important;overflow:hidden!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .cinPlanet{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;min-width:0!important;border:0!important;border-radius:0!important;isolation:isolate}
+#meridianHome.wt-game-menu[data-page=location] #mhSide #mhDetailMap{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide :is(.wtMapSearch,.wtMapTrip){position:absolute!important;inset:auto!important;width:min(295px,32vw)!important;height:auto!important;min-width:0!important;max-height:calc(100% - 155px)!important;overflow:auto!important;overflow-x:hidden!important;margin:0!important;border-radius:0!important;z-index:1000!important;background:#182630e8!important;box-sizing:border-box!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .wtMapSearch{left:24px!important;top:134px!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .wtMapTrip{right:24px!important;bottom:53px!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .wtMapSearch .studioSectionTitle,#meridianHome.wt-game-menu[data-page=location] #mhSide .wtMapTrip .studioSectionTitle{display:none!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .studioSearch input{width:0!important;flex:1 1 0!important;min-width:0!important}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .cinPlanetTools{right:24px!important;top:134px!important;bottom:auto!important;z-index:900}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .wtMapTrip .mdSelected{min-width:0!important;white-space:normal!important}
+#meridianHome.wt-game-menu[data-page=location] .wtInputHints{z-index:1100;left:20px;bottom:9px;background:#14232cdd;padding:5px 9px}
+#meridianHome.wt-game-menu[data-page=location] #mhSide .mdHeader{background:#182630e8!important;padding:7px 12px!important}
+#meridianHome.wt-game-menu #mhSide .cinOnline{width:100%!important;min-width:0!important}
+#mdBoot,#mhLoading,#loading{background:#111820!important}
+#mdBoot[data-loading-gallery],#mhLoading[data-loading-gallery],#loading[data-loading-gallery]{background:linear-gradient(155deg,#202a32,#10171d 72%)!important}
+#mdBoot:before,#mhLoading:before,#loading:before{display:none!important}
+#mdBoot .mdBootContent,#mdBoot[data-loading-gallery] .mdBootContent,#mhLoading .mdLoad,#mhLoading[data-loading-gallery] .mdLoad{position:absolute!important;inset:0!important;transform:none!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;text-align:center!important;display:block!important}
+#mdBoot .mdBootBrand,.wtSplashBrand{position:absolute!important;left:0!important;right:0!important;top:34%!important;transform:none!important;text-align:center!important;color:#fff!important;font:900 clamp(25px,4.6vw,67px)/1 system-ui!important;letter-spacing:.13em!important;white-space:nowrap!important;text-shadow:0 2px 12px #0005}
+#mdBoot .mdBootTag,#mdBoot .mdBootStatus,#mdBoot .wtQuietOrbit,#mdBoot footer,#mhLoading .mdLoad strong,#mhLoading .wtLoadReadout,#mhLoading .mdLoad:before,#mhLoading .wtQuietOrbit{display:none!important}
+#mdBoot .mdBootTrack,#mdBoot[data-loading-gallery] .mdBootTrack,#mhLoading .mdLoad i,#mhLoading[data-loading-gallery] .mdLoad i{position:absolute!important;bottom:3.5%!important;left:5%!important;right:5%!important;width:90%!important;height:3px!important;border-radius:0!important;background:#ffffff24!important;margin:0!important}
+#mdBoot .mdBootTrack i,#mhLoading .mdLoad i b{background:#f4d477!important;border-radius:0!important;box-shadow:none!important}
+#mhLoading #mhAbort{position:absolute!important;bottom:6%!important;right:5%!important;font-size:10px!important;border:0!important;background:transparent!important;opacity:.65}
+#mdBoot.trip-failed .mdBootContent #mdBootError{position:absolute;top:49%;left:10%;width:80%;color:#fff!important}
+#mdBoot.trip-failed .mdBootContent #mdBootRetry{position:absolute;top:65%;left:50%;transform:translateX(-50%)}
+#mdBoot .wtLoadingPicture:after,#mhLoading .wtLoadingPicture:after{background:linear-gradient(0deg,#0008,transparent 28%)!important}
+@media(max-width:850px){#meridianHome.wt-game-menu #mhSide .mdGarage .mhVehicles{grid-template-columns:repeat(3,minmax(0,1fr))!important}#meridianHome.wt-game-menu[data-page=location] #mhSide .wtMapSearch{top:105px!important;left:10px!important}#meridianHome.wt-game-menu[data-page=location] #mhSide .cinPlanetTools{top:105px!important;right:10px!important}#meridianHome.wt-game-menu[data-page=location] #mhSide .wtMapTrip{right:10px!important;bottom:35px!important}}
+@media(max-width:560px) and (orientation:portrait){#meridianHome.wt-game-menu #mhSide .mdGarage .mhVehicles{grid-template-columns:repeat(2,minmax(0,1fr))!important}#meridianHome.wt-game-menu #mhSide .wtMenuTiles{width:100%!important}#meridianHome.wt-game-menu[data-page=garage] #mhSide section:is([data-garage-view=workshop],[data-garage-view=bench]) .studioGarageGrid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(160px,35vh) minmax(0,1fr)!important}#meridianHome.wt-game-menu[data-page=garage] #mhSide :is(.studioConfig,.wtGarageLab){grid-column:1!important;grid-row:2!important}#meridianHome.wt-game-menu[data-page=location] #mhSide :is(.wtMapSearch,.wtMapTrip){width:min(270px,66vw)!important;max-height:36%!important}#meridianHome.wt-game-menu[data-page=location] #mhSide .wtMapSearch{top:120px!important}#meridianHome.wt-game-menu[data-page=location] #mhSide .cinPlanetTools{top:120px!important}}
+
+/* 0.0.246 — centred mosaic, unified multiplayer lobby, workshop category screens. */
+html,body,button,#meridianHome,#meridianHome *{-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable=true],#meridianHome :is(input,textarea,[contenteditable=true]){-webkit-user-select:text;user-select:text}
+body.wt-home-cinematic.md-menu-open #scene canvas{filter:blur(4px) brightness(.77)!important}
+#meridianHome.wt-game-menu[data-page=main]{background:linear-gradient(180deg,#101820ba,transparent 30%,#10182048 70%,#101820ad)!important}
+#meridianHome.wt-game-menu #mhSide>section[data-page=main]{align-items:center!important;justify-content:center!important}
+#meridianHome.wt-game-menu #mhSide .wtHomeTitle{display:none!important}
+#meridianHome.wt-game-menu #mhSide .wtMenuTiles,#meridianHome.wt-game-menu #mhSide .wtMenuTiles:not(:has([data-act=resume]:not([hidden]))){display:grid!important;width:min(760px,85vw)!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(95px,17vh))!important;grid-auto-rows:auto!important;gap:6px!important}
+#meridianHome.wt-game-menu #mhSide .wtTile{display:flex!important;flex-direction:column!important;justify-content:flex-end!important;align-items:flex-start!important;position:relative!important;padding:14px!important;background:#f2f1e9ed!important}
+#meridianHome.wt-game-menu #mhSide .wtTile[data-act=play]{grid-column:span 2!important;grid-row:span 2!important;background:linear-gradient(155deg,#e9e9dcf5,#f4d477f5)!important}
+#meridianHome.wt-game-menu #mhSide .wtTile[data-act=play]>svg{width:60px!important;height:60px!important;margin-bottom:auto!important;align-self:flex-start!important}
+#meridianHome.wt-game-menu #mhSide .wtTile[data-act=play] strong{font-size:clamp(25px,4vw,47px)!important}
+#meridianHome.wt-game-menu #mhSide .wtTile:not([data-act=play])>svg{margin-bottom:auto!important}
+#meridianHome.wt-game-menu #mhSide .wtTile span{display:block!important;font-size:10px!important;color:#374751!important}
+#meridianHome.wt-game-menu #mhSide .wtTile span svg{display:none}
+#meridianHome.wt-game-menu #mhSide .wtTile[hidden]{display:none!important}
+#meridianHome.wt-game-menu[data-page=online]{background:linear-gradient(135deg,#152532,#40535d)!important}
+#meridianHome.wt-game-menu #mhSide .cinOnline{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)!important;grid-template-rows:auto minmax(0,1fr)!important;align-content:center!important;gap:12px!important;padding:clamp(8px,2vw,26px) 0!important;overflow:auto!important}
+#meridianHome.wt-game-menu #mhSide .wtLobbyStatus{grid-column:1/-1;margin:0;color:#f4d477;font-weight:650}
+#meridianHome.wt-game-menu #mhSide .wtLobbyStatus:empty{display:none!important}
+#meridianHome.wt-game-menu #mhSide .wtLobbyEntry{grid-column:1;display:grid!important;grid-template-columns:1fr!important;grid-template-rows:repeat(2,minmax(100px,1fr));gap:7px!important;flex:none!important}
+#meridianHome.wt-game-menu #mhSide .wtLobbyEntry .cinNetworkVisual{display:none!important}
+#meridianHome.wt-game-menu #mhSide .wtLobbyEntry .cinNetworkCard{min-height:110px!important;padding:20px!important;background:#f1eee6!important;color:#20303b!important;justify-content:center!important}
+#meridianHome.wt-game-menu #mhSide .wtLobbyEntry .cinNetworkCard:nth-of-type(2){background:#dce7e9!important}
+#meridianHome.wt-game-menu #mhSide .wtLobbyEntry .cinNetworkCard b{font-size:clamp(20px,3vw,37px)!important}
+#meridianHome.wt-game-menu #mhSide .wtPublicSessions{display:flex!important;grid-column:2;min-height:0!important;padding:18px!important;overflow:auto!important;background:#1a2934c9!important}
+#meridianHome.wt-game-menu #mhSide .wtPublicSessions #mhRefresh{margin-top:auto!important;align-self:flex-start!important;max-width:180px!important}
+#meridianHome.wt-game-menu #mhSide .cinOnline[data-lobby=active]{grid-template-columns:minmax(0,1fr)!important}
+#meridianHome.wt-game-menu #mhSide .wtConnection{display:flex!important;grid-column:1/-1;min-height:0!important;background:#1a2934cc!important;padding:clamp(12px,2vw,24px)!important;gap:16px!important;overflow:auto!important}
+#meridianHome.wt-game-menu #mhSide :is(.wtLobbyEntry,.wtPublicSessions,.wtConnection)[hidden]{display:none!important}
+.wtLobbyHeader,.wtLobbyTitle,.wtLobbyShare{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wtLobbyHeader h3{margin:4px 0!important;font-size:clamp(17px,2vw,25px)!important;overflow-wrap:anywhere}
+.wtLobbyBody{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;flex:1;min-height:0}
+.wtLobbyMembers,.wtLobbyDeparture{min-width:0;display:flex;flex-direction:column;gap:9px}
+.wtLobbyTitle h3,.wtLobbyDeparture h3{font-size:23px;margin:0;color:#fff}
+#mhLobbyPlayers{display:grid;gap:5px;max-height:46vh;overflow:auto;align-content:start}
+.wtLobbyPlayer{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;background:#dce3e4;color:#172c39;padding:7px 10px}
+.wtLobbyPlayer strong{overflow-wrap:anywhere}.wtLobbyPlayer small{color:#384c58!important;font-weight:800}
+.wtLobbyAvatar{display:grid;place-items:center;width:34px;height:34px;background:#f4d477;color:#172c39;font-weight:900}
+#mhLobbySearch{display:flex;gap:5px}#mhLobbyQuery{min-width:0;flex:1}#mhLobbyResults{display:grid;gap:4px;max-height:20vh;overflow:auto}
+#mhLobbyTarget{color:#f4d477;overflow-wrap:anywhere}
+#mhLobbyStart{margin-top:auto!important;background:#f4d477!important;color:#172c39!important}
+#mhLobbyCode{font:600 12px monospace;overflow-wrap:anywhere}
+#meridianHome.wt-game-menu #mhSide .wtLobbyShare button,#meridianHome.wt-game-menu #mhSide .wtLobbyHeader button{max-width:190px!important}
+#meridianHome.wt-game-menu #mhSide #mhSessionDialog .mdPanel{width:min(480px,95vw)!important;background:#243744!important;border-radius:0!important}
+#meridianHome.wt-game-menu #mhSide #mhSessionDialog select{width:100%;margin-top:5px}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=workshop] .studioGarageGrid{grid-template-columns:minmax(220px,29%) minmax(0,1fr)!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=workshop] .studioStage{grid-column:2!important}
+#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=workshop] .studioConfig{grid-column:1!important;align-self:start!important;height:auto!important;max-height:100%!important;padding:0!important;background:#182630ba!important;gap:8px!important;overflow:auto!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .studioSectionTitle{background:#f4d477;color:#172c39;padding:10px 12px}
+#meridianHome.wt-game-menu #mhSide .studioConfig .studioSectionTitle h3{font-size:17px!important;color:#172c39!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .studioSectionTitle small{display:none}
+#meridianHome.wt-game-menu #mhSide .studioConfig .studioConfigTabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important;padding:0 6px}
+#meridianHome.wt-game-menu #mhSide .studioConfig .studioConfigTabs button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px!important;aspect-ratio:1.15;background:#f0eee7!important;color:#182a36!important;padding:7px!important;font-weight:750!important;white-space:normal!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .studioConfigTabs button.on{outline:2px solid #f4d477;outline-offset:-3px}
+#meridianHome.wt-game-menu #mhSide .studioConfig .wtWorkshopIcon svg{width:34px!important;height:34px!important;color:#182a36}
+#meridianHome.wt-game-menu #mhSide .studioConfig[data-workshop-screen=categories] .studioConfigPanel,#meridianHome.wt-game-menu #mhSide .studioConfig:not([data-workshop-screen=categories]) .studioConfigTabs{display:none!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .wtWorkshopBack{background:#efeee8!important;color:#172c39!important;margin:0 6px!important;text-align:left!important;border-radius:0!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .studioConfigPanel{padding:9px!important;min-width:0!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .studioGarageFooter{display:none!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig :is(.workshopPart,.workshopSummary,.garageTune,.studioColor){width:100%!important;max-width:none!important;box-sizing:border-box!important;border-radius:0!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .workshopNav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:3px!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .workshopNav button{white-space:normal!important;background:#e6e9e4!important;color:#20343e!important;border-radius:0!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .workshopNav button.on{background:#f4d477!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig input[type=range]{accent-color:#f4d477}
+@media(max-width:700px){#meridianHome.wt-game-menu #mhSide .cinOnline{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important}.wtLobbyBody{grid-template-columns:1fr}.wtLobbyHeader{flex-wrap:wrap}#meridianHome.wt-game-menu #mhSide .wtPublicSessions{grid-column:1}#meridianHome.wt-game-menu #mhSide .wtLobbyEntry{grid-template-columns:1fr 1fr!important;grid-template-rows:auto!important}#meridianHome.wt-game-menu #mhSide .wtMenuTiles{grid-template-rows:repeat(2,minmax(70px,16vh))!important}#meridianHome.wt-game-menu #mhSide .wtTile span{display:none!important}#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=workshop] .studioGarageGrid{grid-template-columns:minmax(155px,36%) minmax(0,1fr)!important}}
+@media(max-width:560px) and (orientation:portrait){#meridianHome.wt-game-menu #mhSide .wtMenuTiles,#meridianHome.wt-game-menu #mhSide .wtMenuTiles:not(:has([data-act=resume]:not([hidden]))){grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(65px,12vh))!important}#meridianHome.wt-game-menu #mhSide .wtTile[data-act=play]{grid-row:span 1!important}#meridianHome.wt-game-menu #mhSide .wtTile[data-act=play]>svg{display:none}#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=workshop] .studioGarageGrid{grid-template-columns:1fr!important;grid-template-rows:minmax(140px,33vh) minmax(0,1fr)!important}#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=workshop] .studioStage{grid-column:1!important;grid-row:1!important}#meridianHome.wt-game-menu[data-page=garage] #mhSide section[data-garage-view=workshop] .studioConfig{grid-column:1!important;grid-row:2!important}}
+
+/* 0.0.248 — final palette pass. Keep the approved layout and actual paint swatches. */
+#meridianHome.wt-game-menu,#gameSettings[data-studio="2"],#meridianGPS{--wt-accent:#f4d477;--studio-accent:#f4d477;--cin-accent:#f4d477;--wt-focus:#f4d477;--wt-ui-ink:#172c39;--wt-ui-panel:#1c2e3b;--wt-ui-control:#344a59;--wt-ui-muted:#c4cfd5}
+#meridianHome.wt-game-menu #mhSide :is(.studioConfig,.wtGarageLab){background:#182a36ed!important;color:#f2f4f3!important}
+#meridianHome.wt-game-menu #mhSide :is(.studioConfig,.wtGarageLab) :is(.studioFinish button,.studioEngineList button,.workshopNav button,.workshopReset,.wtBenchRow button,.wtCrashActions button,.studioConfigPanel>button,.studioConfigPanel select){background:#344a59!important;color:#f2f4f3!important;border-color:#ffffff20!important;border-radius:0!important}
+#meridianHome.wt-game-menu #mhSide :is(.studioConfig,.wtGarageLab) :is(.studioFinish button,.studioEngineList button,.workshopNav button,.wtBenchRow button,.wtBenchTabs button,.wtCrashActions button):is(.on,[aria-pressed=true]),#meridianHome.wt-game-menu #mhSide .studioConfig .studioConfigPanel button.on:not([data-visor-swatch]):not(.mhSwatches button){background:#f4d477!important;color:#172c39!important;border-color:#f4d477!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig :is(.workshopPart,.workshopSummary,.studioColor,.studioSwitch){background:#283c49!important;color:#f2f4f3!important;border:1px solid #ffffff14!important;border-radius:0!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig :is(.workshopPart.on,.workshopPart[aria-pressed=true]){background:#304551!important;border:1px solid #f4d477!important;box-shadow:inset 3px 0 #f4d477!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig :is(.workshopSelect,.workshopGain,.workshopTrade,.studioHint,.workshopHeader small,.workshopCategory small){color:#c4cfd5!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig :is(.workshopPart.on,.workshopPart[aria-pressed=true]) .workshopSelect,#meridianHome.wt-game-menu #mhSide .studioConfig :is(.garageTune b,[data-tune-value],[data-moto-tune-label],[data-bt-label]){color:#f4d477!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig :is(input[type=range],input[type=checkbox]),#gameSettings[data-studio="2"] :is(input[type=range],input[type=checkbox]){accent-color:#f4d477!important}
+#meridianHome.wt-game-menu #mhSide .studioConfig .mhSwatches button.on,#meridianHome.wt-game-menu #mhSide .studioConfig [data-visor-swatch][aria-pressed=true]{outline:2px solid #f4d477!important;outline-offset:2px!important}
+#meridianHome.wt-game-menu #mhSide .mdPlace,#meridianHome.wt-game-menu #mhSide .cinSessionRow{background:#344a59!important;color:#f2f4f3!important}
+#meridianHome.wt-game-menu #mhSide .mdPlace svg{color:#f4d477!important}
+#gameSettings[data-studio="2"] .ms-option.on,#gameSettings[data-studio="2"] .ms-tab.on,#meridianGPS :is(#ggUse,#ggRoute){background:#f4d477!important;color:#172c39!important;border-color:#f4d477!important}
+#gameSettings[data-studio="2"] :is(.ms-value,.ms-group h3){color:#f4d477!important}
+#mhLoading[data-loading-gallery] .mdLoad .wtLoadReadout,#mdBoot[data-loading-gallery] .mdBootContent .mdBootStatus{display:none!important}
+#mhLoading[data-loading-gallery] .mdLoad #mhAbort{position:absolute!important;left:auto!important;right:5%!important;top:auto!important;bottom:5%!important;padding:9px 0!important;margin:0!important;min-height:0!important;width:auto!important;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;opacity:1!important;color:#d6dde0!important;font:600 12px/1.2 system-ui!important;text-shadow:0 1px 5px #0008;cursor:pointer}
+#mhLoading[data-loading-gallery] .mdLoad #mhAbort:hover,#mhLoading[data-loading-gallery] .mdLoad #mhAbort:focus-visible{color:#f4d477!important;text-decoration:underline;outline:0!important}
+#mhLoading[data-loading-gallery] .mdLoad #mhAbort:focus-visible{text-decoration-thickness:2px;text-underline-offset:4px}
