@@ -1,0 +1,21 @@
+import {helmetConfig,HELMET_STYLES,HELMET_VISORS,HELMET_FINISHES} from './rider-helmet.js';
+export const AVATAR_KEY='wt-avatar-v1';
+const options=s=>s.split('|').map(v=>v.split(':'));
+export const OPTIONS=Object.freeze({
+ hair:options('none:Iconique|buzz:Rasé|crop:Court texturé|side:Raie latérale|swept:Coiffé arrière|curly:Boucles|afro:Afro|braids:Tresses|bob:Carré|long:Cheveux longs|pony:Queue de cheval|bun:Chignon'),
+ glasses:options('none:Sans lunettes|round:Rondes|square:Rectangulaires|aviator:Aviateur|sun:Solaires|sport:Sport'),
+ hat:options('none:Sans chapeau|cap:Casquette|beanie:Bonnet|bucket:Bob|fedora:Fedora|beret:Béret|wide:Chapeau de soleil'),
+ top:options('classic:Haut original|tee:T-shirt|polo:Polo|hoodie:Sweat à capuche|jacket:Blouson|denim:Veste denim|sport:Tenue sport|shirt:Chemise|knit:Pull|vest:Gilet'),
+ bottom:options('classic:Pantalon original|jeans:Jean|cargo:Cargo|chino:Chino|shorts:Short|track:Jogging'),
+ shoes:options('classic:Chaussures originales|sneaker:Baskets|boot:Bottines|runner:Running|formal:Chaussures de ville'),
+ jewelry:options('none:Sans bijou|earrings:Boucles d’oreilles|chain:Collier|watch:Montre'),
+ extra:options('none:Sans accessoire|scarf:Écharpe|bag:Sac à dos|gloves:Gants'),
+ beard:options('none:Imberbe|beard:Barbe|mustache:Moustache'),
+ helmetStyle:HELMET_STYLES,helmetVisor:HELMET_VISORS,helmetFinish:HELMET_FINISHES
+});
+export const COLORS=Object.freeze({skin:'#ad8267',hairColor:'#352821',eyeColor:'#182127',topColor:'#496a7e',bottomColor:'#29343e',shoeColor:'#1a2024',hatColor:'#374859',glassesColor:'#17212a',extraColor:'#d6ad70',accentColor:'#e9e1d5',helmetColor:'#253748',helmetAccent:'#b4e8d8',helmetVisorColor:'#315eaa'});
+export function sanitizeAvatar(raw){if(!raw||typeof raw!=='object'||Array.isArray(raw))raw={};const out={};for(const [k,v] of Object.entries(OPTIONS)){const d=k==='helmetStyle'?'integral':k==='helmetVisor'?'clear':k==='helmetFinish'?'gloss':v[0][0];out[k]=v.some(x=>x[0]===raw[k])?raw[k]:d;}for(const [k,d] of Object.entries(COLORS))out[k]=typeof raw[k]==='string'&&/^#[a-f0-9]{6}$/i.test(raw[k])?raw[k].toLowerCase():d;out.helmetStripe=raw.helmetStripe!==false;out.helmetOn=raw.helmetOn===true;return out;}
+export const avatarHelmet=p=>helmetConfig(p,true);
+export function loadAvatar(storage=globalThis.localStorage){try{const v=storage?.getItem(AVATAR_KEY);if(v)return sanitizeAvatar(JSON.parse(v));const old=JSON.parse(storage?.getItem('meridian-garage-v39')||'{}');return sanitizeAvatar(old.prefs?.[old.chosen]?.bike||old.prefs?.motorcycle?.bike||old.prefs?.bicycle?.bike);}catch{return sanitizeAvatar()}}
+export function saveAvatar(p,storage=globalThis.localStorage){const v=sanitizeAvatar(p);try{storage?.setItem(AVATAR_KEY,JSON.stringify(v))}catch{}return v}
+export const PRESETS=[['Iconique',{}],['Masculin classique',{hair:'side',top:'polo',bottom:'chino',shoes:'formal'}],['Féminin classique',{hair:'long',top:'shirt',topColor:'#d2b7ae',bottom:'chino',shoes:'formal',jewelry:'earrings'}],['Urbain',{hair:'crop',top:'hoodie',topColor:'#5c626d',bottom:'cargo',shoes:'sneaker',hat:'cap'}],['Élégant',{hair:'side',top:'shirt',topColor:'#e9e1d5',bottom:'chino',shoes:'formal',jewelry:'watch'}],['Voyageuse',{hair:'pony',top:'jacket',topColor:'#bb735e',bottom:'jeans',shoes:'boot',extra:'bag'}],['Contemporain',{hair:'afro',skin:'#79513c',top:'polo',glasses:'round',jewelry:'chain'}],['Sport',{hair:'bun',top:'sport',topColor:'#933d4c',bottom:'track',shoes:'runner',glasses:'sport'}],['Explorer',{hair:'braids',top:'vest',bottom:'cargo',hat:'bucket',extra:'bag',shoes:'boot'}],['Minimaliste',{hair:'bob',top:'knit',topColor:'#c6b6a4',bottom:'jeans',jewelry:'earrings',glasses:'square'}]];

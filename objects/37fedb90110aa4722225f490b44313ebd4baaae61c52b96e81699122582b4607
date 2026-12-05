@@ -1,0 +1,52 @@
+import {sanitizeAvatar,avatarHelmet} from './avatar-profile.js';
+import {buildHelmet,disposeHelmet} from './rider-helmet.js';
+const disposeGroup=g=>{const geos=new Set(),mats=new Set();g.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)mats.add(o.material)});for(const q of geos)q.dispose();for(const m of mats)m.dispose();g.removeFromParent()};
+export function clearAvatar(a){for(const g of a.avatarParts||[])disposeGroup(g);a.avatarParts=[];if(a.avatarMaterials){for(const [mesh,original] of a.avatarMaterials){mesh.material.dispose();mesh.material=original;}a.avatarMaterials=null;}disposeHelmet(a.helmet);a.helmet=null;a.helmetKey='';a.avatarKey=null;a.avatarSource=null;}
+export function applyAvatar(T,a,raw){
+ if(!a)return;if(raw===a.avatarSource&&a.avatarKey)return;
+ if(!raw){if(a.avatarKey)clearAvatar(a);return;}
+ const p=sanitizeAvatar(raw),key=JSON.stringify(p);if(a.avatarKey===key){a.avatarSource=raw;return;}
+ clearAvatar(a);a.avatarKey=key;a.avatarSource=raw;a.avatarMaterials=new Map();
+ const recolor=(o,color)=>{if(!o?.material)return;const original=o.material;const m=original.clone();m.color.set(color);o.material=m;a.avatarMaterials.set(o,original)};
+ recolor(a.head.children.find(o=>o.isMesh),p.skin);recolor(a.neck,p.skin);recolor(a.torso,p.topColor);recolor(a.pelvis,p.bottomColor);
+ for(const eye of a.eyes.children)if(eye.material?.color?.getHex()===0x182127)recolor(eye,p.eyeColor);
+ for(const h of a.arms){recolor(h.upper,p.topColor);recolor(h.lower,['hoodie','jacket','denim','shirt','knit','sport'].includes(p.top)?p.topColor:p.skin);recolor(h.hand,p.extra==='gloves'?p.extraColor:p.skin)}
+ for(const l of a.legs){recolor(l.upper,p.bottomColor);recolor(l.lower,p.bottom==='shorts'?p.skin:p.bottomColor);recolor(l.foot,p.shoeColor)}
+ const group=(parent,name)=>{const g=new T.Group();g.name=name;parent.add(g);a.avatarParts.push(g);return g};
+ const head=group(a.head,'AvatarAccessories'),hair=group(a.head,'AvatarHair'),hat=group(a.head,'AvatarHat'),torso=group(a.torso,'AvatarClothes');
+ const material=(color)=>new T.MeshStandardMaterial({color,roughness:.8});
+ const add=(g,geo,color,x,y,z,sx=1,sy=1,sz=1,rz=0)=>{const m=new T.Mesh(geo,typeof color==='object'?color:material(color));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;g.add(m);return m};
+ const box=(g,c,x,y,z,w,h,d,r=0)=>add(g,new T.BoxGeometry(1,1,1),c,x,y,z,w,h,d,r);
+ const ball=(g,c,x,y,z,w,h,d,r=0)=>add(g,new T.SphereGeometry(.5,12,8),c,x,y,z,w,h,d,r);
+ const tube=(g,c,x,y,z,r,h)=>add(g,new T.CylinderGeometry(r,r,h,16),c,x,y,z);
+ const ring=(g,c,x,y,z,r,t,sx=1,sy=1)=>add(g,new T.TorusGeometry(r,t,5,16),c,x,y,z,sx,sy,1);
+ const h=p.hairColor,accent=p.accentColor,e=p.extraColor;
+ if(p.hair!=='none'){
+ if(p.hair==='buzz')ball(hair,h,0,.063,-.012,.179,.106,.19);
+ else if(['afro','curly'].includes(p.hair)){const big=p.hair==='afro';for(let i=0;i<11;i++){const t=i*2.39996;ball(hair,h,Math.cos(t)*(big?.069:.055),.085+(i%3)*.016,Math.sin(t)*.066-.013,big?.085:.059,big?.085:.061,big?.085:.060)}}
+ else{ball(hair,h,0,.075,-.014,.19,.118,.202);
+ if(['crop','side','swept'].includes(p.hair))for(let i=0;i<4;i++)ball(hair,h,-.058+i*.036,.084+i*.003,p.hair==='swept'?-.028:.038,.064,.071,.104,p.hair==='side'?-.35:.15);
+ if(['bob','long','pony','bun','braids'].includes(p.hair)){const long=p.hair==='long';ball(hair,h,0,-.013,-.070,.174,long?.255:.172,.105);if(['bob','long','braids'].includes(p.hair))for(const s of [-1,1])ball(hair,h,s*.082,long?-.09:-.045,-.01,.058,long?.23:.14,.095,s*.08);
+ if(['pony','bun'].includes(p.hair)){ball(hair,h,0,.055,-.113,.09,.08,.08);if(p.hair==='pony'){ball(hair,h,0,-.065,-.127,.075,.22,.077,.10);tube(hair,accent,0,.014,-.126,.028,.012);}}
+ if(p.hair==='braids')for(const s of [-1,1])for(let i=0;i<4;i++)ball(hair,h,s*.085,-.055-i*.039,-.005,.047,.061,.047,s*.10);}}}
+ if(p.glasses!=='none'){const g=p.glassesColor,round=['round','aviator'].includes(p.glasses),dark=['sun','sport'].includes(p.glasses),lens=new T.MeshStandardMaterial({color:dark?'#263c4b':'#b8d5e0',transparent:true,opacity:dark?.72:.16,roughness:.22,depthWrite:false});for(const s of [-1,1]){const x=s*.035;if(round){ring(head,g,x,.018,.112,.027,.003,1,p.glasses==='aviator'?.95:.76);ball(head,lens,x,.018,.111,.049,.037,.008)}else{for(const t of [-1,1]){box(head,g,x,.018+t*.020,.112,.055,.005,.006);box(head,g,x+t*.027,.018,.112,.005,.040,.006)}box(head,lens,x,.018,.111,.049,.035,.005)}box(head,g,s*.079,.023,.057,.006,.007,.109)}box(head,g,0,.025,.113,.019,.005,.006);}
+ if(p.hat!=='none'){const c=p.hatColor;if(p.hat==='cap'){ball(hat,c,0,.086,-.012,.206,.115,.22);ball(hat,c,0,.059,.127,.165,.016,.147);ball(hat,accent,0,.138,-.008,.018,.016,.018)}
+ else if(p.hat==='beanie'){ball(hat,c,0,.101,-.008,.207,.158,.22);tube(hat,c,0,.05,-.008,.104,.026);ball(hat,accent,0,.184,-.01,.041,.04,.04)}
+ else if(p.hat==='beret'){ball(hat,c,.024,.116,-.005,.225,.079,.208,-.16);tube(hat,c,0,.074,-.005,.101,.027)}
+ else{tube(hat,c,0,.076,0,p.hat==='wide'?.171:p.hat==='bucket'?.134:.15,.013);add(hat,new T.CylinderGeometry(p.hat==='fedora'?.075:.088,.101,.09,18),c,0,.125,0);tube(hat,accent,0,.09,0,.103,.015);}}
+ if(p.top!=='classic'){const c=p.topColor;if(['jacket','denim','hoodie','vest','shirt'].includes(p.top)){box(torso,accent,0,0,.515,.035,.93,.055);for(const s of [-1,1]){box(torso,c,s*.25,-.19,.535,.30,.24,.055);box(torso,accent,s*.19,.40,.52,.20,.12,.045,s*.48)}}
+ if(['polo','shirt'].includes(p.top)){for(const s of [-1,1])box(torso,accent,s*.16,.41,.53,.23,.12,.055,s*.42);for(let i=0;i<4;i++)ball(torso,accent,0,.22-i*.15,.54,.035,.035,.045)}
+ if(p.top==='hoodie'){ball(torso,c,0,.42,-.50,.65,.38,.50);for(const s of [-1,1])box(torso,accent,s*.09,.24,.54,.027,.30,.04)}
+ if(p.top==='sport'){for(const s of [-1,1])box(torso,accent,s*.42,0,.52,.06,.87,.045);box(torso,accent,.19,.25,.54,.15,.08,.04)}
+ if(['tee','knit'].includes(p.top))box(torso,accent,0,.43,.52,.36,.065,.045);}
+ if(['cargo','jeans','chino','track'].includes(p.bottom))for(const l of a.legs){const g=group(l.upper,'AvatarTrouser');if(p.bottom==='cargo')box(g,p.bottomColor,l.side*.46,0,.1,.18,.43,.48);else if(p.bottom==='track')box(g,accent,l.side*.48,0,0,.065,.88,.18);else box(g,accent,l.side*.48,.18,0,.025,.32,.09)}
+ if(p.shoes!=='classic')for(const l of a.legs){const g=group(l.foot,'AvatarShoe');ball(g,accent,0,-.29,0,.96,.29,.94);if(['sneaker','runner','boot'].includes(p.shoes))for(let i=0;i<3;i++)box(g,accent,0,.30,-.04+i*.13,.43,.085,.045);if(p.shoes==='boot')box(g,p.shoeColor,0,.32,-.22,.72,.47,.44)}
+ if(p.jewelry==='earrings')for(const s of [-1,1])ring(head,e,s*.094,-.050,.005,.016,.003,.85,1.3);
+ if(p.beard==='beard')ball(head,h,0,-.073,.056,.125,.095,.105);
+ if(p.beard==='mustache')for(const s of [-1,1])ball(head,h,s*.025,-.031,.096,.055,.023,.022,s*.12);
+ if(p.jewelry==='chain'){for(const s of [-1,1])box(torso,e,s*.115,.30,.54,.035,.31,.043,s*.38);ball(torso,e,0,.10,.55,.09,.13,.06);}
+ if(p.extra==='scarf'){box(torso,e,0,.43,.53,.66,.17,.10);box(torso,e,.18,.11,.55,.23,.54,.10)}
+ if(p.extra==='bag'){box(torso,e,0,-.04,-.78,.78,.85,.58);for(const s of [-1,1])box(torso,e,s*.32,.02,.55,.09,.86,.06);box(torso,accent,0,-.13,-1.09,.57,.30,.08)}
+ if(p.jewelry==='watch'){const g=group(a.arms[0].lower,'AvatarWatch');box(g,e,0,-.36,0,1.01,.13,.82);box(g,'#26313a',0,-.36,.51,.55,.13,.14)}
+ if(p.helmetOn){a.helmet=buildHelmet(T,avatarHelmet(p));a.head.add(a.helmet);a.helmetKey=JSON.stringify(avatarHelmet(p));hair.visible=false;hat.visible=false;head.visible=false}
+}
