@@ -1,0 +1,25 @@
+// Road planning halo: source geometry only; never render or register the neighbour twice.
+export const ROAD_STRUCTURE_HALO=220;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const cell=(x,z)=>Math.floor(x/4)+','+Math.floor(z/4);
+export function contextRoadFragments(roads,b){const out=[];for(const e of roads){let points=[];const flush=()=>{if(points.length>1)out.push({...e,points});points=[]};for(let i=1;i<(e.points?.length||0);i++){const a=e.points[i-1],c=e.points[i],dx=c.x-a.x,dz=c.z-a.z;let lo=0,hi=1;for(const [v,t] of [[-dx,a.x-b.minX],[dx,b.maxX-a.x],[-dz,a.z-b.minZ],[dz,b.maxZ-a.z]]){if(Math.abs(v)<1e-10){if(t<0){lo=1;hi=0;break}}else if(v<0)lo=Math.max(lo,t/v);else hi=Math.min(hi,t/v)}if(hi-lo<1e-8){flush();continue}const p={x:a.x+dx*lo,z:a.z+dz*lo},q={x:a.x+dx*hi,z:a.z+dz*hi};if(!points.length||dist(points.at(-1),p)>1e-5){flush();points=[p]}if(dist(points.at(-1),q)>1e-5)points.push(q);if(hi<1-1e-8)flush()}flush()}return out}
+const level=e=>Number(e.layer)|| (e.bridge?1:e.tunnel?-1:0);
+const oneway=e=>e.oneway===-1?-1:e.oneway?1:0;
+const compatible=(a,b,seam)=>{const x=a.e,y=b.e;if(x===y)return false;if(x.bridge&&y.tunnel||x.tunnel&&y.bridge)return false;
+ if(!!x.bridge===!!y.bridge&&!!x.tunnel===!!y.tunnel&&level(x)!==level(y))return false;
+ if(!x.bridge&&!x.tunnel&&!y.bridge&&!y.tunnel&&!seam)return false;
+ if(x.kind!==y.kind&&!x.ramp&&!y.ramp&&!(x.ref&&x.ref===y.ref||x.name&&x.name===y.name))return false;
+ if(x.ref&&y.ref&&x.ref!==y.ref&&dist(a.p,b.p)>.12)return false;
+ if(x.name&&y.name&&x.name!==y.name&&dist(a.p,b.p)>.12)return false;
+ if(oneway(x)&&oneway(y)&&((a.end===0)===(oneway(x)>0))===((b.end===0)===(oneway(y)>0)))return false;
+ return true};
+export function* stitchRoadMouths(roads,{boundary=()=>false,width=e=>Number(e.width)||6}={}){
+ const points=new Map(),mouths=new Map(),bins=new Map(),ends=[];for(const e of roads){const ps=e.points.map(p=>({...p}));points.set(e,ps);mouths.set(e,new Map());if(ps.length<2)continue;for(const end of [0,ps.length-1]){const p=ps[end],q=ps[end===0?1:end-1],l=dist(p,q);if(l<.01)continue;const a={e,end,p,dx:(q.x-p.x)/l,dz:(q.z-p.z)/l};ends.push(a);const k=cell(p.x,p.z);if(!bins.has(k))bins.set(k,[]);bins.get(k).push(a)}if(ends.length%128===0)yield}
+ let count=0;for(const a of ends){let best=null,score=Infinity;const gx=Math.floor(a.p.x/4),gz=Math.floor(a.p.z/4);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(const b of bins.get((gx+dx)+','+(gz+dz))||[]){const d=dist(a.p,b.p),dot=a.dx*b.dx+a.dz*b.dz,seam=boundary(a.p.x,a.p.z)&&boundary(b.p.x,b.p.z);if(d>1.25||dot>-.78||!compatible(a,b,seam))continue;
+ if(d>.70&&!seam){const ux=(b.p.x-a.p.x)/d,uz=(b.p.z-a.p.z)/d;if(a.dx*ux+a.dz*uz>-.68||b.dx*ux+b.dz*uz<.68)continue}
+ const cost=d+(1+dot)*.7;if(cost<score-1e-8){best=b;score=cost}}
+ a.best=best;if(++count%64===0)yield}
+ let welded=0;for(const a of ends){const b=a.best;if(!b||b.best!==a)continue;a.best=b.best=null;const p={x:(a.p.x+b.p.x)/2,z:(a.p.z+b.p.z)/2},l=Math.hypot(a.dx-b.dx,a.dz-b.dz)||1,ux=(a.dx-b.dx)/l,uz=(a.dz-b.dz)/l,wa=Number(width(a.e)),wb=Number(width(b.e)),shared=Number.isFinite(wa+wb)&&wa>0&&wb>0?(wa+wb)/2:6;
+ for(const [r,sign] of [[a,1],[b,-1]]){points.get(r.e)[r.end]={...p};const dir=sign*(r.end===0?1:-1);mouths.get(r.e).set(r.end===0?'start':'end',{normal:[-uz*dir,ux*dir],width:shared,structure:!!(a.e.bridge||b.e.bridge||a.e.tunnel||b.e.tunnel)})}welded++}
+ return {points,mouths,welded}
+}
