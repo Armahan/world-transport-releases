@@ -1,0 +1,24 @@
+import {createMotorcycleAudio} from './motorcycle-audio.js?v=273-space';
+import {createScooterAudio} from './scooter-audio.js';
+// Separate workshop audio bus: never enable a road-session motorcycle or car voice.
+export function createGarageBikeAudio(){
+ let ctx=null,voice=null;
+ function stop(){if(!voice)return;const a=voice;voice=null;try{a.noise.stop()}catch{}a.noise.disconnect();a.motor?.stop();a.electric?.stop();for(const v of a.channels){v.filter.disconnect();v.gain.disconnect()}a.master.disconnect()}
+ function unlock(kind){try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{});if(voice?.kind===kind)return;stop();
+ const master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),data=buf.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ const noise=ctx.createBufferSource();noise.buffer=buf;noise.loop=true;const channel=(type,hz)=>{const filter=ctx.createBiquadFilter(),gain=ctx.createGain();filter.type=type;filter.frequency.value=hz;gain.gain.value=0;noise.connect(filter).connect(gain).connect(master);return {filter,gain}};const roller=channel('lowpass',220),chain=channel('bandpass',1700),brake=channel('bandpass',700);noise.start();
+ const electric=kind==='scooter'?createScooterAudio(ctx,master):null;voice={kind,master,noise,roller,chain,brake,electric,channels:[roller,chain,brake],motor:kind==='motorcycle'?createMotorcycleAudio(ctx,master):null,lastTick:0,lastGear:null};
+ }catch(e){console.warn('Garage audio',e)}}
+ function update(s,mix,kind){const a=voice;if(!a||a.kind!==kind||ctx.state!=='running')return;const t=ctx.currentTime,volume=document.hidden?0:Math.max(0,mix.volume||0),speed=Math.max(0,s.speed||0),cadence=s.cadence||0;
+ a.master.gain.setTargetAtTime(volume,t,.045);
+ const set=(ch,v,hz)=>{ch.gain.gain.setTargetAtTime(Math.max(0,v),t,.055);ch.filter.frequency.setTargetAtTime(hz,t,.08)};
+ set(a.roller,Math.min(.18,speed*.014)*(mix.road??1),180+Math.min(1700,speed*35));
+ set(a.chain,a.motor||kind==='scooter'?0:(cadence>3?.05+(s.effort||0)*.10:Math.min(.06,speed*.014))*(mix.road??1),cadence>3?950+cadence*11:2300);
+ set(a.brake,Math.min(.15,speed*.012)*Math.max(s.brakeFront||0,s.brakeRear||0)*(mix.effects??1),500+speed*25);
+ a.motor?.update(s,mix.engine??1);a.electric?.update(s,mix.engine??1);
+ function click(freq,amp,duration){const o=ctx.createOscillator(),gain=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.45,t+duration);gain.gain.setValueAtTime(Math.max(.00001,amp*(mix.effects??1)),t);gain.gain.exponentialRampToValueAtTime(.00001,t+duration);o.connect(gain).connect(a.master);o.onended=()=>{o.disconnect();gain.disconnect()};o.start();o.stop(t+duration)}
+ if(a.lastGear!==null&&s.gear!==a.lastGear)click(820,.11,.08);a.lastGear=s.gear;
+ if(!a.motor&&kind!=='scooter'&&speed>.6&&t-a.lastTick>Math.max(.035,.18/(1+speed*.4))){a.lastTick=t;click(cadence>3?680:1700,.035,.035)}
+ }
+ return {unlock,stop,update};
+}
