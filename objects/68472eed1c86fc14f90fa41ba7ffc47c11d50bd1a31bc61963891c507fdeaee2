@@ -1,0 +1,7 @@
+export const SPORT_BALLS=new Set(['ballFootball','ballBasket','ballVolley','ballTennis','shuttle','boules','golfBall','pingBall']);
+export const RACKET_BALL=Object.freeze({tennisRacket:'ballTennis',badmintonRacket:'shuttle',pingRacket:'pingBall',golfClub:'golfBall'});
+export function cleanSportStrike(direction,power){if(!direction||![direction.x,direction.y,direction.z,power].every(Number.isFinite))return null;const length=Math.hypot(direction.x,direction.y,direction.z);if(length<.9||length>1.1)return null;return {direction:{x:direction.x/length,y:direction.y/length,z:direction.z/length},power:Math.max(.05,Math.min(1,power))};}
+// Sweep through the plane rather than sampling its thin mesh, so fast balls cannot tunnel.
+export function sweepSportNet(from,to,net,radius=0){const cs=Math.cos(net.yaw),sn=Math.sin(net.yaw),z1=(from.x-net.x)*sn+(from.z-net.z)*cs,z2=(to.x-net.x)*sn+(to.z-net.z)*cs,delta=z2-z1;if(Math.abs(delta)<1e-8||Math.abs(z1)<radius&&z1*delta>=0||z1*z2>0&&Math.abs(z2)>radius)return null;const side=z1>=0?1:-1,t=Math.max(0,Math.min(1,(side*radius-z1)/delta)),x=from.x+(to.x-from.x)*t,y=from.y+(to.y-from.y)*t,z=from.z+(to.z-from.z)*t,lx=(x-net.x)*cs-(z-net.z)*sn;if(Math.abs(lx)>net.width*.5+radius||y+radius<net.minY||y-radius>net.maxY)return null;return {x,y,z,nx:sn*side,nz:cs*side};}
+
+export function sportLaunchVelocity(kind,direction,power=.5){const speed=kind==='golfBall'?8+power*24:kind==='ballTennis'?6+power*19:3+power*12;return {vx:direction.x*speed,vy:direction.y*speed+(kind==='boules'?1:2.2),vz:direction.z*speed};}
