@@ -1,0 +1,37 @@
+import {LENS_GLSL} from './cinema-effects.js';
+// Single optional scene target, no additional world render or temporal buffers.
+// The garage already uses a dedicated camera and excludes the DOM controls.
+export function createGarageCinema(T,renderer){
+ let rt=null,mesh=null,mat=null,quad=null,pass=null,cam=null,failed=false,active=false;
+ const size=new T.Vector2(),oldViewport=new T.Vector4(),oldScissor=new T.Vector4();
+ function setup(){
+  const gl=renderer.getContext(),hdr=renderer.capabilities.isWebGL2&&!!gl.getExtension('EXT_color_buffer_float');
+  rt=new T.WebGLRenderTarget(1,1,{type:hdr?T.HalfFloatType:T.UnsignedByteType,depthBuffer:true});
+  rt.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);rt.depthTexture.minFilter=rt.depthTexture.magFilter=T.NearestFilter;
+  mat=new T.ShaderMaterial({uniforms:{colorTex:{value:rt.texture},depthTex:{value:rt.depthTexture},texel:{value:new T.Vector2()},invProjection:{value:new T.Matrix4()},focus:{value:10},strength:{value:0},aa:{value:0},taps:{value:4}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',depthTest:false,depthWrite:false,toneMapped:true,fragmentShader:String.raw`
+  varying vec2 vUv;uniform highp sampler2D colorTex,depthTex;uniform vec2 texel;uniform mat4 invProjection;uniform float focus,strength,aa,taps;
+  vec3 sceneColor(vec2 uv){return texture2D(colorTex,uv).rgb;}
+  float depthAt(vec2 uv){return texture2D(depthTex,clamp((floor(uv/texel)+.5)*texel,texel*.5,1.-texel*.5)).r;}
+  vec3 viewAt(vec2 uv,float d){vec4 p=invProjection*vec4((floor(uv/texel)+.5)*texel*2.-1.,d*2.-1.,1.);return p.xyz/max(p.w,.0000001);}
+  `+LENS_GLSL+String.raw`
+  void main(){vec3 c=edgeFilter(vUv,sceneColor(vUv),aa);c=focusFilter(vUv,c,depthAt(vUv),focus,strength,taps);gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  }`});
+  quad=new T.PlaneGeometry(2,2);mesh=new T.Mesh(quad,mat);mesh.frustumCulled=false;pass=new T.Scene();pass.add(mesh);cam=new T.Camera();
+ }
+ function release(){rt?.dispose();rt?.depthTexture?.dispose();mat?.dispose();quad?.dispose();rt=mat=quad=mesh=pass=cam=null;}
+ function render(scene,camera,opts,focus){
+  active=false;if(failed||!(opts.depthOfField>0||opts.edgeAA>0)){if(rt)release();renderer.render(scene,camera);return;}
+  const saved=renderer.getRenderTarget(),oldError=renderer.debug.onShaderError,scissorTest=renderer.getScissorTest();renderer.getViewport(oldViewport);renderer.getScissor(oldScissor);let shaderError=false;
+  renderer.debug.onShaderError=(...args)=>{shaderError=true;oldError?.(...args);};
+  try{
+   if(!rt)setup();renderer.getDrawingBufferSize(size);const w=Math.max(2,Math.floor(size.x)),h=Math.max(2,Math.floor(size.y));
+   if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
+   const u=mat.uniforms;u.texel.value.set(1/w,1/h);u.invProjection.value.copy(camera.projectionMatrixInverse);u.focus.value=Math.max(.5,focus);u.strength.value=opts.depthOfField||0;u.aa.value=opts.edgeAA||0;u.taps.value=opts.lensTaps||4;
+   renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,camera);renderer.setRenderTarget(saved);renderer.clear();renderer.render(pass,cam);if(shaderError)throw Error('Shader de garage indisponible');active=true;
+  }catch(e){failed=true;globalThis.WTDiagnostics?.add('warn','graphics','Post garage indisponible',{message:e?.message});console.warn('Garage cinematic fallback',e);release();renderer.setRenderTarget(saved);renderer.clear();renderer.render(scene,camera);}
+  finally{renderer.debug.onShaderError=oldError;renderer.setRenderTarget(saved);renderer.setViewport(oldViewport);renderer.setScissor(oldScissor);renderer.setScissorTest(scissorTest);}
+ }
+ return {render,release,diagnostics:()=>({active,failed})};
+}
