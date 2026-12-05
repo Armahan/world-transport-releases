@@ -1,0 +1,31 @@
+// Path-length/altitude dependent light loss. No material, geometry or exposure side effects.
+const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+const positive=v=>Number.isFinite(v)?Math.max(0,v):0;
+export function depthProfile({day=1,cloud=0,mist=0,fog=undefined,rain=0}={}){
+ const d=unit(day),c=unit(cloud),m=unit(fog===undefined?mist:fog),r=unit(rain);
+ return {
+  base:.000028+.000033*d+.000018*c+.00012*m+.00011*r,
+  low:.00005+.000095*d+.000045*c+.00105*m+.00165*r*r,
+  layer:165+72*c+94*m,
+  strength:.40+.21*d+.13*m+.08*r,
+  sunward:d*(1-c)*(1-c)*(1-r)*(.10+.07*m)
+ };
+}
+// Equivalent CPU path used for regression checks; GLSL uses the same formula.
+export function columnDensity(from,to,scale){
+ const h=Math.max(1,positive(scale)),a=positive(from),b=positive(to),span=Math.abs(b-a)/h;
+ return Math.exp(-Math.min(a,b)/h)*(span>.008?-Math.expm1(-span)/span:1-.5*span);
+}
+export function hazeWeight({distance,from,to,profile}){
+ const dist=positive(distance),p=profile||depthProfile(),s=unit((dist-42)/138),veil=1-Math.exp(-dist*(p.base+p.low*columnDensity(from,to,p.layer)));
+ return veil*p.strength*s*s*(3-2*s);
+}
+// Lowest quality uses the existing Three.js fog range, not a second render pass.
+export function outdoorFogNear({far,low,legacyNear,day,cloud,mist,poor,aboveGround}={}){
+ if(!Number.isFinite(far)||!Number.isFinite(low)||!Number.isFinite(legacyNear))return legacyNear;
+ const d=unit(day),bad=unit(poor);
+ if(d<.05||bad>.15)return legacyNear;
+ const horizon=unit(aboveGround/950),density=.105*d*(.75+.25*unit(cloud))*(1-horizon*.62)*(1-bad),fraction=unit((legacyNear-low)/Math.max(1,far-low));
+ const shift=far*density*(1-.35*unit(mist));
+ return Math.max(low,Math.min(legacyNear,legacyNear-shift*fraction/.40));
+}
