@@ -1,0 +1,9 @@
+// Exact point first; deterministic radial search, no dependency on a road graph.
+export function freeArrival(point,profile,accept,slot=0){
+ if(![point?.x,point?.z,point?.yaw].every(Number.isFinite))return null;
+ const gap=Math.max(2,Math.hypot(profile.width||.5,profile.length||.5)+1.2),n=Math.max(0,Math.min(24,Math.floor(slot)||0));
+ const min=n?Math.min(160,gap*Math.ceil(n/3)):0,phase=n*Math.PI*(3-Math.sqrt(5));
+ const radii=[0,2,4,8,12,20,32,48,72,100,150,220,300].filter(r=>r>=min);
+ if(min&&!radii.includes(min))radii.unshift(min);
+ for(const r of radii){const count=r===0?1:Math.min(32,Math.max(8,Math.ceil(2*Math.PI*r/Math.max(2,gap))));for(let j=0;j<count;j++){const a=phase+j*2*Math.PI/count;for(const yaw of profile.pedestrian?[point.yaw]:[point.yaw,point.yaw+Math.PI/2]){const q={x:point.x+Math.cos(a)*r,z:point.z+Math.sin(a)*r,yaw};if(accept(q))return q;}}}return null;
+}

@@ -1,0 +1,3 @@
+// Keep streamed Float32 geometry close to origin, including sub-centimetre layers and markings.
+export const TELEPORT_ORIGIN_LIMIT=4096;
+export function requiresTeleportRebase(q,originLat,targetLat,originLon,targetLon){return !Number.isFinite(q?.x+q?.z)||Math.max(Math.abs(q.x),Math.abs(q.z))>=TELEPORT_ORIGIN_LIMIT||Math.abs(targetLat-originLat)>.25||Math.abs(targetLon-originLon)>180;}
