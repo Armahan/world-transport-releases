@@ -1,0 +1,50 @@
+// Stationary, backwards-compatible checkpoints; no stale impulses after a teleport.
+import {actorMetres} from './actor-scale.js';
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const fields={wear:[0,1],brakeWear:[0,1],brake:[0,1],hub:[0,1],plastic:[0,.12]};
+export const TWO_WHEEL_TP_RADIUS=175;
+export function twoWheelDepartureProfile(kind){
+ if(kind==='skateboard')return {twoWheel:true,width:actorMetres(.48),length:actorMetres(.815),wheelbase:actorMetres(.36),height:actorMetres(1.75)};const motor=kind==='motorcycle',scooter=kind==='scooter';
+ return {twoWheel:true,width:actorMetres(scooter?.54:motor?.83:.68),length:actorMetres(scooter?1.25:motor?2.16:1.9),wheelbase:actorMetres(scooter?.99:motor?1.43:1.19),height:actorMetres(1.9)};
+}
+export function twoWheelArrival(at,profile,env){
+ if(![at.x,at.z,at.yaw].every(Number.isFinite))return false;
+ const s=Math.sin(at.yaw),c=Math.cos(at.yaw),r=profile.wheelbase*.5,w=profile.width*.48;
+ const base=env.sample(at.x,at.z,at.referenceY).h;
+ if(!Number.isFinite(base))return false;
+ const axles=[], offsets=[-r,0,r];
+ for(const lz of offsets){
+  const heights=[];
+  for(const lx of [-w,0,w]){
+   const x=at.x+c*lx+s*lz,z=at.z-s*lx+c*lz;
+   if(!env.ready(x,z))return false;
+   const sf=env.sample(x,z,base);
+   if(!Number.isFinite(sf.h)||Math.abs(sf.h-base)>.42||env.blocked(x,z,sf.h,profile.height)||env.allowed&&!env.allowed(x,z,sf.h))return false;
+   heights.push(sf.h);
+  }
+  if(Math.abs(heights[0]-heights[2])>.20)return false;
+  axles.push(heights[1]);
+ }
+ if(Math.abs(axles[0]-axles[2])/profile.wheelbase>.40||Math.abs(axles[1]-(axles[0]+axles[2])*.5)>.15)return false;
+ return {referenceY:base};
+}
+export function bicycleCheckpoint(s){
+ return {battery:s.scooter?s.battery:undefined,scooterOn:s.scooter?!!s.engineOn:undefined,fuel:s.motorcycle?s.fuel:undefined,engineOn:s.motorcycle?!!s.engineOn:undefined,damage:{...s.damage},stamina:s.stamina,distance:s.distance,lights:!!s.lights,highBeam:!!s.highBeam,helmetOn:!!s.helmetOn,stand:!!s.stand,parking:!!s.parking,mounted:s.mounted!==false,
+ wheels:Array.isArray(s.wheelCondition)?s.wheelCondition.slice(0,s.skateboard?4:2).map(w=>({puncture:!!w.puncture,...Object.fromEntries(Object.keys(fields).filter(k=>Number.isFinite(w[k])).map(k=>[k,w[k]]))})):undefined};
+}
+export function restoreBicycleCheckpoint(physics,checkpoint,at){
+ physics.reset(at);const s=physics.s;if(!checkpoint||typeof checkpoint!=='object')return s;
+ for(const k of Object.keys(s.damage))if(Number.isFinite(checkpoint.damage?.[k]))s.damage[k]=clamp(checkpoint.damage[k],0,1);
+ for(const [i,w] of (s.wheelCondition||[]).entries()){
+  const ws=checkpoint.wheels?.[i];if(!ws||typeof ws!=='object')continue;
+  for(const [k,[min,max]] of Object.entries(fields))if(Number.isFinite(ws[k]))w[k]=clamp(ws[k],min,max);
+  w.puncture=ws.puncture===true;
+ }
+ if(Number.isFinite(checkpoint.stamina))s.stamina=clamp(checkpoint.stamina,0,1);
+ if(Number.isFinite(checkpoint.distance))s.distance=Math.max(0,checkpoint.distance);
+ if(s.scooter){if(Number.isFinite(checkpoint.battery))s.battery=clamp(checkpoint.battery,0,1);s.engineOn=checkpoint.scooterOn===true&&s.battery>0;}if(s.motorcycle){if(Number.isFinite(checkpoint.fuel))s.fuel=clamp(checkpoint.fuel,0,s.fuelCapacity);s.engineOn=checkpoint.engineOn===true&&s.fuel>0;s.rpm=s.engineOn?1300:0;}
+ s.lights=checkpoint.lights===true;s.highBeam=checkpoint.highBeam===true;s.helmetOn=checkpoint.helmetOn===true;
+ s.mounted=checkpoint.mounted!==false;s.stand=checkpoint.stand===true;s.parking=s.stand||!s.mounted||checkpoint.parking===true;
+ if(!s.mounted){s.stand=true;s.recoveredAt={x:s.x+Math.cos(s.yaw)*actorMetres(.55),z:s.z-Math.sin(s.yaw)*actorMetres(.55),y:s.y,heading:s.yaw,phase:0};}
+ return s;
+}
