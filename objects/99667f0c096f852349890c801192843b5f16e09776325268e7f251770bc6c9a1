@@ -1,0 +1,8 @@
+// Weather controls suspended matter, independently of the direct sunlight.
+// Clear air remains readable; humidity, mist and rain reveal the light paths.
+const unit=x=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):0;
+export function scatteringProfile({mist=0,rain=0,cloud=0,warm=0,forest=false,cabin=false}={}){
+ const m=unit(mist),r=unit(rain),c=unit(cloud),w=unit(warm);
+ const aerosol=unit(.10+.58*m+.20*r+(forest?.10:0));
+ return {solar:.38+.42*aerosol,sky:.70+.23*aerosol,fog:.45+.55*aerosol,ceiling:.27+.22*aerosol,forward:.40+.32*aerosol,interior:cabin?1:0,warmth:w*(1-.45*c)};
+}
