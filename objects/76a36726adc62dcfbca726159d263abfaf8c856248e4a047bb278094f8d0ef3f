@@ -1,0 +1,9 @@
+// Geometry-backed sun shadows: no decals or blob shadows.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function solarShadowProfile({cloud=0,rain=0,day=1,quality=1,mobile=false}={}){
+ const c=clamp(cloud,0,1),r=clamp(rain,0,1),d=clamp(day,0,1);
+ return {diffuse:1-d*(.64*(1-c)+.25*c),direct:1.22,ray: d*(1-c*.94)*(1-r*.94),range:[42,58,86,115][clamp(Math.round(quality),0,3)],interval:mobile?[100,80,65,50][clamp(Math.round(quality),0,3)]:[66,40,33,25][clamp(Math.round(quality),0,3)]};
+}
+export function geometryCastsShadow(mesh){if(!mesh?.isMesh||mesh.userData?.noShadow)return false;const list=Array.isArray(mesh.material)?mesh.material:[mesh.material];return list.some(m=>m&&m.visible!==false&&m.colorWrite!==false&&(!m.transparent||m.alphaTest>0)&&!m.isShaderMaterial&&!m.isMeshBasicMaterial)}
+export function enableVehicleShadows(root){root?.traverse?.(m=>{if(!m.isMesh)return;if(geometryCastsShadow(m)){m.castShadow=true;m.receiveShadow=true;}else if(m.material?.transparent)m.castShadow=false;});}
+export function vegetationCastsShadow(shape){return ['trunk','tree','crown','pine','frond','canopy','canopyTall','shrub','thicket','tallThicket','log','stone','cactus'].includes(shape)}
