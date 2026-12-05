@@ -1,0 +1,71 @@
+import {actorMetres,ACTOR_SCALE} from './actor-scale.js';
+import {createPlayerRagdoll,stepPlayerRagdoll} from './player-ragdoll.js';
+// Mechanical board: gravity and four contacts; amplified foot impulse is an intentional game allowance.
+export const SKATE=Object.freeze({mass:3.1,rider:75,radius:actorMetres(.028),wheelbase:actorMetres(.36),track:actorMetres(.175),length:actorMetres(.815),width:actorMetres(.21),deckHeight:actorMetres(.083),maxSpeed:200/3.6});
+const G=9.81,clamp=(x,a,b)=>Math.max(a,Math.min(b,Number.isFinite(x)?x:0)),mix=(a,b,t)=>a+(b-a)*t,approach=(a,b,k,dt)=>mix(a,b,1-Math.exp(-k*dt)),TAU=Math.PI*2;
+export function skatePushProfile(phase){phase=((phase%1)+1)%1;const contact=phase>=.19&&phase<.66,t=clamp((phase-.19)/.47,0,1);return {contact,force:contact?Math.sin(Math.PI*t):0,reach:contact?mix(.24,-.38,t):mix(-.38,.24,clamp((phase>=.66?phase-.66:phase+.34)/.53,0,1)),lift:contact?0:Math.sin(Math.PI*clamp((phase>=.66?phase-.66:phase+.34)/.53,0,1))*.15};}
+export function createSkateboard(surface,options={}){
+ const s={},config={truckTightness:clamp(options.truckTightness??.6,.15,1),wheelGrip:clamp(options.wheelGrip??.85,.35,1.3)};
+ const wheel=()=>({pressure:0,wear:0,brakeWear:0,brake:1,hub:1,plastic:0,puncture:false,temp:25,brakeTemp:25,omega:0,slip:0,impactCooldown:0});
+ function ground(x,z,yaw,ref){const sn=Math.sin(yaw),cs=Math.cos(yaw),q=[];for(const end of [1,-1])for(const side of [-1,1]){const a=side*SKATE.track/2,b=end*SKATE.wheelbase/2,r=surface(x+cs*a+sn*b,z-sn*a+cs*b,ref);q.push({h:Number.isFinite(r?.h)?r.h:ref||0,mu:r?.mu??.8,surface:r?.surface??14})}const front=(q[0].h+q[1].h)/2,rear=(q[2].h+q[3].h)/2,left=(q[0].h+q[2].h)/2,right=(q[1].h+q[3].h)/2;return {q,y:(front+rear)/2,pitch:-Math.atan2(front-rear,SKATE.wheelbase),roll:Math.atan2(right-left,SKATE.track),mu:clamp(Math.min(...q.map(v=>v.mu)),.05,1.3),surface:q[0].surface,front,rear};}
+ function reset(at){const q=ground(at.x,at.z,at.yaw||0,at.referenceY);Object.assign(s,{x:at.x,z:at.z,y:q.y,yaw:at.yaw||0,speed:0,side:0,vy:0,acc:0,latG:0,yawRate:0,pitch:q.pitch,pitchV:0,lean:q.roll,leanV:0,steer:0,frontSag:0,rearSag:0,frontWheelY:q.front,rearWheelY:q.rear,frontWheel:0,rearWheel:0,frontContact:true,rearContact:true,contact:true,airborne:false,wheelContacts:[true,true,true,true],wheelCondition:[wheel(),wheel(),wheel(),wheel()],frontLoad:380,rearLoad:380,gear:0,shiftDelay:0,foot:false,footBlend:0,stand:false,parking:false,mounted:true,fall:false,riderCrash:null,recoveredAt:null,riderLean:0,riderCompression:0,verticalAcc:0,weight:0,tuck:0,pedal:0,cadence:0,watts:0,stamina:1,effort:0,throttle:0,rpm:0,engineOn:false,scooter:false,motorcycle:false,skateboard:true,fuel:0,fuelCapacity:0,lights:false,signal:0,brakeFront:0,brakeRear:0,surfaceId:q.surface,damage:{frame:1,fork:1,shock:1,frontTyre:1,rearTyre:1,chain:1,brakes:1},impact:0,scrape:0,slip:0,distance:0,crashAge:0,blockedContact:false,reverseWalk:false,reverseHold:0,reversePhase:0,pivotBlend:0,pivotPhase:0,reverseBlend:0,pivotTurn:0,pushPhase:0,pushBlend:0,brakeBlend:0,flipPhase:0,flipActive:false,flipAngle:0,popPitch:0,jumpAge:0,landing:0,bodyFore:0,bodySide:0,bodyHeave:0,bodyPitch:0,bodyRoll:0,roadKick:0});return s;}
+ function eject(energy){if(!s.mounted)return;const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),seed=[[0,.94,0],[0,1.36,0],[0,1.59,0],[-.17,1.36,0],[-.33,1.17,.09],[-.42,1.0,.13],[.17,1.36,0],[.33,1.17,.09],[.42,1.0,.13],[-.10,.94,0],[-.13,.53,.10],[-.15,.12,.17],[.10,.94,0],[.13,.53,-.10],[.15,.12,-.17]];s.riderCrash=createPlayerRagdoll(seed.map(([a,b,c],j)=>{a=actorMetres(a);b=actorMetres(b);c=actorMetres(c);return {x:s.x+a*cs+c*sn,y:s.y+b,z:s.z-a*sn+c*cs,vx:sn*s.speed+cs*s.side,vy:s.vy+Math.min(.5,energy/2000),vz:cs*s.speed-sn*s.side,rad:actorMetres(j===2?.11:j===0||j===1?.13:.055)}}));s.mounted=false;}
+ function hit(energy,front=true,opts={}){if(!Number.isFinite(energy)||energy<=0)return;const d=clamp(energy/1800,0,1);s.damage.frame=clamp(s.damage.frame-d*.22,0,1);s.damage[front?'frontTyre':'rearTyre']=clamp(s.damage[front?'frontTyre':'rearTyre']-d*.25,0,1);s.impact=Math.max(s.impact,clamp(energy/450,0,1));if(energy>180&&!s.fall){eject(energy);s.fall=true;s.crashAge=0;s.flipActive=false;s.leanV=(opts.side||1)*2;}if(!opts.externalImpulse)s.speed*=Math.exp(-energy/700);}
+ function recover(){if(!s.fall&&!s.riderCrash||Math.abs(s.speed)>.8||s.crashAge<.8)return false;const p=s.riderCrash?.points?.[0],x=p?.x??s.x+actorMetres(.35),z=p?.z??s.z;Object.assign(s,{speed:0,side:0,vy:0,fall:false,riderCrash:null,mounted:false,stand:true,parking:true,airborne:false,flipActive:false,flipPhase:0,flipAngle:0,popPitch:0,recoveredAt:{x,z,y:surface(x,z,s.y).h,heading:s.yaw,phase:0},lean:0,leanV:0});return true;}
+ function mount(){if(Math.abs(s.speed)>.8)return false;if(s.fall||s.riderCrash)return recover();if(s.mounted){const x=s.x+Math.cos(s.yaw)*actorMetres(.38),z=s.z-Math.sin(s.yaw)*actorMetres(.38);Object.assign(s,{mounted:false,stand:true,parking:true,speed:0,recoveredAt:{x,z,y:surface(x,z,s.y).h,heading:s.yaw,phase:0}})}else Object.assign(s,{mounted:true,stand:false,parking:false,recoveredAt:null});return true;}
+ function stand(){if(s.speed<.25&&!s.airborne&&!s.fall)s.stand=s.parking=!s.stand;}
+ function step(dt,input={}){dt=clamp(dt,0,.025);if(!dt)return s;const q=ground(s.x,s.z,s.yaw,s.y),oldSpeed=s.speed,mass=SKATE.mass+(s.mounted?SKATE.rider:0);s.impact*=Math.exp(-dt*5);s.landing*=Math.exp(-dt*8);stepPlayerRagdoll(s.riderCrash,dt,surface,input.ragdollContact);
+ if(s.fall){s.crashAge+=dt;s.speed=Math.sign(s.speed)*Math.max(0,Math.abs(s.speed)-dt*G*.55);s.pushBlend=s.pivotBlend=s.reverseBlend=0;s.reverseWalk=false;s.side*=Math.exp(-dt*4);s.lean=approach(s.lean,Math.sign(s.leanV||1)*1.48,6,dt);s.y=approach(s.y,q.y,15,dt);s.scrape=clamp(s.speed*.16,0,1);const xx=s.x+Math.sin(s.yaw)*s.speed*dt,zz=s.z+Math.cos(s.yaw)*s.speed*dt;if(!input.blocked?.(xx,zz,s.yaw)){s.x=xx;s.z=zz}else s.speed=0;return s}
+ if(!s.mounted||s.stand){s.speed=s.side=s.vy=s.acc=s.latG=0;s.y=q.y;s.pitch=q.pitch;s.lean=q.roll;s.pushBlend=s.brakeBlend=s.pivotBlend=s.reverseBlend=s.pivotTurn=0;s.reverseWalk=false;s.reverseHold=0;s.contact=true;s.airborne=false;return s;}
+ const brake=clamp(Math.max(input.frontBrake||0,input.rearBrake||0,s.parking?1:0),0,1),push=brake||s.airborne?0:clamp(input.pedal,0,1),turn=-clamp(input.steer,-1,1);
+ // S first brakes forward travel; after a short stationary hold the rear foot walks the board backwards.
+ const reverseRequest=!!input.reverse&&!s.airborne&&!s.parking&&!input.jump&&!push;
+ s.reverseHold=reverseRequest&&s.speed<=.10?Math.min(.5,(s.reverseHold||0)+dt):0;
+ const reversing=reverseRequest&&(s.reverseHold>=.22||s.speed<-.02),reverseBranch=!s.airborne&&!input.jump&&(reversing||s.speed<-.001);
+ const pivot=!s.airborne&&!input.jump&&!push&&!s.parking&&!reversing&&Math.abs(s.speed)<.16&&Math.abs(turn)>.08;
+ s.reverseBlend=approach(s.reverseBlend,reversing?1:0,14,dt);s.pivotBlend=approach(s.pivotBlend,pivot?Math.abs(turn):0,13,dt);s.pivotTurn=approach(s.pivotTurn,pivot?turn:0,14,dt);
+ if(reverseBranch||pivot){
+  const wasYaw=s.yaw,old=s.speed,phaseRate=reversing?1.8:1.55;s.reversePhase=(s.reversePhase+dt*TAU*phaseRate)%TAU;s.pivotPhase=(s.pivotPhase+dt*phaseRate)%1;
+  const stroke=skatePushProfile(reversing?s.reversePhase/TAU:s.pivotPhase),force=stroke.force;
+  s.speed=reverseBranch?clamp(s.speed+dt*(reversing?-4.8*force:6),-2.2,0):0;
+  const yawStep=turn*dt*(pivot?2.45*force:Math.min(1.25,Math.abs(s.speed)*.8));s.yaw+=yawStep;
+  const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),oldSn=Math.sin(wasYaw),oldCs=Math.cos(wasYaw),radius=pivot?actorMetres(.15):0;
+  // Pivot around the planted lead foot (not the geometric centre), with contact-tested deck ends.
+  const xx=s.x+sn*s.speed*dt+(oldSn-sn)*radius,zz=s.z+cs*s.speed*dt+(oldCs-cs)*radius;
+  const obstructed=[0,-SKATE.length*.48,SKATE.length*.48].some(d=>input.blocked?.(xx+sn*d,zz+cs*d,s.yaw));
+  if(obstructed){s.yaw=wasYaw;s.speed=0;}else{s.x=xx;s.z=zz;s.distance+=Math.abs(s.speed)*dt;}
+  const next=ground(s.x,s.z,s.yaw,s.y);s.y=next.y;s.pitch=next.pitch;s.lean=approach(s.lean,next.roll-turn*.10*(pivot?force:1),12,dt);s.steer=approach(s.steer,turn*.22,12,dt);s.acc=(s.speed-old)/dt;s.yawRate=(s.yaw-wasYaw)/dt;s.latG=0;s.side=s.vy=0;s.contact=s.frontContact=s.rearContact=true;s.wheelContacts=[true,true,true,true];s.frontWheelY=next.front;s.rearWheelY=next.rear;s.frontWheel=(s.frontWheel+s.speed*dt/SKATE.radius)%TAU;s.rearWheel=(s.rearWheel+s.speed*dt/SKATE.radius)%TAU;
+  s.reverseWalk=reversing;s.pushBlend=approach(s.pushBlend,0,15,dt);s.brakeBlend=approach(s.brakeBlend,0,15,dt);s.tuck=approach(s.tuck,0,10,dt);s.riderCompression=approach(s.riderCompression,.06,8,dt);s.brakeFront=s.brakeRear=0;s.bodyFore=approach(s.bodyFore,0,10,dt);s.bodySide=approach(s.bodySide,0,10,dt);s.surfaceId=next.surface;s.watts=0;s.effort=0;s.cadence=0;return s;
+ }
+ s.reverseWalk=false;
+ s.brakeFront=s.brakeRear=brake;s.brakeBlend=approach(s.brakeBlend,brake&&!s.airborne?1:0,15,dt);s.pushBlend=approach(s.pushBlend,push,11,dt);s.weight=approach(s.weight,clamp(input.weight,-1,1),8,dt);s.effort=push;
+ const cadence=push?mix(1.65,2.7,clamp(s.speed/18,0,1)):0;if(push)s.pushPhase=(s.pushPhase+dt*cadence)%1;else if(s.pushBlend>.015)s.pushPhase=(s.pushPhase+dt*1.7)%1;else s.pushPhase=0;
+ s.cadence=cadence*60;s.pedal=s.pushPhase*TAU;const stroke=skatePushProfile(s.pushPhase);
+ const rough=q.surface===14?1:.32,grip=q.mu*config.wheelGrip*rough*(1-clamp(input.rain,0,1)*.38)*Math.max(.15,(s.damage.frontTyre+s.damage.rearTyre)*.5);
+ // Amplified per-stroke impulse, never engine torque. Coast resistance and gravity remain active.
+ const footForce=push*stroke.force*Math.min(grip*mass*G*1.35,1450)*(s.speed<SKATE.maxSpeed?1:0),drag=.018*mass*G+.023*s.speed*s.speed+(rough===1?0:mass*G*.07);
+ const footBrake=brake*grip*mass*G*.78,grade=G*Math.sin(-q.pitch),acc=s.airborne?-.023*s.speed*s.speed/mass:(footForce-drag-footBrake)/mass-grade;
+ s.speed=clamp(s.speed+acc*dt,0,SKATE.maxSpeed);s.acc=(s.speed-oldSpeed)/dt;s.watts=footForce*s.speed;s.throttle=0;
+ // Compliant trucks steer in opposite directions from deck lean, with speed-dependent stability.
+ const steerLimit=Math.min(.40,Math.atan(grip*G*.90*SKATE.wheelbase/Math.max(.5,s.speed*s.speed))),desired=turn*steerLimit*(1.12-.45*config.truckTightness);s.steer=clamp(approach(s.steer,s.airborne?0:desired,8,dt),-steerLimit,steerLimit);
+ const rawYaw=s.speed*Math.tan(s.steer)/SKATE.wheelbase,limit=grip*G*.82/Math.max(.8,s.speed);
+ s.yawRate=s.airborne?0:clamp(rawYaw,-limit,limit);s.latG=s.speed*s.yawRate/G;s.slip=s.airborne?0:clamp((Math.abs(rawYaw)-limit)/Math.max(1,Math.abs(rawYaw)),0,1)*Math.abs(turn);
+ s.yaw+=s.yawRate*dt;const targetLean=q.roll-clamp(Math.atan2(s.latG,1)*.52+s.steer*.55,-.32,.32);s.leanV+=(targetLean-s.lean)*40*dt-s.leanV*12*dt;s.lean=clamp(s.lean+s.leanV*dt,-.65,.65);
+ if(input.jump&&!s.airborne&&s.contact&&s.landing<.35){s.airborne=true;s.flipActive=true;s.flipPhase=0;s.jumpAge=0;s.vy=actorMetres(4.6);s.pushBlend=0;s.brakeBlend=0;}
+ const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),xx=s.x+(sn*s.speed+cs*s.side)*dt,zz=s.z+(cs*s.speed-sn*s.side)*dt;
+ const blocked=input.blocked?.(xx,zz,s.yaw)||input.blocked?.(xx+sn*SKATE.length*.5,zz+cs*SKATE.length*.5,s.yaw);
+ if(blocked==='unready'){s.speed=oldSpeed;s.acc=0;s.yaw-=s.yawRate*dt;return s}
+ if(blocked){if(!s.blockedContact&&oldSpeed>.6)hit(.5*mass*oldSpeed*oldSpeed,true);s.blockedContact=true;s.speed=0;return s}s.blockedContact=false;
+ const next=ground(xx,zz,s.yaw,s.y),stepUp=next.front-q.front-(next.y-q.y)*.65,delta=next.y-q.y;
+ if(!s.airborne&&stepUp>actorMetres(.035)&&oldSpeed>1.3){hit(.5*mass*oldSpeed*oldSpeed*clamp(stepUp/actorMetres(.15),.12,1),true);if(s.fall)return s}
+ if(!s.airborne&&delta>actorMetres(.12)){s.speed=0;return s}
+ s.x=xx;s.z=zz;s.distance+=Math.abs(s.speed)*dt;s.side*=Math.exp(-dt*5);s.surfaceId=next.surface;
+ if(!s.airborne&&delta<-actorMetres(.045)){s.airborne=true;s.vy=Math.min(0,s.vy);s.flipActive=false;s.jumpAge=0}
+ const oldVy=s.vy;if(s.airborne){s.jumpAge+=dt;s.vy-=G*ACTOR_SCALE*dt;s.y+=s.vy*dt;if(s.flipActive){s.flipPhase=clamp(s.jumpAge/.72,0,1);const u=s.flipPhase;s.flipAngle=TAU*(u*u*(3-2*u));s.popPitch=-.31*Math.sin(Math.PI*clamp(u*2,0,1))+.12*Math.sin(Math.PI*clamp((u-.35)/.65,0,1));}if(s.vy<=0&&s.y<=next.y){const impact=-s.vy;s.y=next.y;s.vy=0;s.airborne=false;s.landing=clamp(impact/actorMetres(5),0,1);if(s.flipActive&&s.flipPhase<.92)hit(240,true);s.flipActive=false;s.flipPhase=0;s.flipAngle=0;s.popPitch=0;if(impact>actorMetres(7.5))hit(impact*impact*mass*.2,true);}}else{s.y=next.y;s.vy=delta/dt;s.flipAngle=s.popPitch=0}
+ s.verticalAcc=clamp((s.vy-oldVy)/dt,-25,35);s.pitch=approach(s.pitch,next.pitch,18,dt);s.frontWheelY=next.front;s.rearWheelY=next.rear;
+ s.wheelContacts=next.q.map(c=>!s.airborne&&Math.abs(c.h-next.y)<actorMetres(.06));s.frontContact=s.wheelContacts[0]||s.wheelContacts[1];s.rearContact=s.wheelContacts[2]||s.wheelContacts[3];s.contact=s.frontContact||s.rearContact;
+ s.frontWheel=(s.frontWheel+s.speed*dt/SKATE.radius)%TAU;s.rearWheel=(s.rearWheel+s.speed*dt/SKATE.radius)%TAU;
+ for(const w of s.wheelCondition){w.omega=s.speed/SKATE.radius;w.temp=clamp(w.temp+dt*(s.speed*.018-(w.temp-25)*.04),-20,110);w.wear=clamp(w.wear+dt*s.speed*(.000003+s.slip*.00001),0,1)}
+ s.tuck=approach(s.tuck,clamp((s.speed-5)/25,0,1),5,dt);s.bodyFore=approach(s.bodyFore,clamp(-s.acc*.016,-.16,.16),9,dt);s.bodySide=approach(s.bodySide,clamp(s.latG*.15,-.15,.15),10,dt);s.bodyHeave=approach(s.bodyHeave,-.16*s.tuck-.10*s.landing,10,dt);s.bodyPitch=approach(s.bodyPitch,clamp(-s.acc*.035,-.3,.32),9,dt);s.bodyRoll=approach(s.bodyRoll,clamp(s.latG*.26,-.28,.28),10,dt);s.riderCompression=clamp(s.tuck*.40+s.landing*.5,0,1);s.riderLean=-s.lean;s.scrape=0;return s;}
+ return {s,config,reset,step,hit,recover,mount,stand,foot(){},toggleEngine(){return false},shift(){}};
+}
