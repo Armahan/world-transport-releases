@@ -1,0 +1,33 @@
+// Seat-relative speaker geometry. No absolute velocity or world panner in the cabin path.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export function cabinSpeakerLayout(kind,w,l,h,eye){
+ const width=clamp(Number(w)||1.4,.7,3),length=clamp(Number(l)||3,1.5,15),height=clamp(Number(h)||1.1,.7,4),heavy=kind==='coach'||kind==='truck',coach=kind==='coach';
+ const front=clamp((eye?.[2]??length*.18)+.30,-length*.35,length*.46),side=width*.39,y=clamp((eye?.[1]??height*.68)-height*.23,.2,height*.85),rear=coach?-length*.28:clamp(front-length*(heavy?.33:.44),-length*.44,length*.25),ry=coach?height*.85:y*.96;
+ return [[-side,y,front],[side,y,front],[-side,ry,rear],[side,ry,rear]];
+}
+export function cabinSpeakerMix(listener,speakers,opening=0,kind='luxury'){
+ const open=clamp(Number(opening)||0,0,1),p=listener?.p||[0,0,0],f=listener?.f||[0,0,1],up=listener?.up||[0,1,0],r=cross(f,up),norm=Math.hypot(...r)||1,right=r.map(v=>v/norm);
+ const rows=speakers.map((point,i)=>{const d=point.map((x,j)=>x-p[j]),dist=Math.hypot(...d),unit=d.map(v=>v/Math.max(.16,dist)),az=clamp(dot(unit,right),-1,1),ahead=clamp(dot(unit,f),-1,1),rear=i>=2,weight=(rear?(kind==='coach'?.90:.55):1)/(1+dist*.62);return {pan:clamp(az*.97,-.98,.98),gain:weight,hz:clamp(20000-6000*(1-ahead)*.5-1250*dist,kind==='coach'?5300:7200,20000),ahead,dist}});
+ const normGain=Math.sqrt(rows.reduce((n,r)=>n+r.gain*r.gain,0))||1;
+ for(const row of rows)row.gain=row.gain/normGain*.52*(.82+.18*Math.max(0,row.ahead));
+ return {speakers:rows,reflection:(kind==='coach'?.22:kind==='truck'?.14:.16)*(1-.72*open),bass:(kind==='coach'?2.8:2.1)*(1-.64*open),reflectionPan:clamp(-rows.reduce((n,r)=>n+r.pan*r.gain,0)*.35,-.3,.3)};
+}
+
+export function radioLeakLayout(kind,w,l,h){
+ const width=clamp(Number(w)||1.4,.4,3),length=clamp(Number(l)||3,1.2,15),height=clamp(Number(h)||1.1,.5,4);
+ if(kind==='motorcycle')return [[-width*.35,height*.55,length*.18],[width*.35,height*.55,length*.18]];
+ return [[-width*.49,height*.63,length*.28],[width*.49,height*.63,length*.28],[-width*.49,height*.63,-length*.28],[width*.49,height*.63,-length*.28]];
+}
+export function radioExteriorMix(eye,points,opening=0,kind='luxury',obstruction=0){
+ const o=clamp(Number(opening)||0,0,1),b=clamp(Number(obstruction)||0,0,1),coach=kind==='coach',bike=kind==='motorcycle',truck=kind==='truck';
+ const rows=points.map(p=>({p,d:Math.hypot(...p.map((x,j)=>x-eye[j]))}));
+ const d=Math.min(...rows.map(q=>q.d)),weights=rows.map(q=>1/(.4+q.d)**2),sum=weights.reduce((x,y)=>x+y,0)||1;
+ const position=[0,1,2].map(j=>rows.reduce((n,q,k)=>n+q.p[j]*weights[k],0)/sum);
+ const range=bike?18:coach?34:27,closed=bike?.40:coach?.055:truck?.045:.075;
+ const leak=closed+(bike?.07:coach?.53:.46)*o;
+ return {position,gain:leak*(1-b*.84)*Math.max(0,1-d/range)**2/(1+d*.17),hz:Math.max(280,(bike?12500:((coach?570:truck?680:900)+o*9500))*(1-b*.76)/(1+d*.038)),distance:d,bass:bike?-4:(coach?5:3)*(1-o)};
+}
+export function riderRadioProfile(helmet){return helmet?{hz:4800,bass:-3,gain:.77}:{hz:13500,bass:-2,gain:.88};}
+export function motorcycleListeningProfile(mounted,firstPerson,helmet){const local=!!mounted&&!!firstPerson;return {direct:local?(helmet?.70:.47):0,world:local?(helmet?.34:.60):1,hz:helmet&&local?3800:16000};}
