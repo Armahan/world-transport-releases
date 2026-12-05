@@ -1,0 +1,6 @@
+// Fictional game specimens. No identification, edibility or real-world gathering advice.
+export const specimenKinds=['flowerSample','herbSample','fungusSample'];
+const hash=(x,z,k)=>{let n=Math.imul(x,374761393)+Math.imul(z,668265263)+Math.imul(k,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296};
+export function natureSpecimen(x,z,day=Math.floor(Date.now()/86400000)){if(!Number.isSafeInteger(x)||!Number.isSafeInteger(z)||Math.abs(x)>1200000||Math.abs(z)>708333||!Number.isSafeInteger(day)||day<0)return null;return {id:`flora:${x}:${z}:${day}`,kind:specimenKinds[Math.floor(hash(x,z,1)*3)],lat:(z+.20+hash(x,z,2)*.6)*.00012,lon:(x+.20+hash(x,z,3)*.6)*.00015};}
+export function parseNatureSpecimen(id){if(typeof id!=='string')return null;const m=/^flora:(-?\d{1,7}):(-?\d{1,7}):(\d{1,6})$/.exec(id);if(!m)return null;const s=natureSpecimen(Number(m[1]),Number(m[2]),Number(m[3]));return s?.id===id?s:null;}
+export function natureSector(lat,lon,day=Math.floor(Date.now()/86400000)){if(!Number.isFinite(lat+lon)||Math.abs(lat)>85||Math.abs(lon)>180)return [];const x=Math.floor(lon/.00015),z=Math.floor(lat/.00012),out=[];for(let dx=-3;dx<=3;dx++)for(let dz=-3;dz<=3;dz++){const p=natureSpecimen(x+dx,z+dz,day);if(p&&Math.abs(p.lat)<=85&&Math.abs(p.lon)<=180)out.push(p);}return out;}

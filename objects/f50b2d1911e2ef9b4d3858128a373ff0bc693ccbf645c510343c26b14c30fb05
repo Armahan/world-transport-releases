@@ -1,0 +1,17 @@
+import {stepSportBall,launchSportBall} from './adventure-physics.js';
+import {equipment} from './adventure-catalog.js';
+const ballKinds=new Set(['ballFootball','ballBasket','ballVolley','ballTennis','shuttle','boules','golfBall','pingBall']);
+const racketBall={tennisRacket:'ballTennis',badmintonRacket:'shuttle',pingRacket:'pingBall',golfClub:'golfBall'};
+export function createAdventureSports(T,root,env){const bodies=new Map();let state=null,lastNetwork=-Infinity;
+ async function start(item){stop();state={item,charge:0,held:false,strokes:0};if(!ballKinds.has(item.kind)&&!racketBall[item.kind])return {ok:false,reason:'Prends un ballon, une balle ou une raquette.'};return {ok:true};}
+ function stop(){state=null;}
+ async function throwBall(item,power){const a=env.actor(),aim=env.aim();let ball=item;if(racketBall[item.kind]){const nearby=env.inventory.items.find(i=>i.kind===racketBall[item.kind]&&(i.where==='pack'||i.where==='hand'));if(!nearby)return env.notice('Charge une balle adaptée dans ton sac.');ball=nearby;}
+ if(ball.where!=='world'){const q=await env.mutate(ball,'world');if(!q.ok)return;}const p={x:a.x+Math.sin(a.heading)*.8,y:a.y+(ball.kind==='ballFootball'?.22:1.0),z:a.z+Math.cos(a.heading)*.8},body=launchSportBall(ball.kind,p,aim,power);if(bodies.size>=12)bodies.delete(bodies.keys().next().value);bodies.set(ball.id,body);if(ball.kind==='ballBasket')void env.sound('ball',a,.20,ball.id);if(state)state.strokes++;}
+ let lastPhysics=-Infinity;function background(now,dt){if(now===lastPhysics)return;lastPhysics=now;const a=env.actor()||env.focus();for(const [id,b]of bodies){const owned=env.inventory.find(id);if(!owned||owned.where!=='world'){bodies.delete(id);continue;}if(Math.hypot(b.x-a.x,b.z-a.z)>140){b.frozen=true;continue;}if(b.frozen)b.frozen=false;if(!b.sleeping)for(let t=0;t<dt;t+=.02)stepSportBall(b,Math.min(.02,dt-t),{ground:env.ground,water:env.water,blocked:(x,z,y)=>!env.ready(x,z)||env.blocked(x,z,y)});const model=env.models.get(id);if(model){if(model.root.parent!==root)root.add(model.root);model.root.position.set(b.x,b.y-b.radius*.7,b.z);model.root.rotation.x=b.spin||0;}owned.at=env.point({x:b.x,y:b.y-b.radius*.7,z:b.z,heading:0});if(now-lastNetwork>200)env.updateWorld(id,owned.at,{vx:b.vx,vy:b.vy,vz:b.vz});}if(now-lastNetwork>200)lastNetwork=now;}
+ function frame(now,dt,input){if(!state)return;const held=input.primary;if(held)state.charge=Math.min(1,state.charge+dt*.75);if(!held&&state.held){void throwBall(state.item,.15+state.charge*.85);state.charge=0;}state.held=held;
+  const a=env.actor();background(now,dt);
+  if(input.secondaryEdge){let nearest=null;for(const [id,b]of bodies)if(Math.hypot(b.x-a.x,b.z-a.z)<3&&(!nearest||b.y<nearest[1].y))nearest=[id,b];if(nearest){void env.take(nearest[0]);bodies.delete(nearest[0]);}}
+  env.hint('Sport libre · maintenir puis relâcher le clic : force et lancer / frappe · R : récupérer près de soi · '+state.strokes+' coups');
+ }
+ return {start,stop,frame,background,get active(){return !!state},presence:()=>state?{mode:'sport',phase:state.charge,lean:state.charge*.2}:null,pose:()=>state?{right:[.25,-.35+state.charge*.2,.2],left:[-.20,-.5,.25]}:{},diagnostics:()=>({active:state?.item.kind,bodies:bodies.size,awake:[...bodies.values()].filter(b=>!b.sleeping).length})};
+}

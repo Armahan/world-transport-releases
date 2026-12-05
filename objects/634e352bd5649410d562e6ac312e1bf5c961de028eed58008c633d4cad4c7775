@@ -1,0 +1,71 @@
+import {chooseSpecies,species,aggressiveSpecies,herdSpecies} from './exploration-fauna.js';
+import {region,coverBiome} from './world-nature.js';
+import {createArticulatedRagdoll,stepPlayerRagdoll} from './player-ragdoll.js';
+import {WILDLIFE_LIMIT,wildlifeMass,wildlifeContact,cleanWildlifeSnapshot} from './wildlife-network.js';
+const hash=(x,z,s=0)=>{let n=Math.imul(x|0,374761393)+Math.imul(z|0,668265263)+Math.imul(s,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function createWildlifeSimulation(env){
+ const animals=new Map(),hits=new Map();let lastScan=-Infinity,lastTick=0,sequence=0,remoteAt=-Infinity,world=null,lastPublish=-Infinity,snapshot=null,scanCursor=0,scanAnchor=null;
+ function clear(){animals.clear();hits.clear();snapshot=null;lastScan=remoteAt=lastPublish=-Infinity;lastTick=0;world=null;scanCursor=0;scanAnchor=null;}
+ function spawn(now,eye,o){
+  const geo=env.geo(eye.x,eye.z),cx=Math.floor(geo.lon*1800),cz=Math.floor(geo.lat*1800),targets=[],limit=o.network?.connected?WILDLIFE_LIMIT:24;
+  if(animals.size>=limit)return;
+  const anchor=cx+':'+cz;if(scanAnchor!==anchor){scanAnchor=anchor;scanCursor=0;}
+  // Deterministic permutation, bounded work per update rather than 121 candidates in one frame.
+  for(let n=0;n<16;n++){const q=(scanCursor++*37)%121,i=q%11-5,j=Math.floor(q/11)-5,gx=cx+i,gz=cz+j,seed=hash(gx,gz,190);if(seed>.42)continue;
+   const lat=(gz+hash(gx,gz,192))/1800,lon=(gx+hash(gx,gz,193))/1800,p=env.project(lat,lon),d=Math.hypot(p.x-eye.x,p.z-eye.z),id='fauna:'+gx+':'+gz;
+   if(d<Math.min(180,Math.max(24,(o.speed||0)*2.5+12))||d>270||animals.has(id)||!env.ready(p.x,p.z)||env.blocked(p.x,p.z)||env.water(p.x,p.z))continue;
+   const alt=env.ground(p.x,p.z),cover=env.cover(p.x,p.z);if(!Number.isFinite(alt)||![0,1,2,3,4,5,6,7,10,11,12,13].includes(cover))continue;
+   const road=env.road(p.x,p.z);if(road<(cover===5?2.8:cover===0?9:5))continue;
+   const bio=coverBiome(region(lat,lon,alt),cover),water=Math.abs(lat)>55&&alt<450?env.nearWater?.(p.x,p.z,150):null;bio.coast=cover===12||water?.kind==='coast';
+   const kind=chooseSpecies(bio,cover,hash(gx,gz,194),o.night>.5);if(!kind)continue;
+   const savanna=bio.key==='savanna'||['zebra','antelope','giraffe','elephant','rhino','ostrich','lion','hippo'].includes(kind),prob=kind==='penguin'?.90:savanna?.90:cover===5?.20:cover===0?.34:bio.key==='desert'?.26:.65;
+   if(hash(gx,gz,198)>prob)continue;
+   targets.push({id,kind,x:p.x,z:p.z,y:alt,lat,lon,yaw:seed*Math.PI*2,speed:0,scale:.86+hash(gx,gz,195)*.26,phase:hash(gx,gz,196)*30,mode:'graze',origin:{x:p.x,z:p.z},d});
+  }
+  targets.sort((a,b)=>a.d-b.d);for(const a of targets){if(animals.size>=limit)break;animals.set(a.id,a);
+   if(!herdSpecies.has(a.kind))continue;const count=a.kind==='penguin'?6:['zebra','antelope','elephant','giraffe','bison','sheep','cow'].includes(a.kind)?3+Math.floor(hash(Math.floor(a.lat*1800),Math.floor(a.lon*1800),201)*3):hash(Math.floor(a.lat*1800),Math.floor(a.lon*1800),197)>.40?2:1;
+   for(let i=1;i<count&&animals.size<limit;i++){const angle=i*2.39996,r=(a.kind==='penguin'?1.3:Math.max(2,species[a.kind][3]*1.3))*Math.sqrt(i),x=a.x+Math.sin(angle)*r,z=a.z+Math.cos(angle)*r,y=env.ground(x,z);if(!env.ready(x,z)||env.blocked(x,z)||env.water(x,z)||env.road(x,z)<4||!Number.isFinite(y)||Math.abs(y-a.y)>2)continue;const id=a.id+':'+i;if(!animals.has(id))animals.set(id,{...a,id,leader:a.id,x,z,y,scale:a.scale*(.82+.14*(i%3)),phase:a.phase+i*.7,origin:{x,z}});}
+  }
+ }
+ function impact(id,v){const a=animals.get(id);if(!a||a.ragdoll)return;const p=species[a.kind],cs=Math.cos(a.yaw),sn=Math.sin(a.yaw),points=[];
+  const add=(x,y,z,rad=.045)=>points.push({x:a.x+(x*cs+z*sn)*a.scale,y:a.y+y*a.scale,z:a.z+(z*cs-x*sn)*a.scale,vx:clamp(v.vx||0,-25,25),vy:clamp(v.vy||0,0,8),vz:clamp(v.vz||0,-25,25),rad,invMass:1/(wildlifeMass[a.kind]*([.25,.25,.10][points.length]??.0333))});
+  add(0,p[5]+p[2]*.35,-p[3]*.28,.13);add(0,p[5]+p[2]*.35,p[3]*.28,.13);add(0,p[4],p[3]*.55,.09);
+  for(let i=0;i<4;i++){const side=i%2?1:-1,z=i<2?p[3]*.32:-p[3]*.32;add(side*p[1]*.35,p[5],z);add(side*p[1]*.38,p[5]*.5,z+.05);add(side*p[1]*.4,.05,z+.1);}
+  const links=[[0,1],[1,2],[3,6],[9,12],[3,9],[6,12]];for(let i=0;i<4;i++){const j=3+i*3;links.push([i<2?1:0,j],[j,j+1],[j+1,j+2]);}a.ragdoll=createArticulatedRagdoll(points,links);a.mode='impact';a.speed=0;
+ }
+ function mark(id,now=performance.now()){const a=animals.get(id);if(!a||a.ragdoll||a.rag)return false;a.markUntil=now+30000;a.markAlarmUntil=now+5000;a.marked=true;return true;}
+ function ingest(data,now){const clean=cleanWildlifeSnapshot(data);if(!clean||snapshot&&clean.seq<=snapshot.seq)return;remoteAt=now;snapshot=clean;const keep=new Set();for(const q of clean.animals){keep.add(q.id);const p=clean.test?{x:q.x,z:q.z}:env.project(q.lat,q.lon);if(!Number.isFinite(p.x+p.z))continue;let a=animals.get(q.id);if(!a){a={...q,x:p.x,z:p.z,y:q.alt,phase:hash(q.id.length,Math.floor(q.lat*1800),4)*30};animals.set(q.id,a);}a.target={x:p.x,z:p.z,y:q.alt,yaw:q.yaw};Object.assign(a,{kind:q.kind,speed:q.speed,scale:q.scale,mode:q.mode,rag:q.rag});}for(const id of animals.keys())if(!keep.has(id))animals.delete(id);}
+ function pack(test){return {seq:++sequence,test,animals:[...animals.values()].slice(0,WILDLIFE_LIMIT).map(a=>{const g=env.geo(a.x,a.z),p=a.ragdoll?.points;return{id:a.id,kind:a.kind,lat:Math.round(g.lat*1e7)/1e7,lon:Math.round(g.lon*1e7)/1e7,alt:Math.round(a.y*100)/100,yaw:Math.round(a.yaw*1000)/1000,speed:Math.round(a.speed*100)/100,scale:Math.round(a.scale*1000)/1000,marked:a.markUntil>lastTick,mode:a.mode,rag:p?p.flatMap(q=>[clamp(q.x-a.x,-5,5),clamp(q.y-a.y,-5,5),clamp(q.z-a.z,-5,5)]):null,...(test?{x:a.x,z:a.z}:{})};})};}
+ function update(now,eye,o={}){
+  if(world!==o.worldKey){clear();world=o.worldKey;}const dt=lastTick?clamp((now-lastTick)/1000,0,.1):0;lastTick=now;
+  const authority=!o.network?.connected||o.network.host,shared=!o.network?.connected||o.network.supported;
+  if(!shared){animals.clear();return [];}
+  if(o.network?.connected&&authority&&animals.size>WILDLIFE_LIMIT){for(const id of [...animals.keys()].slice(WILDLIFE_LIMIT))animals.delete(id);}
+  if(!authority){if(now-remoteAt>1800){animals.clear();return [];}for(const a of animals.values())if(a.target){const t=1-Math.exp(-dt*12);a.x+=(a.target.x-a.x)*t;a.y+=(a.target.y-a.y)*t;a.z+=(a.target.z-a.z)*t;a.yaw+=Math.atan2(Math.sin(a.target.yaw-a.yaw),Math.cos(a.target.yaw-a.yaw))*t;}return [...animals.values()];}
+  for(const [id,a] of animals)if(Math.hypot(a.x-eye.x,a.z-eye.z)>330)animals.delete(id);
+  if(now-lastScan>140){lastScan=now;spawn(now,eye,o);}
+  const ragContact=[...animals.values()].some(a=>a.ragdoll)?env.ragdollContact?.():null,veh=env.vehicle?.(),vehicles=[...(veh?.active&&!veh.vehicleAbsent?[veh]:[]),...(o.vehicles||[])];
+  for(const a of animals.values()){
+   if(a.ragdoll){for(let left=dt;left>.0001;left-=.02)stepPlayerRagdoll(a.ragdoll,Math.min(.02,left),(x,z,y)=>({h:env.ready(x,z)?(env.ragdollGround?.(x,z,y)??env.ground(x,z)):a.y}),ragContact);const root=a.ragdoll.points[0];a.x=root.x;a.y=env.ground(root.x,root.z);a.z=root.z;if(a.ragdoll.age>12){a.ragdoll=null;a.mode='rest';a.restUntil=now+12000;}continue;}
+   let threat=eye,d=Math.hypot(a.x-eye.x,a.z-eye.z);for(const p of o.peers||[]){const dd=Math.hypot(a.x-p.x,a.z-p.z);if(dd<d){threat=p;d=dd;}}
+   const alert=(o.speed||0)>10?38:14,noise=!!o.horn||!!o.headlights&&o.night>.5&&d<45;
+   let targetVehicle=null,vd=Infinity;const aggressive=aggressiveSpecies.has(a.kind);if(aggressive)for(const v of vehicles){if(Math.hypot(v.vx,v.vz)>=5)continue;const q=Math.hypot(a.x-v.x,a.z-v.z);if(q<vd){vd=q;targetVehicle=v;}}const canCharge=aggressive&&!noise&&Math.min(d,vd)<19&&((a.phase%3)<1.9||['elephant','rhino','hippo','polarBear'].includes(a.kind));
+   if(a.markAlarmUntil>now){a.mode='flee';a.yaw=Math.atan2(a.x-threat.x,a.z-threat.z);a.speed=species[a.kind][8]*.8;}
+   else if(canCharge&&now>(a.restUntil||0)){const target=targetVehicle&&vd<22&&vd<d+2?targetVehicle:threat,td=Math.hypot(a.x-target.x,a.z-target.z);a.yaw=Math.atan2(target.x-a.x,target.z-a.z);let stop=.85;if(target===targetVehicle){const delta=a.yaw-target.yaw,cs=Math.abs(Math.cos(delta)),sn=Math.abs(Math.sin(delta)),radius=Math.min(target.l*.5/Math.max(.001,cs),target.w*.5/Math.max(.001,sn));stop=Math.max(.5,radius+Math.min(1.0,species[a.kind][1]*.45)-.10);}a.mode=td<stop+4?'attack':'alert';a.speed=td<=stop?0:Math.min(td<stop+4?3.2:4.5,species[a.kind][8]);}
+   else if((a.kind==='dog'||a.kind==='cat')&&!noise&&d<9&&o.foot){a.mode='social';a.yaw=Math.atan2(threat.x-a.x,threat.z-a.z);a.speed=d>2?1.1:0;}
+   else if(d<alert||noise&&d<70){a.mode='flee';a.yaw=Math.atan2(a.x-threat.x,a.z-threat.z);a.speed=species[a.kind][8];}
+   else{const cycle=(now*.001+a.phase)%32;a.mode=a.restUntil>now||cycle<6?'rest':cycle<20?'graze':'walk';a.speed=a.mode==='walk'?Math.min(1.3,species[a.kind][8]*.22):0;a.yaw+=Math.sin(now*.0003+a.phase)*dt*.15;const leader=animals.get(a.leader);if(leader&&Math.hypot(a.x-leader.x,a.z-leader.z)>7){a.yaw=Math.atan2(leader.x-a.x,leader.z-a.z);a.speed=.8;}if(Math.hypot(a.x-a.origin.x,a.z-a.origin.z)>45)a.yaw=Math.atan2(a.origin.x-a.x,a.origin.z-a.z);}
+   if(a.speed<=.001){a.moveElapsed=0;continue;}const elapsed=clamp((a.moveElapsed||0)+dt,0,.12);a.moveElapsed=elapsed;const interval=d<35?.033:d<100?.066:.10;if(elapsed<interval)continue;a.moveElapsed=0;const x=a.x+Math.sin(a.yaw)*a.speed*elapsed,z=a.z+Math.cos(a.yaw)*a.speed*elapsed;if(!env.ready(x,z)){a.speed=0;continue;}const y=env.ground(x,z),road=env.road(x,z);
+   // A fleeing animal may cross an ordinary road. Never traverse a bridge, wall or unloaded cell.
+   if(!env.blocked(x,z)&&!env.water(x,z)&&Number.isFinite(y)&&Math.abs(y-a.y)<.65&&(road>1.5||['flee','attack','alert','social'].includes(a.mode)&&env.crossable?.(x,z))){a.x=x;a.z=z;a.y=y;}else{a.yaw+=elapsed*4;a.speed=0;}
+  }
+  if(o.network?.connected&&now-lastPublish>200){lastPublish=now;o.network.publish(pack(o.test));}
+  return [...animals.values()];
+ }
+ function contacts(now,vehicle,network){for(const a of animals.values()){
+  if(now-(hits.get(a.id)??-Infinity)<(network?.connected?450:2500)||Math.hypot(a.x-vehicle.x,a.z-vehicle.z)>Math.max(vehicle.w,vehicle.l)*.75+5)continue;const geo=env.geo(a.x,a.z),hit=wildlifeContact(vehicle,{...a,...geo,alt:a.y},!!vehicle.test);if(!hit)continue;
+  if(hits.size>64)hits.clear();if(network?.connected){if(network.supported&&network.hit(a.id)!==false)hits.set(a.id,now);}else{hits.set(a.id,now);env.collision?.({...hit,material:'animal'});if(!hit.attack)impact(a.id,{vx:vehicle.vx*.6,vy:1.2,vz:vehicle.vz*.6});}
+ }}
+ return {update,ingest,impact,mark,contacts,clear,pack,animals,diagnostics:()=>({animals:animals.size,ragdolls:[...animals.values()].filter(a=>a.ragdoll||a.rag).length,remoteAge:remoteAt<0?null:lastTick-remoteAt})};
+}
