@@ -1,0 +1,37 @@
+// Shared, DOM-free, bounded cosmetic contract. No URL or SVG execution.
+export const LIVERY_CAPABILITY='livery-v1';
+export const LIVERY_LIMIT=30000, MAX_LAYERS=72;
+export const LIVERY_SHAPES=['brush','rectangle','circle','triangle','stripe','chevron','star','lightning','heart','text','image'];
+export const LIVERY_VEHICLES=['luxury','coach','truck','escalade_v','cybertruck','bicycle','motorcycle','scooter','skateboard'];
+const clamp=(v,a,b,d)=>Number.isFinite(v)?Math.round(Math.min(b,Math.max(a,v))*10000)/10000:d;
+const color=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v)?v.toLowerCase():'#ffffff';
+function safeRaster(data){
+ if(typeof data!=='string'||data.length>20000||!/^data:image\/(?:webp|png);base64,[A-Za-z0-9+/]+={0,2}$/.test(data))return false;
+ try{const b=atob(data.slice(data.indexOf(',')+1)),u=i=>b.charCodeAt(i),le=(i,n)=>{let v=0;for(let k=0;k<n;k++)v+=u(i+k)*2**(8*k);return v;},be=(i,n)=>{let v=0;for(let k=0;k<n;k++)v=v*256+u(i+k);return v;};let w=0,h=0;
+ if(b.startsWith('\x89PNG\r\n\x1a\n')&&b.slice(12,16)==='IHDR'){w=be(16,4);h=be(20,4);}
+ else if(b.slice(0,4)==='RIFF'&&b.slice(8,12)==='WEBP'){const k=b.slice(12,16);if(k==='VP8X'){w=1+le(24,3);h=1+le(27,3);}else if(k==='VP8L'&&u(20)===0x2f){const q=le(21,4);w=1+(q&16383);h=1+((q>>>14)&16383);}else if(k==='VP8 '&&u(23)===0x9d&&u(24)===1&&u(25)===0x2a){w=le(26,2)&16383;h=le(28,2)&16383;}}
+ return Number.isInteger(w)&&Number.isInteger(h)&&w>0&&h>0&&w<=512&&h<=512;}catch{return false;}
+}
+export function sanitizeLivery(input){
+ if(!Array.isArray(input))return [];
+ const out=[];let bytes=2;
+ for(const v of input.slice(0,MAX_LAYERS)){
+  if(!v||typeof v!=='object'||!LIVERY_SHAPES.includes(v.kind)||v.mesh!=='body'||!Number.isInteger(v.face)||v.face<0||v.face>5)continue;
+  const a={kind:v.kind,mesh:v.mesh,face:v.face,x:clamp(v.x,0,1,.5),y:clamp(v.y,0,1,.5),w:clamp(v.w,.005,3,.2),h:clamp(v.h,.005,3,.2),angle:clamp(v.angle,-180,180,0),color:color(v.color),opacity:clamp(v.opacity,.05,1,1)};
+  if(v.kind==='brush'){if(!Array.isArray(v.points))continue;a.points=v.points.slice(0,128).filter(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)).map(p=>p.map(x=>clamp(x,0,1,0)));if(!a.points.length)continue;}
+  if(v.kind==='text'){a.text=typeof v.text==='string'?v.text.replace(/[\u0000-\u001f\u007f]/g,'').slice(0,80):'';a.font=['bold','serif','mono','italic'].includes(v.font)?v.font:'bold';if(!a.text)continue;}
+  if(v.kind==='image'){if(!safeRaster(v.image))continue;a.image=v.image;a.tint=!!v.tint;}
+  if(v.flip)a.flip=true;
+  const n=encodeURIComponent(JSON.stringify(a)).replace(/%[0-9A-F]{2}/g,'x').length+1;if(bytes+n>LIVERY_LIMIT)break;bytes+=n;out.push(a);
+ }
+ return out;
+}
+export function liveryPacket(m){if(!m||!LIVERY_VEHICLES.includes(m.vehicle)||!Array.isArray(m.layers))return null;return {vehicle:m.vehicle,layers:sanitizeLivery(m.layers)}}
+export function acceptLivery({m,ws,room,now,send,broadcast}){
+ if(m.type!=='livery')return false;
+ if(m.world!==room.version||!room.world||now-(ws.liveryAt??-Infinity)<500)return true;
+ const packet=liveryPacket(m);if(!packet||ws.state?.vehicle!==packet.vehicle)return true;
+ ws.liveryAt=now;const key=JSON.stringify(packet);if(Number.isSafeInteger(m.revision))send(ws,{type:'liveryAck',world:room.version,revision:m.revision});if(ws.livery?.key===key)return true;
+ ws.livery={key,...packet,world:room.version};broadcast(room,{type:'livery',id:ws.id,world:room.version,...packet},ws);return true;
+}
+export function sendExistingLiveries(ws,room,send){for(const p of room)if(p!==ws&&p.livery?.world===room.version&&p.livery.vehicle===p.state?.vehicle)send(ws,{type:'livery',id:p.id,world:room.version,vehicle:p.livery.vehicle,layers:p.livery.layers});}

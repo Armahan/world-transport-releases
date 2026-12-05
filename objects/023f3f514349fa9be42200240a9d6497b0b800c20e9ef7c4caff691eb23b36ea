@@ -1,0 +1,88 @@
+import {sanitizeLivery} from './livery-contract.js';
+const layouts=new WeakMap(),stores=new WeakMap(),geometryOwners=new WeakMap(),imageCache=new Map();
+const forbidden=/interior|inner|dashboard|cockpit|seat|upholstery|headliner|ceiling|footwell|carpet|pedal|steering|control|screen|display|stitch|ambient|reading|garage_mat|speaker|belt|visor|console|instrument|door_card|glass|window|lamp|emissive|tire|tyre|rubber/i;
+function eligible(o){const m=o.material;return o.isMesh&&!o.isInstancedMesh&&!Array.isArray(m)&&m?.isMeshStandardMaterial&&m.userData?.garagePaint===true&&!m.transparent&&!m.userData?.roadGlass&&!m.userData?.coachGlass&&!forbidden.test((o.name||'')+' '+(m.name||''))&&o.geometry?.attributes?.normal&&o.geometry?.attributes?.position;}
+export function faceUV(p,n){const a=Math.abs(n.x),b=Math.abs(n.y),c=Math.abs(n.z);
+ if(a>=b&&a>=c)return n.x>=0?{face:0,x:1-p.z,y:p.y}:{face:1,x:p.z,y:p.y};
+ if(b>=c)return n.y>=0?{face:2,x:p.x,y:1-p.z}:{face:3,x:p.x,y:p.z};
+ return n.z>=0?{face:4,x:p.x,y:p.y}:{face:5,x:1-p.x,y:p.y};
+}
+// Canonical rest coordinates survive panel animation and crash subdivision.
+export function rememberLiveryLayout(T,root,anchor=root?.userData?.remoteRoad?.ch||root,rest=[]){
+ if(!root||layouts.has(root))return layouts.get(root);
+ root.updateWorldMatrix(true,true);const inv=anchor.matrixWorld.clone().invert(),byMesh=new Map();
+ for(const r of rest||[]){const o=r.m||r.o;if(o&&r.base?.length===o.geometry?.attributes?.position?.count*3)byMesh.set(o,r);}
+ const rows=new Map();root.traverse(o=>{if(!eligible(o))return;const r=byMesh.get(o),rel=r?.rel?.clone()||inv.clone().multiply(o.matrixWorld);rows.set(o,{rel,normal:new T.Matrix3().getNormalMatrix(rel),rest:r});});
+ const layout={rows,min:null,size:null};layouts.set(root,layout);return layout;
+}
+function bake(T,root,rest=[]){
+ const layout=rememberLiveryLayout(T,root);if(!layout||layout.size)return layout;
+ const byMesh=new Map();for(const r of rest||[]){const o=r.m||r.o;if(o&&r.base?.length===o.geometry?.attributes?.position?.count*3)byMesh.set(o,r);}
+ const box=new T.Box3(),v=new T.Vector3(),n=new T.Vector3();box.makeEmpty();
+ for(const [o,row] of layout.rows){if(!eligible(o))continue;let g=o.geometry;if(geometryOwners.has(g)&&geometryOwners.get(g)!==o){g=g.clone();o.geometry=g;}geometryOwners.set(g,o);
+  const pa=g.attributes.position,na=g.attributes.normal,r=byMesh.get(o)||row.rest,base=r?.base?.length===pa.count*3?r.base:null,normals=r?.normalBase||r?.baseNormal,normalBase=normals?.length===na.count*3?normals:null;
+  const p=new Float32Array(pa.count*3),q=new Float32Array(pa.count*3);
+  for(let i=0;i<pa.count;i++){if(base)v.fromArray(base,i*3);else v.fromBufferAttribute(pa,i);v.applyMatrix4(row.rel);v.toArray(p,i*3);box.expandByPoint(v);if(normalBase)n.fromArray(normalBase,i*3);else n.fromBufferAttribute(na,i);n.applyMatrix3(row.normal).normalize().toArray(q,i*3);}
+  g.setAttribute('wtLiveryPosition',new T.BufferAttribute(p,3));g.setAttribute('wtLiveryNormal',new T.BufferAttribute(q,3));
+ }
+ if(box.isEmpty()){box.min.set(0,0,0);box.max.set(1,1,1);}
+ layout.min=box.min;layout.size=box.getSize(new T.Vector3());layout.size.set(Math.max(layout.size.x,1e-5),Math.max(layout.size.y,1e-5),Math.max(layout.size.z,1e-5));return layout;
+}
+export function pickLivery(T,root,camera,x,y){
+ if(!root)return null;root.updateWorldMatrix(true,true);camera.updateMatrixWorld();const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2(x/innerWidth*2-1,1-y/innerHeight*2),camera);
+ const layout=bake(T,root);if(!layout)return null;
+ for(const hit of ray.intersectObject(root,true)){let visible=true;for(let o=hit.object;o;o=o.parent){if(!o.visible){visible=false;break;}if(o===root)break;}if(!visible||!hit.object.isMesh)continue;
+  const o=hit.object,row=layout.rows.get(o);if(!row||!hit.face)return null;
+  const a=o.geometry.getAttribute('wtLiveryPosition'),n=o.geometry.getAttribute('wtLiveryNormal'),pos=o.geometry.attributes.position,f=hit.face;if(!a||!n)return null;
+  const local=o.worldToLocal(hit.point.clone()),u=new T.Vector3().fromBufferAttribute(pos,f.a),v=new T.Vector3().fromBufferAttribute(pos,f.b),w=new T.Vector3().fromBufferAttribute(pos,f.c),bary=new T.Vector3();
+  T.Triangle.getBarycoord(local,u,v,w,bary);if(![bary.x,bary.y,bary.z].every(Number.isFinite))return null;
+  const blend=attr=>new T.Vector3().fromBufferAttribute(attr,f.a).multiplyScalar(bary.x).addScaledVector(new T.Vector3().fromBufferAttribute(attr,f.b),bary.y).addScaledVector(new T.Vector3().fromBufferAttribute(attr,f.c),bary.z);
+  const p=blend(a).sub(layout.min).divide(layout.size),normal=blend(n).normalize(),uv=faceUV(p,normal);
+  return {mesh:'body',face:uv.face,x:Math.max(0,Math.min(1,uv.x)),y:Math.max(0,Math.min(1,uv.y))};
+ }return null;
+}
+function imageFor(data,onReady){let row=imageCache.get(data);if(row){if(!row.ready&&!row.failed)row.listeners.add(onReady);return row.ready?row.img:null;}if(imageCache.size>=24)imageCache.delete(imageCache.keys().next().value);const img=new Image();row={img,ready:false,failed:false,listeners:new Set([onReady])};imageCache.set(data,row);img.onload=()=>{row.ready=img.naturalWidth<=1024&&img.naturalHeight<=1024;row.failed=!row.ready;for(const f of row.listeners)f();row.listeners.clear()};img.onerror=()=>{row.failed=true;row.listeners.clear()};img.src=data;return null;}
+function path(ctx,pts){ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();}
+function drawLayer(ctx,l,refresh,SIDE){
+ const tx=(l.face%3)*SIDE,ty=Math.floor(l.face/3)*SIDE;
+ ctx.save();ctx.beginPath();ctx.rect(tx,ty,SIDE,SIDE);ctx.clip();ctx.globalAlpha=l.opacity;ctx.fillStyle=ctx.strokeStyle=l.color;
+ if(l.kind==='brush'){ctx.lineWidth=l.w*SIDE;ctx.lineCap=ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<l.points.length;i++){const [x,y]=l.points[i],px=tx+x*SIDE,py=ty+(1-y)*SIDE;i?ctx.lineTo(px,py):ctx.moveTo(px,py);if(l.points.length===1){ctx.lineTo(px+.01,py+.01)}}ctx.stroke();ctx.restore();return;}
+ ctx.translate(tx+l.x*SIDE,ty+(1-l.y)*SIDE);ctx.rotate(l.angle*Math.PI/180);ctx.scale(l.w*SIDE*(l.flip?-1:1),l.h*SIDE);
+ switch(l.kind){
+ case 'rectangle':ctx.fillRect(-.5,-.5,1,1);break;
+ case 'circle':ctx.beginPath();ctx.ellipse(0,0,.5,.5,0,0,Math.PI*2);ctx.fill();break;
+ case 'triangle':path(ctx,[[0,-.5],[.5,.5],[-.5,.5]]);break;
+ case 'stripe':path(ctx,[[-.5,.18],[.2,-.5],[.5,-.18],[-.2,.5]]);break;
+ case 'chevron':path(ctx,[[-.5,-.5],[0,-.12],[.5,-.5],[.5,-.12],[0,.5],[-.5,-.12]]);break;
+ case 'lightning':path(ctx,[[.13,-.5],[-.42,.09],[-.07,.09],[-.22,.5],[.45,-.13],[.08,-.13]]);break;
+ case 'star':path(ctx,Array.from({length:10},(_,i)=>{const a=i*Math.PI/5-Math.PI/2,r=i%2?.2:.5;return [Math.cos(a)*r,Math.sin(a)*r]}));break;
+ case 'heart':ctx.beginPath();ctx.moveTo(0,.47);ctx.bezierCurveTo(-1,-.18,-.34,-.81,0,-.21);ctx.bezierCurveTo(.34,-.81,1,-.18,0,.47);ctx.fill();break;
+ case 'text':{const font={bold:'900 100px system-ui',serif:'700 100px Georgia',mono:'700 100px monospace',italic:'italic 800 100px system-ui'}[l.font];ctx.save();ctx.font=font;ctx.textBaseline='middle';ctx.textAlign='center';const width=Math.max(1,ctx.measureText(l.text).width);ctx.scale(.95/width,.01);ctx.fillText(l.text,0,0);ctx.restore();break;}
+ case 'image':{const img=imageFor(l.image,refresh);if(img){if(l.tint){const tmp=document.createElement('canvas');tmp.width=tmp.height=256;const p=tmp.getContext('2d');p.drawImage(img,0,0,256,256);p.globalCompositeOperation='source-in';p.fillStyle=l.color;p.fillRect(0,0,256,256);ctx.drawImage(tmp,-.5,-.5,1,1);}else ctx.drawImage(img,-.5,-.5,1,1);}break;}
+ }
+ ctx.restore();
+}
+function clonePaint(source,texture,layout){
+ const material=source.clone(),prior=source.onBeforeCompile,key=source.customProgramCacheKey();
+ material.onBeforeCompile=function(s,r){prior?.call(this,s,r);s.uniforms.wtLiveryMap={value:texture};s.uniforms.wtLiveryMin={value:layout.min};s.uniforms.wtLiverySize={value:layout.size};
+ s.vertexShader='attribute vec3 wtLiveryPosition,wtLiveryNormal; uniform vec3 wtLiveryMin,wtLiverySize; varying vec3 wtLivP,wtLivN;\n'+s.vertexShader;
+ s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwtLivP=(wtLiveryPosition-wtLiveryMin)/wtLiverySize; wtLivN=wtLiveryNormal;');
+ s.fragmentShader='uniform sampler2D wtLiveryMap; varying vec3 wtLivP,wtLivN;\n'+s.fragmentShader;
+ s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+
+ 'vec3 lp=clamp(wtLivP,0.0,1.0),ln=wtLivN,la=abs(ln); vec2 lu; float lf;'+
+ 'if(la.x>=la.y&&la.x>=la.z){if(ln.x>=0.0){lf=0.0;lu=vec2(1.0-lp.z,lp.y);}else{lf=1.0;lu=vec2(lp.z,lp.y);}}else if(la.y>=la.z){if(ln.y>=0.0){lf=2.0;lu=vec2(lp.x,1.0-lp.z);}else{lf=3.0;lu=vec2(lp.x,lp.z);}}else{if(ln.z>=0.0){lf=4.0;lu=vec2(lp.x,lp.y);}else{lf=5.0;lu=vec2(1.0-lp.x,lp.y);}}'+
+ 'vec2 lt=vec2(mod(lf,3.0),floor(lf/3.0)); vec2 luv=(lt+clamp(vec2(lu.x,1.0-lu.y),vec2(.002),vec2(.998)))/vec2(3.0,2.0);vec4 lc=texture2D(wtLiveryMap,luv);diffuseColor.rgb=mix(diffuseColor.rgb,lc.rgb,lc.a);');
+ };material.customProgramCacheKey=()=>key+'|wt-livery-body-v2';material.needsUpdate=true;return material;
+}
+function createEntry(T,layout,side){
+ const canvas=document.createElement('canvas');canvas.width=side*3;canvas.height=side*2;const ctx=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas);texture.flipY=false;texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;texture.magFilter=T.LinearFilter;
+ const clones=new Map(),rows=[];for(const [o] of layout.rows){if(!eligible(o)||!o.geometry.getAttribute('wtLiveryPosition'))continue;const source=o.material;let material=clones.get(source);if(!material){material=clonePaint(source,texture,layout);clones.set(source,material);}o.material=material;rows.push({o,source,material});}
+ return {side,rows,clones,texture,ctx,key:'',layers:[]};
+}
+export function clearLivery(root){const e=stores.get(root);if(!e)return;for(const r of e.rows)if(r.o.material===r.material)r.o.material=r.source;for(const m of e.clones.values())m.dispose();e.texture.dispose();e.dead=true;stores.delete(root);}
+export function applyLivery(T,root,input,{remote=false,rest=[]}={}){
+ if(!root)return;const layers=sanitizeLivery(input);if(!layers.length){clearLivery(root);return;}
+ const layout=bake(T,root,rest);if(!layout)return;let e=stores.get(root);if(!e){e=createEntry(T,layout,remote?256:512);stores.set(root,e);}
+ const fingerprint=JSON.stringify(layers);if(e.key===fingerprint)return;e.key=fingerprint;e.layers=layers;
+ const refresh=()=>{if(e.dead)return;e.ctx.clearRect(0,0,e.side*3,e.side*2);for(const l of e.layers)drawLayer(e.ctx,l,refresh,e.side);e.texture.needsUpdate=true;};refresh();
+}
