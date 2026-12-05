@@ -1,0 +1,8 @@
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,Number.isFinite(x)?x:0));
+export function skatePoseTargets(s={}){
+ const speed=Math.abs(s.speed||0),turn=clamp(s.carveInput??(s.steer||0)*2.5,-1,1),g=clamp(s.latG||0,-1.2,1.2),moving=clamp(speed/2,0,1),air=!!s.airborne,brake=clamp(s.brakeBlend||0,0,1),push=clamp(s.pushBlend||0,0,1),land=clamp(s.landing||0,0,1),maneuver=Math.max(s.pivotBlend||0,s.reverseBlend||0);
+ const lean=air?0:clamp(Math.atan2(g,1)*1.12+turn*(.18+.16*moving),-.91,.91);
+ const tuck=clamp((speed-2.5)/15,0,1),crouch=clamp(.05+.35*tuck+.16*Math.abs(lean)+.13*brake+.17*land+.10*push+(air?.12:0),.04,.60);
+ return {lean,tuck,crouch,hipSide:Math.sin(lean)*(.20+.10*tuck),shoulderSide:Math.sin(lean)*.48,forward:.07+.35*tuck+.11*push-.16*brake,armSpread:clamp(.10+.80*Math.abs(lean)+.65*brake+.4*land+.55*maneuver+(air?.72:0),0,1)};
+}
+export function stepSkatePose(previous,target,dt){if(!previous)return {...target};const t=1-Math.exp(-Math.max(0,Math.min(.1,dt||1/60))*11);return Object.fromEntries(Object.keys(target).map(k=>[k,(previous[k]??target[k])+(target[k]-(previous[k]??target[k]))*t]));}

@@ -1,0 +1,2 @@
+const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(n)?n:0));
+export function motionWindPlan(o={}){const speed=Math.abs(Number(o.speed)||0),exposure=clamp(o.exposure),helmet=o.helmet===true,air=Math.max(0,speed-.85),level=clamp(Math.pow(air/42,.92),0,1)*exposure*(helmet?.68:1)*.52,t=clamp((speed-10)/29);return {light:level*Math.cos(t*Math.PI/2),fast:level*Math.sin(t*Math.PI/2),cutoff:Math.max(350,Math.min(16000,(1200+speed*235)*(helmet?.57:1)*(.20+.80*exposure))),rate:clamp(.75+speed*.019,.75,1.85)};}
