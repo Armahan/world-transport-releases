@@ -1,0 +1,22 @@
+// Continuous optical medium. Neither camera shadow nor ray-wide contrast gates sunlight.
+const unit=x=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):0;
+export function smooth(a,b,v){const t=unit((v-a)/(b-a));return t*t*(3-2*t);}
+export function scatteringProfile({mist=0,rain=0,cloud=0,sunHeight=0,day=1,forest=false,cabin=false}={}){
+ const moisture=unit(unit(mist)+unit(rain)*.25);
+ const airborne=smooth(.04,.90,moisture);
+ const daylight=smooth(.005,.09,sunHeight)*smooth(.02,.20,unit(day));
+ const solarWeather=1-smooth(.40,.98,unit(cloud));
+ // The medium does not follow the observer's biome or shadow. At equal weather,
+ // identical world rays have identical radiance, including across forest edges.
+ const sigma=.000035+.022*airborne;
+ return {airborne,shaftMedium:airborne,sigma,daylight,solarWeather,skyWeather:smooth(.30,.85,unit(cloud))*smooth(.02,.20,unit(day)),forest:forest?1:0,interior:cabin?1:0};
+}
+export function solarPhase(mu){const x=Math.max(0,Math.min(1,mu));return .12+.46*x*x+.85*x**8;}
+export function solarSegment(sigma,start,length,lit=1,coverage=1){return Math.exp(-sigma*Math.max(0,start))*(-Math.expm1(-sigma*Math.max(0,length)))*unit(lit)*unit(coverage);}
+export function eyeExposureTarget(luminance,day=1,rain=0,cloud=0){return Math.max(.5,Math.min(2,Math.pow((.065+.155*unit(day))*(1-.18*unit(rain)-.08*unit(cloud))/Math.max(.006,luminance),.56)));}
+export function adaptExposure(previous,target,dt){const t=-Math.expm1(-Math.max(0,dt)/(target<previous?.55:1.5));return Math.exp(Math.log(previous)+(Math.log(target)-Math.log(previous))*t);}
+export function encodeExposure(exposure){return unit((Math.log2(Math.max(.5,Math.min(2,exposure)))+1)/2);}
+export function decodeExposure(encoded){return 2**(2*unit(encoded)-1);}
+// Fixed-point RG encoding avoids a one-byte or half-float adaptation staircase.
+export function packExposure(encoded){const n=Math.round(unit(encoded)*65535);return [n>>8,n&255];}
+export function unpackExposure(bytes){return (bytes[0]*256+bytes[1])/65535;}
