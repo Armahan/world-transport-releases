@@ -1,0 +1,38 @@
+import {actorMetres} from './actor-scale.js';
+// Optional protocol-6 vehicle extension, shared by both authorities and all clients.
+const clamp=(v,a,b,d=0)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;
+const angle=v=>Number.isFinite(v)?Math.atan2(Math.sin(v),Math.cos(v)):0;
+export const BICYCLE_CAPABILITY='bicycle-v1';
+export const MOTORCYCLE_CAPABILITY='motorcycle-v1';
+export const SCOOTER_CAPABILITY='scooter-v1';
+export const SCOOTER_BODY=Object.freeze({mass:107,w:actorMetres(.54),l:actorMetres(1.25),h:actorMetres(1.85)});
+export const MOTORCYCLE_BODY=Object.freeze({mass:280,w:actorMetres(.8),l:actorMetres(2.15),h:actorMetres(1.7)});
+export const BICYCLE_BODY=Object.freeze({mass:91,w:actorMetres(.64),l:actorMetres(1.9),h:actorMetres(1.8)});
+export function sanitizeBicycleState(raw={}){if(!raw||typeof raw!=='object')raw={};const out={};for(const [k,min,max,def]of [['steer',-.7,.7,0],['frontSag',0,.25,.045],['rearSag',0,.25,.045],['cadence',0,300,0],['watts',0,2500,0],['stamina',0,1,1],['effort',0,1,0],['weight',-1,1,0],['tuck',0,1,0],['gear',0,11,0]])out[k]=clamp(raw[k],min,max,def);out.gear=Math.round(out.gear);for(const k of ['frontWheel','rearWheel','pedal'])out[k]=angle(raw[k]);for(const k of ['stand','fall','foot','lights','highBeam','helmetOn','airborne'])out[k]=raw[k]===true;out.rider=sanitizeCycleRider(raw.rider);out.mounted=out.rider?out.rider.mode==='mounted':raw.mounted!==false;for(const [k,min,max] of [['signal',-1,2],['riderLean',-1.6,1.6],['riderCompression',0,1],['brakeFront',0,1],['brakeRear',0,1],['shiftDelay',0,2],['fuel',0,100],['battery',0,1]])if(Number.isFinite(raw[k]))out[k]=clamp(raw[k],min,max);out.damage=Object.fromEntries(['frame','fork','shock','frontTyre','rearTyre','chain','brakes'].map(k=>[k,clamp(raw.damage?.[k],0,1,1)]));return out;}
+// Rider coordinates have their own geographic origin; never derive detached pose from the moving bike.
+const finite3=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
+const round=v=>Math.round(v*1000)/1000;
+const wrapLon=v=>((v+180)%360+360)%360-180;
+export function sanitizeCycleRider(raw){
+ if(!raw||!['mounted','foot','ragdoll'].includes(raw.mode))return null;
+ const out={mode:raw.mode};if(raw.mode==='mounted')return out;
+ if(![raw.lat,raw.lon,raw.alt,raw.x,raw.z].every(Number.isFinite)||Math.abs(raw.lat)>85||Math.abs(raw.lon)>180||Math.abs(raw.alt)>10000||Math.abs(raw.x)>1e8||Math.abs(raw.z)>1e8)return null;
+ Object.assign(out,{lat:raw.lat,lon:raw.lon,alt:round(raw.alt),x:round(raw.x),z:round(raw.z),yaw:angle(raw.yaw),phase:angle(raw.phase),speed:clamp(raw.speed,0,20),moving:raw.moving===true,grounded:raw.grounded!==false,carryTool:raw.carryTool===true});
+ if(raw.mode==='ragdoll'){if(!Array.isArray(raw.joints)||raw.joints.length!==45||!raw.joints.every(v=>Number.isFinite(v)&&Math.abs(v)<=4)||raw.joints.slice(0,3).some(v=>Math.abs(v)>.001))return null;out.joints=raw.joints.map(round);}
+ return out;
+}
+export function cycleRiderState(s,geo){
+ if(s.riderCrash?.points?.length===15&&s.riderCrash.points.every(finite3)){const points=s.riderCrash.points,hip=points[0],p=geo(hip.x,hip.z);return sanitizeCycleRider({mode:'ragdoll',...p,lon:wrapLon(p.lon),x:hip.x,z:hip.z,alt:hip.y,yaw:s.yaw,joints:points.flatMap(q=>[q.x-hip.x,q.y-hip.y,q.z-hip.z])});}
+ if(s.mounted)return {mode:'mounted'};
+ const a=s.recoveredAt;if(!finite3(a))return null;const p=geo(a.x,a.z);return sanitizeCycleRider({mode:'foot',...p,lon:wrapLon(p.lon),x:a.x,z:a.z,alt:a.y,yaw:a.heading,phase:a.phase,speed:a.speed,moving:a.moving,grounded:a.grounded,carryTool:s.carryTool});
+}
+export function cycleRiderWorld(r,test,project){r=sanitizeCycleRider(r);if(!r||r.mode==='mounted')return null;const p=test?r:project(r.lat,r.lon);if(!p||![p.x,p.z].every(Number.isFinite))return null;return {...r,x:p.x,y:r.alt,z:p.z};}
+export function blendCycleRider(previous,target,dt){
+ if(!target)return null;if(!previous||previous.mode!==target.mode||Math.hypot(previous.x-target.x,previous.y-target.y,previous.z-target.z)>20)return {...target,joints:target.joints?.slice()};
+ const k=1-Math.exp(-Math.max(0,Math.min(.2,dt))*20),lerp=(a,b)=>a+(b-a)*k;
+ return {...target,x:lerp(previous.x,target.x),y:lerp(previous.y,target.y),z:lerp(previous.z,target.z),yaw:previous.yaw+angle(target.yaw-previous.yaw)*k,phase:previous.phase+angle(target.phase-previous.phase)*k,joints:target.joints?.map((v,i)=>lerp(previous.joints?.[i]??v,v))};
+}
+export function cycleRagdollPoints(r){return r?.mode==='ragdoll'&&r.joints?.length===45?Array.from({length:15},(_,i)=>({x:r.x+r.joints[i*3],y:r.y+r.joints[i*3+1],z:r.z+r.joints[i*3+2]})):null;}
+export function bicycleNetworkState(bike,geo,test,active,includeRider=true){const s=bike.physics.s,p=geo(s.x,s.z),sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),prefs=bike.prefs||{};const scooter=bike.kind==='scooter'||s.scooter===true,motor=bike.kind==='motorcycle'||s.motorcycle===true,rider=includeRider?cycleRiderState(s,geo):null,walking=rider?.mode==='foot';return {...(scooter?SCOOTER_BODY:motor?MOTORCYCLE_BODY:BICYCLE_BODY),...(scooter?{mass:s.mounted?107:32}:motor?{mass:s.mounted?280:205}:{}),vehicle:scooter?'scooter':motor?'motorcycle':'bicycle',...p,lon:((p.lon+180)%360+360)%360-180,x:s.x,z:s.z,alt:s.y,yaw:s.yaw,pitch:s.pitch,roll:s.lean,vx:sn*s.speed+cs*s.side,vz:cs*s.speed-sn*s.side,vy:s.vy,test,active,color:prefs.color||'#252a2a',finish:prefs.finish||'satin',engineOn:(motor||scooter)&&!!s.engineOn,rpm:motor?s.rpm:0,throttle:motor||scooter?s.throttle:0,signal:s.signal||0,walking,foot:walking?{lat:rider.lat,lon:rider.lon,alt:rider.alt,yaw:rider.yaw,grounded:rider.grounded,carryTool:rider.carryTool}:null,vehicleAbsent:false,passengers:0,driverSeat:-1,parking:s.parking,crashed:s.fall,damage:{...s.damage},bicycle:sanitizeBicycleState({...s,rider})};}
+export function applyBicycleNetworkImpact(physics,m){const s=physics.s;if(!m||!['dx','dz','dvx','dvz','energy'].every(k=>Number.isFinite(m[k])))return false;const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw);s.x+=clamp(m.dx,-2,2);s.z+=clamp(m.dz,-2,2);if(m.energy>0)physics.hit(clamp(m.energy,0,200000),((m.nx||0)*sn+(m.nz||0)*cs)>=0,{externalImpulse:true,side:(m.nx||0)*cs-(m.nz||0)*sn});s.speed=Math.max(0,s.speed+clamp(m.dvx,-80,80)*sn+clamp(m.dvz,-80,80)*cs);s.side+=clamp(m.dvx,-80,80)*cs-clamp(m.dvz,-80,80)*sn;return true;}
+export const vehicleNetworkMass=s=>Math.max(s.vehicle==='scooter'?30:s.vehicle==='bicycle'?40:s.vehicle==='motorcycle'?150:500,Number.isFinite(s.mass)?s.mass:(s.vehicle==='scooter'?107:s.vehicle==='bicycle'?91:s.vehicle==='motorcycle'?280:1600));
