@@ -1,0 +1,8 @@
+// Camera-authoritative orientation: full quaternion, no anatomical angle cap.
+export function cleanCameraHeadPose(raw,vehicle,walking=false,passenger=false){
+ if(!raw||walking||!Array.isArray(raw.p)||raw.p.length!==3||!Array.isArray(raw.q)||raw.q.length!==4||![...raw.p,...raw.q].every(Number.isFinite))return null;
+ const cycle=['motorcycle','bicycle','scooter','skateboard'].includes(vehicle),rider=raw.space==='rider';
+ if(rider&&!cycle||cycle&&!rider&&!passenger||rider&&passenger)return null;
+ const norm=Math.hypot(...raw.q);if(norm<.5||norm>1.5||raw.p.some(x=>Math.abs(x)>(rider?4:18)))return null;
+ return {p:raw.p.slice(),q:raw.q.map(x=>x/norm),zoom:Math.max(1,Math.min(4,Number.isFinite(raw.zoom)?raw.zoom:1)),...(rider?{space:'rider'}:{})};
+}

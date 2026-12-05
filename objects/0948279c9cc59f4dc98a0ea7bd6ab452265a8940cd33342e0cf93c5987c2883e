@@ -1,0 +1,18 @@
+// Versioned, coordinate-seeded interior recipe. No randomness, local clocks, LOD or map tile order in geometry.
+export const VENUE_LAYOUT_VERSION=2;
+const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h};
+const palettes={
+ tropical:[[0xe4ddca,0x806344,0xb5a180,0x285e58,0xb88247,0xf7dfb3],[0xf0e8d2,0xa27b54,0xc8b7a0,0x41786d,0xc38c46,0xffe6c6]],
+ dry:[[0xe4ceb0,0x875b3e,0xb18a66,0x875840,0xbc8e55,0xffddb5],[0xdac6a7,0x694e3b,0xb8a893,0x566961,0xc6a06b,0xffead1]],
+ temperate:[[0xdedbd2,0x654e3b,0x9b9384,0x395b52,0xa98c60,0xffe7ca],[0xd8d7ce,0x55423b,0x918d85,0x734e55,0xb59b6a,0xffe1c0],[0xd5d9d5,0x656562,0x9baba7,0x344c60,0xb29666,0xf0e7d9]],
+ cold:[[0xe0ded9,0x8e7051,0xc0ad95,0x536d78,0xc7ab77,0xffe6ce],[0xd1d7d8,0x4c4946,0x8f9493,0x455b70,0xb09264,0xf8e8d7]]
+};
+export function venueStyle(lat,lon){const a=Math.abs(lat);if(a<23.5)return 'tropical';if(a<38&&((lon>-20&&lon<65&&lat>0)||(lon>110&&lon<150&&lat<0)))return 'dry';if(a>=55)return 'cold';return 'temperate'}
+export function venueDesign(place,level=0){
+ const lat=Math.round(Number(place.lat||0)*1e5),lon=Math.round(Number(place.lon||0)*1e5),kind=String(place.kind),region=venueStyle(lat/1e5,lon/1e5),city=hash(Math.floor(lat/4000)+':'+Math.floor(lon/4000)),baseSeed=hash(lat+':'+lon+':'+kind+':v2'),seed=hash(baseSeed+':'+level),variant=(baseSeed>>>5)%4,colors=palettes[region][(baseSeed+city)%palettes[region].length];
+ const social=['restaurant','cafe','bar','hotel','motel','museum','visitor_centre','lighthouse','watchtower'].includes(kind),tower=['lighthouse','watchtower'].includes(kind);
+ const w=tower?7:kind==='parking'?14:kind==='station'||kind==='museum'?13:kind==='garage'||kind==='dealer'?12:kind==='hotel'||kind==='motel'?11+variant*.5:social?11+variant:10;
+ const d=tower?7:kind==='parking'?14:kind==='station'||kind==='museum'?13:kind==='garage'||kind==='dealer'?12:social?11+(baseSeed%3):10;
+ return {version:VENUE_LAYOUT_VERSION,region,variant,seed,w,d,wall:colors[0],wood:colors[1],floor:colors[2],accent:colors[3],metal:colors[4],light:colors[5],ceiling:variant===2?3.5:3.2,style:['Classique','Contemporain','Atelier','Salon'][variant]};
+}
+export function seatConflict(local,peers,self){if(!local||!self)return false;return peers.some(p=>p.seated&&String(p.id)<String(self)&&Math.hypot(p.x-local.x,p.z-local.z)<.22)}
