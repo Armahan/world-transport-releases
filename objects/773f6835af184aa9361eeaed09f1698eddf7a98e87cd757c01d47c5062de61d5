@@ -1,0 +1,28 @@
+import {radioSeqDelta} from './radio-codec.js';
+export const RADIO_INITIAL_BUFFER=1.2,RADIO_PLAY_AHEAD=.22,RADIO_MAX_QUEUE=160;
+const BATCH=5;
+const advance=(seq,n=1)=>(seq+n)&65535;
+export class RadioJitterBuffer{
+ constructor(){this.queue=new Map();this.expected=null;this.high=null;this.rate=0;this.length=0;this.at=0;this.lastArrival=-Infinity;this.started=false;this.lastL=0;this.lastR=0;this.missingLast=false;this.rebuffer=false;}
+ get queuedSeconds(){return this.queue.size*this.length/Math.max(1,this.rate)}
+ reset(p,now){this.queue.clear();this.expected=p.seq;this.high=p.seq;this.rate=p.rate;this.length=p.samples.length;this.at=Math.max(this.at,now+RADIO_INITIAL_BUFFER);this.started=false;this.lastL=this.lastR=0;this.missingLast=false;this.rebuffer=true;}
+ push(p,now){if(!p?.samples?.length||p.right.length!==p.samples.length)return 'invalid';
+  if(this.expected===null||p.rate!==this.rate||p.samples.length!==this.length||now-this.lastArrival>2.5)this.reset(p,now);
+  let d=radioSeqDelta(p.seq,this.expected);if(d<0&&!this.started&&d>=-12){this.expected=p.seq;d=0;}if(d<0)return 'late';if(this.queue.has(p.seq))return 'duplicate';
+  if(d>=RADIO_MAX_QUEUE){this.reset(p,now);d=0;}
+  this.queue.set(p.seq,p);if(radioSeqDelta(p.seq,this.high)>0)this.high=p.seq;this.lastArrival=now;return 'accepted';
+ }
+ pull(now){
+  if(this.expected===null||!this.queue.size)return null;
+  if(this.at<now+.015){this.at=now+RADIO_INITIAL_BUFFER;this.rebuffer=true;this.started=false;this.lastL=this.lastR=0;this.missingLast=true;}
+  if(this.at>now+RADIO_PLAY_AHEAD)return null;
+  const n=Math.min(BATCH,radioSeqDelta(this.high,this.expected)+1);if(n<=0)return null;
+  const left=new Float32Array(n*this.length),right=new Float32Array(left.length),fade=Math.max(1,Math.min(this.length,Math.round(this.rate*.004)));let missing=0;
+  for(let f=0;f<n;f++){const seq=this.expected,p=this.queue.get(seq),off=f*this.length;this.queue.delete(seq);this.expected=advance(seq);
+   if(p){left.set(p.samples,off);right.set(p.right,off);if(this.missingLast){for(let j=0;j<fade;j++){const a=(j+1)/fade;left[off+j]*=a;right[off+j]*=a;}}this.missingLast=false;}
+   else{missing++;if(!this.missingLast){for(let j=0;j<fade;j++){const a=1-(j+1)/fade;left[off+j]=this.lastL*a;right[off+j]=this.lastR*a;}}this.missingLast=true;}
+   this.lastL=left[off+this.length-1];this.lastR=right[off+this.length-1];
+  }
+  const at=this.at;this.at+=left.length/this.rate;this.started=true;const rebuffered=this.rebuffer;this.rebuffer=false;return {at,rate:this.rate,left,right,frames:n,missing,rebuffered};
+ }
+}
