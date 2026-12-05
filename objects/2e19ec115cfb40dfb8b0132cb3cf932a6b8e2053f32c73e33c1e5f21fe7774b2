@@ -1,0 +1,42 @@
+// Optional protocol-6 extension. Only the room owner publishes simulation state.
+export const WILDLIFE_CAPABILITY='wildlife-v1';
+export const WILDLIFE_LIMIT=12;
+export const wildlifeMass={horse:450,deer:110,fox:7,hare:3,boar:85,goat:45,lizard:.3,crab:.2,kangaroo:65,squirrel:.5,sheep:55,cow:450,dog:25,cat:4,wolf:45,bear:300,polarBear:440,elephant:4300,giraffe:900,lion:185,zebra:350,antelope:80,rhino:2100,hippo:1500,penguin:25,monkey:8,camel:500,bison:700,ostrich:100,emu:38};
+export const attackingWildlife=new Set(['elephant','rhino','hippo','lion','wolf','bear','polarBear','boar','bison']);
+const animalRadius={horse:.70,elephant:1.55,giraffe:1.0,rhino:1.18,hippo:1.15,bison:.95,bear:.75,polarBear:.82,cow:.70,zebra:.70,camel:.70,lion:.63,wolf:.43,deer:.48};
+const finite=(...v)=>v.every(Number.isFinite),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function cleanWildlifeSnapshot(m){
+ if(!m||!Number.isSafeInteger(m.seq)||m.seq<0||!Array.isArray(m.animals)||m.animals.length>WILDLIFE_LIMIT)return null;
+ const ids=new Set(),animals=[];for(const a of m.animals){
+  if(!a||m.test&&!finite(a.x,a.z)||typeof a.id!=='string'||!/^[a-z0-9:_-]{1,70}$/i.test(a.id)||ids.has(a.id)||!Object.hasOwn(wildlifeMass,a.kind)||!finite(a.lat,a.lon,a.alt,a.yaw,a.speed)||Math.abs(a.lat)>85||Math.abs(a.lon)>180||a.alt< -500||a.alt>10000||a.speed<0||a.speed>18)continue;
+  ids.add(a.id);const rag=Array.isArray(a.rag)&&a.rag.length===45&&a.rag.every(x=>Number.isFinite(x)&&Math.abs(x)<=5)?a.rag.map(x=>Math.round(x*1000)/1000):null;
+  animals.push({id:a.id,kind:a.kind,lat:a.lat,lon:a.lon,alt:a.alt,yaw:a.yaw%(2*Math.PI),speed:a.speed,scale:clamp(Number(a.scale)||1,.7,1.35),marked:a.marked===true,mode:rag?'impact':['rest','graze','walk','flee','alert','attack','social','groom','sniff'].includes(a.mode)?a.mode:'walk',look:clamp(Number(a.look)||0,-.8,.8),rag,...(m.test&&finite(a.x,a.z)&&Math.abs(a.x)<10000&&Math.abs(a.z)<10000?{x:a.x,z:a.z}:{})});
+ }return {seq:m.seq,test:!!m.test,animals};
+}
+function displacement(a,b,test){return test?{x:b.x-a.x,z:b.z-a.z}:{x:((b.lon-a.lon+540)%360-180)*111320*Math.cos((a.lat+b.lat)*Math.PI/360),z:(a.lat-b.lat)*110574};}
+export function wildlifeContact(vehicle,animal,test=false){
+ if(!vehicle?.active||vehicle.vehicleAbsent||!animal||vehicle.walking&&animal.mode!=='attack'||animal.mode==='impact'||!Object.hasOwn(wildlifeMass,animal.kind)||!!vehicle.test!==!!test||!finite(vehicle.alt,animal.alt,vehicle.vx,vehicle.vz,vehicle.yaw,vehicle.w,vehicle.l,vehicle.mass)||Math.abs(vehicle.alt-animal.alt)>2.0)return null;
+ const p=displacement(vehicle,animal,test);if(!finite(p.x,p.z))return null;
+ const cs=Math.cos(vehicle.yaw),sn=Math.sin(vehicle.yaw),lx=p.x*cs-p.z*sn,lz=p.x*sn+p.z*cs,r=(animalRadius[animal.kind]??.28)*(animal.scale||1);
+ if(Math.abs(lx)>vehicle.w*.5+r||Math.abs(lz)>vehicle.l*.5+r)return null;
+ const n=Math.hypot(p.x,p.z)||1,nx=p.x/n,nz=p.z/n,animalVx=Math.sin(animal.yaw)*animal.speed,animalVz=Math.cos(animal.yaw)*animal.speed,speed=Math.max(0,(vehicle.vx-animalVx)*nx+(vehicle.vz-animalVz)*nz);
+ const attacking=animal.mode==='attack'&&attackingWildlife.has(animal.kind)&&Math.hypot(vehicle.vx,vehicle.vz)<4&&((animalVx*-nx+animalVz*-nz)>.2||animal.speed<.1);if(vehicle.walking&&!attacking||speed<.7&&!attacking)return null;const contactSpeed=attacking?Math.max(speed,Math.min(5,1.25+Math.sqrt(wildlifeMass[animal.kind])*.065)):speed;const ma=clamp(vehicle.mass,40,400000),mb=wildlifeMass[animal.kind],j=contactSpeed/(1/ma+1/mb),energy=.5*contactSpeed*contactSpeed/(1/ma+1/mb);
+ return {nx,nz,speed:contactSpeed,attack:attacking,energy:Math.min(2e6,energy),dvx:-nx*j/ma,dvz:-nz*j/ma,dx:0,dz:0};
+}
+export function handleWildlifeMessage({m,ws,room,now,send,broadcast}){
+ if(!['wildlife','wildlifeHit'].includes(m.type))return false;
+ if(!room.world||m.world!==room.version)return true;
+ if(m.type==='wildlife'){
+  if(ws!==room.host||now-(room.wildlifeAt||0)<160)return true;
+  const clean=cleanWildlifeSnapshot(m);if(!clean||clean.test!==!!room.world.test||room.wildlife&&clean.seq<=room.wildlife.seq)return true;
+  room.wildlifeAt=now;room.wildlife=clean;broadcast(room,{type:'wildlife',world:room.version,...clean},ws);return true;
+ }
+ if(now-(ws.wildlifeRequestAt??-Infinity)<180)return true;ws.wildlifeRequestAt=now;
+ if(!room.wildlife||now-(room.wildlifeAt||0)>1500||!ws.state||now-ws.state.stamp>1500||now-(ws.wildlifeHitAt??-Infinity)<500)return true;
+ const a=room.wildlife.animals.find(a=>a.id===m.id);if(!a)return true;
+ const hit=wildlifeContact(ws.state,a,room.wildlife.test);if(!hit)return true;
+ room.wildlifeHits??=new Map();if(now-(room.wildlifeHits.get(a.id)??-Infinity)<2500)return true;
+ if(room.wildlifeHits.size>64)room.wildlifeHits.clear();room.wildlifeHits.set(a.id,now);ws.wildlifeHitAt=now;
+ send(ws,{type:'collision',world:room.version,event:++room.collision,material:'animal',...hit});
+ if(!hit.attack)send(room.host,{type:'wildlifeImpact',world:room.version,id:a.id,vx:ws.state.vx*.6,vy:1.2,vz:ws.state.vz*.6,speed:hit.speed});return true;
+}
