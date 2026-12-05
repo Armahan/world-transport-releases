@@ -1,0 +1,24 @@
+# IMMERSION — active low-poly environment
+
+Art direction changed by the owner on 4 December 2026: geometry, coherent matte colours and lighting, no photographic surface textures on terrain, roads or buildings. The rejected PBR pack is excluded from distribution.
+
+- Geometry: seven Poly Haven CC0 model sources and one Mint CC0 palm model. The latter is a generated model, not documented photogrammetry. Models are simplified and stripped of photographic colour, normal, ARM and emissive textures; only geometric silhouettes and matte palettes remain. Source URLs, authors, licences, sizes, modifications and SHA256: `model-manifest.json`.
+- Distant canopies: native Babylon orthographic renders of the stylised geometry, not photographs; `impostors/manifest.json` identifies sources and hashes.
+- Lighting only: local Poly Haven CC0 HDRI, metadata and hash in `hdri-source.json`; it is used for ambient illumination/reflections, not pasted on landscape surfaces.
+- Real environmental recordings: individual Freesound CC0 licences and derivative metadata in `audio-manifest.json` and `audio/CREDITS.md`.
+- Babylon and compiler licences: `immersion/licenses/` in the repository; locked runtime files in `vendor/babylon/runtime-lock.json`.
+
+## Enregistrements régionaux et animaux — 5 décembre 2026
+
+Enregistrements de terrain réellement téléchargés depuis les aperçus publics des auteurs. Licence CC0 1.0, compatible redistribution commerciale ; aucune texture ajoutée. Sources, URL de licence, empreintes des fichiers source et des segments livrés dans `regional-audio.json` et `wildlife-audio.json`. Conversion mono Opus 24 kHz, filtrage grave et normalisation, sans changement de hauteur. Les ambiances passent dans le même pool de voix, les cris restent liés aux animaux partagés existants.
+
+- **forest-australia** — DavidLamhauge — [https://freesound.org/people/DavidLamhauge/sounds/501741/](https://freesound.org/people/DavidLamhauge/sounds/501741/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **forest-africa** — EpicWizard — [https://freesound.org/people/EpicWizard/sounds/394291/](https://freesound.org/people/EpicWizard/sounds/394291/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **forest-patagonia** — chiara_____ — [https://freesound.org/people/chiara_____/sounds/853114/](https://freesound.org/people/chiara_____/sounds/853114/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **forest-amazon** — nonamethefish — [https://freesound.org/people/nonamethefish/sounds/653743/](https://freesound.org/people/nonamethefish/sounds/653743/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **forest-japan-night** — tcpp — [https://freesound.org/people/tcpp/sounds/223960/](https://freesound.org/people/tcpp/sounds/223960/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **wind-iceland** — bashrambali — [https://freesound.org/people/bashrambali/sounds/448196/](https://freesound.org/people/bashrambali/sounds/448196/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **village-sahel** — felix.blume — [https://freesound.org/people/felix.blume/sounds/174445/](https://freesound.org/people/felix.blume/sounds/174445/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **animal-goat** — Kinoton — [https://freesound.org/people/Kinoton/sounds/581240/](https://freesound.org/people/Kinoton/sounds/581240/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **animal-cow** — JarredGibb — [https://freesound.org/people/JarredGibb/sounds/233130/](https://freesound.org/people/JarredGibb/sounds/233130/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **animal-wolf** — cazadordoblekatana — [https://freesound.org/people/cazadordoblekatana/sounds/429109/](https://freesound.org/people/cazadordoblekatana/sounds/429109/) — [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

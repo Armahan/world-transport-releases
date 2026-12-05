@@ -1,0 +1,350 @@
+{
+  "assets": [
+    {
+      "id": "forest-day",
+      "path": "assets/immersion/audio/forest-day.ogg",
+      "author": "TinyWorlds",
+      "source": "https://opengameart.org/content/forest-ambience",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "2ab1cb6f62b2e8aae9f560648d4f0f44fc97fe98",
+      "mirror": "https://github.com/BrenoBertucci/Terrarium/blob/main/assets/audio/forest.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "room-tone",
+      "path": "assets/immersion/audio/room-tone.ogg",
+      "author": "Littleboot",
+      "source": "https://freesound.org/people/Littleboot/sounds/147300/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "57324043245e2bacf65d769c9cdd31415246dd7c",
+      "mirror": "https://github.com/BrenoBertucci/Terrarium/blob/main/assets/audio/indoor.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "cicadas-regional",
+      "path": "assets/immersion/audio/cicadas-regional.ogg",
+      "author": "Siobhan Leachman",
+      "source": "https://commons.wikimedia.org/wiki/File:Chorus_Cicada_singing.ogg",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "d6e1a9ceea3e2cc10d3b2eeb14ab34160afe06f4",
+      "mirror": "https://github.com/BrenoBertucci/Terrarium/blob/main/assets/audio/cicadas.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "dawn-chorus",
+      "path": "assets/immersion/audio/dawn-chorus.ogg",
+      "author": "resaural",
+      "source": "https://freesound.org/people/resaural/sounds/634511/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "45604edef97c82c1882edba5c888a33d5869a77c",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/birds_dawn.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "forest-night",
+      "path": "assets/immersion/audio/forest-night.ogg",
+      "author": "felixblume",
+      "source": "https://freesound.org/people/felixblume/sounds/479041/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "72cfe2ae567a1236cf07d17f4dbbccb07a0c8230",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/crickets.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "city-wet",
+      "path": "assets/immersion/audio/city-wet.ogg",
+      "author": "klau78",
+      "source": "https://freesound.org/people/klau78/sounds/648786/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "d07a233c97569c4c110fd18521ddfe81b32fc02e",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/city_wet_road.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "city-crowd",
+      "path": "assets/immersion/audio/city-crowd.ogg",
+      "author": "psykophobia",
+      "source": "https://freesound.org/people/psykophobia/sounds/608996/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "330defc68dfead8f085439c89b84d0a1baf06eb9",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/crowd.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "cafe-room",
+      "path": "assets/immersion/audio/cafe-room.ogg",
+      "author": "arpeggio1980",
+      "source": "https://freesound.org/people/arpeggio1980/sounds/437461/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "4aab8b13ab3d203d878daf415abfbc5b05aaca95",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/cafe.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "kitchen-room",
+      "path": "assets/immersion/audio/kitchen-room.ogg",
+      "author": "AlexLane",
+      "source": "https://freesound.org/s/459843/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "6fa1f6c04b6b18d53704ce96f4e5eb412d6a2dfc",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/kitchen_room.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "brook-regional",
+      "path": "assets/immersion/audio/brook-regional.ogg",
+      "author": "cher1101",
+      "source": "https://freesound.org/people/cher1101/sounds/671883/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "a694ca43849744a8b6746f72a27ea54d13b3bff7",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/stream_brook.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "coast-calm",
+      "path": "assets/immersion/audio/coast-calm.ogg",
+      "author": "profispiesser",
+      "source": "https://freesound.org/people/profispiesser/sounds/543819/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "f3eee91eaef3bb8011c53aca0c72495595b1ddc6",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/waves_calm.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "rain-soft",
+      "path": "assets/immersion/audio/rain-soft.ogg",
+      "author": "joedeshon",
+      "source": "https://freesound.org/people/joedeshon/sounds/430765/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "302b063048de64dd1042c0e0794e78bf3036068f",
+      "mirror": "https://github.com/euuuuuuan/todak-public/blob/main/assets/ambience/rain_soft.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "city-traffic",
+      "path": "assets/immersion/audio/city-traffic.ogg",
+      "author": "DataJuggler",
+      "source": "https://freesound.org/s/750144/",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "gitBlob": "28fd02650b4a78c0ec350f027eecf8053a03fdfa",
+      "mirror": "https://github.com/Lelio88/dewdrop/blob/main/assets/audio/april_amb.ogg",
+      "notes": "Copied Ogg recording; CC0 provenance listed by upstream project; source and mirror retained."
+    },
+    {
+      "id": "forest-australia",
+      "author": "DavidLamhauge",
+      "source": "https://freesound.org/people/DavidLamhauge/sounds/501741/",
+      "download": "https://cdn.freesound.org/previews/501/501741_221813-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "eedb1fe8ecd4649b84b5fb40a72a6275bb5e07c8f8636fb43b2e87241113e5ad",
+      "sourceBytes": 1320844,
+      "segments": [
+        {
+          "path": "assets/immersion/audio/forest-australia-0.ogg",
+          "bytes": 96916,
+          "sha256": "aa4af0dc8d9437ecabbac2379ea543d8158057f92f89e69b30574412f0fae327",
+          "offset": 0,
+          "duration": 22
+        },
+        {
+          "path": "assets/immersion/audio/forest-australia-1.ogg",
+          "bytes": 98664,
+          "sha256": "2a24b9987f134479043635d32d0bf30e22bda5478c5fa8827a10b63dce237b24",
+          "offset": 20,
+          "duration": 22
+        }
+      ],
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Field recording preview, two 22s excerpts, mono 24kHz Opus 40kbps, high-pass 45Hz, -27 LUFS/-3dBTP; unpitched crossfaded regional beds."
+    },
+    {
+      "id": "forest-africa",
+      "author": "EpicWizard",
+      "source": "https://freesound.org/people/EpicWizard/sounds/394291/",
+      "download": "https://cdn.freesound.org/previews/394/394291_2291325-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "9ef6a088199b17765c2bd14a0bcc5ff28cd9a5e9eb52391edd271856a41b7787",
+      "sourceBytes": 1376448,
+      "segments": [
+        {
+          "path": "assets/immersion/audio/forest-africa-0.ogg",
+          "bytes": 104840,
+          "sha256": "32b35802305bf6a655c2dd00bf1d7c05a8a44f7fb8171fd86c35c13d94a0260a",
+          "offset": 0,
+          "duration": 22
+        },
+        {
+          "path": "assets/immersion/audio/forest-africa-1.ogg",
+          "bytes": 105712,
+          "sha256": "1c066bac2763702983205cc43ed5e076389654e6ec5a09bfeaef50ac98e334c8",
+          "offset": 20,
+          "duration": 22
+        }
+      ],
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Field recording preview, two 22s excerpts, mono 24kHz Opus 40kbps, high-pass 45Hz, -27 LUFS/-3dBTP; unpitched crossfaded regional beds."
+    },
+    {
+      "id": "forest-patagonia",
+      "author": "chiara_____",
+      "source": "https://freesound.org/people/chiara_____/sounds/853114/",
+      "download": "https://cdn.freesound.org/previews/853/853114_8660576-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "8426219cedd75436148952a01f51ca7cef0e22ccd9994350ad70f47ed4319fb2",
+      "sourceBytes": 1224096,
+      "segments": [
+        {
+          "path": "assets/immersion/audio/forest-patagonia-0.ogg",
+          "bytes": 106321,
+          "sha256": "e368b5fe5c69f231b3af3befb0482f0f8b6bc7a2e1d3ffb7a64d001e4f2ac086",
+          "offset": 0,
+          "duration": 22
+        },
+        {
+          "path": "assets/immersion/audio/forest-patagonia-1.ogg",
+          "bytes": 97626,
+          "sha256": "c0fde86083705408c45a3ca6ce6460dad8d1c5eb4821cb2e1304b7d009f24322",
+          "offset": 20,
+          "duration": 22
+        }
+      ],
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Field recording preview, two 22s excerpts, mono 24kHz Opus 40kbps, high-pass 45Hz, -27 LUFS/-3dBTP; unpitched crossfaded regional beds."
+    },
+    {
+      "id": "forest-amazon",
+      "author": "nonamethefish",
+      "source": "https://freesound.org/people/nonamethefish/sounds/653743/",
+      "download": "https://cdn.freesound.org/previews/653/653743_8323061-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "16519f58e98b0eaee823653c5653a91a94c6b8be9ec7d1171fe4672432cc255a",
+      "sourceBytes": 1335648,
+      "segments": [
+        {
+          "path": "assets/immersion/audio/forest-amazon-0.ogg",
+          "bytes": 120563,
+          "sha256": "8f775052ec8b12e4f04698837d44b0f53c93a777c8296ff722a7b04d29e91fa4",
+          "offset": 0,
+          "duration": 22
+        },
+        {
+          "path": "assets/immersion/audio/forest-amazon-1.ogg",
+          "bytes": 119422,
+          "sha256": "42f84c517d9749edb23b3b2dac5100c59027420730bd894e72ad0b28c2ad71c9",
+          "offset": 20,
+          "duration": 22
+        }
+      ],
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Field recording preview, two 22s excerpts, mono 24kHz Opus 40kbps, high-pass 45Hz, -27 LUFS/-3dBTP; unpitched crossfaded regional beds."
+    },
+    {
+      "id": "forest-japan-night",
+      "author": "tcpp",
+      "source": "https://freesound.org/people/tcpp/sounds/223960/",
+      "download": "https://cdn.freesound.org/previews/223/223960_755551-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "10e1e590202c3768573ca6ec586897a5e061776bc121fbbcef4ee7ee369ebba1",
+      "sourceBytes": 1543392,
+      "segments": [
+        {
+          "path": "assets/immersion/audio/forest-japan-night-0.ogg",
+          "bytes": 99601,
+          "sha256": "850383d9ebb76d50ccba5f61559d9038073209a79b505e8e136ec35a0c4e3387",
+          "offset": 0,
+          "duration": 22
+        },
+        {
+          "path": "assets/immersion/audio/forest-japan-night-1.ogg",
+          "bytes": 99517,
+          "sha256": "7201da4f23eb644ad4ab6c8daea38613785920354f46a9e78bd0ad59890f4c32",
+          "offset": 20,
+          "duration": 22
+        }
+      ],
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Field recording preview, two 22s excerpts, mono 24kHz Opus 40kbps, high-pass 45Hz, -27 LUFS/-3dBTP; unpitched crossfaded regional beds."
+    },
+    {
+      "id": "wind-iceland",
+      "author": "bashrambali",
+      "source": "https://freesound.org/people/bashrambali/sounds/448196/",
+      "download": "https://cdn.freesound.org/previews/448/448196_1420533-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "2ab3375b76e1bfa5ee80c5384ea482147ba952993ecd6f1127b37c9005d6f21e",
+      "sourceBytes": 4401984,
+      "segments": [
+        {
+          "path": "assets/immersion/audio/wind-iceland-0.ogg",
+          "bytes": 98616,
+          "sha256": "7f4f14721a161f0cfc1829b16be89f62ac52a0e564e2699d54b4818f3b7bed7b",
+          "offset": 0,
+          "duration": 22
+        },
+        {
+          "path": "assets/immersion/audio/wind-iceland-1.ogg",
+          "bytes": 98710,
+          "sha256": "f4b268cf9553058c7bb7d7ae6d01a2e415550c5e481a24eca6755e5d74f7a122",
+          "offset": 20,
+          "duration": 22
+        }
+      ],
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Field recording preview, two 22s excerpts, mono 24kHz Opus 40kbps, high-pass 45Hz, -27 LUFS/-3dBTP; unpitched crossfaded regional beds."
+    },
+    {
+      "id": "village-sahel",
+      "author": "felix.blume",
+      "source": "https://freesound.org/people/felix.blume/sounds/174445/",
+      "download": "https://cdn.freesound.org/previews/174/174445_1661766-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "4713b40c3b88de898401edf4a918c0a1b433eed2c04dc361aa6733926bafc06d",
+      "sourceBytes": 3459648,
+      "segments": [
+        {
+          "path": "assets/immersion/audio/village-sahel-0.ogg",
+          "bytes": 103604,
+          "sha256": "565b5e6da91011c239c41b1aa7508edf80ddb65e5fc4d10ab9cfbeda9b0ce290",
+          "offset": 0,
+          "duration": 22
+        },
+        {
+          "path": "assets/immersion/audio/village-sahel-1.ogg",
+          "bytes": 98926,
+          "sha256": "e22fe7c883df3c8854b60c7b2ecd109a8e848ccf736acb0f3580bac673da9db4",
+          "offset": 20,
+          "duration": 22
+        }
+      ],
+      "sampleRate": 24000,
+      "channels": 1,
+      "modifications": "Field recording preview, two 22s excerpts, mono 24kHz Opus 40kbps, high-pass 45Hz, -27 LUFS/-3dBTP; unpitched crossfaded regional beds."
+    }
+  ]
+}

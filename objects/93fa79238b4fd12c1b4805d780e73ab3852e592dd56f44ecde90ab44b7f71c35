@@ -1,0 +1,45 @@
+import {civicKind,civicHeight} from './civic-architecture.js?v=260-poi';
+// Local architectural heuristics; actual mapped heights/uses take precedence.
+const districts=[
+ ['paris-historic',48.8566,2.3522,5.1],['la-defense',48.8925,2.2375,1.6],
+ ['historic-europe',47.3941,.6848,1.4],['historic-europe',51.5074,-.1278,3],['historic-europe',48.2082,16.3738,2.4],['historic-europe',50.0755,14.4378,2.1],
+ ['highrise',40.7549,-73.984,3.3],['highrise',40.709,-74.010,1.6],['highrise',25.1972,55.2744,3],['highrise',22.285,114.158,3],['highrise',31.235,121.503,2.3],['highrise',1.282,103.852,2],['highrise',41.882,-87.631,2],['highrise',43.647,-79.381,2],
+ ['east-asian',35.681,139.767,7],['east-asian',37.5665,126.978,6],['east-asian',31.230,121.474,6]
+];
+const distance=(a,b,c,d)=>Math.hypot((a-c)*110.574,(b-d)*111.32*Math.cos(a*Math.PI/180));
+const hash=(x,z)=>{let n=Math.imul(Math.round(x*3),374761393)^Math.imul(Math.round(z*3),668265263);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295};
+const footprint=r=>Math.abs(r.reduce((s,p,j)=>{const q=r[(j+1)%r.length];return s+p.x*q.z-q.x*p.z},0)/2);
+const center=r=>({x:r.reduce((a,p)=>a+p.x,0)/r.length,z:r.reduce((a,p)=>a+p.z,0)/r.length});
+const tag=e=>String(e.tags?.building||'').toLowerCase();
+const num=x=>{if(x===null||x===undefined||x==='')return 0;const m=String(x).trim().match(/^(\d+(?:[.,]\d+)?)\s*(m|ft|')?$/i);return m?Number(m[1].replace(',','.'))*(m[2]==='ft'||m[2]==="'"?.3048:1):0};
+export function mappedHeight(e){const t=e.tags||{},h=num(t.height),levels=num(t['building:levels']);if(h>0)return h;if(levels>0)return levels*3.05;const render=num(e.height);return render>0&&Math.abs(render-4.5)>.01?render:0}
+export function makeDistrictIndex(buildings){const g=makeDistrictIndexSlices(buildings);let r;do{r=g.next()}while(!r.done);return r.value}
+export function* makeDistrictIndexSlices(buildings){const cells=new Map();for(const e of buildings||[]){yield;const r=e.rings?.[0];if(!r?.length)continue;const {x,z}=center(r),a=footprint(r),h=mappedHeight(e),key=Math.floor(x/180)+','+Math.floor(z/180);if(!Number.isFinite(a)||a<8)continue;let c=cells.get(key);if(!c)cells.set(key,c={n:0,area:0,high:0,offices:0,h:0,known:0});c.n++;c.area+=Math.min(a,32400);if(h>=35)c.high++;if(/office|commercial|hotel|retail/.test(tag(e)))c.offices++;if(h>0){c.h+=h;c.known++}}
+ return (x,z)=>{let n=0,a=0,high=0,offices=0,h=0,known=0;for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){const c=cells.get((Math.floor(x/180)+u)+','+(Math.floor(z/180)+v));if(!c)continue;const weight=u===0&&v===0?1:.35;n+=c.n*weight;a+=c.area*weight;high+=c.high*weight;offices+=c.offices*weight;h+=c.h*weight;known+=c.known*weight}return {density:Math.min(1,a/(32400*3.8)),n,high,offices,meanHeight:known?h/known:0}}
+}
+export function district(geo,stats={}){const {lat,lon}=geo;let place='',best=Infinity;for(const [id,a,b,r] of districts){const d=distance(lat,lon,a,b);if(d<r&&d/r<best){best=d/r;place=id}}
+ const dense=stats.density>.23||stats.n>55,urban=stats.density>.10||stats.n>22,office=stats.high>=2&&stats.offices>=2;
+ if(lat>=-13.11&&lat<=-12.61&&lon>=44.95&&lon<=45.32)return {style:'mayotte',urban,dense};
+ if(place==='la-defense'||place==='highrise'||office)return {style:'business',urban:true,dense:true};
+ if(place==='paris-historic')return {style:'paris',urban:true,dense:true};
+ if(place==='historic-europe')return {style:'europe',urban:true,dense:true};
+ if(place==='east-asian'||lat>28&&lat<49&&lon>100&&lon<145)return {style:'east-asia',urban:urban||!!place,dense:dense||!!place};
+ if(lat>=57&&lon>-28&&lon<45)return {style:'nordic',urban,dense};
+ if(lat>35&&lat<47&&lon>-12&&lon<42)return {style:'mediterranean',urban,dense};
+ if(lat>35&&lat<57&&lon>-12&&lon<35)return {style:'europe',urban,dense};
+ if(lat>=45&&lat<70&&lon>=35&&lon<180)return {style:'continental',urban,dense};
+ if(lat>=-48&&lat<=-10&&lon>=110&&lon<=180)return {style:'oceania',urban,dense};
+ if(lat>=-56&&lat<25&&lon>-120&&lon<-34)return {style:'latin-america',urban,dense};
+ if(lat>=5&&lat<35&&lon>=60&&lon<100)return {style:'south-asia',urban,dense};
+ if(lat>=-12&&lat<28&&lon>=95&&lon<145)return {style:'southeast-asia',urban,dense};
+ if(lat>14&&lat<36&&lon>-18&&lon<65)return {style:'arid',urban,dense};
+ if(lat>=-36&&lat<14&&lon>=-20&&lon<52)return {style:'african',urban,dense};
+ if(Math.abs(lat)<24)return {style:'tropical',urban,dense};
+ if(lat>25&&lat<60&&lon<-60&&lon>-135)return {style:'north-america',urban,dense};
+ return {style:'mixed',urban,dense};
+}
+export function buildingProfile(e,geo,stats={},r=e.rings?.[0]||[]){const a=footprint(r),{x,z}=center(r),random=hash(x,z),p=district(geo,stats),t=tag(e),small=/house|detached|bungalow|hut|cabin|garage|shed|farm_auxiliary/.test(t),industrial=/industrial|warehouse|hangar|factory|barn/.test(t),office=/office|commercial|hotel/.test(t),res=/apartments|residential|dormitory/.test(t),known=mappedHeight(e);let kind=industrial?'industrial':office?'commercial':res?'apartments':/school|university|hospital|public|church|cathedral/.test(t)?'public':small?'house':p.dense||a>220?'apartments':'house';let h=known;const explicit=num(e.tags?.height)>0||num(e.tags?.['building:levels'])>0;if(h&&!explicit&&!small&&!industrial){const factor=p.style==='business'?1.22:p.dense?1.15:1.06;h*=factor;if(p.style==='paris'&&a>65&&h<12)h=Math.max(h,16+random*6);if(p.style==='business'&&office&&a>180&&stats.high>=2&&h<18)h=Math.max(h,Math.min(45,stats.meanHeight*.65||25))}
+ if(!h){if(/garage|shed|hut/.test(t))h=2.8+random*.8;else if(industrial)h=5+random*5;else if(small)h=4.1+random*3.3;else if(p.style==='business'&&office&&a>180)h=stats.high>=2||stats.meanHeight>28?Math.min(180,Math.max(28,(stats.meanHeight||30)*(.8+random*1.7))):18+random*30;else if(p.style==='paris'&&a>65)h=16+random*8;else if(p.style==='europe'&&p.dense&&a>65)h=10+random*8;else if(p.style==='east-asia'&&p.dense&&a>100)h=12+random*23;else if(res||office||p.dense&&a>150)h=Math.max(7,Math.min(35,(stats.meanHeight||12)*(.70+random*.65)));else h=3.8+random*3.2}
+ const civic=e.civicKind||civicKind(e);if(civic&&civic!=='cemetery'){h=known||civicHeight(civic,a,random);kind=['factory','garage','utility'].includes(civic)?'industrial':['office','mall','market','shop','hotel','restaurant'].includes(civic)?'commercial':'public'}if(p.style==='mayotte'&&!explicit&&!civic&&!industrial&&!office)h=known||3.1+Math.floor(random*3)*2.8;if(h>=32&&!industrial&&!small&&!civic)kind='tower';if(p.style==='paris'&&kind==='house'&&!small&&a>65)kind='apartments';return {...p,kind,civic,height:Math.max(2.2,Math.min(900,h)),known:!!known,unfinished:p.style==='mayotte'&&!civic&&!industrial&&!office&&['house','apartments'].includes(kind)&&random<.30,roof:kind==='tower'||industrial?'flat':p.style==='paris'&&kind==='apartments'?'mansard':/flat|terrace/.test(String(e.tags?.['roof:shape']||''))?'flat':/gable|hipped|pyramidal/.test(String(e.tags?.['roof:shape']||''))?'gable':p.style==='mayotte'?(random<.78?'flat':'gable'):kind==='house'?(['arid','south-asia','latin-america'].includes(p.style)&&random>.34?'flat':p.style==='east-asia'&&random>.70?'flat':'gable'):['tropical','arid','east-asia','south-asia','latin-america','southeast-asia'].includes(p.style)?'flat':'gable',roofPitch:({nordic:.48,continental:.38,'east-asia':.30,'southeast-asia':.40,tropical:.35,african:.32,mediterranean:.20,arid:.16,oceania:.23,'north-america':.31,'latin-america':.23,'south-asia':.24}[p.style]??.28),variant:Math.floor(random*6)}
+}
+export function architectureColors(p,r){if(p.style==='mayotte'&&['house','apartments'].includes(p.kind)&&!p.civic){const palette=p.unfinished?[0x8c8d89,0x9b9b95,0xa5a39d,0x777e7c]:[0x989d99,0xb0afaa,0xc0bdb4,0xdedbd0,0xb7c9bd,0xd7b798,0xe6e1d6];return {wall:palette[Math.min(palette.length-1,Math.floor(r*palette.length))],roof:p.roof==='flat'?0x999a94:r>.55?0x9a493b:0x89908d}}const colors=p.kind==='tower'?[[0x6c8490,0x91a2a7,0x526a7d,0x8d969b],0x758089]:p.style==='paris'?[[0xd9c8aa,0xe1d3bc,0xcab99c,0xdfd2b8],0x59616b]:p.style==='europe'?[[0xd4c5ad,0xd6d0c4,0xae806a,0xc2b6a2],0x8c5143]:p.style==='east-asia'?[[0xbcc5c5,0xaaa7a1,0xd9d4c8,0xa6b1b6],0x626b70]:p.style==='tropical'?[[0xe0cab2,0xb3c8c2,0xd9b29c,0xe0dfc5],0x8e6553]:p.style==='arid'?[[0xd6bf96,0xe1c9a2,0xc8ae8d],0xafa18b]:[[0xb8a18e,0xc1b8a5,0xc7c7c0,0xa9b2b7],0x6a6762];const regional={nordic:[[0x9e493e,0xd4b26b,0xe6e1d5,0x697f82],0x434a4d],continental:[[0x9b8067,0xb7b9a2,0xd3c0a3,0x9eaaae],0x585852],mediterranean:[[0xe4d2b4,0xe7dcd0,0xcbb78e,0xd5a184],0xa35e45],oceania:[[0xc1bba7,0xe1e0d3,0xb09380,0xa6b7b0],0x656e68],'north-america':[[0xc4b49f,0xe1ddd4,0x9ca9aa,0xb58a76],0x56595a],'latin-america':[[0xd8ae7c,0x9eb3aa,0xd7cbb2,0xc7836d,0xc0adcc],0x9e6956],'south-asia':[[0xe0c9ad,0xd1a9a0,0xb6c4a4,0xd8d3c4],0x938776],'southeast-asia':[[0xc9bb9a,0x8eaaa4,0xc3a493,0xd8d7ba],0x756f61],african:[[0xd1af87,0xb6977d,0xdbd1b3,0xa8b5a3],0x827268]};const palette=p.kind==='tower'?colors:regional[p.style]||colors;return {wall:palette[0][Math.min(palette[0].length-1,Math.floor(r*palette[0].length))],roof:p.kind==='industrial'?0x858b8e:palette[1]}}

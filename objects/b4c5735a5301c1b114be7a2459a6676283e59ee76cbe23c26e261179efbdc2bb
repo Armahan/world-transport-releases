@@ -1,0 +1,8 @@
+// Secondary accents on mapped footprints only. Shared boxes and flat colours, no textures.
+const profiles=Object.freeze({
+ nordic:{eave:.38,beam:.10,trim:0xeee4cc},'east-asia':{eave:.56,beam:.11,trim:0x67554a},
+ 'southeast-asia':{eave:.65,beam:.10,trim:0x806b4e},tropical:{eave:.58,beam:0,trim:0xd9cbb0},
+ oceania:{eave:.52,beam:0,trim:0xe9dfca},african:{eave:.32,beam:0,trim:0xa48a67},
+ arid:{eave:.18,beam:0,trim:0xd5bf97},'latin-america':{eave:.35,beam:0,trim:0xe8caa5}
+});
+export function regionalFacade(profile={}){return profile.kind==='house'&&!profile.civic?profiles[profile.style]||null:null;}

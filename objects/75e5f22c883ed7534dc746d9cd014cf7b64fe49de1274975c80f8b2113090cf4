@@ -1,0 +1,43 @@
+{
+  "assets": [
+    {
+      "id": "animal-goat",
+      "path": "assets/immersion/audio/animal-goat.ogg",
+      "author": "Kinoton",
+      "source": "https://freesound.org/people/Kinoton/sounds/581240/",
+      "download": "https://cdn.freesound.org/previews/581/581240_2247456-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "db0e077daeab2ac3e8c2eb8970750e3d8a5c6147b71f50eaf682b13474c3e50b",
+      "sha256": "ff7a3ed49bdaf3adc4e336d785b7a3c97f29224a49015008959185608ddcb930",
+      "bytes": 11220,
+      "modifications": "Real animal recording, provider preview, first four seconds maximum, mono Opus 24kHz 40kbps, -23LUFS; no pitch change."
+    },
+    {
+      "id": "animal-cow",
+      "path": "assets/immersion/audio/animal-cow.ogg",
+      "author": "JarredGibb",
+      "source": "https://freesound.org/people/JarredGibb/sounds/233130/",
+      "download": "https://cdn.freesound.org/previews/233/233130_4056007-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "17d07beb13dacb92d6e8ce6136605830bdefd7386e9f50e8f930d1fec5fcac3a",
+      "sha256": "63bdc306037ded0eb66b8ce10bd7e97d203eea0ec754a26a1f93a45f02122f4f",
+      "bytes": 16780,
+      "modifications": "Real animal recording, provider preview, first four seconds maximum, mono Opus 24kHz 40kbps, -23LUFS; no pitch change."
+    },
+    {
+      "id": "animal-wolf",
+      "path": "assets/immersion/audio/animal-wolf.ogg",
+      "author": "cazadordoblekatana",
+      "source": "https://freesound.org/people/cazadordoblekatana/sounds/429109/",
+      "download": "https://cdn.freesound.org/previews/429/429109_7312716-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSHA256": "a07e6f98a60c093d30bd6627073d8c85d260ebbcd866c3cf43c6d313ac1c2f05",
+      "sha256": "17cf8f370980afc1ed681b4d41149afe7e387095ee7f3e933cc26df854e119ca",
+      "bytes": 16463,
+      "modifications": "Real animal recording, provider preview, first four seconds maximum, mono Opus 24kHz 40kbps, -23LUFS; no pitch change."
+    }
+  ]
+}

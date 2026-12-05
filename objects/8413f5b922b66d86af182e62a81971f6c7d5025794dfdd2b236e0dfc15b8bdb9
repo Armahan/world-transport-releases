@@ -1,0 +1,12 @@
+// Shape policy only: existing instanced solid-colour geometry, no new textures/materials.
+const between=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+export function regionalBotany(bio={},cover=1,random=.5){
+ const {lat,lon,height=0,key}=bio,warm=height<1700&&!['polar','tundra','alpine','boreal'].includes(key);
+ if(!warm||cover===5)return 'standard';
+ if(between(lat,-26,-12)&&between(lon,43,51)&&['savanna','dry'].includes(key)&&random<.32)return 'baobab';
+ if(between(lat,-23,14)&&between(lon,-18,42)&&['savanna','dry'].includes(key)&&random<.11)return 'baobab';
+ if(cover===1&&between(lat,-43,-10)&&between(lon,112,154)&&random<.78)return 'eucalyptus';
+ if(cover===1&&height<1200&&between(lat,-12,27)&&between(lon,91,135)&&random<.26)return 'bamboo';
+ if(cover===1&&height<1400&&between(lat,-5,9)&&between(lon,10,33)&&random<.38)return 'buttress';
+ return 'standard';
+}

@@ -1,0 +1,22 @@
+// Bounded local resources. Optional recordings must never hold the audio graph or departure hostage.
+export async function fetchAudioResource(url,{fetcher=globalThis.fetch,signal,timeout=8000,maxBytes=24*1024*1024}={}){
+ const abort=new AbortController(),cancel=()=>abort.abort(signal?.reason);if(signal?.aborted)cancel();else signal?.addEventListener('abort',cancel,{once:true});
+ const timer=setTimeout(()=>abort.abort(new Error('Audio resource timeout')),timeout);
+ try{const response=await fetcher(url,{cache:'force-cache',signal:abort.signal});if(!response.ok)throw Error('Audio HTTP '+response.status);if(Number(response.headers?.get('content-length'))>maxBytes)throw Error('Audio resource too large');const data=await response.arrayBuffer();if(abort.signal.aborted)throw abort.signal.reason||Error('Audio request cancelled');if(data.byteLength>maxBytes)throw Error('Audio resource too large');return data;}finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);}
+}
+export function decodeAudioResource(context,data,{timeout=8000}={}){
+ let timer;return Promise.race([Promise.resolve().then(()=>context.decodeAudioData(data)),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Audio decode timeout')),timeout)})]).then(b=>{if(!b||!(b.length>0)||!(b.sampleRate>0))throw Error('Empty decoded recording');for(let c=0;c<b.numberOfChannels;c++){const a=b.getChannelData(c);for(let n=0;n<a.length;n++)if(!Number.isFinite(a[n]))throw Error('Non-finite recording');}return b;}).finally(()=>clearTimeout(timer));
+}
+// Do not permit a failed AudioWorkletProcessor to silently mute an entire mix.
+// A replacement retains finite-signal sanitization; repeat failure isolates that route.
+export async function connectFiniteGuards(ctx,routes,{Node=globalThis.AudioWorkletNode,timeout=3000,onState=()=>{},onSamples=()=>{},current=()=>true}={}){
+ const nodes=[],labels=['engine','road','weather','effects','tunnel','motor-spatial','exhaust-spatial','road-spatial'];let alive=true,timer,loaded=false;
+ const live=()=>alive&&current();const install=(route,i,guarded,attempt=0)=>{if(!live())return;const label=labels[i]||'route-'+i;let node;
+  if(guarded){try{node=new Node(ctx,'wt-finite-audio',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],channelCount:2,channelCountMode:'explicit'});node.port.onmessage=e=>{if(live())onSamples(label,Math.max(0,Number(e.data?.nonFinite)||0))};node.onprocessorerror=()=>{if(!live())return;try{route.source.disconnect(node)}catch{}try{node.disconnect()}catch{}node.port.onmessage=null;onState('degraded',label);if(attempt<1)install(route,i,true,attempt+1);};route.source.connect(node);for(const target of route.targets)node.connect(target);nodes.push(node);return;}catch{try{route.source.disconnect(node)}catch{}try{node?.disconnect()}catch{}onState('degraded',label);}}
+  // The documented no-worklet fallback remains available on older backends.
+  for(const target of route.targets)try{route.source.connect(target)}catch{onState('degraded',label)};
+ };
+ try{if(ctx.audioWorklet&&Node){await Promise.race([ctx.audioWorklet.addModule('./audio-finite-worklet.js').then(()=>{loaded=true}),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Audio guard initialization timeout')),timeout)})]);}}catch{loaded=false;}finally{clearTimeout(timer)}
+ if(live()){onState(loaded?'active':'unavailable');routes.forEach((route,i)=>install(route,i,loaded));}
+ return {nodes,dispose(){alive=false;for(const node of nodes){node.onprocessorerror=null;node.port.onmessage=null;try{node.disconnect()}catch{}}}};
+}
