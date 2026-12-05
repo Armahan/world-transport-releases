@@ -1,0 +1,28 @@
+// Display-only palette. Use solar elevation, not wall-clock hours or locale:
+// dawn/twilight work equally at high latitudes and in the southern hemisphere.
+const clamp=(v)=>Number.isFinite(v)?Math.min(1,Math.max(0,v)):0;
+function smooth(a,b,v){const t=clamp((v-a)/(b-a));return t*t*(3-2*t);}
+// Warm sunlight is a near-horizon phenomenon, not a generic low winter Sun.
+export function solarWarmth(elevation){return smooth(-3,4,elevation)*(1-smooth(5,15,elevation));}
+export function describeSky({elevation=-22,cloud=0,rain=0,fog=0,snow=false}={}){
+ const el=Number.isFinite(elevation)?elevation:-22,c=clamp(cloud),r=snow?clamp(rain)*.24:clamp(rain),f=clamp(fog),s=snow?1:0;
+ const daylight=smooth(-8,12,el);
+ const blueHour=smooth(-17,-5,el)*(1-smooth(-3,10,el));
+ const dusk=smooth(-11,-1,el)*(1-smooth(5,16,el))*(1-smooth(.5,.99,c)*.85)*(1-r*.82);
+ const layer=smooth(.42,.98,c),storm=layer*smooth(.16,.85,r),veil=1-(1-f)*(1-storm*.42),stars=(1-smooth(-15,-6,el))*(1-smooth(.04,.82,c))*(1-veil*.90);
+ return {daylight,blueHour,dusk,layer,storm,veil,stars,snow:s*layer};
+}
+export function createSkyPalette(T){
+ const colors=Object.fromEntries(Object.entries({midnight:0x111f38,deep:0x040a18,blueHour:0x5478a5,blueTop:0x273b74,day:0xafcbdc,dayTop:0x3477b3,cloud:0xb8c1ca,cloudTop:0x7d8b9b,storm:0x85909f,stormTop:0x394857,snow:0xd5dfe6,snowTop:0x929eae,clearSun:0xfffaf3,warmSun:0xffa164,cloudSun:0xdfe7ef}).map(([k,v])=>[k,new T.Color(v)]));
+ const horizon=new T.Color(),zenith=new T.Color(),direct=new T.Color();
+ return function skyPalette(el,{cloud=0,rain=0,fog=0,snow=false}={}){
+  const q=describeSky({elevation:el,cloud,rain,fog,snow}),d=q.daylight,b=q.blueHour,c=clamp(cloud),warm=solarWarmth(el);
+  horizon.copy(colors.midnight).lerp(colors.day,d).lerp(colors.blueHour,b*.75);
+  zenith.copy(colors.deep).lerp(colors.dayTop,d).lerp(colors.blueTop,b*.55);
+  horizon.lerp(colors.cloud,q.layer*d*.85).lerp(colors.storm,q.storm*d*.71).lerp(colors.snow,q.snow*d*.56);
+  zenith.lerp(colors.cloudTop,q.layer*d*.90).lerp(colors.stormTop,q.storm*d*.82).lerp(colors.snowTop,q.snow*d*.55);
+  zenith.lerp(horizon,clamp(fog)*.65);
+  direct.copy(colors.clearSun).lerp(colors.warmSun,warm).lerp(colors.cloudSun,q.layer*.78);
+  return {horizon,zenith,direct,...q};
+ };
+}
