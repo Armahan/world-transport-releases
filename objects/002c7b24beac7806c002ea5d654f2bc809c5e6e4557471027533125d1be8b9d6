@@ -1,0 +1,18 @@
+// Audio-thread finite-sample firewall: no gain, EQ or dynamics modification.
+class WTFiniteAudio extends AudioWorkletProcessor {
+ constructor(){super();this.bad=0;this.frames=0;this.first=true;}
+ process(inputs,outputs){
+  const input=inputs[0]||[],output=outputs[0]||[];
+  let count=0;
+  for(let ch=0;ch<output.length;ch++){
+   const src=input[ch]||input[0],dst=output[ch];
+   if(!src){dst.fill(0);continue;}
+   for(let i=0;i<dst.length;i++){const v=src[i];if(Number.isFinite(v))dst[i]=v;else{dst[i]=0;count++;}}
+  }
+  this.bad+=count;this.frames+=output[0]?.length||128;
+  if(this.bad&&(this.first||this.frames>=sampleRate)){this.port.postMessage({nonFinite:this.bad});this.first=false;this.bad=0;this.frames=0;}
+  else if(this.frames>=sampleRate)this.frames=0;
+  return true;
+ }
+}
+registerProcessor('wt-finite-audio',WTFiniteAudio);

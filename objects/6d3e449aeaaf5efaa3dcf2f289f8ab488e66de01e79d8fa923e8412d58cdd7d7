@@ -1,0 +1,11 @@
+// Pure helpers used both in the mixer and regression tests.
+export function signalStats(data){let sum=0,bad=0;for(const x of data){if(!Number.isFinite(x)){bad++;continue;}sum+=x*x;}return {rms:bad?null:Math.sqrt(sum/Math.max(1,data.length)),nonFinite:bad};}
+export function audioListenerBasis(view){
+ const vector=(v,fallback)=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)?v:fallback;
+ const norm=(v,fallback)=>{const l=Math.hypot(...v);return l>1e-6&&Number.isFinite(l)?v.map(x=>x/l):fallback;};
+ const f=norm(vector(view?.f,[0,0,-1]),[0,0,-1]),u=vector(view?.up,[0,1,0]);
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ const ortho=v=>{const d=dot(v,f);return v.map((x,i)=>x-d*f[i]);};
+ let up=ortho(u);if(Math.hypot(...up)<.001)up=ortho(Math.abs(f[1])<.9?[0,1,0]:[1,0,0]);
+ return {p:vector(view?.p,[0,0,0]),f,up:norm(up,[0,1,0])};
+}
