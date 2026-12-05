@@ -1,0 +1,15 @@
+// Optional protocol-6 social telemetry; no economy or ownership accepted from peers.
+import {foodProducts} from './food-catalog.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function venueId(lat,lon){return Number.isFinite(lat)&&Number.isFinite(lon)?Math.round(lat*100000)+':'+Math.round(lon*100000):null}
+export function residenceFloors(tags={},height=0){const n=Number(tags['building:levels']??tags.levels);return clamp(Math.floor(Number.isFinite(n)&&n>0?n:Math.max(1,(Number(height)||3)/3)),1,8)}
+export function validFloor(f,n,parking=false){return Number.isInteger(f)&&f>= (parking?-1:0)&&f<n}
+export function cleanInterior(v,player){if(!v||!player?.active||!player.walking||!player.foot||!['apartment','market','shop','restaurant','cafe','bar','fuel','hotel','motel','lighthouse','watchtower','museum','visitor_centre','station','garage','dealer','parking'].includes(v.kind))return null;
+ const {lat,lon,x,z,yaw,floor}=v;if(![lat,lon,x,z,yaw,floor,player.foot.lat,player.foot.lon].every(Number.isFinite)||Math.abs(lat)>85||Math.abs(lon)>180||Math.abs(x)>8||Math.abs(z)>8||!validFloor(floor,8,v.kind==='parking'))return null;
+ const d=Math.hypot((lat-player.foot.lat)*110574,((lon-player.foot.lon+540)%360-180)*111320*Math.cos(lat*Math.PI/180));if(d>75)return null;
+ return {lat:Math.round(lat*100000)/100000,lon:Math.round(lon*100000)/100000,kind:v.kind,floor,x:Math.round(x*100)/100,z:Math.round(z*100)/100,yaw:Math.atan2(Math.sin(yaw),Math.cos(yaw)),...([2,3].includes(v.layout)?{layout:v.layout}:{}),...(Number.isFinite(v.pitch)?{pitch:clamp(v.pitch,-1.56,1.56)}:{}),...(v.seated===true?{seated:true,...(Number.isFinite(v.seatYaw)?{seatYaw:Math.atan2(Math.sin(v.seatYaw),Math.cos(v.seatYaw))}:{})}:{})};
+}
+export function cleanMeet(v,player){if(!v||!player?.active||![v.lat,v.lon].every(Number.isFinite)||Math.abs(v.lat)>85||Math.abs(v.lon)>180||v.test!==!!player.test)return null;return {lat:Math.round(v.lat*100000)/100000,lon:Math.round(v.lon*100000)/100000,test:v.test===true}}
+export function cleanLocker(v){const out={};let remaining=48;for(const k of [...Object.keys(foodProducts),'binoculars']){const n=Math.min(remaining,Math.max(0,Math.floor(Number(v?.[k])||0)),k==='binoculars'?1:24);if(n){out[k]=n;remaining-=n}}return out}
+export function moveItem(from,to,id,max=16){if(![...Object.keys(foodProducts),'binoculars'].includes(id)||!Number.isInteger(from[id])||from[id]<=0||Object.values(to).reduce((a,b)=>a+b,0)>=max||(to[id]||0)>=(id==='binoculars'?1:max===16?12:24))return false;if(--from[id]===0)delete from[id];to[id]=(to[id]||0)+1;return true}
+export function cleanHome(v){if(!v||typeof v.id!=='string'||!/^[-\d]+:[-\d]+$/.test(v.id)||!Number.isFinite(v.expires)||v.expires<=0||!Number.isInteger(v.floor)||v.floor<0||v.floor>7)return null;return {id:v.id,expires:v.expires,floor:v.floor,name:String(v.name||'Appartement').slice(0,80),locker:cleanLocker(v.locker)}}
