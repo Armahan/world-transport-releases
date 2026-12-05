@@ -1,0 +1,20 @@
+import {placeInfo} from './place-catalog.js';
+// Only mapped food businesses. Preserve genuine footprints and POI identity.
+// Approximate a compact single-storey shell if no suitable mapped shell exists.
+const cell=32, key=(x,z)=>Math.floor(x/cell)+','+Math.floor(z/cell);
+const allowed=t=>!['private','no','customers_only_private'].includes(String(t?.access||'').toLowerCase())&&!['yes','true'].includes(String(t?.disused||t?.abandoned||'').toLowerCase());
+const bounds=r=>{let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;for(const p of r){minX=Math.min(minX,p.x);minZ=Math.min(minZ,p.z);maxX=Math.max(maxX,p.x);maxZ=Math.max(maxZ,p.z)}return {minX,minZ,maxX,maxZ}};
+const gap=(p,b)=>Math.hypot(Math.max(b.minX-p.x,0,p.x-b.maxX),Math.max(b.minZ-p.z,0,p.z-b.maxZ));
+const overlap=(a,b)=>a.minX<b.maxX+.4&&a.maxX>b.minX-.4&&a.minZ<b.maxZ+.4&&a.maxZ>b.minZ-.4;
+export function* completeFoodFootprints(buildings,pois,env){
+ const out=[...buildings],bins=new Map(),claimed=new Set();
+ const register=(e,index)=>{for(const r of e.rings||[]){if(!r?.length)continue;const b={...bounds(r),r,index};if(!Number.isFinite(b.minX+b.minZ+b.maxX+b.maxZ))continue;for(let x=Math.floor(b.minX/cell);x<=Math.floor(b.maxX/cell);x++)for(let z=Math.floor(b.minZ/cell);z<=Math.floor(b.maxZ/cell);z++){const k=x+','+z;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(b)}}};
+ for(let index=0;index<out.length;index++){if(index%48===0)yield;register(out[index],index)}
+ const around=(x,z)=>{const a=[];for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)a.push(...(bins.get((Math.floor(x/cell)+dx)+','+(Math.floor(z/cell)+dz))||[]));return [...new Set(a)]};
+ const sorted=(pois||[]).filter(p=>{const f=placeInfo(p.tags);return f&&['restaurant','cafe','bar','market'].includes(f.civic)&&allowed(p.tags)&&Number.isFinite(p.x+p.z)&&env.owns(p.x,p.z)}).sort((a,b)=>a.x-b.x||a.z-b.z||String(a.tags?.name||'').localeCompare(String(b.tags?.name||'')));
+ for(const p of sorted){yield;const info=placeInfo(p.tags),id=key(p.x,p.z)+':'+Math.round(p.x*2)+':'+Math.round(p.z*2)+':'+info.id;if(claimed.has(id))continue;claimed.add(id);const close=around(p.x,p.z),existing=close.filter(b=>env.inside(p.x,p.z,b.r)||gap(p,b)<2).sort((a,b)=>Number(env.inside(p.x,p.z,b.r))-Number(env.inside(p.x,p.z,a.r))||gap(p,a)-gap(p,b))[0];if(existing){const e=out[existing.index];if(allowed(e.tags)&&!e.venueAnchor)out[existing.index]={...e,venueAnchor:{x:p.x,z:p.z},civicKind:e.civicKind||info.civic};continue}
+ const tags={...p.tags,building:'retail',height:info.civic==='market'?4.2:3.6,'roof:shape':'flat'};
+ let built=false;for(const size of [info.civic==='market'?[12,8]:[8,6],[5,4]]){if(built)break;const [w,d]=size;for(const [dx,dz] of [[0,0],[6,0],[-6,0],[0,6],[0,-6],[10,0],[-10,0],[0,10],[0,-10],[8,8],[-8,8],[8,-8],[-8,-8]]){const x=p.x+dx,z=p.z+dz,r=[{x:x-w/2,z:z-d/2},{x:x+w/2,z:z-d/2},{x:x+w/2,z:z+d/2},{x:x-w/2,z:z+d/2},{x:x-w/2,z:z-d/2}],b=bounds(r),checks=[{x,z},...r,{x,z:z-d/2},{x,z:z+d/2},{x:x-w/2,z},{x:x+w/2,z}];if(checks.some(q=>!env.owns(q.x,q.z)||env.blocked(q.x,q.z))||around(x,z).some(q=>overlap(q,b)))continue;const heights=checks.map(q=>env.height(q.x,q.z));if(heights.some(y=>!Number.isFinite(y))||Math.max(...heights)-Math.min(...heights)>1.4)continue;const e={rings:[r],tags,civicKind:info.civic,venueAnchor:{x:p.x,z:p.z},simulatedFoodFootprint:true};register(e,out.length);out.push(e);built=true;break}}
+ }
+ return out;
+}
