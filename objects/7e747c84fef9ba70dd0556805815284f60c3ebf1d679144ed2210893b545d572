@@ -1,0 +1,39 @@
+import {createPhotoVault,photoName,photoDimensions,PHOTO_BYTES} from './scenic-photo.js';
+import {photoFilter} from './outdoor-optics.js';
+const E=(tag,text='',style='')=>{const e=document.createElement(tag);e.textContent=text;e.style.cssText=style;return e};
+export function mountPhotoGallery(host){
+ let vault;try{vault=createPhotoVault(indexedDB)}catch{vault=createPhotoVault(null)}
+ let alive=true,seq=0,urls=[],rows=[],page=0;const root=E('section','','display:grid;gap:10px;padding:6px;');host.append(root);
+ const clear=()=>{for(const u of urls)URL.revokeObjectURL(u);urls=[];root.replaceChildren()};
+ const url=blob=>{const u=URL.createObjectURL(blob);urls.push(u);return u};
+ const button=(t,fn)=>{let b=E('button',t);b.className='p874-button';b.type='button';b.onclick=fn;return b};
+ function render(){
+  if(!alive)return;clear();root.append(E('strong','Photothèque'),E('small',rows.length+' photos · enregistrées sur cet appareil'));
+  if(!rows.length){root.append(E('p','Aucune photo. Utilise l’appareil photo depuis ton sac d’expédition.'));return;}
+  const grid=E('div','','display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;');
+  for(const r of rows.slice(page*12,page*12+12)){const b=button('',()=>detail(r));b.style.cssText='padding:0;overflow:hidden;text-align:left;';const im=E('img','','width:100%;aspect-ratio:4/3;object-fit:cover;display:block;');im.src=url(r.blob);im.alt='Photo du '+new Date(r.at).toLocaleDateString('fr-FR');b.append(im,E('small',new Date(r.at).toLocaleDateString('fr-FR')+(r.scope==='test'?' · Essai':'')));grid.append(b)}root.append(grid);
+  const nav=E('div','','display:flex;justify-content:space-between;align-items:center;');const prev=button('‹',()=>{page--;render()}),next=button('›',()=>{page++;render()});prev.disabled=page===0;next.disabled=(page+1)*12>=rows.length;nav.append(prev,E('small',(page+1)+' / '+Math.ceil(rows.length/12)),next);root.append(nav);
+ }
+ async function refresh(){const id=++seq;const r=await vault.list();if(!alive||seq!==id)return;rows=r;page=Math.max(0,Math.min(page,Math.ceil(rows.length/12)-1));render()}
+ function detail(r){
+  clear();let rotation=0,ev=0,style='natural',soft=0,crop=false,busy=false;
+  root.append(button('‹ Toutes les photos',render),E('small',new Date(r.at).toLocaleString('fr-FR')+' · '+r.width+' × '+r.height));
+  const holder=E('div','','overflow:hidden;background:#0b0e11;min-height:110px;display:grid;place-items:center;'),img=E('img','','display:block;max-width:100%;max-height:230px;object-fit:contain;');img.src=url(r.blob);img.alt='Photo sélectionnée';holder.append(img);root.append(holder);
+  function preview(){img.style.filter=photoFilter({ev,style,soft});img.style.transform='rotate('+rotation+'deg)';img.style.aspectRatio=crop?'1 / 1':'auto';img.style.objectFit=crop?'cover':'contain';}
+  const controls=E('div','','display:grid;gap:7px;');
+  const slide=(label,min,max,step,fn)=>{const l=E('label',label),s=E('input');s.type='range';Object.assign(s,{min,max,step,value:0});s.style.width='100%';s.oninput=()=>{fn(Number(s.value));preview()};l.append(s);controls.append(l)};
+  slide('Exposition',-2,2,.25,v=>ev=v);slide('Flou artistique',0,3,.25,v=>soft=v);
+  const l=E('label','Profil '),sel=E('select');for(const [v,t] of [['natural','Naturel'],['vivid','Vif'],['mono','Noir et blanc'],['warm','Chaud']]){const o=E('option',t);o.value=v;sel.append(o)}sel.onchange=()=>{style=sel.value;preview()};l.append(sel);controls.append(l);
+  controls.append(button('Pivoter de 90°',()=>{rotation=(rotation+90)%360;preview()}),button('Carré / original',()=>{crop=!crop;preview()}));root.append(controls);
+  const status=E('small');const save=button('Enregistrer une copie',async()=>{
+   if(busy)return;busy=true;save.disabled=true;status.textContent='Enregistrement…';try{
+    if(!img.complete)await img.decode();const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw Error('Image indisponible');
+    const sw=crop?Math.min(w,h):w,sh=crop?Math.min(w,h):h,turn=rotation%180!==0,[cw,ch]=photoDimensions(turn?sh:sw,turn?sw:sh),c=document.createElement('canvas');c.width=cw;c.height=ch;const ctx=c.getContext('2d',{alpha:false});ctx.translate(cw/2,ch/2);ctx.rotate(rotation*Math.PI/180);ctx.filter=photoFilter({ev,style,soft});const dw=turn?ch:cw,dh=turn?cw:ch;ctx.drawImage(img,(w-sw)/2,(h-sh)/2,sw,sh,-dw/2,-dh/2,dw,dh);let blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.84));if(!blob||blob.size>PHOTO_BYTES)blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.64));const at=Date.now();if(!blob||!await vault.save(r.scope,'outdoor:edit:'+at,{blob,width:cw,height:ch},at))throw Error('Stockage indisponible');status.textContent='Copie enregistrée';if(alive)await refresh();
+   }catch(e){status.textContent=e.message||'Impossible de sauvegarder.';}finally{busy=false;save.disabled=false;}
+  });
+  const a=E('a','Exporter l’original','display:block;text-align:center;padding:8px;');a.href=url(r.blob);a.download=photoName(r.scope,r.at);
+  const del=button('Supprimer',()=>{del.disabled=true;const c=button('Confirmer la suppression',async()=>{if(await vault.remove(r.key))await refresh();else status.textContent='Suppression impossible.'});root.append(c,button('Annuler',()=>detail(r)))});
+  root.append(save,a,del,status);
+ }
+ void refresh();return ()=>{alive=false;seq++;clear();root.remove()};
+}

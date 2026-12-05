@@ -1,0 +1,41 @@
+import {actorMetres} from './actor-scale.js';
+import {WALK_PACE,RUN_PACE,JUMP_SPEED,GRAVITY,CROUCH_PACE,CROUCH_DROP,crouchBlend} from './player-controls.js';
+// Head motion driven by foot contact, acceleration and damped neck/vestibular response.
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),mix=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-dt*k)),angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+export function footDirection(yaw,f=1,r=0){const s=Math.sin(yaw),c=Math.cos(yaw);return {x:s*f-c*r,z:c*f+s*r}}
+const spring=()=>({x:0,v:0});
+function follow(s,target,frequency,damping,dt){const n=Math.max(1,Math.ceil(dt/.008)),t=dt/n,w=frequency*2*Math.PI;for(let i=0;i<n;i++){s.v+=(w*w*(target-s.x)-2*damping*w*s.v)*t;s.x+=s.v*t}return s.x}
+export function newFootMotion(yaw=0,pitch=0){return {yaw,pitch,targetYaw:yaw,targetPitch:pitch,phase:0,pace:0,time:0,ground:null,lastVy:0,lastSpeed:0,lastVX:0,lastVZ:0,grounded:true,headYaw:spring(),headPitch:spring(),roll:spring(),lift:spring(),sway:spring(),forward:spring(),impact:spring(),fov:spring()}}
+export function turnFoot(h,dx,dy){h.targetYaw=Math.atan2(Math.sin(h.targetYaw-dx*.0045),Math.cos(h.targetYaw-dx*.0045));h.targetPitch=clamp(h.targetPitch-dy*.0045,-1.48,1.40)}
+export function tickFoot(h,p,dt,feel=true,snap=false){dt=clamp(Number(dt)||0,0,.10);h.time+=dt;
+ const speed=clamp(p.speed||0,0,5),vx=p.moveVX||0,vz=p.moveVZ||0,vy=p.vy||0;
+ if(snap||h.ground===null||Math.abs(p.y-h.ground)>3){h.yaw=h.targetYaw;h.pitch=h.targetPitch;h.ground=p.y;h.grounded=p.grounded;h.lastVy=vy;h.lastSpeed=speed;h.lastVX=vx;h.lastVZ=vz;for(const n of ['headYaw','headPitch','roll','lift','sway','forward','impact','fov']){h[n].x=0;h[n].v=0}}
+ const turn=angle(h.yaw,h.targetYaw),tilt=h.targetPitch-h.pitch,prevYaw=h.yaw;
+ h.yaw+=turn*(1-Math.exp(-dt*27));h.pitch=mix(h.pitch,h.targetPitch,28,dt);const omega=dt>0?angle(prevYaw,h.yaw)/dt:0;
+ const accel=dt>0?clamp((speed-h.lastSpeed)/dt,-9,9):0,ax=dt>0?clamp((vx-h.lastVX)/dt,-12,12):0,az=dt>0?clamp((vz-h.lastVZ)/dt,-12,12):0;
+ const side=-ax*Math.cos(h.yaw)+az*Math.sin(h.yaw),long=ax*Math.sin(h.yaw)+az*Math.cos(h.yaw),run=clamp((speed-1.7)/2.2,0,1);
+ h.pace=mix(h.pace,p.grounded?speed:0,8,dt);const stride=clamp(h.pace/1.65,0,1),oldPhase=h.phase;h.phase+=p.grounded?speed*dt*(3.5-run*.65):0;
+ if(feel&&p.grounded&&!h.grounded)h.impact.v-=clamp(Math.abs(h.lastVy)*.60,.2,3.6);
+ if(feel&&!p.grounded&&h.grounded)h.impact.v+=.48;
+ // Unequal foot strikes, rounded recovery, subtle alternating shoulder motion.
+ if(feel&&p.grounded&&Math.floor(oldPhase/Math.PI)!==Math.floor(h.phase/Math.PI))h.impact.v-=stride*(.20+.21*run)*(1+.12*Math.sin(h.phase*.51));
+ const wave=Math.sin(h.phase),step=Math.abs(wave),motion=feel?stride:0;
+ const lift=follow(h.lift,motion*((.035+.035*run)*(step-.48)+.006*Math.sin(h.phase*2+.45)),3.2,.86,dt);
+ const sway=follow(h.sway,motion*(.027+.018*run)*wave+(feel?clamp(-side*.0035,-.034,.034):0),2.8,.92,dt);
+ const fore=follow(h.forward,feel?clamp(-long*.006,-.065,.065)+motion*.012*Math.cos(h.phase*2):0,3.3,.82,dt);
+ const impact=follow(h.impact,0,4.4,.72,dt),yawLag=follow(h.headYaw,feel?clamp(-omega*.008,-.052,.052):0,4.5,.90,dt);
+ const pitch=follow(h.headPitch,feel?clamp(-long*.006-tilt*.08+vy*.006,-.09,.09)+motion*.012*Math.cos(h.phase*2+.35)+impact*.42:0,3.6,.83,dt);
+ const roll=follow(h.roll,feel?clamp(-omega*.012-side*.006,-.075,.075)+motion*.018*wave:0,3.4,.87,dt);
+ const fov=follow(h.fov,feel?run*5+clamp(accel*.19,-1.5,1.5)+(!p.grounded?clamp(vy*.32,-1.3,1.5):0)+impact*9:0,2.7,.9,dt);
+ h.ground=mix(h.ground,p.y,p.supported?32:p.grounded?20:27,dt);if(Math.abs(h.ground-p.y)>.18)h.ground=p.y+clamp(h.ground-p.y,-.18,.18);
+ h.lastSpeed=speed;h.lastVX=vx;h.lastVZ=vz;h.lastVy=vy;h.grounded=p.grounded;
+ const breath=feel?(.0025+.002*run)*Math.sin(h.time*(2.1+run*2.5)):0,off=footDirection(h.yaw,.085+fore,sway);
+ return {x:p.x+actorMetres(off.x),y:h.ground+actorMetres(1.65-CROUCH_DROP*clamp(p.crouch||0,0,1)+lift*(1-.5*clamp(p.crouch||0,0,1))+(feel?clamp(impact,-.12,.08):0)+breath),z:p.z+actorMetres(off.z),yaw:h.yaw+yawLag,pitch:clamp(h.pitch+pitch,-1.50,1.43),roll,fov:clamp(72+fov,66,81)}
+}
+export function footVelocity(current,yaw,f,r,speed,dt){const l=Math.hypot(f,r),q=footDirection(yaw,f/Math.max(1,l),r/Math.max(1,l));const k=l>.01?10:14;return {x:mix(current.x,q.x*speed,k,dt),z:mix(current.z,q.z*speed,k,dt)}}
+
+// Independent pedestrian pose for a parked two-wheeler. Never derive body yaw from the bike.
+export function stepDismounted(p,input,dt,env){dt=clamp(Number(dt)||0,0,.1);if(!dt)return p;const heading=Number.isFinite(p.heading)?p.heading:0,yaw=Number.isFinite(input.yaw)?input.yaw:heading,f=clamp(input.forward||0,-1,1),r=clamp(input.right||0,-1,1),pace=input.crouch?CROUCH_PACE:input.run?RUN_PACE:WALK_PACE,ox=p.x,oz=p.z,initial=env.ground(ox,oz);if(!Number.isFinite(p.y))p.y=Number.isFinite(initial)?initial:0;if(p.grounded===undefined)p.grounded=true;p.vy=Number.isFinite(p.vy)?p.vy:0;p.crouch=crouchBlend(p.crouch,!!input.crouch&&p.grounded,dt);const trigger=!!input.jump&&!p.jumpHeld&&!input.crouch;p.jumpHeld=!!input.jump;if(p.grounded&&trigger){p.vy=JUMP_SPEED;p.grounded=false}if(!p.grounded){p.vy-=GRAVITY*dt;p.y+=p.vy*dt}const vel=footVelocity({x:p.moveVX||0,z:p.moveVZ||0},yaw,f,r,pace,dt),dx=vel.x*dt,dz=vel.z*dt,safe=(x,z)=>{const h=env.ground(x,z);return Number.isFinite(h)&&h<=p.y+(p.grounded?.34:.14)&&env.safe(x,z,p.y)};if(safe(ox+dx,oz+dz)){p.x+=dx;p.z+=dz}else if(safe(ox+dx,oz))p.x+=dx;else if(safe(ox,oz+dz))p.z+=dz;p.moveVX=(p.x-ox)/dt;p.moveVZ=(p.z-oz)/dt;p.speed=Math.hypot(p.moveVX,p.moveVZ);p.moving=p.speed>.035;const h=env.ground(p.x,p.z);if(Number.isFinite(h)){if(p.grounded){if(h<p.y-.33){p.grounded=false;p.vy=0}else if(h<=p.y+.34){p.y=h;p.vy=0}}else if(p.vy<=0&&p.y<=h){p.y=h;p.vy=0;p.grounded=true}}const desired=input.first?yaw:p.moving?Math.atan2(p.moveVX,p.moveVZ):heading;p.heading=heading+angle(heading,desired)*(1-Math.exp(-dt*15));if(p.grounded)p.phase=(p.phase||0)+p.speed*dt*5;return p}
+
+export function adjustFootFov(current,delta){return clamp((Number.isFinite(current)?current:72)*Math.exp(clamp(Number(delta)||0,-240,240)*.0018),24,105)}
+export function zoomFootFov(current,target,dt){return mix(clamp(current,24,105),clamp(target,24,105),15,clamp(dt,0,.1))}
