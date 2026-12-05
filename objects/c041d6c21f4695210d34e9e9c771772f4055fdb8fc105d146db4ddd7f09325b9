@@ -1,0 +1,3 @@
+// A short impact may release loose cargo. Bounded impulses only; no permanent rigid-body pile.
+export function cargoImpact(previous,current,dt){if(!previous||!current||!Number.isFinite(dt)||dt<.015||dt>.25)return 0;const fields=['x','z','vx','vz'];if(!fields.every(k=>Number.isFinite(previous[k])&&Number.isFinite(current[k])))return 0;const speed=Math.max(Math.hypot(previous.vx,previous.vz),Math.hypot(current.vx,current.vz));if(Math.hypot(current.x-previous.x,current.z-previous.z)>Math.max(3,speed*dt+2))return 0;const impulse=Math.hypot(current.vx-previous.vx,current.vz-previous.vz);return impulse>6&&impulse/dt>35?Math.min(25,impulse):0;}
+export function looseCargo(items,vehicle){return items.filter(i=>i.where==='cargo'&&i.vehicle===vehicle&&i.tied===false).slice(0,2);}
