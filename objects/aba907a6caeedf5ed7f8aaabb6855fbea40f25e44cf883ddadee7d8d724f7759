@@ -1,0 +1,15 @@
+// Reliable snapshots: transmit only new player sequences; retry on backpressure.
+export function sendFreshSnapshots(room,players,send,now=Date.now()){
+ for(const peer of room){
+  if(peer===room.host||peer.readyState!==1||peer.bufferedAmount>=32768)continue;
+  if(peer.snapshotWorld!==room.version){peer.snapshotWorld=room.version;peer.snapshotSequences=new Map();peer.snapshotRefreshAt=-Infinity;}
+  const seen=peer.snapshotSequences,full=now-peer.snapshotRefreshAt>=2000;
+  const live=new Set(players.map(p=>p.id));
+  for(const id of seen.keys())if(!live.has(id))seen.delete(id);
+  const changed=players.filter(p=>p.id!==peer.id&&(full||seen.get(p.id)!==p.seq));
+  if(!changed.length)continue;
+  if(send(peer,{type:'snapshot',world:room.version,players:changed})===false)continue;
+  for(const p of changed)seen.set(p.id,p.seq);
+  if(full)peer.snapshotRefreshAt=now;
+ }
+}
