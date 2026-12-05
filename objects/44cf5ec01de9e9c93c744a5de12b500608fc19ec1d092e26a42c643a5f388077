@@ -1,0 +1,18 @@
+// Shutter simulation: translational motion relative to observer and separate angular wheel blur.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function motionAmount(speed){const x=clamp((Math.abs(Number(speed)||0)-4)/21,0,1);return x*x*(3-2*x)}
+export function shutterOffset({x,y,z,vx,vy,vz,scale=1,aspect=1,strength=1}){const depth=Math.max(.35,-z),n=motionAmount(Math.hypot(vx,vy,vz)),k=.040*strength*n*scale/depth;let dx=-(vx+x/depth*vz)*k/aspect,dy=-(vy+y/depth*vz)*k;const cap=Math.min(1,.058/Math.max(1e-8,Math.hypot(dx,dy)));return [dx*cap,dy*cap]}
+export function wheelBlurAmount(omega){const x=clamp((Math.abs(Number(omega)||0)-7)/35,0,1);return x*x*(3-2*x)}
+let enabled=true;export function setWheelBlurEnabled(v){enabled=!!v}
+const states=new WeakMap();
+export function updateWheelBlur(T,spin,omega,radius,width=0,allow=true){
+ if(!spin||!Number.isFinite(radius)||radius<=0)return;const a=enabled&&allow?wheelBlurAmount(omega):0;let state=states.get(spin);
+ if(!state&&a<.015)return;
+ if(!state){let half=width>0?width*.5:0;const details=[];spin.updateWorldMatrix(true,true);const inv=spin.matrixWorld.clone().invert(),v=new T.Vector3(),mat=new T.Matrix4();spin.traverse(o=>{if(!o.geometry||o.userData?.wtSpinBlur)return;if(o.isLineSegments)details.push(o);if(!o.isMesh&&!o.isLineSegments)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(!b)return;mat.multiplyMatrices(inv,o.matrixWorld);for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){v.set(x,y,z).applyMatrix4(mat);half=Math.max(half,Math.abs(v.x))}});half=Math.max(radius*.12,Math.min(radius*.92,half));
+ // Real illuminated material: the disc is a translucent spoke exposure, not a light source.
+ const amount={value:0},material=new T.MeshStandardMaterial({color:radius<.15?0x535b60:0x777e81,roughness:.72,metalness:.12,transparent:true,depthWrite:false,side:T.DoubleSide});
+ material.onBeforeCompile=shader=>{shader.uniforms.wtWheelAmount=amount;shader.vertexShader='varying vec2 vWtWheelUV;\n'+shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvWtWheelUV=uv;');shader.fragmentShader='varying vec2 vWtWheelUV; uniform float wtWheelAmount;\n'+shader.fragmentShader.replace('#include <alphatest_fragment>',`vec2 p=vWtWheelUV*2.0-1.0;float r=length(p);float ring=.68+.16*sin(r*110.)+.10*cos(r*185.);float a=atan(p.y,p.x);float streak=.75+.25*cos(a*14.);float t=mix(streak,1.,smoothstep(.15,.9,wtWheelAmount));float edge=smoothstep(.22,.31,r)*(1.-smoothstep(.86,.99,r));diffuseColor.rgb*=ring;diffuseColor.a*=wtWheelAmount*.79*edge*t;\n#include <alphatest_fragment>`);};
+ material.customProgramCacheKey=()=> 'wt-wheel-lit-v1';
+ const geometry=new T.RingGeometry(.20,1,48,3),discs=[];for(const sign of [-1,1]){const mesh=new T.Mesh(geometry,material);mesh.rotation.y=Math.PI/2;mesh.position.x=sign*(half+.003);mesh.scale.setScalar(radius*.87);mesh.userData.wtSpinBlur=true;mesh.castShadow=false;mesh.receiveShadow=true;mesh.visible=false;spin.add(mesh);discs.push(mesh)}state={material,amount,discs,details};states.set(spin,state)}
+ state.amount.value=a;for(const o of state.discs)o.visible=a>.015;for(const o of state.details)o.visible=a<.78;
+}

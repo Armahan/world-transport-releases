@@ -1,0 +1,84 @@
+{
+  "assets": [
+    {
+      "name": "car-open",
+      "path": "assets/audio/doors/car-open.mp3",
+      "author": "greatsoundstube",
+      "source": "https://freesound.org/people/greatsoundstube/sounds/629320/",
+      "license": "CC0-1.0",
+      "download": null,
+      "sha256": "2a5b0d2e1e76c94b7aa97b335e53561901e77db31796299f97e76900959041b4",
+      "bytes": 49470
+    },
+    {
+      "name": "car-open-alt",
+      "path": "assets/audio/doors/car-open-alt.mp3",
+      "author": "supersnd",
+      "source": "https://freesound.org/people/supersnd/sounds/260074/",
+      "license": "CC0-1.0",
+      "download": null,
+      "sha256": "7ec1d6703e1b064e23b970847362f12c78dd33a65a634e655e2b52de453fcb37",
+      "bytes": 28390
+    },
+    {
+      "name": "car-close",
+      "path": "assets/audio/doors/car-close.mp3",
+      "author": "AardsReal",
+      "source": "https://freesound.org/people/AardsReal/sounds/842579/",
+      "license": "CC0-1.0",
+      "download": null,
+      "sha256": "df0a97677f1ff868be35a4c119ec22bbdd23cdf52d2bf92e306a4f0bf23f76d1",
+      "bytes": 12768
+    },
+    {
+      "name": "car-close-alt",
+      "path": "assets/audio/doors/car-close-alt.mp3",
+      "author": "AardsReal",
+      "source": "https://freesound.org/people/AardsReal/sounds/842580/",
+      "license": "CC0-1.0",
+      "download": null,
+      "sha256": "aa37545c0e97ae183ae89dbc159906ccd349fb0497d422039867de2855be20b7",
+      "bytes": 17136
+    },
+    {
+      "name": "heavy-close",
+      "path": "assets/audio/doors/heavy-close.mp3",
+      "author": "RutgerMuller",
+      "source": "https://freesound.org/people/RutgerMuller/sounds/50698/",
+      "license": "CC0-1.0",
+      "download": null,
+      "sha256": "8738a0bbd7f7834ff1e605567da7c383c6e7f8b24e9eaba3c04cec21c3305f03",
+      "bytes": 21603
+    },
+    {
+      "name": "truck-close",
+      "path": "assets/audio/doors/truck-close.mp3",
+      "author": "SubwaySandwitch420",
+      "source": "https://freesound.org/people/SubwaySandwitch420/sounds/538947/",
+      "license": "CC0-1.0",
+      "download": null,
+      "sha256": "b4da85e89eb3af71bfced5c723f89149c025415c518fafce2042fac59ac6a064",
+      "bytes": 33338
+    },
+    {
+      "name": "bus-open",
+      "path": "assets/audio/doors/bus-open.mp3",
+      "author": "13FPanska_Sychra_Petr",
+      "source": "https://freesound.org/people/13FPanska_Sychra_Petr/sounds/379372/",
+      "license": "CC0-1.0",
+      "download": null,
+      "sha256": "d0b012df16fe3ebb047bc69db12b7e52ab5fe31c1639febfd4ce30d5514c8e6e",
+      "bytes": 49440
+    },
+    {
+      "name": "bus-close",
+      "path": "assets/audio/doors/bus-close.mp3",
+      "author": "13FPanska_Sychra_Petr",
+      "source": "https://freesound.org/people/13FPanska_Sychra_Petr/sounds/379374/",
+      "license": "CC0-1.0",
+      "download": null,
+      "sha256": "7c6d7dea0dffec13984e589a1cdf4695131a16c6ed8d529fb859529b299aef2b",
+      "bytes": 47568
+    }
+  ]
+}
