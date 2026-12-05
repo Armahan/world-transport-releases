@@ -1,0 +1,13 @@
+// Driver's selection is independent of the mechanical gear and gearbox type.
+export const AUTO_POSITIONS=Object.freeze(['P','R','D','S']);
+export function autoPosition(s){return s.gear<0?'R':s.gear===0?'P':s.autoSport?'S':'D';}
+export function stepAutoPosition(s,delta){const i=AUTO_POSITIONS.indexOf(autoPosition(s));return AUTO_POSITIONS[Math.max(0,Math.min(3,i+Math.sign(delta)))];}
+export function planAutoPosition(s,target){
+ if(!AUTO_POSITIONS.includes(target))return null;
+ const from=autoPosition(s),speed=Math.hypot(s.u||0,s.v||0);
+ if(from===target)return {gear:s.gear,sport:target==='S',parking:target==='P'?true:!!s.parking};
+ if(speed>.8&&(target==='P'||target==='R'&&(s.u||0)>.5||['D','S'].includes(target)&&(s.u||0)<-.5))return null;
+ return {gear:target==='P'?0:target==='R'?-1:s.gear>0?s.gear:1,sport:target==='S',parking:target==='P'};
+}
+export function roadProgram(s,manualPreference='comfort'){return s.manual?manualPreference:s.holdGear||s.gear>0&&s.autoSport?'sport':'comfort';}
+export function roadGearLabel(s){return s.manual?(s.gear<0?'R':s.gear===0?'N':String(s.gear)):s.holdGear?(s.gear<0?'R':s.gear===0?(s.parking?'P':'N'):'S'+s.gear):autoPosition(s);}

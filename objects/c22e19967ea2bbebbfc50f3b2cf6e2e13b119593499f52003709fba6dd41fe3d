@@ -1,0 +1,84 @@
+/* World : Transport — early bounded local diagnostic console. No eval or telemetry. */
+(function(g){
+ 'use strict';if(g.WTDiagnostics)return;
+ const START=Date.now(),VERSION='0.0.289',CAP=1200,ERR=300,SAMPLES=300;
+ const events=[],incidents=[],samples=[],recent=new Map(),providers=new Map(),commands=new Map();
+ let seq=0,discarded=0,incidentDiscarded=0,sampleDiscarded=0,changed=false,open=false,lastSample=0,version=VERSION,launcher=null,ui=null,filter='all',query='',timer=null,previousFocus=null,emergencyRequested=false;
+ function clean(v,max=1800){return String(v??'').slice(0,Math.max(max*2,4000))
+ .replace(/https?:\/\/[^\s"'<>]+/gi,u=>{try{return new URL(u).origin+'/[path removed]'}catch{return '[URL removed]'}})
+ .replace(/(?:file:\/\/\/|\/Users\/|\/home\/|[A-Z]:\\Users\\)[^\s"'<>]+/gi,'[local path removed]')
+ .replace(/\b(?:Bearer\s+|(?:token|secret|password|authorization|api[_-]?key|credential)\s*[:=]\s*)[^\s,;]+/gi,'[credential removed]')
+ .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g,'[IP removed]').replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[email removed]')
+ .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,'[JWT removed]').slice(0,max);}
+ function value(v,depth=0){
+  if(v==null||typeof v==='boolean')return v??null;if(typeof v==='number')return Number.isFinite(v)?v:null;if(typeof v==='string')return clean(v,6500);if(depth>=5)return '[depth limit]';
+  if(Array.isArray(v))return v.slice(0,40).map(x=>value(x,depth+1));
+  if(typeof v==='object'){const out=Object.create(null);for(const k of Object.keys(v).slice(0,70)){
+   if(/^(?:id|selfId|room|roomName|name|email|address|lat|lon|latitude|longitude|ip|sdp|candidate|url|path|position|coords|peers)$/i.test(k)||/token|secret|password|credential|authorization|apiKey/i.test(k))continue;
+   try{out[clean(k,100)]=value(v[k],depth+1)}catch{}
+  }return out;}return '[unsupported]';
+ }
+ function arg(x){try{if(x instanceof Error||Object.prototype.toString.call(x)==='[object Error]')return {message:clean(x.message),stack:clean(x.stack,5500)};if(x===null||['string','number','boolean'].includes(typeof x))return clean(x);if(typeof x==='object'){const o={};for(const k of ['message','code','status','type'])if(['string','number'].includes(typeof x[k]))o[k]=clean(x[k]);return Object.keys(o).length?o:'[object]';}return '[non-scalar]';}catch{return '[unreadable]'}}
+ function add(level,system,message,detail){try{
+  const time=Date.now(),msg=clean(message),sys=clean(system,90),d=detail==null?null:value(detail),key=level+'|'+sys+'|'+msg+'|'+JSON.stringify(d).slice(0,3000);
+  const old=recent.get(key);if(old&&time-old.lastAt<10000&&events.includes(old)){old.repeat++;old.lastAt=time;changed=true;return old;}
+  const item={seq:++seq,at:time,elapsedMs:time-START,level,system:sys,message:msg,detail:d,repeat:1,lastAt:time};
+  events.push(item);if(events.length>CAP){events.shift();discarded++;}
+  if(level==='error'||level==='warn'){incidents.push(item);if(incidents.length>ERR){incidents.shift();incidentDiscarded++;}}
+  recent.set(key,item);if(recent.size>256)recent.delete(recent.keys().next().value);changed=true;return item;
+ }catch{return null;}}
+ function captureConsole(){for(const level of ['debug','log','info','warn','error']){const fn=g.console?.[level];if(typeof fn!=='function')continue;
+  g.console[level]=function(...args){try{const first=arg(args[0]),msg=typeof first==='string'?first:first?.message||'[console object]';const cat=/shader|webgl|atmosph|render|sigmaRadians|PMREM/i.test(msg)?'graphics':/audio|sound|radio|recording|son\b/i.test(msg)?'audio':/network|socket|webrtc|multijoueur|ice\b/i.test(msg)?'network':'console';add(level==='log'?'info':level,cat,msg,args.length>1?{args:args.slice(1,5).map(arg)}:typeof first==='object'?first:null);}catch{}return fn.apply(this,args);};
+ }}
+ function snapshot(section){const out={};for(const [key,fn] of providers){if(section&&key!==section)continue;try{out[key]=value(fn())}catch(e){out[key]={unavailable:clean(e?.message||e)};}}return out;}
+ function report(){return {schema:'world-transport-diagnostics-v1',gameVersion:version,launcherVersion:launcher,startedAt:new Date(START).toISOString(),exportedAt:new Date().toISOString(),platform:{userAgent:clean(g.navigator?.userAgent,400),logicalCPUs:g.navigator?.hardwareConcurrency??null,deviceMemory:g.navigator?.deviceMemory??null,viewport:[g.innerWidth||0,g.innerHeight||0],pixelRatio:g.devicePixelRatio||1},retention:{events:CAP,incidents:ERR,samples:SAMPLES,discarded,incidentDiscarded,sampleDiscarded},snapshot:snapshot(),events:events.slice(),incidents:incidents.slice(),samples:samples.slice()};}
+ function sample(now,data){if(now-lastSample<2000)return;lastSample=now;try{samples.push({at:Date.now(),...value(data)});if(samples.length>SAMPLES){samples.shift();sampleDiscarded++;}}catch{}}
+ function checks(){const s=snapshot(),r=s.graphics||{},a=s.audio||{},n=s.network||{},f=s.runtime||{};const items=[];
+  function item(level,msg){items.push({level,message:msg});add(level,'check',msg);}
+  if(!s.graphics||r.unavailable)item('warn','État graphique pas encore accessible');
+  else if(r.failed)item('error','Post-traitement en échec : '+(r.error||'cause non renseignée'));
+  else if(r.compatibility)item('warn',r.cinemaRuntime?.legacyFallback?'Volumétrie 0.0.281 de secours active ; effets post récents indisponibles':'Lot artistique 1 de secours actif ; nouveaux effets cinématiques indisponibles');
+  else if(!r.post||r.quality===0)item('info','Post-traitement désactivé par le profil ou les réglages');
+  else if(r.pipeline)item('info','Pipeline graphique actif (disponibilité, pas validation visuelle)');
+  else item('warn','Post-traitement demandé mais pipeline non disponible');
+  if(a.outputNonFinite>0)item('error','Signal audio non fini en sortie : '+a.outputNonFinite+' échantillons');else if(a.active&&a.enabled&&a.outputRMS===null)item('warn','Mesure de sortie audio indisponible');if(a.error)item('error','Audio : '+a.error);else if(a.context&&a.context!=='running')item('warn','Contexte audio : '+a.context+' (peut être normal avant interaction)');else if(a.context==='running')item('info','Contexte audio running ; audibilité non vérifiée');
+  if(a.optionalErrorsCount>0)item('warn',a.optionalErrorsCount+' erreurs audio facultatives');for(const [key,err] of Object.entries(a.recordingErrors||{}))item('warn','Enregistrement audio '+key+' : '+(err.message||'indisponible'));
+  if(f.fatal)item('error','Simulation interrompue : '+(f.phase||'inconnu'));if(f.faultCount>0)item('warn',f.faultCount+' sous-systèmes en incident ou en attente de reprise');
+  if(n.connected&&n.loaded===false)item('warn','Multijoueur : monde non synchronisé');else if(n.connected)item('info','Multijoueur connecté ; synchronisation du monde déclarée');
+  return items;
+ }
+ function line(e){return new Date(e.at).toLocaleTimeString('fr-FR',{hour12:false})+'  '+e.level.toUpperCase().padEnd(5)+'  ['+e.system+'] '+e.message+(e.repeat>1?' (×'+e.repeat+')':'')+(e.detail?'\n  '+JSON.stringify(e.detail):'');}
+ function redraw(force=false){if(!ui||!open||(!changed&&!force))return;changed=false;const list=filter==='incidents'?incidents:events.filter(e=>filter==='all'||e.level===filter||e.system===filter),match=query?list.filter(e=>(e.system+' '+e.message+' '+JSON.stringify(e.detail)).toLowerCase().includes(query)):list;const bottom=ui.output.scrollHeight-ui.output.scrollTop-ui.output.clientHeight<45;ui.output.textContent=match.slice(-250).map(line).join('\n')||'Aucune entrée correspondant au filtre.';ui.count.textContent=events.length+' événements · '+incidents.length+' incidents · '+samples.length+' mesures · '+discarded+' événements évincés';if(bottom||force)ui.output.scrollTop=ui.output.scrollHeight;}
+ function exportFile(){add('info','diagnostics','Export manuel du rapport');const data=JSON.stringify(report(),null,2),url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='world-transport-diagnostic-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);if(ui)ui.feedback.textContent='Export demandé. Si le téléchargement ne fonctionne pas, utilise Copier le rapport.';return data;}
+ async function copy(){const data=JSON.stringify(report(),null,2);try{await g.navigator.clipboard.writeText(data);if(ui)ui.feedback.textContent='Rapport copié.';}catch{if(ui){ui.copyBox.hidden=false;ui.copyBox.value=data;ui.copyBox.focus();ui.copyBox.select();ui.feedback.textContent='Sélectionne et copie le texte du rapport.';}}}
+ function execute(raw){const text=String(raw||'').trim();if(!text)return;const parts=text.split(/\s+/),cmd=parts.shift().toLowerCase(),rest=parts.join(' ');add('info','command',cmd);
+  try{if(cmd==='help')add('info','command','help · status · check · errors · logs [all|warn|error|graphics|audio|network|loading] · mark [description] · perf start|stop · audio status|test|repair · export · copy · clear · close');
+  else if(cmd==='status')add('info','status','État des sous-systèmes',snapshot());
+  else if(cmd==='check')checks();
+  else if(cmd==='errors'||cmd==='logs'){const allowed=['all','incidents','warn','error','graphics','audio','network','loading'];filter=cmd==='errors'?'incidents':allowed.includes(rest)?rest:'all';if(ui)ui.filter.value=filter;changed=true;}
+  else if(cmd==='mark')add('info','marker',rest||'Incident signalé manuellement');
+  else if(cmd==='export')exportFile();else if(cmd==='copy')void copy();else if(cmd==='close')setOpen(false);
+  else if(cmd==='clear'){if(g.confirm('Effacer les événements, incidents et mesures de cette session ?')){events.length=incidents.length=samples.length=0;recent.clear();discarded=incidentDiscarded=sampleDiscarded=0;add('info','diagnostics','Historique effacé manuellement');}}
+  else if(commands.has(cmd)){const answer=commands.get(cmd)(parts);if(answer&&typeof answer.then==='function')answer.then(v=>add('info','command',cmd,v)).catch(e=>add('error','command',cmd,{message:clean(e.message)}));else add('info','command',cmd,answer);}
+  else add('warn','command','Commande inconnue. Tape help.');}catch(e){add('error','command','Commande échouée',{message:clean(e?.message||e)});}redraw(true);
+ }
+ function setOpen(v){if(!ui)mount();if(!ui)return;open=!!v;ui.root.hidden=!open;if(open){previousFocus=document.activeElement;g.dispatchEvent(new Event('wt-input-reset'));changed=true;redraw(true);ui.input.focus();if(!timer)timer=setInterval(()=>redraw(),400);}else{if(timer)clearInterval(timer);timer=null;g.dispatchEvent(new Event('wt-input-reset'));previousFocus?.focus?.();previousFocus=null;}}
+ function mount(){if(ui||!document.body)return;
+  const css=document.createElement('style');css.textContent='#wtDiag[hidden],#wtDiagEmergency[hidden],#wtDiagCopy[hidden]{display:none!important}#wtDiag{position:fixed;inset:0;z-index:300001;background:#071219cf;display:grid;place-items:center;font:13px system-ui;color:#e8f0f3;pointer-events:auto;box-sizing:border-box}#wtDiag *{box-sizing:border-box}#wtDiag section{width:min(980px,96vw);height:min(720px,92dvh);display:flex;flex-direction:column;gap:10px;padding:17px;background:#111f28;border:1px solid #536e79;border-radius:12px;box-shadow:0 12px 60px #000b;min-height:0}#wtDiag header,#wtDiag .wt-d-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#wtDiag header h2{flex:1;margin:0;font:600 19px system-ui}#wtDiag button,#wtDiag input,#wtDiag select,#wtDiag textarea,#wtDiagEmergency{color:#e8f0f3;background:#20323d;border:1px solid #59717e;border-radius:6px;padding:8px 10px;font:inherit;pointer-events:auto}#wtDiag button,#wtDiagEmergency{cursor:pointer}#wtDiag pre{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;background:#0a141b;padding:12px;margin:0;border:1px solid #314653;border-radius:6px;font:12px/1.5 ui-monospace,monospace;color:#cde0e8}#wtDiag .wt-d-command,#wtDiag .wt-d-search{flex:1;min-width:110px}#wtDiag small{color:#a7bac5}#wtDiag textarea{width:100%;height:95px;user-select:text}#wtDiagEmergency{position:fixed;bottom:14px;right:14px;z-index:300002}';document.head.append(css);
+  const root=document.createElement('div');root.id='wtDiag';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Console de diagnostic');
+  root.innerHTML='<section><header><h2>World : Transport — console</h2><button type="button" data-action="close">Fermer · F8</button></header><small>Journal local de la session · les contrôles ne prouvent pas à eux seuls le rendu ou le son.</small><div class="wt-d-row"><select aria-label="Filtre" data-field="filter"><option value="all">Tout</option><option value="incidents">Incidents</option><option value="error">Erreurs</option><option value="warn">Avertissements</option><option value="graphics">Graphismes</option><option value="audio">Audio</option><option value="network">Réseau</option><option value="loading">Chargement</option></select><input class="wt-d-search" data-field="search" placeholder="Rechercher" aria-label="Rechercher"><button type="button" data-action="check">Vérifier</button><button type="button" data-action="export">Exporter JSON</button><button type="button" data-action="copy">Copier le rapport</button></div><small data-field="count"></small><pre data-field="output" tabindex="0"></pre><form class="wt-d-row"><input class="wt-d-command" data-field="input" placeholder="Commande : help" autocomplete="off" spellcheck="false" aria-label="Commande"><button type="submit">Exécuter</button></form><small data-field="feedback" aria-live="polite">Vérifie le rapport avant partage. Aucun envoi automatique.</small><textarea id="wtDiagCopy" data-field="copy" hidden readonly aria-label="Rapport à copier"></textarea></section>';
+  document.body.append(root);const emergency=document.createElement('button');emergency.id='wtDiagEmergency';emergency.type='button';emergency.textContent='Console de diagnostic';emergency.hidden=!emergencyRequested;emergency.onclick=()=>setOpen(true);document.body.append(emergency);
+  const field=k=>root.querySelector('[data-field="'+k+'"]');ui={root,emergency,output:field('output'),count:field('count'),input:field('input'),filter:field('filter'),feedback:field('feedback'),copyBox:field('copy')};
+  root.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const cmd=ui.input.value;ui.input.value='';execute(cmd);});root.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>execute(b.dataset.action));ui.filter.onchange=()=>{filter=ui.filter.value;redraw(true);};field('search').oninput=e=>{query=e.target.value.toLowerCase();redraw(true);};
+  for(const type of ['keydown','keyup','pointerdown','pointerup','click','wheel','touchstart','touchend'])root.addEventListener(type,e=>e.stopPropagation());
+ }
+ g.WTDiagnostics={add,sample,snapshot,report,execute,open:()=>setOpen(true),close:()=>setOpen(false),get opened(){return open;},register:(key,fn)=>providers.set(key,fn),command:(key,fn)=>commands.set(key,fn),setVersion:(v,l)=>{if(v)version=clean(v,80);if(l)launcher=clean(l,80);},emergency:()=>{emergencyRequested=true;if(ui)ui.emergency.hidden=false;},shader(gl,program,vertex,fragment){try{add('error','graphics','Compilation WebGL échouée',{program:clean(gl.getProgramInfoLog(program),6500),vertex:clean(gl.getShaderInfoLog(vertex),6500),fragment:clean(gl.getShaderInfoLog(fragment),6500)});}catch{add('error','graphics','Compilation WebGL échouée (journal indisponible)');}}};
+ captureConsole();
+ g.addEventListener('error',e=>{if(e.error||e.message)add('error','javascript',e.message||e.error?.message,{stack:clean(e.error?.stack,5500),line:e.lineno,column:e.colno});else if(e.target&&e.target!==g)add('warn','loading','Ressource non chargée',{tag:e.target.tagName,resource:clean(e.target.src||e.target.href||'',250)});},true);
+ g.addEventListener('unhandledrejection',e=>add('error','javascript','Promesse non gérée',{reason:arg(e.reason)}));
+ g.addEventListener('online',()=>add('info','network','Connexion Internet rétablie'));g.addEventListener('offline',()=>add('warn','network','Connexion Internet indisponible'));
+ g.addEventListener('keydown',e=>{if(e.code==='F8'||e.key==='F8'||open&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)setOpen(!open);}else if(open&&ui&&!ui.root.contains(e.target)){e.stopImmediatePropagation();e.preventDefault();}},true);
+ g.addEventListener('keyup',e=>{if(e.key==='F8'||open&&ui&&!ui.root.contains(e.target))e.stopImmediatePropagation();},true);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
+ add('info','boot','Console initialisée · version '+VERSION);
+})(window);
