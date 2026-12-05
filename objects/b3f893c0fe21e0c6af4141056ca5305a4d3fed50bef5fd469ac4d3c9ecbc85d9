@@ -1,0 +1,41 @@
+// Optional bounded artistic effects. No captures, material textures or network state.
+export const EFFECTS=Object.freeze({indirect:'Lumière indirecte',litParticles:'Particules éclairées',localFog:'Brume locale multicouche',reflections:'Réflexions environnementales',motionBlur:'Flou cinétique',foliageLight:'Translucidité végétale',cloudShadows:'Nuages détaillés et ombres mobiles',localVolume:'Éclairage artificiel volumétrique'});
+export function effectBudget(options={},quality=1,pressure=1){
+ const q=Math.max(0,Math.min(3,Math.round(quality))),p=Math.max(.45,Math.min(1,Number.isFinite(pressure)?pressure:1)),scale=[.25,.62,.85,1][q],v=k=>options[k]===false?0:scale;
+ return {indirect:v('indirect'),litParticles:v('litParticles'),reflections:v('reflections'),foliageLight:v('foliageLight'),localFog:q?v('localFog'):0,motionBlur:q?v('motionBlur')*p:0,cloudShadows:v('cloudShadows'),localVolume:q?v('localVolume')*p:0,cloudSteps:options.cloudShadows===false?7:[7,9,12,16][Math.max(0,q-(p<.65?1:0))],localLights:q===3&&p>.7?2:1,cloudCount:Math.max(6,Math.round([8,14,22,32][q]*(.65+.35*p))),blurTaps:q===3?4:q===2?3:2};
+}
+export function localFogDensity({mist=0,wet=0,water=0,day=1,forest=false}={}){const clamp=x=>Math.max(0,Math.min(1,Number(x)||0));return Math.min(.025,.002+clamp(mist)*.011+clamp(wet)*.004+clamp(water)*.006+(forest?.002:0))*(1.18-.35*clamp(day));}
+export function motionAmount(speed){return Math.max(0,Math.min(1,(Math.abs(speed)-18)/40));}
+export const artUniforms={wtReflect:{value:0},wtLeaf:{value:0},wtArtDay:{value:0},wtArtCloud:{value:0},wtArtSky:{value:null},wtArtGround:{value:null},wtArtSun:{value:null},wtArtTint:{value:null},wtArtForest:{value:0}};
+export function updateArtUniforms(T,opts){
+ for(const [key,value] of Object.entries({wtReflect:opts.reflections,wtLeaf:opts.foliageLight,wtArtDay:opts.day,wtArtCloud:opts.cloud,wtArtForest:opts.forest?1:0}))artUniforms[key].value=value||0;
+ for(const [key,value] of Object.entries({wtArtSky:opts.sky,wtArtGround:opts.ground,wtArtSun:opts.sun,wtArtTint:opts.tint})){if(!artUniforms[key].value)artUniforms[key].value=key==='wtArtSun'?new T.Vector3(0,1,0):new T.Color();if(value)artUniforms[key].value.copy(value);}
+}
+const artState=Symbol.for('wt.art.material-state.v1');
+export function installArtMaterial(m,kind){
+ if(!m?.isMeshStandardMaterial||m[artState])return m;Object.defineProperty(m,artState,{value:kind,configurable:true});
+ const before=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(s,r){
+ before.call(this,s,r);Object.assign(s.uniforms,artUniforms);
+ s.fragmentShader='uniform float wtReflect,wtLeaf,wtArtDay,wtArtCloud,wtArtForest; uniform vec3 wtArtSky,wtArtGround,wtArtSun,wtArtTint;\n'+s.fragmentShader;
+ const code=kind==='foliage'?`
+ if(wtLeaf>.001){
+  vec3 wtN=normalize(inverseTransformDirection(normal,viewMatrix));
+  float wtBack=pow(max(0.,-dot(wtN,wtArtSun)),1.5);
+  float wtWrap=.25+.75*max(0.,dot(wtN,wtArtSun)*.5+.5);
+  float wtLit=.10+min(1.,dot(reflectedLight.directDiffuse,vec3(.2126,.7152,.0722)));
+  outgoingLight+=diffuseColor.rgb*wtArtTint*wtBack*wtWrap*wtLit*wtLeaf*wtArtDay*(1.-wtArtCloud*.75)*.45;
+ }`:`
+ if(wtReflect>.001){
+  vec3 wtN=normalize(inverseTransformDirection(normal,viewMatrix));
+  vec3 wtV=normalize(inverseTransformDirection(normalize(vViewPosition),viewMatrix));
+  vec3 wtR=reflect(-wtV,wtN);
+  float wtF=.04+.96*pow(1.-clamp(dot(wtN,wtV),0.,1.),5.);
+  float wtH=smoothstep(-.18,.65,wtR.y);
+  vec3 wtEnv=mix(wtArtGround*.55,wtArtSky,wtH);
+  wtEnv*=1.-wtArtForest*.32*(1.-smoothstep(.05,.46,wtR.y));
+  float wtGlint=pow(max(0.,dot(wtR,wtArtSun)),mix(8.,65.,1.-roughnessFactor))*wtArtDay*(1.-wtArtCloud);
+  outgoingLight+=(wtEnv*(.10+.52*wtF)*(.25+.75*metalnessFactor)+wtArtTint*wtGlint*.13)*wtReflect*(1.-roughnessFactor*.65);
+ }`;
+ s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',code+'\n#include <opaque_fragment>');
+ };m.customProgramCacheKey=()=>key+'-art282-'+kind;m.needsUpdate=true;return m;
+}
