@@ -1,0 +1,318 @@
+import {createAtmospherePipeline as createSafeAtmospherePipeline} from './atmosphere-art-validated.js';
+import {LENS_GLSL,gradeProfile} from './cinema-effects.js';
+import {scatteringProfile} from './scattering-policy.js';
+import {depthProfile} from './atmospheric-depth.js';
+// Meridian cinematic renderer. No addon imports. All scene coordinates remain unchanged.
+function createAdvancedAtmospherePipeline(T,renderer,scene,defaultCamera,sun,skyLight=null){
+ const gl=renderer.getContext(),floatOK=renderer.capabilities.isWebGL2&&!!gl.getExtension('EXT_color_buffer_float');
+ const hdr=floatOK?T.HalfFloatType:T.UnsignedByteType;
+ const sceneRT=new T.WebGLRenderTarget(1,1,{type:hdr,depthBuffer:true,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+ sceneRT.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType);sceneRT.depthTexture.minFilter=sceneRT.depthTexture.magFilter=T.NearestFilter;
+ const fxRT=new T.WebGLRenderTarget(1,1,{type:hdr,depthBuffer:false,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+ const volumeRT=new T.WebGLRenderTarget(1,1,{type:hdr,depthBuffer:false,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+ const quad=new T.PlaneGeometry(2,2),passScene=new T.Scene(),passCam=new T.Camera(),mesh=new T.Mesh(quad);mesh.frustumCulled=false;passScene.add(mesh);
+ const common={colorTex:{value:sceneRT.texture},depthTex:{value:sceneRT.depthTexture},texel:{value:new T.Vector2(1,1)},fxTexel:{value:new T.Vector2(1,1)},invProjection:{value:new T.Matrix4()},cameraWorld:{value:new T.Matrix4()},shadowMatrix:{value:new T.Matrix4()},shadowTex:{value:null},shadowTexel:{value:new T.Vector2(1,1)},hasShadow:{value:0},skyShadowTex:{value:null},skyShadowTexel:{value:new T.Vector2(1,1)},skyShadowMatrix:{value:new T.Matrix4()},hasSkyShadow:{value:0},skyRays:{value:0},projectionScale:{value:1},sunDirection:{value:new T.Vector3()},perspective:{value:1},cameraPos:{value:new T.Vector3()},targetPos:{value:new T.Vector3()},sunColor:{value:new T.Color()},skyColor:{value:new T.Color()},day:{value:1},gamma:{value:1},rain:{value:0},cloud:{value:0},warm:{value:0},mist:{value:0},quality:{value:1},rayStrength:{value:0},sunUV:{value:new T.Vector2(-2,-2)},sunVisible:{value:0},aspect:{value:1},nearFar:{value:new T.Vector2(.1,2500)},zoomScale:{value:1},exposureHDR:{value:floatOK?1:0},localFog:{value:0},groundHeight:{value:0},motion:{value:0},motionCabin:{value:0},motionVelocity:{value:new T.Vector3()},blurTaps:{value:2},cloudAmount:{value:0},cloudCount:{value:0},cloudShapes:{value:Array.from({length:6},()=>new T.Vector4())},cloudOpacity:{value:new Float32Array(6)},localPower:{value:0},localCount:{value:0},localPos:{value:Array.from({length:2},()=>new T.Vector4())},localDir:{value:Array.from({length:2},()=>new T.Vector4())},localColor:{value:Array.from({length:2},()=>new T.Vector4())},localShadowTex:{value:null},localShadowMatrix:{value:new T.Matrix4()},localShadowEnabled:{value:0},cinGrade:{value:0},cinEye:{value:1},cinBloom:{value:1},cinFocus:{value:0},cinAA:{value:0},cinImpact:{value:0},cinAO:{value:1},cinAir:{value:1},cinFocusDistance:{value:10},cinTaps:{value:4},cinContact:{value:0},cinPalette:{value:new T.Vector4(1,.05,0,0)},shaftConditions:{value:new T.Vector4()},solarSigma:{value:.0018},skySigma:{value:.0045},airCabin:{value:0}};
+ const vertex='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
+ const defs=String.raw`varying vec2 vUv;
+ uniform highp sampler2D colorTex,depthTex,shadowTex,skyShadowTex;
+ uniform vec2 texel,fxTexel,nearFar,sunUV,shadowTexel,skyShadowTexel;uniform float sunVisible,aspect;
+ uniform mat4 invProjection,cameraWorld,shadowMatrix,skyShadowMatrix;
+ uniform vec3 cameraPos,targetPos,sunColor,skyColor,sunDirection;
+ uniform float perspective,hasSkyShadow,skyRays,projectionScale;
+ uniform float day,gamma,rain,cloud,warm,mist,quality,rayStrength,hasShadow,zoomScale,exposureHDR;
+ uniform float localFog,groundHeight,motion,motionCabin,blurTaps,cloudAmount,cloudCount,localPower,localCount,localShadowEnabled;
+ uniform vec3 motionVelocity;
+ uniform vec4 shaftConditions;uniform float solarSigma,skySigma,airCabin;
+ uniform float cinGrade,cinEye,cinBloom,cinFocus,cinAA,cinImpact,cinAO,cinAir,cinFocusDistance,cinTaps,cinContact;uniform vec4 cinPalette;
+ uniform vec4 cloudShapes[6],localPos[2],localDir[2],localColor[2];uniform float cloudOpacity[6];uniform highp sampler2D localShadowTex;uniform mat4 localShadowMatrix;
+ float cloudShade(vec3 p){float shade=0.;for(int i=0;i<6;i++){if(float(i)>=cloudCount)break;vec4 q=cloudShapes[i];vec2 v=(p.xz-q.xy)/max(q.zw,vec2(1.));float r=length(v);shade=max(shade,(1.-smoothstep(.45,1.05,r))*cloudOpacity[i]);}return shade*cloudAmount;}
+ // A depth sample belongs to a discrete scene pixel, not the low-res pass UV.
+ vec2 depthUV(vec2 uv){return clamp((floor(uv/texel)+.5)*texel,texel*.5,1.-texel*.5);}
+ float depthAt(vec2 uv){return texture2D(depthTex,depthUV(uv)).r;}
+ vec3 viewAt(vec2 uv,float d){
+  vec4 p=invProjection*vec4(depthUV(uv)*2.-1.,d*2.-1.,1.);
+  return p.xyz/max(p.w,1.e-7);
+ }
+ vec3 worldAt(vec2 uv,float d){return (cameraWorld*vec4(viewAt(uv,d),1.)).xyz;}
+ float volumePath(vec2 uv,float d,float reach){if(d>=.9999999)return reach;vec3 p=viewAt(uv,d);return min(reach,perspective>.5?length(p):max(0.,-p.z-nearFar.x));}
+ float lum(vec3 x){return dot(x,vec3(.2126,.7152,.0722));}
+ float finiteChannel(float v,float fallback){if(v>=0.&&v<=64.)return v;if(v>64.)return 64.;return fallback;}
+ vec3 safeColor(vec3 v,vec3 fallback){return vec3(finiteChannel(v.r,fallback.r),finiteChannel(v.g,fallback.g),finiteChannel(v.b,fallback.b));}
+ bool validRGB(vec3 c){return c.r>=0.&&c.g>=0.&&c.b>=0.&&c.r<=65504.&&c.g<=65504.&&c.b<=65504.;}
+ vec3 sceneColor(vec2 uv){vec3 c=texture2D(colorTex,uv).rgb;if(validRGB(c))return min(c,vec3(64.));vec3 sum=vec3(0.);float n=0.;for(int j=0;j<4;j++){vec2 o=j==0?vec2(1.,0.):j==1?vec2(-1.,0.):j==2?vec2(0.,1.):vec2(0.,-1.);vec3 q=texture2D(colorTex,clamp(uv+o*texel,texel*.5,1.-texel*.5)).rgb;if(validRGB(q)){sum+=min(q,vec3(64.));n+=1.;}}return safeColor(c,n>0.?sum/max(n,1.):max(skyColor*.35,vec3(.04)));}
+ `;
+ const meters=[0,1].map(()=>new T.WebGLRenderTarget(1,1,{type:T.UnsignedByteType,depthBuffer:false,stencilBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter}));let mi=0,ready=false,lastMeter=0;const adaptTex={value:meters[0].texture},meter=new T.ShaderMaterial({uniforms:{colorTex:common.colorTex,depthTex:common.depthTex,volumeTex:{value:volumeRT.texture},exposureHDR:common.exposureHDR,fxTexel:common.fxTexel,previous:{value:meters[0].texture},valid:{value:0},dt:{value:0},day:common.day,rain:common.rain,cloud:common.cloud},vertexShader:vertex,depthTest:false,depthWrite:false,toneMapped:false,fragmentShader:String.raw`
+ varying vec2 vUv;uniform highp sampler2D colorTex,depthTex,volumeTex,previous;uniform float valid,dt,day,rain,cloud,exposureHDR;uniform vec2 fxTexel;
+ void main(){
+  float l=0.,linear=0.,n=0.;
+  // Meter the incident optical image, including scattering and extinction, BEFORE
+  // perceptual compression and bloom. No feedback from the adapted output.
+  for(int j=0;j<7;j++)for(int i=0;i<7;i++){
+   vec2 uv=(vec2(float(i),float(j))+.5)/7.;vec2 q=(uv-.5)*2.;
+   float w=exp(-dot(q,q)*2.5)*mix(1.,.65,step(.9999999,texture2D(depthTex,uv).r));
+   vec3 col=texture2D(colorTex,uv).rgb;float b=dot(col,vec3(.2126,.7152,.0722));
+   if(!(b>=0.&&b<=64.))b=b>64.?64.:.22;
+   // Read the nearest low-resolution ray rather than interpolating encoded LDR radiance.
+   vec2 vuv=clamp((floor(uv/fxTexel)+.5)*fxTexel,fxTexel*.5,1.-fxTexel*.5);
+   vec4 air=texture2D(volumeTex,vuv);if(exposureHDR<.5)air.rgb=air.rgb*air.rgb*4.;
+   float scatter=dot(air.rgb,vec3(.2126,.7152,.0722));
+   if(!(scatter>=0.&&scatter<=64.))scatter=0.;
+   float extinction=air.a;if(!(extinction>=0.&&extinction<=.36))extinction=0.;
+   float incident=max(0.,b)*(1.-extinction)+scatter;
+   float sampleL=clamp(incident,.006,8.);l+=log(sampleL)*w;linear+=sampleL*w;n+=w;
+  }
+  float geometric=exp(l/max(n,.001)),arithmetic=linear/max(n,.001);
+  // Peripheral highlights and a broad veil also contribute to exposure, not only the centre.
+  float exposureL=exp(mix(log(geometric),log(arithmetic),.20));
+  float target=clamp(.85*log2(mix(.065,.22,day)*(1.-.18*rain-.08*cloud)/exposureL),-2.,2.);
+  // Absolute retinal luminance: preserve bright surroundings even when a dark cockpit or shadow occupies the centre.
+  float retinalTarget=.68*log2(clamp(geometric,.006,8.))+.32*log2(clamp(arithmetic,.006,8.));
+  vec4 history=floor(texture2D(previous,vec2(.5))*255.+.5);vec2 bytes=history.rg;
+  float old=4.*(bytes.x*256.+bytes.y)/65535.-2.;
+  float e=valid>.5?mix(old,target,1.-exp(-dt/(target<old?.42:1.25))):target;
+  float packed=floor(clamp(e*.25+.5,0.,1.)*65535.+.5);
+  float oldRetinal=12.*(history.b*256.+history.a)/65535.-8.;
+  float retinal=valid>.5?mix(oldRetinal,retinalTarget,1.-exp(-dt/(retinalTarget>oldRetinal?.48:2.4))):retinalTarget;
+  float packedRetinal=floor(clamp((retinal+8.)/12.,0.,1.)*65535.+.5);
+  gl_FragColor=vec4(floor(packed/256.),mod(packed,256.),floor(packedRetinal/256.),mod(packedRetinal,256.))/255.;
+ }`});const effects=new T.ShaderMaterial({uniforms:common,vertexShader:vertex,depthTest:false,depthWrite:false,toneMapped:false,fragmentShader:defs+String.raw`
+ // Camera-relative reconstruction avoids cancellation at large world coordinates.
+ // All finite differences use the matching scene pixel centres and a two-pixel baseline.
+ vec3 localNormal(vec2 uv,vec3 p,out float valid){
+  vec2 dx=vec2(texel.x*2.,0.),dy=vec2(0.,texel.y*2.);
+  float da=depthAt(uv+dx),db=depthAt(uv-dx),dc=depthAt(uv+dy),de=depthAt(uv-dy);
+  vec3 a=viewAt(uv+dx,da)-p,b=p-viewAt(uv-dx,db),c=viewAt(uv+dy,dc)-p,e=p-viewAt(uv-dy,de);
+  vec3 x=(da<.99999&&(db>=.99999||length(a)<length(b)))?a:b;
+  vec3 y=(dc<.99999&&(de>=.99999||length(c)<length(e)))?c:e;
+  vec3 crossXY=cross(x,y);float area=length(crossXY);
+  valid=step(1.e-10,area)*(1.-step(.99999,min(da,db)))*(1.-step(.99999,min(dc,de)));
+  vec3 n=crossXY/max(area,1.e-10);
+  return dot(n,-p)<0.?-n:n;
+ }
+ void main(){
+  vec2 origin=depthUV(vUv);float d=depthAt(origin),occ=0.,weight=0.,valid=0.;
+  vec3 glow=vec3(0.),p=viewAt(origin,min(d,.99998)),n=vec3(0.,0.,1.);
+  if(cinAO>.001&&d<.99999)n=localNormal(origin,p,valid);
+  float dist=perspective>.5?max(.5,-p.z):1.;
+  float radiusUV=clamp(projectionScale*.85/dist,texel.y*4.,texel.y*48.);
+  float samples=quality<1.5?8.:quality<2.5?12.:16.;
+  for(int i=0;i<16;i++){
+   if(float(i)>=samples||(cinBloom<=.001&&valid<=.5))break;
+   float a=float(i)*2.399963,r=sqrt((float(i)+.5)/samples);
+   vec2 axis=vec2(cos(a)/aspect,sin(a));
+   vec2 uv=depthUV(origin+axis*radiusUV*r*mix(1.,.32,cinContact*step(float(i),samples*.40)));
+   if(cinBloom>.001){vec3 c=sceneColor(clamp(vUv+axis*texel.y*(2.+float(i)*.45),texel,1.-texel));float b=lum(c),threshold=mix(.80,1.22,exposureHDR);float excess=max(0.,b-threshold);float knee=smoothstep(0.,threshold*.42,excess);glow+=min(c,vec3(8.))*excess/max(b,.001)*knee;}
+   if(valid>.5&&d<.99999){
+    float nd=depthAt(uv);
+    if(nd<.99999){
+     vec3 dp=viewAt(uv,nd)-p;float radius=length(dp);
+     // A planar neighbour has zero height above the tangent plane. Reject
+     // quantization noise and near-coplanar samples rather than darkening the plane.
+     float h=dot(n,dp),angle=h/max(radius,.001);
+     float occluder=smoothstep(.035,.12,h)*smoothstep(.15,.55,angle);
+     occ+=occluder*(1.-smoothstep(.20,1.0,radius))*(1.+cinContact*.35*(1.-smoothstep(.08,.38,radius)));
+    }
+   }
+   weight+=1.;
+  }
+  float ao=clamp(1.-occ/max(weight,1.)*2.0,.62,1.);ao=mix(1.,ao,cinAO);
+  gl_FragColor=vec4(safeColor(glow/max(weight,1.)*(.13+.055*quality),vec3(0.)),ao);
+ }
+ `});
+ const volume=new T.ShaderMaterial({uniforms:common,vertexShader:vertex,depthTest:false,depthWrite:false,toneMapped:false,fragmentShader:defs+String.raw`
+ #include <packing>
+ // Interpolate depth comparisons, never the packed RGBA depths themselves.
+ float shadowCompare(highp sampler2D map,vec2 uv,float z,float softness){
+  return smoothstep(-softness,softness,unpackRGBAToDepth(texture2D(map,uv))-z);
+ }
+ float visibilityAt(highp sampler2D map,mat4 matrix,vec2 mapTexel,vec3 p,float softness,out float coverage){
+  coverage=0.;vec4 s=matrix*vec4(p,1.);vec3 q=s.xyz/s.w;
+  float border=min(min(q.x,q.y),min(1.-q.x,1.-q.y));
+  if(border<=0.||q.z<=0.||q.z>=1.)return 0.;
+  vec2 cell=q.xy/mapTexel-.5,f=fract(cell),base=(floor(cell)+.5)*mapTexel;
+  vec2 lo=mapTexel*.5,hi=1.-lo;
+  float a=shadowCompare(map,clamp(base,lo,hi),q.z,softness);
+  float b=shadowCompare(map,clamp(base+vec2(mapTexel.x,0.),lo,hi),q.z,softness);
+  float c=shadowCompare(map,clamp(base+vec2(0.,mapTexel.y),lo,hi),q.z,softness);
+  float e=shadowCompare(map,clamp(base+mapTexel,lo,hi),q.z,softness);
+  float edge=smoothstep(0.,.22,border)*smoothstep(0.,.015,min(q.z,1.-q.z));
+  coverage=edge;return mix(mix(a,b,f.x),mix(c,e,f.x),f.y);
+ }
+ void main(){
+  float d=depthAt(vUv);
+  float reach=quality<1.5?85.:quality<2.5?110.:145.;
+  // The actual depth terminates the ray; direction is computed in camera-relative
+  // coordinates so large world offsets and near-far precision cannot stretch it.
+  float len=volumePath(vUv,d,reach);
+  vec3 dir=normalize(mat3(cameraWorld)*normalize(viewAt(vUv,0.))),origin=cameraPos;
+  if(perspective<.5){origin=worldAt(vUv,0.);dir=normalize(mat3(cameraWorld)*vec3(0.,0.,-1.));}
+  float samples=quality<1.5?16.:quality<2.5?24.:32.;
+  float density=.019+mist*.022,sunSum=0.,skySum=0.,airMass=0.,fogSum=0.;vec3 localSum=vec3(0.);
+  // Clouds are hundreds of metres wide. Two endpoint samples amortize the footprint cost across the entire ray.
+  float cloudStart=0.,cloudEnd=0.;if(cloudCount>.5&&hasShadow>.5&&rayStrength>.001){cloudStart=cloudShade(origin);cloudEnd=cloudShade(origin+dir*len);}
+  // Concentrate the same sample budget near the eye where narrow beams and silhouettes resolve best.
+  if((hasShadow>.5&&rayStrength>.001)||skyRays>.001||localFog>.0001||localCount>.5){
+   for(int j=0;j<32;j++){if(float(j)>=samples)break;float a=float(j)/samples,b=(float(j)+1.)/samples;float t0=len*mix(a,a*a,.55),t1=len*mix(b,b*b,.55),stepLen=t1-t0,t=(t0+t1)*.5;vec3 p=origin+dir*t;
+    // Exact exponential mass for the segment; fade the finite integration reach.
+    float w=localCount>.5?exp(-density*t0)*(1.-exp(-density*stepLen))*(1.-smoothstep(reach*.78,reach,t)):0.;
+    float solarW=(hasShadow>.5&&rayStrength>.001)||skyRays>.001?exp(-solarSigma*t0)*(1.-exp(-solarSigma*stepLen))*(1.-smoothstep(reach*.60,reach,t)):0.;
+    if(hasShadow>.5&&rayStrength>.001&&shaftConditions.y*shaftConditions.z>.001){float cov=0.;float lit=visibilityAt(shadowTex,shadowMatrix,shadowTexel,p,.00035,cov);float cloudTransmission=1.-.55*mix(cloudStart,cloudEnd,t/max(len,.001));sunSum+=lit*solarW*cov*cloudTransmission;}
+    if(skyRays>.001&&shaftConditions.w>.001){float cov=0.,lit=1.;if(hasSkyShadow>.5)lit=visibilityAt(skyShadowTex,skyShadowMatrix,skyShadowTexel,p,.00050,cov);else cov=0.;float sigma=skySigma;float skyW=exp(-sigma*t0)*(1.-exp(-sigma*stepLen))*(1.-smoothstep(reach*.50,reach,t))*mix(exp(-t/44.),1.,shaftConditions.x);float opening=hasSkyShadow>.5?.045+.955*lit*cov:.045;skySum+=opening*skyW;}
+    if(localFog>.0001){float h=max(0.,p.y-groundHeight);float layer=.66*exp(-h/2.5)+.34*exp(-h/12.);float fogVariation=.65+.35*sin(p.x*.071+sin(p.z*.083));fogSum+=exp(-density*t)*localFog*layer*fogVariation*stepLen;}
+    if(localCount>.5&&t<65.)for(int k=0;k<2;k++){if(float(k)>=localCount)break;vec3 lp=p-localPos[k].xyz;float d=length(lp),range=localPos[k].w;float beam=localDir[k].w<0.?1.:smoothstep(localDir[k].w,min(.999,localDir[k].w+.16),dot(lp/max(d,.01),localDir[k].xyz));float att=beam*(1.-smoothstep(range*.65,range,d))/(1.+d*d*.16);if(k==0&&localShadowEnabled>.5){vec4 sc=localShadowMatrix*vec4(p,1.);vec3 uv=sc.xyz/sc.w;if(all(greaterThan(uv,vec3(0.)))&&all(lessThan(uv,vec3(1.))))att*=smoothstep(-.0005,.0005,unpackRGBAToDepth(texture2D(localShadowTex,uv.xy))-uv.z);}localSum+=localColor[k].rgb*localColor[k].w*att*w;}
+    airMass+=solarW;
+   }
+  }
+  // Radiance integrates actual lit segments, independently of the observer's shadow.
+  // Exposure below reveals the existing contrast; no ray-wide visibility switch.
+  float mu=max(0.,dot(dir,sunDirection)),phase=.24+.55*mu*mu+1.05*pow(mu,8.);
+  float solarWeather=shaftConditions.y*shaftConditions.z;
+  vec3 solar=sunColor*sunSum*rayStrength*phase*.95*solarWeather;
+  // Smooth highlight shoulder for air only, without clipping channels or dimming the Sun.
+  solar/=1.+lum(solar)/.90;
+  // Diffuse sky is its own source even in clear weather. Local lights retain
+  // their own cone, distance and shadow, independent of solar conditions.
+  vec3 skyTint=mix(vec3(.78,.88,1.),skyColor,.45);vec3 diffuseSky=skyTint*skySum*skyRays*2.35*shaftConditions.w;diffuseSky/=1.+lum(diffuseSky)/.95;
+  vec3 artificial=localSum*localPower;
+  artificial/=1.+lum(artificial)/1.8;
+  vec3 scatter=solar+diffuseSky+skyColor*fogSum*(.35+.65*day)+artificial;
+  float attenuation=airMass*mix(.065,.22,shaftConditions.x)*max(solarWeather*step(.001,rayStrength),shaftConditions.w*step(.001,skyRays))+fogSum*.65;
+  vec3 radiance=safeColor(scatter,vec3(0.));if(exposureHDR<.5)radiance=sqrt(clamp(radiance/4.,0.,1.));gl_FragColor=vec4(radiance,clamp(attenuation,0.,.36));
+ }`});
+ const composite=new T.ShaderMaterial({uniforms:{...common,fxTex:{value:fxRT.texture},volumeTex:{value:volumeRT.texture},adaptTex,depthAir:{value:new T.Vector4()},depthSunDirection:{value:new T.Vector3()},depthGround:{value:0},depthSunward:{value:0},depthOrtho:{value:0}},vertexShader:vertex,depthTest:false,depthWrite:false,toneMapped:true,fragmentShader:defs+LENS_GLSL+String.raw`
+ uniform highp sampler2D fxTex,volumeTex,adaptTex;
+ uniform vec4 depthAir; // base haze, low layer, scale height, strength
+ uniform vec3 depthSunDirection;
+ uniform float depthGround,depthSunward,depthOrtho;
+ float meanLowerAir(float fromGround,float toGround){
+  float a=max(0.,fromGround),b=max(0.,toGround);
+  float span=abs(b-a)/depthAir.z;
+  return exp(-min(a,b)/depthAir.z)*(span>.008?(1.-exp(-span))/span:1.-.5*span);
+ }
+ void main(){vec3 c=sceneColor(vUv);float retinalBackground=max(0.,lum(c));float d=depthAt(vUv);c=edgeFilter(vUv,c,cinAA*mix(1.,.35,airCabin*(1.-smoothstep(1.5,4.,length(viewAt(vUv,min(d,.99998)))))));c=focusFilter(vUv,c,d,cinFocusDistance,cinFocus,cinTaps);
+ if(cinImpact>.001){vec2 off=(vUv-.5)*texel*cinImpact*2.;c.r=mix(c.r,sceneColor(lensUV(vUv+off)).r,cinImpact*.55);c.b=mix(c.b,sceneColor(lensUV(vUv-off)).b,cinImpact*.55);}
+ if(motion>.001&&perspective>.5&&d<.99999){float z=length(viewAt(vUv,d));vec2 radial=vUv-.5;float mask=smoothstep(.15,.55,length(radial))*smoothstep(motionCabin>.5?4.:2.,motionCabin>.5?9.:6.,z)*(1.-smoothstep(25.,100.,z));vec3 vp=viewAt(vUv,d);float depth=max(.5,-vp.z);vec2 velocity=-(motionVelocity.xy+vp.xy/depth*motionVelocity.z)*projectionScale/depth;velocity.x/=aspect;vec2 offset=velocity*.024*motion*mask;offset*=min(1.,.026/max(length(offset),.0001));vec3 acc=c;float count=1.;for(int i=1;i<=4;i++){if(float(i)>blurTaps)break;vec2 q=clamp(vUv-offset*float(i)/blurTaps,texel,1.-texel);float qd=depthAt(q),qz=length(viewAt(q,qd));if(qd<.99999&&abs(qz-z)<max(.5,z*.12)){acc+=sceneColor(q);count+=1.;}}c=acc/count;}
+ if(cloudAmount>.001&&d<.99999){vec3 p=worldAt(vUv,d);c*=1.-cloudShade(p)*.30*day*(1.-cloud*.35);}
+ vec4 fx=texture2D(fxTex,vUv);fx=vec4(safeColor(fx.rgb,vec3(0.)),clamp(finiteChannel(fx.a,1.),0.,1.));vec3 bloom=vec3(0.);if(cinBloom>.001){bloom=fx.rgb*.28;for(int j=0;j<8;j++){float a=float(j)*.785398;vec2 off=vec2(cos(a),sin(a))*fxTexel*(2.0+quality*.65);bloom+=safeColor(texture2D(fxTex,clamp(vUv+off,vec2(.001),vec2(.999))).rgb,vec3(0.))*.09;}}
+ float nearCabin=mix(1.,smoothstep(1.3,4.0,length(viewAt(vUv,min(d,.99998)))),airCabin);c+=bloom*cinBloom;if(sunVisible>.001&&cinBloom>.001&&rain<.7){float occ=0.;for(int j=0;j<5;j++){float a=float(j)*1.5708;vec2 q=sunUV+(j==0?vec2(0.):vec2(cos(a),sin(a))*.004);occ+=step(.99985,depthAt(q))*smoothstep(.30,.95,lum(sceneColor(clamp(q,vec2(.001),vec2(.999)))));}float v=occ*.2*sunVisible;vec2 uv=(vUv-.5)*vec2(aspect,1.),su=(sunUV-.5)*vec2(aspect,1.);float r=length(uv-su);float glare=exp(-r*r*32.)*.12+exp(-r*r*210.)*.22;vec2 ghost=uv+su*.65;float g=exp(-dot(ghost,ghost)*190.)*.014;float ringDistance=(length(uv+su*.22)-.065)*105.;float ring=exp(-ringDistance*ringDistance)*.009;c+=sunColor*(glare+g+ring)*v*(1.-rain)*cinBloom;}if(d<.9999&&cinAir>.001){
+  vec3 p=worldAt(vUv,d),eyeRay=p-cameraPos;
+  float rayLength=length(eyeRay);
+  // Long travel through the low layer softens valleys faster than high ridgelines.
+  // Orthographic/chase views retain a clean foreground at large zoom settings.
+  float orthoDist=length(p.xz-targetPos.xz)+abs(p.y-targetPos.y)*.20;
+  float dAir=mix(rayLength,orthoDist,depthOrtho);
+  float lower=quality<1.5?exp(-max(0.,(cameraPos.y+p.y)*.5-depthGround)/depthAir.z):meanLowerAir(cameraPos.y-depthGround,p.y-depthGround);
+  float extinction=depthAir.x+depthAir.y*lower;
+  float haze=(1.-exp(-dAir*extinction))*depthAir.w*smoothstep(42.,180.,dAir);
+  float facing=max(0.,dot(eyeRay/max(.001,rayLength),depthSunDirection));
+  float forward=facing*facing;forward*=forward;
+  vec3 airColor=skyColor*mix(.81,1.,day)*mix(1.,.79,rain);
+  airColor=mix(airColor,sunColor*(.34+.23*day),forward*depthSunward);
+  c=mix(c,airColor,haze*cinAir);
+ }
+ // Joint bilateral upsample: compare depth at the exact low-res texel
+ // centers which generated the scattering. Never bilinear sample across a
+ // foreground silhouette before rejecting incompatible depths.
+ vec4 air=vec4(0.);float aw=0.,aoSum=0.,aoWeight=0.;
+ bool background=d>=.9999999;
+ float bd=background?1.e5:length(viewAt(vUv,d));
+ float reach=quality<1.5?85.:quality<2.5?110.:145.;
+ // A far facade and the sky have the same integrated path once both exceed reach.
+ // Do not impose a binary sky/geometry boundary on the volumetric image.
+ float path=volumePath(vUv,d,reach);
+ vec2 cell=vUv/fxTexel-.5,blend=fract(cell),base=(floor(cell)+.5)*fxTexel;
+ for(int j=0;j<4;j++){
+  vec2 corner=vec2(j==0||j==2?0.:1.,j<2?0.:1.);
+  vec2 uv=clamp(base+corner*fxTexel,fxTexel*.5,1.-fxTexel*.5);
+  float nd=depthAt(uv);bool sampleBackground=nd>=.9999999;
+  float dd=sampleBackground?1.e5:length(viewAt(uv,nd));
+  vec2 smoothBlend=blend*blend*(3.-2.*blend);vec2 spatial=mix(1.-smoothBlend,smoothBlend,corner);
+  float baseWeight=spatial.x*spatial.y;
+  float tolerance=max(.35,min(8.,path*.035));
+  float dw=1.-smoothstep(tolerance*.40,tolerance*2.5,abs(volumePath(uv,nd,reach)-path));
+  float ww=baseWeight*dw;
+  vec4 v=texture2D(volumeTex,uv);if(exposureHDR<.5)v.rgb=v.rgb*v.rgb*4.;
+  air+=v*ww;aw+=ww;
+  if(cinAO>.001&&background==sampleBackground){
+   float aoW=baseWeight*(background?1.:1.-smoothstep(tolerance*.5,tolerance*2.,abs(dd-bd)));
+   aoSum+=clamp(finiteChannel(texture2D(fxTex,uv).a,1.),0.,1.)*aoW;aoWeight+=aoW;
+  }
+ }
+ if(aw>.0001){air/=aw;air*=smoothstep(.0,.45,aw);}
+ if(aoWeight>.0001)c*=mix(1.,aoSum/aoWeight,.78*step(.001,cinAO)*smoothstep(.02,.38,aoWeight)*nearCabin);
+ vec4 eyeHistory=floor(texture2D(adaptTex,vec2(.5))*255.+.5);vec2 eyeBytes=eyeHistory.rg;
+ float eyeEV=4.*(eyeBytes.x*256.+eyeBytes.y)/65535.-2.;
+ float adaptation=cinEye>.001?exp2(eyeEV*cinEye):1.;
+ // Display headroom, not a visibility gate: the underlying radiance is
+ // identical for the same world ray. Bright backgrounds compress added light
+ // continuously, while the same shaft against a dark background stays legible.
+ float baseL=max(0.,lum(c)*adaptation);
+ float dryHeadroom=.16+.84/(1.+pow(baseL/.38,1.4));
+ float legacyHeadroom=mix(dryHeadroom,1.,shaftConditions.x*.65);
+ // Absolute luminance history models the eye's sensitivity, not merely exposure-corrected pixels.
+ // No camera-shadow test, no distance cutoff, no on/off visibility threshold.
+ float retinalLog=12.*(eyeHistory.b*256.+eyeHistory.a)/65535.-8.;
+ float ambient=exp2(retinalLog);
+ // An adapted bright eye has little sensitivity to a weak additive veil, even
+ // against a locally dark object. Dark recovery is driven by incident history.
+ float sensitivity=.012+.988/(1.+pow(ambient/.095,1.65));
+ float localContrast=.18+.82/(1.+pow(retinalBackground/.25,1.30));
+ float dryPerceptual=sensitivity*localContrast;
+ // Dense real fog remains visible, but moisture never disables adaptation.
+ float perceptual=mix(dryPerceptual,1.,shaftConditions.x*shaftConditions.x*.60);
+ float headroom=mix(legacyHeadroom,perceptual,clamp(cinEye,0.,1.));
+ c=c*(1.-clamp(air.a,0.,.36))+safeColor(air.rgb,vec3(0.))*headroom;
+ gl_FragColor=vec4(safeColor(c*adaptation,sceneColor(vUv)),1.0);
+ #include <tonemapping_fragment>
+ vec3 rgb=gl_FragColor.rgb;float l=lum(rgb);
+ if(cinGrade>.001){
+  vec3 graded=rgb*(1.+cinPalette.y*(rgb-.38));
+  graded=mix(vec3(lum(graded)),graded,cinPalette.x);
+  float shade=1.-smoothstep(.06,.55,lum(graded));
+  graded+=vec3(.002,.004,.008)*shade*day;
+  graded*=mix(vec3(1.),vec3(.94,.99,1.07),cinPalette.w*.6);
+  graded*=mix(vec3(1.),vec3(1.08,1.025,.91),cinPalette.z*.48);
+  rgb=mix(rgb,max(graded,vec3(0.)),cinGrade);
+ }
+ float vig=dot(vUv-.5,vUv-.5);rgb*=1.-smoothstep(.10,.53,vig)*.035*cinGrade;
+ gl_FragColor.rgb=clamp(rgb,0.0,1.0);
+ #include <colorspace_fragment>
+ gl_FragColor.rgb=pow(clamp(gl_FragColor.rgb,0.,1.),vec3(1./clamp(gamma,.75,2.)));
+ }`});
+ const sunDir=new T.Vector3(),sunPoint=new T.Vector3(),viewDir=new T.Vector3();let lastCinema={},lastMediumAt=0,mediumReady=false,solarSigma=.0018,skySigma=.0045,w=0,h=0,tier=1,disposed=false,invalid=false,framebufferChecked=false;
+ // A completeness query synchronizes the GPU. Validate only a new allocation.
+ const restored=()=>{framebufferChecked=false;ready=false;mediumReady=false};renderer.domElement.addEventListener('webglcontextrestored',restored);
+ function resize(width,height,quality){tier=quality;const ratio=renderer.getPixelRatio(),ww=Math.max(2,Math.floor(width*ratio)),hh=Math.max(2,Math.floor(height*ratio));const scale=quality===3?.65:quality===2?.5:.38;if(ww===w&&hh===h&&fxRT.width===Math.max(2,Math.floor(ww*scale)))return;w=ww;h=hh;framebufferChecked=false;sceneRT.setSize(w,h);fxRT.setSize(Math.max(2,Math.floor(w*scale)),Math.max(2,Math.floor(h*scale)));volumeRT.setSize(fxRT.width,fxRT.height);common.texel.value.set(1/w,1/h);common.fxTexel.value.set(1/fxRT.width,1/fxRT.height);}
+ function render(settings){const camera=settings.camera||defaultCamera;if(disposed||invalid)throw Error('Pipeline indisponible');const saved=renderer.getRenderTarget(),oldError=renderer.debug.onShaderError;let shaderError=false;
+ renderer.debug.onShaderError=(...args)=>{shaderError=true;if(oldError)oldError(...args);else console.error('Meridian shader compilation failed',...args)};
+ try{camera.updateMatrixWorld();common.invProjection.value.copy(camera.projectionMatrixInverse);common.cameraWorld.value.copy(camera.matrixWorld);common.cameraPos.value.copy(camera.position);common.targetPos.value.copy(settings.center);common.sunColor.value.copy(settings.sun);common.skyColor.value.copy(settings.sky);common.day.value=settings.day;common.gamma.value=Number.isFinite(settings.gamma)?settings.gamma:1;common.rain.value=settings.rain||0;common.cloud.value=settings.cloud;common.warm.value=settings.warm;common.mist.value=settings.mist;common.quality.value=tier;common.rayStrength.value=settings.rays||0;common.skyRays.value=settings.skyRays||0;const art=settings.art||{};common.localFog.value=settings.localFog||0;common.groundHeight.value=Number.isFinite(settings.groundY)?settings.groundY:camera.position.y;common.motion.value=settings.motion||0;common.motionCabin.value=settings.motionCabin?1:0;common.motionVelocity.value.set(0,0,0);if(settings.motionVelocity)common.motionVelocity.value.copy(settings.motionVelocity).applyMatrix3(new T.Matrix3().setFromMatrix4(camera.matrixWorldInverse));common.blurTaps.value=art.blurTaps||2;common.cloudAmount.value=art.cloudShadows||0;const cloudList=common.cloudAmount.value>0?(settings.cloudFootprints||[]).slice(0,6):[];common.cloudCount.value=cloudList.length;cloudList.forEach((v,i)=>{common.cloudShapes.value[i].set(v.x,v.z,v.rx,v.rz);common.cloudOpacity.value[i]=v.opacity;});common.localPower.value=(art.localVolume||0)*(.55+.45*Math.max(settings.mist||0,settings.rain||0));common.projectionScale.value=Math.abs(camera.projectionMatrix.elements[5])*.5;sunDir.copy(settings.sunDirection||sun.position).normalize();const sp=scatteringProfile({...settings,...settings.grade,sunHeight:sunDir.y,cabin:settings.motionCabin});common.shaftConditions.value.set(sp.airborne,sp.daylight,sp.solarWeather,sp.skyWeather);const mediumAt=performance.now(),mediumDt=Math.max(0,Math.min(.25,(mediumAt-lastMediumAt)/1000));solarSigma=mediumReady?solarSigma+(sp.sigma-solarSigma)*(1-Math.exp(-mediumDt/1.2)):sp.sigma;skySigma=mediumReady?skySigma+(sp.skySigma-skySigma)*(1-Math.exp(-mediumDt/1.2)):sp.skySigma;lastMediumAt=mediumAt;mediumReady=true;common.solarSigma.value=solarSigma;common.skySigma.value=skySigma;common.airCabin.value=sp.interior;const cin=settings.cinema||{},gp=gradeProfile({...settings,...settings.grade});const cv={cinGrade:cin.colorGrade??1,cinEye:cin.eyeAdapt??1,cinBloom:cin.selectiveBloom??1,cinFocus:(cin.depthOfField||0)*(settings.photo?1:0),cinAA:cin.edgeAA||0,cinImpact:(cin.chromaticImpact||0)*Math.min(1,Math.max(0,settings.impact||0)),cinAO:cin.contactAO??1,cinAir:cin.distanceAir??1,cinFocusDistance:Math.max(.5,settings.focusDistance||12),cinTaps:cin.lensTaps||4,cinContact:cin.contactDetail||0};for(const [key,val] of Object.entries(cv))common[key].value=val;common.cinPalette.value.set(gp.saturation,gp.contrast,gp.warmth,gp.coolness);lastCinema={...cv,photo:!!settings.photo,scattering:{...sp,activeSigma:solarSigma,activeSkySigma:skySigma,model:'continuous-segments-three-sources',displayContrast:'incident-optical-retinal-history-and-local-contrast',rayBudget:[16,24,32][Math.max(0,Math.min(2,tier-1))]},eyeMeter:{min:.25,max:4,lightSeconds:.42,darkSeconds:1.25,update:'every-rendered-frame',precision:'RG16 exposure / BA16 retinal luminance',input:'scene + current unadapted volume (extinction and radiance), before bloom',retinalLightSeconds:.48,retinalDarkSeconds:2.4}};const depth=depthProfile(settings),du=composite.uniforms;du.depthAir.value.set(depth.base,depth.low,depth.layer,depth.strength);du.depthGround.value=Number.isFinite(settings.groundY)?settings.groundY:settings.center.y;du.depthSunDirection.value.copy(sunDir);du.depthSunward.value=depth.sunward;du.depthOrtho.value=camera.isOrthographicCamera?1:0;camera.getWorldDirection(viewDir);sunPoint.copy(camera.position).addScaledVector(sunDir,Math.min(camera.far*.6,10000)).project(camera);common.sunUV.value.set(sunPoint.x*.5+.5,sunPoint.y*.5+.5);common.aspect.value=w/Math.max(1,h);common.sunVisible.value=camera.isPerspectiveCamera&&sunDir.y>0&&viewDir.dot(sunDir)>0&&Math.abs(sunPoint.x)<1&&Math.abs(sunPoint.y)<1?Math.pow(Math.max(0,1-settings.cloud),1.4)*Math.max(0,1-settings.mist)*Math.min(1,sunDir.y*12):0;common.zoomScale.value=Math.max(.65,45/settings.zoom);common.nearFar.value.set(camera.near,camera.far);
+ renderer.setRenderTarget(sceneRT);if(!framebufferChecked){if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer scène incomplet');framebufferChecked=true;}renderer.clear();renderer.render(scene,camera);
+ const sources=common.localPower.value>0?(settings.localSources?.()||[]).slice(0,2):[];common.localCount.value=sources.length;common.localShadowEnabled.value=0;common.localShadowTex.value=null;sources.forEach((l,i)=>{common.localPos.value[i].set(l.position.x,l.position.y,l.position.z,l.distance);common.localDir.value[i].set(l.direction.x,l.direction.y,l.direction.z,l.angle);common.localColor.value[i].set(l.color.r,l.color.g,l.color.b,Math.min(3,Math.sqrt(l.intensity)*.045));if(i===0&&renderer.shadowMap.enabled&&l.shadow?.map?.texture){common.localShadowEnabled.value=1;common.localShadowTex.value=l.shadow.map.texture;common.localShadowMatrix.value.copy(l.shadow.matrix);}});
+ const shadowReady=!!(renderer.shadowMap.enabled&&sun.castShadow&&sun.shadow.map?.texture&&sunDir.y>.015);common.hasShadow.value=shadowReady?1:0;common.shadowTex.value=shadowReady?sun.shadow.map.texture:null;if(shadowReady){common.shadowMatrix.value.copy(sun.shadow.matrix);common.shadowTexel.value.set(1/sun.shadow.map.width,1/sun.shadow.map.height);}common.sunDirection.value.copy(sunDir);common.perspective.value=camera.isPerspectiveCamera?1:0;const skyReady=!!(renderer.shadowMap.enabled&&skyLight?.castShadow&&skyLight.intensity>.004&&skyLight.shadow.map?.texture);common.hasSkyShadow.value=skyReady?1:0;common.skyShadowTex.value=skyReady?skyLight.shadow.map.texture:null;if(skyReady){common.skyShadowMatrix.value.copy(skyLight.shadow.matrix);common.skyShadowTexel.value.set(1/skyLight.shadow.map.width,1/skyLight.shadow.map.height);}
+ mesh.material=volume;renderer.setRenderTarget(volumeRT);renderer.clear();renderer.render(passScene,passCam);
+ const now=performance.now();if(common.cinEye.value>.001){meter.uniforms.previous.value=meters[mi].texture;meter.uniforms.valid.value=ready?1:0;meter.uniforms.dt.value=Math.max(0,Math.min(.10,(now-lastMeter)/1000));mi=1-mi;mesh.material=meter;renderer.setRenderTarget(meters[mi]);renderer.render(passScene,passCam);adaptTex.value=meters[mi].texture;ready=true;lastMeter=now}else if(common.cinEye.value<=.001)ready=false;mesh.material=effects;renderer.setRenderTarget(fxRT);renderer.clear();renderer.render(passScene,passCam);
+ mesh.material=composite;renderer.setRenderTarget(saved);renderer.clear();renderer.render(passScene,passCam);if(shaderError){invalid=true;throw Error('Compilation des effets impossible')}
+ }finally{renderer.debug.onShaderError=oldError;renderer.setRenderTarget(saved)}
+ }
+ async function warmup(cameras,root=scene){if(disposed||invalid)return;const saved=renderer.getRenderTarget(),oldMaterial=mesh.material,oldError=renderer.debug.onShaderError;let shaderError=false;renderer.debug.onShaderError=(...args)=>{shaderError=true;if(oldError)oldError(...args);else console.error('Meridian shader warmup failed',...args)};try{for(const cam of cameras){renderer.setRenderTarget(sceneRT);const job=renderer.compileAsync?renderer.compileAsync(root,cam,scene):renderer.compile(root,cam,scene);renderer.setRenderTarget(saved);await job}if(root!==scene)return;for(const [mat,rt] of [[meter,meters[0]],[effects,fxRT],[volume,volumeRT],[composite,saved]]){mesh.material=mat;renderer.setRenderTarget(rt);const job=renderer.compileAsync?renderer.compileAsync(passScene,passCam):renderer.compile(passScene,passCam);renderer.setRenderTarget(saved);await job;if(shaderError)throw Error('Compilation du post-traitement impossible')}}finally{renderer.debug.onShaderError=oldError;mesh.material=oldMaterial;renderer.setRenderTarget(saved)}}
+ function dispose(){disposed=true;renderer.domElement.removeEventListener('webglcontextrestored',restored);sceneRT.dispose();fxRT.dispose();volumeRT.dispose();sceneRT.depthTexture.dispose();effects.dispose();volume.dispose();composite.dispose();meter.dispose();for(const rt of meters)rt.dispose();quad.dispose()}
+ return {resize,render,warmup,dispose,hdr:floatOK,diagnostics:()=>({...lastCinema})};
+}
+
+// Preserve validated sunlight and sky scattering if a new artistic pass fails.
+// Only allocate the alternate targets on failure; never render both pipelines.
+export function createAtmospherePipeline(T,renderer,scene,defaultCamera,sun,skyLight=null,{strict=false}={}){
+ let active=createAdvancedAtmospherePipeline(T,renderer,scene,defaultCamera,sun,skyLight),safe=false,size=null,disposed=false;
+ function recover(error){
+  if(strict||safe||disposed)throw error;
+  globalThis.WTDiagnostics?.add('warn','graphics','Repli cinématique vers le lot artistique 1',{message:error?.message});console.warn('Nouveau post cinématique indisponible : retour au lot artistique 1',error);
+  active.dispose();active=createSafeAtmospherePipeline(T,renderer,scene,defaultCamera,sun,skyLight);safe=true;if(size)active.resize(...size);
+ }
+ return {
+  resize(...args){size=args;active.resize(...args)},
+  render(settings){const fallbackSettings=()=>{const p=scatteringProfile({...settings,sunHeight:1});return {...settings,rays:(settings.rays||0)*Math.min(.32,p.sigma/.019),skyRays:(settings.skyRays||0)*.28};};try{active.render(safe?fallbackSettings():settings)}catch(error){recover(error);active.render(fallbackSettings())}},
+  async warmup(...args){try{await active.warmup(...args)}catch(error){recover(error);await active.warmup(...args)}},
+  dispose(){if(disposed)return;disposed=true;active.dispose()},
+  get hdr(){return active.hdr},get safeMode(){return safe||!!active.safeMode},get cinemaFallback(){return safe},diagnostics:()=>({cinemaFallback:safe,legacyFallback:!!active.safeMode,active:active.diagnostics?.()||null})
+ };
+}
