@@ -1,0 +1,30 @@
+// Game calibrations, not measured Tesla specifications. Mechanical upgrades only.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const EV_BASE={torque:900,evPower:480,final:16.5,fuelCapacity:118,evRegen:220,evEfficiency:.94,cooling:1.15,tireDry:.96,tireWet:1.08,tireLoose:1.48,tireSnow:1.3,tireRolling:1.07,tireStrength:1.25,tireInertia:1.12,tireWear:1,suspSpring:1,suspDamping:1.15,suspTravel:1.25,suspStrength:1.3,suspProgressive:0,suspAntiRoll:1,rimStyle:0,hubStrength:1.2,brakeForce:1.2,brakeCooling:1.25,brakeHeat:1,evTraction:1,evTopSpeed:75,extraMass:0,treadStyle:4};
+const kit=(id,label,description,delta,mass=0)=>({id,label,description,delta,mass});
+export const EV_GROUPS=[
+ ['engine','Moteurs électriques',[
+ kit('stock','AWD Trail','900 Nm · 480 kW · couple progressif',{}),
+ kit('climb','AWD Mountain','1 180 Nm · 520 kW · montée et charge lourde',{torque:1180,evPower:520,evEfficiency:.92},36),
+ kit('extreme','Tri-Motor Expedition','1 420 Nm · 650 kW · consommation et chaleur accrues',{torque:1420,evPower:650,evEfficiency:.89},75),
+ kit('hyper','Tri-Motor Hyper · fictif','2 600 Nm · 1 400 kW · expérimental',{torque:2600,evPower:1400,evEfficiency:.86,evTopSpeed:125},105),kit('eco','AWD Endurance','760 Nm · 380 kW · autonomie prioritaire',{torque:760,evPower:380,evEfficiency:.96},-12)]],
+ ['gearing','Réducteur fixe',[
+ kit('stock','Trail · 16,5:1','Polyvalent · limite 270 km/h',{}),kit('short','Franchissement · 21:1','Couple aux roues accru · limite 230 km/h',{final:21,evTopSpeed:64},8),kit('long','Expédition · 14:1','Régime inférieur sur route · limite 320 km/h',{final:14,evTopSpeed:89})]],
+ ['tires','Pneumatiques',[
+ kit('stock','All-terrain','Terre, rochers, gravier',{}),kit('mud','Mud-terrain','Boue et sable · résistance au roulement supérieure',{tireLoose:1.82,tireDry:.78,tireWet:.92,tireRolling:1.27,tireStrength:1.6,tireInertia:1.25,treadStyle:6},15),kit('winter','Neige et glace','Gomme hivernale, moins performante sur terre',{tireSnow:2.1,tireLoose:1.16,tireDry:.86,tireWet:1.15,treadStyle:3},5),kit('road','Route','Rendement sur asphalte, moins de motricité hors piste',{tireLoose:.95,tireDry:1.16,tireRolling:.86,treadStyle:0}),kit('sand','Dunes / sable','Flottation et motricité',{tireLoose:1.85,tireDry:.85,tireRolling:1.15,treadStyle:8},8),kit('rock','Rock crawler','Carcasse renforcée',{tireLoose:1.9,tireStrength:1.85,treadStyle:9},18),kit('rally','Rallye raid','Pistes rapides',{tireLoose:1.75,tireDry:1.08,treadStyle:10},10)]],
+ ['suspension','Suspension et moyeux',[
+ kit('stock','Trail renforcée','Débattement augmenté',{}),kit('rough','Rock crawler','Débattement +44 % vs Trail · articulation et résistance',{suspTravel:1.8,suspSpring:.88,suspDamping:1.35,suspStrength:1.7,hubStrength:1.55},25),kit('reinforced','Expédition lourde','Amortisseurs renforcés et charge utile',{suspSpring:1.35,suspDamping:1.5,suspTravel:1.45,suspStrength:1.9,hubStrength:1.7},35),kit('expedition','Expédition progressive','Confort sur pistes, débattement ×2,2',{suspSpring:.72,suspDamping:1.28,suspTravel:2.2,suspProgressive:.85,suspAntiRoll:.48},25),kit('crawler','Articulation extrême','Débattement ×2,6 et faible antiroulis',{suspSpring:.67,suspDamping:1.15,suspTravel:2.6,suspProgressive:.85,suspAntiRoll:.25},35)]],
+ ['rims','Jantes',[kit('stock','Origine','Jantes constructeur',{}),kit('beadlock','Beadlock','Renforcé',{rimStyle:4,hubStrength:1.65},15),kit('carbon','Composite léger','Inertie réduite',{rimStyle:5,tireInertia:.78},-12)]],
+ ['brakes','Freinage',[
+ kit('stock','Trail','Disques renforcés',{}),kit('endurance','Descente de montagne','Endurance thermique et freinage accru',{brakeForce:1.45,brakeCooling:1.75,brakeHeat:.8},14)]],
+ ['battery','Batterie de traction',[
+ kit('stock','118 kWh','Configuration standard',{}),kit('range','160 kWh · Expedition','Autonomie supplémentaire · +180 kg',{fuelCapacity:160},180),kit('light','95 kWh · Lightweight','Moins de masse, autonomie réduite',{fuelCapacity:95},-55)]],
+ ['cooling','Gestion thermique',[
+ kit('stock','Trail','Refroidissement renforcé',{}),kit('heavy','Mountain cooling','Limite les pertes de puissance en montée prolongée',{cooling:1.85},22)]],
+ ['traction','Gestion de motricité',[
+ kit('stock','AWD adaptatif','Couple distribué selon le contact',{}),kit('lock','Rock traction','Répartition privilégiant les roues en appui et antipatinage renforcé',{evTraction:1.8})]],
+ ['regen','Récupération',[
+ kit('stock','Standard','220 Nm',{}),kit('strong','Montagne','380 Nm · descente et récupération accrue',{evRegen:380}),kit('low','Roue libre','80 Nm · conduite douce',{evRegen:80})]]
+];
+export const EV_TUNING=[['torque','Couple',600,2800,20,'Nm'],['evPower','Puissance',300,1500,10,'kW'],['final','Réducteur',13,22,.5,':1'],['evSpeedKmh','Limiteur de vitesse',180,540,5,'km/h'],['fuelCapacity','Batterie',90,160,1,'kWh'],['evRegen','Récupération',0,400,20,'Nm'],['tireLoose','Adhérence meuble',.85,1.9,.05,'×'],['suspTravel','Débattement', .65,2.6,.05,'×'],['suspDamping','Amortissement',.8,1.7,.05,'×'],['suspSpring','Raideur',.6,1.5,.05,'×'],['suspProgressive','Filtration progressive',0,1,.05,'×'],['suspAntiRoll','Barre antiroulis',.2,1.5,.05,'×'],['cooling','Refroidissement',.8,1.9,.05,'×'],['brakeForce','Freins',1,1.5,.05,'×'],['evTraction','Antipatinage',.8,1.8,.1,'×']];
+export function cybertruckSpec(p={}){const out={...EV_BASE};for(const [id,,kits] of EV_GROUPS){const k=kits.find(x=>x.id===p.evParts?.[id])||kits[0];Object.assign(out,k.delta);out.extraMass+=k.mass}for(const [id,,lo,hi] of EV_TUNING){const v=p.evTuning?.[id];if(Number.isFinite(v)){if(id==='evSpeedKmh')out.evTopSpeed=clamp(v,lo,hi)/3.6;else out[id]=clamp(v,lo,hi)}}out.evSpeedKmh=Math.round(out.evTopSpeed*3.6);return out}
