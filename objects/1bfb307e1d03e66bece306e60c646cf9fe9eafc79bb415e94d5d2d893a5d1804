@@ -1,0 +1,21 @@
+// Foot-powered low-speed manoeuvres, isolated from normal forward dynamics.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function stepCycleReverse(s,input,dt,{wheelbase,radius,travel,limit,restSag,surface}){
+ const request=!!input.reverse&&!s.parking&&!s.stand&&s.mounted&&!s.fall&&!s.riderCrash&&s.contact&&!(input.pedal>.05)&&!(input.frontBrake>.05);
+ if(!request&&!(s.speed<0)){s.reverseWalk=false;s.reverseHold=0;return false;}
+ if(s.speed>.12||!s.mounted||s.fall||s.stand||s.parking){s.reverseWalk=false;s.reverseHold=0;return false;}
+ s.reverseHold=request?Math.min(.3,(s.reverseHold||0)+dt):0;
+ if(s.speed>=0&&s.reverseHold<.20){s.reverseWalk=false;return false;}
+ const old=Math.min(0,s.speed),target=request?-limit:0,rate=request?1.7:3.8,speed=old+clamp(target-old,-rate*dt,rate*dt);
+ const turn=clamp(input.steer||0,-1,1),steer=s.steer+(-turn*.49-s.steer)*(1-Math.exp(-dt*12)),yawRate=speed*Math.tan(steer)/wheelbase,yaw=s.yaw+yawRate*dt,sn=Math.sin(yaw),cs=Math.cos(yaw),half=wheelbase*.5,x=s.x+sn*speed*dt,z=s.z+cs*speed*dt;
+ const blocked=input.blocked?.(x,z,yaw)||(speed<-.02?input.blocked?.(x-sn*half,z-cs*half,yaw):false);
+ if(blocked){s.speed=blocked==='unready'?old:0;s.acc=0;s.side=0;s.reverseWalk=blocked==='unready'&&old<0;return true;}
+ const f=surface(x+sn*half,z+cs*half,s.y),r=surface(x-sn*half,z-cs*half,s.y),ground=(f.h+r.h)*.5,pitch=-Math.atan2(f.h-r.h,wheelbase);
+ if(!Number.isFinite(ground)||Math.abs(pitch)>.72||Math.abs(r.h-(s.rearWheelY??r.h))>.09||Math.abs(f.h-(s.frontWheelY??f.h))>.09){s.speed=s.acc=0;s.reverseWalk=false;return true;}
+ const priorY=s.y;s.x=x;s.z=z;s.yaw=yaw;s.steer=steer;s.yawRate=yawRate;s.speed=speed;s.side=0;s.acc=(speed-old)/dt;s.latG=speed*yawRate/9.81;
+ s.pitch+=(pitch-s.pitch)*(1-Math.exp(-dt*16));s.pitchV=0;s.lean*=Math.exp(-dt*12);s.leanV=0;s.y=ground-restSag;s.vy=clamp((s.y-priorY)/dt,-3,3);s.verticalAcc=0;
+ s.frontSag=s.rearSag=Math.min(travel,restSag);s.frontWheelY=f.h;s.rearWheelY=r.h;s.frontWheelV=s.rearWheelV=s.frontSagV=s.rearSagV=0;s.frontContact=s.rearContact=s.contact=true;
+ s.reverseWalk=Math.abs(speed)>.015;s.foot=true;s.footOverride=false;s.footBlend=1;s.reversePhase=((s.reversePhase||0)+Math.abs(speed)*dt*7)%(Math.PI*2);s.frontWheel+=speed*dt/radius;s.rearWheel+=speed*dt/radius;s.distance=(s.distance||0)+Math.abs(speed)*dt;
+ s.throttle=s.watts=s.cadence=s.effort=0;s.brakeFront=s.brakeRear=0;s.slip=0;s.surfaceId=f.surface??14;
+ for(const w of s.wheelCondition||[]){w.omega=speed/radius;w.slip=0;}return true;
+}
