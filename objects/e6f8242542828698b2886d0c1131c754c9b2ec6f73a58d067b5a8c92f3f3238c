@@ -1,0 +1,11 @@
+// Deterministic room placement inside a mapped building. Coordinates in local world metres.
+const ringBounds=r=>({minX:Math.min(...r.map(p=>p.x)),maxX:Math.max(...r.map(p=>p.x)),minZ:Math.min(...r.map(p=>p.z)),maxZ:Math.max(...r.map(p=>p.z))});
+export function roomSamples(x,z,w,d,pad=0){const a=w/2+pad,b=d/2+pad,out=[];for(const dx of [-a,0,a])for(const dz of [-b,0,b])out.push({x:x+dx,z:z+dz});return out}
+export function fitWorldRoom(rings,anchor,inside){const ring=rings?.[0];if(!ring?.length)return null;const b=ringBounds(ring),cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;const candidates=[anchor,{x:cx,z:cz}];for(const u of [.25,.5,.75])for(const v of [.25,.5,.75])candidates.push({x:b.minX+(b.maxX-b.minX)*u,z:b.minZ+(b.maxZ-b.minZ)*v});
+ const fits=p=>inside(p.x,p.z,ring)&&!rings.slice(1).some(r=>inside(p.x,p.z,r));
+ let best=null;for(const q of candidates){if(!q||!Number.isFinite(q.x+q.z))continue;for(const [w,d] of [[12,11],[10,9],[8,7],[7,5.5],[5.5,4.5],[4.4,3.4],[3.6,3]]){if(w>b.maxX-b.minX-.12||d>b.maxZ-b.minZ-.12)continue;if(!roomSamples(q.x,q.z,w,d,.07).every(fits))continue;const score=w*d-Math.hypot(q.x-anchor.x,q.z-anchor.z)*.22;if(!best||score>best.score)best={x:q.x,z:q.z,w,d,score};break;}}
+ return best;
+}
+export function localRoomPoint(plan,x,z){return {x:x-plan.x,z:z-plan.z}}
+export function worldRoomPoint(plan,x,z){return {x:plan.x+x,z:plan.z+z}}
+export function clampRoomView(plan,p,pad=.18){return {x:Math.max(plan.x-plan.w/2+pad,Math.min(plan.x+plan.w/2-pad,p.x)),y:Math.max(plan.y+.25,Math.min(plan.y+plan.ceiling-.12,p.y)),z:Math.max(plan.z-plan.d/2+pad,Math.min(plan.z+plan.d/2-pad,p.z))}}
