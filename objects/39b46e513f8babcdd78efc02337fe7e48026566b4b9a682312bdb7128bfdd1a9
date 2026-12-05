@@ -1,0 +1,149 @@
+// Shared source-order index; roads can append as their geometry is produced.
+const BOUNDS_SIZE=96,boundsKey=(x,z)=>x+','+z;
+function boundsCache(tile,name,rows){
+ const cache=tile._boundsCache||=(Object.create(null));let c=cache[name];
+ if(!c||c.rows!==rows||c.count>rows.length)c=cache[name]={rows,count:0,bins:new Map(),wide:[]};
+ return c;
+}
+function indexBounds(c,i,r){
+ if(!r||!r.every(Number.isFinite))return;
+ const size=BOUNDS_SIZE,x0=Math.floor(r[0]/size),z0=Math.floor(r[1]/size),x1=Math.floor(r[2]/size),z1=Math.floor(r[3]/size);
+ if((x1-x0+1)*(z1-z0+1)>256){c.wide.push(i);return}
+ for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=boundsKey(x,z);let a=c.bins.get(k);if(!a)c.bins.set(k,a=[]);a.push(i)}
+}
+export function appendTileBounds(tile,name,rows,i,r){
+ const c=boundsCache(tile,name,rows);if(c.count!==i)return false;
+ indexBounds(c,i,r);c.count++;return true;
+}
+export function* tileBoundsQuery(tile,name,rows,bounds,nw,se,pad=0){
+ const size=BOUNDS_SIZE,key=boundsKey,c=boundsCache(tile,name,rows);
+ while(c.count<rows.length){const i=c.count++;indexBounds(c,i,bounds(rows[i]));if(i%128===127)yield}
+ const x0=nw.x-pad,z0=nw.z-pad,x1=se.x+pad,z1=se.z+pad,seen=new Set(c.wide);
+ for(let x=Math.floor(x0/size);x<=Math.floor(x1/size);x++)for(let z=Math.floor(z0/size);z<=Math.floor(z1/size);z++)for(const i of c.bins.get(key(x,z))||[])seen.add(i);
+ return [...seen].sort((a,b)=>a-b).map(i=>rows[i]).filter(o=>{const r=bounds(o);return r&&r[2]>=x0&&r[0]<=x1&&r[3]>=z0&&r[1]<=z1})
+}
+export function parentTile(q,l){const scale=2**(q.z-l);return {x:Math.floor(q.x/scale),y:Math.floor(q.y/scale),z:l}}
+export function worldSlice(configured,targetMs,cpuMs,impact=false){const room=Math.max(0,targetMs*.88-Math.max(0,cpuMs));const cap=impact?.45:Math.min(5,Math.max(1.2,targetMs*.18));return Math.max(.18,Math.min(cap,configured*(impact?1:1.6),room*.50))}
+// RAF streaming runs independently of the game's FPS cap. Allow meaningful forward progress while stationary, but not during an impact or sustained CPU saturation.
+export function nearSlice(base,target,cpu,speed,impact=false){if(impact||!Number.isFinite(cpu)||speed>3||cpu>target*.83)return base;return Math.max(base,Math.min(5,Math.max(1.8,(target-cpu)*.29)))}
+
+// Lower score = sooner. The actual camera frustum wins over travel heading.
+// Physical road/collision work must use its own safety priority, not this score.
+export function viewPriority(p,nw,se){
+ const vx=p.viewX??p.x,vz=p.viewZ??p.z,x=(nw.x+se.x)*.5,z=(nw.z+se.z)*.5,dx=x-vx,dz=z-vz,r=Math.hypot(se.x-nw.x,se.z-nw.z)*.5;
+ const distance=(a,b)=>Math.hypot(Math.max(nw.x-a,0,a-se.x),Math.max(nw.z-b,0,b-se.z)),d=distance(vx,vz),near=distance(p.x,p.z),fx=p.viewDX??p.dx??0,fz=p.viewDZ??p.dz??0,len=Math.hypot(fx,fz),dot=len>.08?(dx*fx+dz*fz)/len:0;
+ const inView=(!p.visible||p.visible(nw,se,14))&&(!p.perspective||len<=.08||dot>=-r*.55);
+ const alignment=len>.08?dot/Math.max(1,Math.hypot(dx,dz)):1;
+ const band=inView?0:near<105?1:2;
+ return {inView,band,distance:d,near,score:band*170+Math.min(150,d*.42)+(inView?20*(1-Math.max(0,alignment)):0)};
+}
+export function admitViewJob(active,next){if(active.length<3)return true;if(active.length>=6||!next.inView)return false;return active.filter(q=>q.inView).length<3}
+export function viewAge(age,inView){return Math.min(inView?32:22,Math.max(0,age)/350)}
+
+// One overdue cooperative step per slice; never delay the first safety/visible step.
+export function overdueWork(ready,now,after=1500){let selected=null,oldest=Infinity;for(const j of ready){const at=j.lastRun??j.enqueued;if(now-at>=after&&at<oldest){selected=j;oldest=at}}return selected}
+
+// Ground streaming: compare the bounds of the work itself, not the camera or its parent tile.
+// A 12 m proximity band protects closer work across categories; visibility and heading
+// only break ties within that band. Collision-critical work has a separate reserved lane.
+export const NEAR_WORLD_BAND=12;
+const finite=(v,f=0)=>Number.isFinite(v)?v:f;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const phaseTie={terrain:0,roads:1,buildings:2,architecture:3,vegetation:4,extra:3,cover:3,amenities:4,decor:4,skyline:7,nature:6,preview:8,visual:9};
+export function nearWorldPriority(p,nw,se,{phase='decor',critical=false,age=0,level=14}={}){
+ if(![p?.x,p?.z,nw?.x,nw?.z,se?.x,se?.z].every(Number.isFinite))return {near:Infinity,band:Infinity,score:Infinity,inView:false,ahead:0,critical:false};
+ const minX=Math.min(nw.x,se.x),maxX=Math.max(nw.x,se.x),minZ=Math.min(nw.z,se.z),maxZ=Math.max(nw.z,se.z);
+ const gx=clamp(p.x,minX,maxX)-p.x,gz=clamp(p.z,minZ,maxZ)-p.z,near=Math.hypot(gx,gz),band=Math.floor(near/NEAR_WORLD_BAND);
+ const inView=!p.visible||!!p.visible(nw,se,level);
+ let dx=finite(p.dx),dz=finite(p.dz),dl=Math.hypot(dx,dz);
+ if(dl<.05){dx=finite(p.viewDX);dz=finite(p.viewDZ);dl=Math.hypot(dx,dz);}
+ const ahead=near>.1&&dl>.05?clamp((gx*dx+gz*dz)/(near*dl),-1,1):0;
+ const debt=clamp(finite(age)/700,0,4);
+ const tier=critical?0:1,sub=clamp(near-band*NEAR_WORLD_BAND+(inView?0:6)+(1-ahead)*2.5+(phaseTie[phase]??5)+debt*-1,0,36);
+ // The inter-band spare margin is larger than every tie-break combined.
+ return {near,band,inView,ahead,critical:!!critical,score:tier*1e8+Math.min(1e6,band)*40+sub};
+}
+// When classifying the next slice of non-collision work, promote at most one old,
+// still-local task per pump. Never move a distant visual job ahead of a close one.
+export function overdueNearWorldWork(ready,now,{radius=128,after=1500}={}){
+ const first=ready[0];if(first?.proximity?.critical||!Number.isFinite(first?.proximity?.near))return null;
+ let oldest=null,earliest=Infinity;
+ for(const j of ready){
+  const q=j.proximity;if(j===first||!q||q.critical||q.near>radius||q.band>first.proximity.band+2)continue;
+  const at=j.lastRun??j.enqueued;if(now-at>=after&&at<earliest){oldest=j;earliest=at;}
+ }
+ return oldest;
+}
+// Keep at least one of the six cooperative slots available for newly local work.
+export function admitNearWorldJob(active,next){
+ if(active.length<3)return true;
+ if(active.length>=6)return false;
+ const local=next.near<=128;
+ return local?(active.filter(q=>q.near<=128).length<4||active.some(q=>q.band>=next.band)):active.length<5&&next.inView&&active.filter(q=>q.inView).length<3;
+}
+
+// Ground uses a cheap passive backdrop. Whole-tile nature impostors remain air-only.
+export function groundPhaseAllowed(air,phase,level=14){
+ return !!air||phase!=='nature'&&(level>=14||phase==='terrain');
+}
+// Queue scans must not spend the entire minimum slice before the player gets one local step.
+export function runStreamStep({ground=false,steps=0,elapsed=0,budget=0,nearest=Infinity}){
+ return elapsed<budget||ground&&steps===0&&nearest<=180;
+}
+
+export function groundStreamBudget(budget,near,impact=false){
+ return !impact&&near<=125?Math.max(budget,.68):budget;
+}
+
+// Ground LOD differs with physical speed and view, not vehicle class.
+export function groundContinuityPlan(p={}){
+ const speed=Math.max(0,finite(p.speed)),view=clamp(finite(p.previewRange)||1200,1000,3200);
+ return {near:Math.max(290,Math.min(700,290+speed*12,Math.max(350,finite(p.roadRange,250)+300))),
+  lead:Math.max(320,Math.min(1450,320+speed*28)),view};
+}
+export function groundStreamActor({road={},walker={},walking=false,bike=null,bikeWalking=false}={}){
+ const person=bikeWalking?bike?.recoveredAt??bike:walking?walker:null,actor=person??bike??road;
+ return {x:finite(actor.x),z:finite(actor.z),heading:finite(actor.heading,finite(actor.yaw,finite(road.yaw))),
+  speed:person?Math.abs(finite(person.speed)):bike?Math.hypot(finite(bike.speed),finite(bike.side)):Math.hypot(finite(road.u),finite(road.v))};
+}
+export function chooseGroundShell(extra=[],decor=null,active=0,air=false){
+ if(!extra.length||active>=(air?2:1))return null;
+ const first=extra[0];if(!decor||first.view.near<=180||first.d<=decor.d)return first;
+ return null;
+}
+export function foregroundBuildingTurn(ready=[],now=0){
+ const head=ready[0]?.proximity;if(!head||head.critical||head.near>140)return -1;
+ return ready.findIndex((j,i)=>i>0&&(j.phase==='extra'||j.phase==='skyline')&&j.proximity?.near<=110&&now-(j.lastRun??j.enqueued)>=95);
+}
+
+export function buildingVisibility({demolished=false,breached=false,proxyReady=false,detailVisible=false,shared=false}={}){
+ const intact=!demolished&&!breached;
+ return {shell:intact&&(!proxyReady||shared||detailVisible),proxy:intact&&proxyReady&&!shared&&!detailVisible};
+}
+export function shellRetryDelay(attempts){return Math.min(30000,2000*Math.max(1,Number.isFinite(attempts)?attempts:1));}
+
+// No state mutation: missing data is not a physical obstacle. Probe the swept
+// footprint before advancing simulation, including reversing and lateral motion.
+export function roadStreamingHold(state,{length=4,width=2,dt=1/30,ready}={}){
+ if(typeof ready!=='function')return false;
+ const {x,z,yaw,u=0,v=0}=state,cs=Math.cos(yaw),sn=Math.sin(yaw),dx=sn*u+cs*v,dz=cs*u-sn*v;
+ if(!ready(x,z))return true;
+ const travel=Math.max(0,dt)*1.5,halfL=length*.55,halfW=width*.53;
+ for(const end of [-1,1])for(const side of [-1,1]){const xx=x+sn*halfL*end+cs*halfW*side,zz=z+cs*halfL*end-sn*halfW*side;if(!ready(xx,zz)||!ready(xx+dx*travel,zz+dz*travel))return true;}
+ return false;
+}
+// Reserve work for physical continuity even if GPU pressure reduces optional scenery.
+export function continuitySlice(base,{critical=false,blocked=false,impact=false,mobile=false}={}){
+ if(impact)return base;
+ return Math.max(base,blocked?(mobile?3:7):critical?(mobile?1.8:4):base);
+}
+
+// Pending building shells are immutable within each cooperative slice. Index by
+// list identity and length, including append-only construction, instead of scanning
+// every deferred building at every wheel/contact probe. Oversized shells stay exact.
+export function createPendingShellIndex(){
+ let pa=null,aa=null,pn=-1,an=-1,bins=new Map(),wide=[];
+ const size=48,key=(x,z)=>x+','+z;
+ function rebuild(p,a){bins=new Map();wide=[];for(const b of [...(p||[]),...(a||[])]){if(![b.minX,b.minZ,b.maxX,b.maxZ].every(Number.isFinite))continue;const x0=Math.floor((b.minX-2.2)/size),x1=Math.floor((b.maxX+2.2)/size),z0=Math.floor((b.minZ-2.2)/size),z1=Math.floor((b.maxZ+2.2)/size);if((x1-x0+1)*(z1-z0+1)>64){wide.push(b);continue}for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=key(x,z);let v=bins.get(k);if(!v)bins.set(k,v=[]);v.push(b)}}pa=p;aa=a;pn=p?.length||0;an=a?.length||0;}
+ return {blocked(p,a,rejected,x,z){if(p!==pa||a!==aa||(p?.length||0)!==pn||(a?.length||0)!==an)rebuild(p,a);const near=b=>!rejected?.has(b.e)&&x>=b.minX-2.2&&x<=b.maxX+2.2&&z>=b.minZ-2.2&&z<=b.maxZ+2.2;return (bins.get(key(Math.floor(x/size),Math.floor(z/size)))||[]).some(near)||wide.some(near);}};
+}
