@@ -1,0 +1,14 @@
+// Visibility only: the original scattering energy and colour are unchanged.
+const unit=x=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):0;
+export function smooth(a,b,v){const t=unit((v-a)/(b-a));return t*t*(3-2*t);}
+export function scatteringProfile({mist=0,rain=0,cloud=0,sunHeight=0,day=1,forest=false,cabin=false}={}){
+ const moisture=unit(unit(mist)+unit(rain)*.25);
+ const airborne=smooth(.15,.72,moisture);
+ const daylight=smooth(.015,.10,sunHeight)*smooth(.02,.20,unit(day));
+ const solarWeather=1-smooth(.40,.98,unit(cloud));
+ return {airborne,daylight,solarWeather,skyWeather:smooth(.30,.85,unit(cloud))*smooth(.02,.20,unit(day)),forest:forest?1:0,interior:cabin?1:0};
+}
+// CPU mirror of the shader gate, for deterministic regression coverage.
+export function shaftVisibility(profile,mu,mixedShadow){
+ return profile.daylight*profile.solarWeather*smooth(-.32,.68,mu)*Math.max(profile.airborne,smooth(.015,.14,mixedShadow));
+}
