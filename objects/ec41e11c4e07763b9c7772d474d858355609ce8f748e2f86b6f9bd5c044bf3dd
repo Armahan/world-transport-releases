@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "recordings": [
+    {
+      "id": "camera",
+      "author": "Kodack",
+      "source": "https://freesound.org/people/Kodack/sounds/271010/",
+      "download": "https://cdn.freesound.org/previews/271/271010_2276808-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "5c8533ff2afd167e421f9b99ac6c519eefe74f35c5cb433631204d3f4f909f58",
+      "path": "assets/adventure/audio/camera.mp3",
+      "sha256": "d24dcb8cd8f49df23c8869e57ea0cae084b1c230d21f32c1cd4d0156b7c6c380",
+      "edit": "Preview HQ author; excerpt 0s / 2.2s; mono 44.1 kHz MP3; fades 15/100ms"
+    },
+    {
+      "id": "cast",
+      "author": "el_boss",
+      "source": "https://freesound.org/people/el_boss/sounds/853287/",
+      "download": "https://cdn.freesound.org/previews/853/853287_9129912-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "5d43cd095f3f0db63b03044960f61e34b0e73874c020a9f6d5d3225b9b466af8",
+      "path": "assets/adventure/audio/cast.mp3",
+      "sha256": "d71da3632c9e7073b5b3d7e55a8df31fcb59afe764bc5be926a12d541c5bf020",
+      "edit": "Preview HQ author; excerpt 0s / 2.857s; mono 44.1 kHz MP3; fades 15/100ms"
+    },
+    {
+      "id": "reel",
+      "author": "mwchristian95",
+      "source": "https://freesound.org/people/mwchristian95/sounds/725424/",
+      "download": "https://cdn.freesound.org/previews/725/725424_14375679-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "074981efc743288e5ab0d7d155dd791fc51ce64068bcca00bd11b894d40cbf3b",
+      "path": "assets/adventure/audio/reel.mp3",
+      "sha256": "66528c24e7b22d8c4fe5352e1df89747de55c24899c34abdaa573202b2d64a27",
+      "edit": "Preview HQ author; excerpt 0s / 2.7s; mono 44.1 kHz MP3; fades 15/100ms"
+    },
+    {
+      "id": "fire",
+      "author": "SilverIllusionist",
+      "source": "https://freesound.org/people/SilverIllusionist/sounds/836535/",
+      "download": "https://cdn.freesound.org/previews/836/836535_7395592-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "e00b4f38f8f972351b81bfd730bba01dd97cb477162bc39134e74fa205852456",
+      "path": "assets/adventure/audio/fire.mp3",
+      "sha256": "bc02054401024cafb12f702935a82aece4fdb6d81e2a0b57292c499a4580c989",
+      "edit": "Preview HQ author; excerpt 12s / 16s; mono 44.1 kHz MP3; fades 15/100ms"
+    },
+    {
+      "id": "paddle",
+      "author": "felix.blume",
+      "source": "https://freesound.org/people/felix.blume/sounds/174933/",
+      "download": "https://cdn.freesound.org/previews/174/174933_1661766-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "981b219507d4a66ab856a839da04f1ef4458f9553a9ea7dd205430d750b38488",
+      "path": "assets/adventure/audio/paddle.mp3",
+      "sha256": "ee35a8657f388517f876b7a5ceebe7aca598c1024e1ce89009965dc927891d6c",
+      "edit": "Preview HQ author; excerpt 4s / 10s; mono 44.1 kHz MP3; fades 15/100ms"
+    },
+    {
+      "id": "hooves",
+      "author": "ebenvie",
+      "source": "https://freesound.org/people/ebenvie/sounds/792860/",
+      "download": "https://cdn.freesound.org/previews/792/792860_17060105-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "f47d86eca0efba9c27903817a8e82c66ebca58bc876bb964831d1b28de70828c",
+      "path": "assets/adventure/audio/hooves.mp3",
+      "sha256": "c2971efd0b76d3766b584af328e9c3a130d1bae2240edcbede4a001431b11f24",
+      "edit": "Preview HQ author; excerpt 3s / 12s; mono 44.1 kHz MP3; fades 15/100ms"
+    },
+    {
+      "id": "ball",
+      "author": "skaradsheh28",
+      "source": "https://freesound.org/people/skaradsheh28/sounds/786016/",
+      "download": "https://cdn.freesound.org/previews/786/786016_16811186-hq.mp3",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceSha256": "3792d9d0e7e5f7d01bf4bdfbff953b371237933d276a0cf67743cb29539bb87c",
+      "path": "assets/adventure/audio/ball.mp3",
+      "sha256": "0d3beba3864bd2b04943d3501564a7b4bd1483658b9299d2d089d0d6efb4ce30",
+      "edit": "Preview HQ author; excerpt 0s / 5.58s; mono 44.1 kHz MP3; fades 15/100ms"
+    }
+  ]
+}
