@@ -1,0 +1,8 @@
+import {createCycleVoice} from './cycle-audio.js';
+import {setAcousticListener} from './acoustic-space.js';
+// Shared mechanical voice, isolated studio context. No listener-centred bypass.
+export function createGarageBikeAudio(){let ctx=null,voice=null,master=null;
+ function stop(){voice?.stop();master?.disconnect();voice=master=null;}
+ function unlock(kind){try{ctx??=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state!=='running')ctx.resume().catch(()=>{});if(voice?.kind===kind)return;stop();master=ctx.createGain();master.gain.value=0;master.connect(ctx.destination);voice=createCycleVoice(ctx,kind,master)}catch(e){console.warn('Garage audio',e)}}
+ function update(s,mix,kind,view,point,yaw){if(!voice||voice.kind!==kind||ctx.state!=='running'||!view)return;setAcousticListener(ctx,view);voice.position(view.p,point,yaw,null,[]);master.gain.setTargetAtTime(document.hidden?0:Math.max(0,mix.volume||0),ctx.currentTime,.05);voice.update(s,1,mix.engine??1,mix.road??1);}
+ return {unlock,stop,update};}
