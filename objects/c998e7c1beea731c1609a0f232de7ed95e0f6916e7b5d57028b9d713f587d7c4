@@ -1,0 +1,52 @@
+import {updateWheelBlur} from './motion-blur.js';
+import {ACTOR_SCALE} from './actor-scale.js';
+import {applyPaintFinish} from './paint-finishes.js';
+// Original procedural city scooter, based on the owner's reference silhouette.
+export function makeScooterModel(T,prefs={}){
+ const root=new T.Group(),frame=new T.Group(),fork=new T.Group(),lower=new T.Group(),rear=new T.Group();root.name='City E-Scooter';root.scale.setScalar(ACTOR_SCALE);root.add(frame);frame.add(fork,rear);fork.add(lower);fork.position.set(0,.52,.40);rear.position.set(0,.127,-.495);
+ const v=(x,y,z)=>new T.Vector3(x,y,z),up=v(0,1,0),mat=(color,roughness=.5,metalness=0)=>new T.MeshStandardMaterial({color,roughness,metalness});
+ const green=mat(prefs.color||'#47af20',.38,.22),silver=mat(0xb9bec1,.32,.55),black=mat(0x171a1a,.72),rubber=mat(0x101212,.94),steel=mat(0x9ca5a9,.24,.8),grip=mat(0x242727,.94),glass=mat(0x111f20,.24,.25);green.userData.garagePaint=true;applyPaintFinish(green,prefs.finish||'satin');
+ const geoCache=new Map();function mesh(p,geo,m,x=0,y=0,z=0){const a=new T.Mesh(geo,m);a.position.set(x,y,z);a.castShadow=a.receiveShadow=true;p.add(a);return a}
+ function box(p,x,y,z,w,h,d,m){const key=[w,h,d].join(':');let geo=geoCache.get(key);if(!geo)geoCache.set(key,geo=new T.BoxGeometry(w,h,d));return mesh(p,geo,m,x,y,z)}
+ function rod(p,a,b,r,m,r2=r){const A=v(...a),B=v(...b),dir=B.clone().sub(A),key='r'+r+':'+r2;let geo=geoCache.get(key);if(!geo)geoCache.set(key,geo=new T.CylinderGeometry(r2,r,1,16));const o=mesh(p,geo,m);o.position.copy(A).lerp(B,.5);o.scale.y=dir.length();o.quaternion.setFromUnitVectors(up,dir.normalize());return o}
+ function rounded(p,x,y,z,w,h,d,r,m,angle=-Math.PI/2){const shape=new T.Shape(),a=w/2,b=d/2;shape.moveTo(-a+r,-b);shape.lineTo(a-r,-b);shape.quadraticCurveTo(a,-b,a,-b+r);shape.lineTo(a,b-r);shape.quadraticCurveTo(a,b,a-r,b);shape.lineTo(-a+r,b);shape.quadraticCurveTo(-a,b,-a,b-r);shape.lineTo(-a,-b+r);shape.quadraticCurveTo(-a,-b,-a+r,-b);const geo=new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:true,bevelSize:.004,bevelThickness:.004,bevelSegments:2,steps:1,curveSegments:5});geo.translate(0,0,-h/2);const o=mesh(p,geo,m,x,y,z);o.rotation.x=angle;return o}
+ rounded(frame,0,.168,-.075,.23,.058,.74,.055,silver);rounded(frame,0,.204,-.09,.205,.012,.63,.033,grip);
+ for(let j=0;j<13;j++)for(const side of [-1,1]){const r=box(frame,side*.046,.213,-.36+j*.043,.072,.003,.008,black);r.rotation.y=side*.28}
+ // Substantial sloping headstock and removable battery.
+ // Long axis is local Y. The chassis slopes forward as it rises; battery mounts flush on its rear face.
+ const neck=rounded(frame,0,.335,.283,.15,.13,.43,.042,silver,.55);neck.name='ScooterHeadstock';
+ const battery=rounded(frame,0,.390,.190,.126,.09,.33,.025,steel,.55);battery.name='ScooterBattery';
+ const batteryRail=rounded(frame,0,.369,.224,.105,.035,.28,.018,black,.55);batteryRail.name='ScooterBatteryRail';
+ rod(frame,[-.047,.558,.256],[.047,.558,.256],.009,black);for(const side of [-1,1])rod(frame,[side*.047,.517,.265],[side*.047,.558,.256],.009,black);
+ rod(fork,[0,0,0],[0,.66,-.13],.033,green);rod(fork,[0,.02,0],[0,.10,-.02],.041,green);rod(fork,[0,.56,-.11],[0,.64,-.126],.043,green);
+ // Electronics follow the exact rake of the steering stem and rotate with it.
+ const module=rounded(fork,0,.40,-.030,.10,.065,.25,.02,green,-Math.atan2(.13,.66));module.name='ScooterStemElectronics';
+ box(fork,0,.485,.005,.038,.019,.005,glass);
+ const handleY=.66,handleZ=-.13;rod(fork,[-.25,handleY,handleZ],[.25,handleY,handleZ],.016,black);
+ const grips=[];for(const sign of [-1,1]){rod(fork,[sign*.15,handleY,handleZ],[sign*.265,handleY,handleZ],.023,rubber);for(let j=0;j<6;j++)rod(fork,[sign*(.155+j*.016),handleY,handleZ],[sign*(.158+j*.016),handleY,handleZ],.024,black);grips.push(v(sign*.205,handleY,handleZ));const lever=rod(fork,[sign*.12,handleY-.024,handleZ+.023],[sign*.23,handleY-.046,handleZ+.052],.008,black);lever.userData.bikeAction=sign<0?'front':'rear'}
+ // Low-profile instrument pod, forward edge at +Z, text faces the rider at -Z.
+ const display=new T.Group();display.name='ScooterDisplay';display.position.set(0,.686,-.13);display.rotation.x=-.14;fork.add(display);
+ rounded(display,0,0,0,.137,.025,.113,.020,black);
+ const glassBacking=rounded(display,0,.014,0,.119,.006,.097,.012,glass);glassBacking.name='ScooterDisplayBacking';
+ const canvas=typeof document!=='undefined'?document.createElement('canvas'):null;let screenCtx=null,tex=null,displayAt=-Infinity,displayKey='';
+ if(canvas){canvas.width=512;canvas.height=384;screenCtx=canvas.getContext('2d');if(screenCtx){tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;}}
+ // LCD above opaque glass, not embedded inside it.
+ const sm=new T.MeshBasicMaterial({map:tex,color:tex?0xffffff:0x071014,toneMapped:false,side:T.DoubleSide});const face=mesh(display,new T.PlaneGeometry(.110,.086),sm,0,.024,0);face.name='ScooterDisplayFace';face.rotation.x=-Math.PI/2;face.rotateZ(Math.PI);face.castShadow=false;face.receiveShadow=false;if(tex)sm.addEventListener('dispose',()=>tex.dispose());
+ for(const side of [-1,1]){rod(fork,[side*.07,-.04,.04],[side*.07,-.20,.078],.014,steel);rod(lower,[side*.07,-.20,.078],[side*.07,-.393,.095],.023,silver)}
+ const front=new T.Group();front.position.set(0,-.393,.095);lower.add(front);
+ function wheel(p,motor){const spin=new T.Group();p.add(spin);const tire=mesh(spin,new T.TorusGeometry(.098,.029,12,40),rubber);tire.rotation.y=Math.PI/2;const disc=mesh(spin,new T.CylinderGeometry(.075,.075,.039,32),black);disc.rotation.z=Math.PI/2;for(let j=0;j<5;j++){const a=j*Math.PI*2/5;rod(spin,[0,.018*Math.cos(a),.018*Math.sin(a)],[0,.075*Math.cos(a),.075*Math.sin(a)],.010,black)}const hub=mesh(spin,new T.CylinderGeometry(motor?.054:.025,motor?.054:.025,.058,24),motor?black:steel);hub.rotation.z=Math.PI/2;for(const side of [-1,1]){const cap=mesh(p,new T.CylinderGeometry(.013,.013,.008,12),steel,side*.075,0,0);cap.rotation.z=Math.PI/2}return {spin,hub:p,major:.098,minor:.029,width:.058}}
+ const fw=wheel(front,false),rw=wheel(rear,true);
+ function fender(p,r,w,start,end){const verts=[],idx=[];for(let j=0;j<=24;j++){const a=start+(end-start)*j/24;for(const x of [-w/2,w/2])verts.push(x,Math.cos(a)*r,Math.sin(a)*r);if(j)idx.push(j*2-2,j*2-1,j*2,j*2,j*2-1,j*2+1)}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(idx);geo.computeVertexNormals();const m=black.clone();m.side=T.DoubleSide;mesh(p,geo,m)}
+ fender(front,.146,.094,-1.1,1.15);fender(rear,.153,.115,-1.4,1.35);
+ for(const side of [-1,1])rod(frame,[side*.093,.165,-.29],[side*.07,.13,-.495],.018,silver);
+ const stand=new T.Group();frame.add(stand);stand.position.set(-.10,.15,-.14);rod(stand,[0,0,0],[-.10,-.13,0],.011,black);
+ const white=mat(0xf1fbff,.25),red=mat(0xb71e2a,.35),amber=mat(0xdd8a18,.36);white.emissive.set(0xe4f6ff);red.emissive.set(0xff1426);white.emissiveIntensity=red.emissiveIntensity=.08;
+ box(fork,0,.04,.055,.062,.047,.018,white).userData.bikeAction='lights';box(frame,0,.218,-.62,.085,.033,.014,red);for(const side of [-1,1])box(frame,side*.12,.17,-.12,.004,.025,.073,amber);
+ const beam=new T.SpotLight(0xe5f5ff,0,35,.38,.55,1.7);beam.position.set(0,.04,.065);beam.target.position.set(0,-.42,8);fork.add(beam,beam.target);
+ const feet=[new T.Group(),new T.Group()];frame.add(...feet);feet[0].position.set(-.045,.217,.015);feet[1].position.set(.045,.217,-.27);
+ const anchors={frame,fork,pedals:feet,grips,saddle:v(0,1.01,-.11),scooter:true};
+ function pose(s){root.position.set(s.x||0,s.y||0,s.z||0);root.rotation.y=s.yaw||0;frame.rotation.set(s.pitch||0,0,s.lean||0,'YXZ');fork.rotation.y=s.steer||0;lower.position.y=(s.frontSag||0)/ACTOR_SCALE;rear.position.y=.127+(s.rearSag||0)/ACTOR_SCALE;fw.spin.rotation.x=s.frontWheel||0;rw.spin.rotation.x=s.rearWheel||0;for(const w of [fw,rw])updateWheelBlur(T,w.spin,(s.speed||0)/(.127*ACTOR_SCALE),.127,w.width);stand.rotation.z=s.stand?0:1.55;fork.rotation.z=(1-(s.damage?.fork??1))*.13;}
+ function updateEquipment(s,now){white.emissiveIntensity=s.lights?2:.08;red.emissiveIntensity=Math.max(s.brakeFront||0,s.brakeRear||0)>.08?3:s.lights?1:.08;beam.intensity=s.lights?25:0;if(screenCtx&&now-displayAt>80){displayAt=now;const speed=Math.round(Math.abs(s.speed||0)*3.6),battery=Math.round(Math.max(0,Math.min(1,s.battery??1))*100),ready=!!s.engineOn,braking=Math.max(s.brakeFront||0,s.brakeRear||0)>.05,key=[speed,battery,ready,braking,!!s.lights,!!s.parking,!!s.fall,!!s.reverseWalk].join(':');if(key===displayKey)return;displayKey=key;const ctx=screenCtx;ctx.fillStyle='#071014';ctx.fillRect(0,0,512,384);const accent=battery<15?'#ffc078':'#84edb2';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='#80959c';ctx.font='600 25px system-ui,sans-serif';ctx.fillText('CITY / E',28,36);ctx.textAlign='right';ctx.fillStyle=ready?accent:'#91a2a7';ctx.font='600 24px system-ui,sans-serif';ctx.fillText(s.fall?'STOP':s.parking?'PARK':s.reverseWalk?'REVERSE':ready?'READY':'OFF',484,36);ctx.fillStyle='#26373d';ctx.fillRect(28,66,456,2);ctx.textAlign='center';ctx.fillStyle='#f0f8f6';ctx.font='600 162px system-ui,sans-serif';ctx.fillText(String(speed),256,158);ctx.fillStyle='#93b1b8';ctx.font='600 29px system-ui,sans-serif';ctx.fillText('km/h',256,242);ctx.fillStyle='#23343a';ctx.fillRect(28,279,456,7);ctx.fillStyle=accent;ctx.fillRect(28,279,456*Math.min(1,speed/200),7);ctx.textAlign='left';ctx.fillStyle=accent;ctx.fillRect(29,312,Math.round(54*battery/100),22);ctx.strokeStyle='#a1b7bc';ctx.lineWidth=3;ctx.strokeRect(25,308,62,30);ctx.fillStyle='#a1b7bc';ctx.fillRect(90,317,5,12);ctx.font='600 29px system-ui,sans-serif';ctx.fillText(battery+'%',111,324);ctx.textAlign='right';ctx.fillStyle=braking?'#ffbb86':s.lights?accent:'#80959c';ctx.font='600 24px system-ui,sans-serif';ctx.fillText(braking?'BRAKE':s.lights?'LIGHT':'ELECTRIC',484,324);tex.needsUpdate=true}}
+
+ updateEquipment({speed:0,battery:1,engineOn:false},0);root.userData.bike={pose,updateEquipment,wheels:[fw,rw]};return {root,pose,updateEquipment,anchors,pressAction(){}};
+}
