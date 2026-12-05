@@ -1,0 +1,21 @@
+// OFF -> ACC -> RUN -> ACC -> OFF. Direction is remembered at ACC.
+export const IGNITION_HOLD_MS=650;
+export function ignitionStage(s){return s.engineOn||s.starting?2:s.ignitionStage===0?0:1;}
+export function ignitionLabel(s){const n=ignitionStage(s);return n===1&&s.ignitionDown?'Couper le contact':['Allumer le contact','Démarrer le moteur','Couper le moteur'][n];}
+export function ignitionCommand(s,toggle,long=false){
+ const stage=ignitionStage(s),down=stage===2||stage===1&&s.ignitionDown;
+ const off=()=>{s.engineOn=false;s.starting=false;s.throttle=0;s.ignitionStage=0;s.ignitionDown=false;return true;};
+ const acc=(descending=false)=>{s.ignitionStage=1;s.ignitionDown=descending;return true;};
+ if(long&&down)return off();
+ if(stage===2){toggle();s.engineOn=false;s.starting=false;s.throttle=0;return acc(true);}
+ if(stage===1&&down&&!long)return off();
+ if(stage===0&&!long)return acc();
+ acc();const ok=toggle();if(ok){s.ignitionStage=2;s.ignitionDown=false;}return ok;
+}
+export function bindIgnitionPress(button,action){if(!button)return;let start=null;
+ button.title='Appui court : contact / moteur · maintenir : tout allumer ou couper';
+ button.addEventListener('pointerdown',e=>{if(e.button!==0)return;start=performance.now();try{button.setPointerCapture(e.pointerId)}catch{}});
+ button.addEventListener('pointercancel',()=>start=null);
+ button.addEventListener('click',()=>{const long=start!==null&&performance.now()-start>=IGNITION_HOLD_MS;start=null;action(long);});
+ button.onclick=null;
+}
