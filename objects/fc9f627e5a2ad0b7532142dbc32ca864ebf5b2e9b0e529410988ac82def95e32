@@ -1,0 +1,18 @@
+// Rider inertia in unscaled anatomical metres. Fixed-step bounded damped springs.
+// Inputs are the actual chassis acceleration and terrain contact, not a periodic animation.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),finite=x=>Number.isFinite(x)?x:0;
+export function resetScooterRider(s){for(const k of ['bodyFore','bodySide','bodyHeave','bodyPitch','bodyRoll','bodyForeV','bodySideV','bodyHeaveV','bodyPitchV','bodyRollV','roadKick','roadKickV','riderCompression'])s[k]=0;}
+export function stepScooterRider(s,dt,{frontDelta=0,rearDelta=0}={}){
+ dt=clamp(finite(dt),0,.025);if(!dt)return;
+ const active=s.mounted&&!s.fall,moving=active?clamp(finite(s.speed)/1.8,0,1):0,acc=active?clamp(finite(s.acc),-10,6):0,lat=active?clamp(finite(s.latG),-1,1):0,weight=active?clamp(finite(s.weight),-1,1):0,vert=active?clamp(finite(s.verticalAcc),-12,32):0;
+ const impulse=moving*clamp((finite(frontDelta)+finite(rearDelta))*.45,-.055,.055);
+ s.roadKickV=clamp(finite(s.roadKickV)+impulse*24,-2,2);
+ function spring(key,target,k,d,min,max){const vel=key+'V';s[vel]=clamp(finite(s[vel])+(target-finite(s[key]))*k*dt,-8,8)*Math.exp(-dt*d);const raw=finite(s[key])+s[vel]*dt;s[key]=clamp(raw,min,max);if(raw!==s[key])s[vel]=0;}
+ spring('roadKick',0,170,11,-.10,.10);
+ spring('bodyFore',clamp(-acc*.025-weight*.115,-.19,.18),105,14,-.20,.20);
+ spring('bodySide',clamp(-lat*.14,-.15,.15),120,16,-.16,.16);
+ spring('bodyHeave',clamp(-vert*.010+s.roadKick*.85,-.16,.055)*moving,130,13,-.17,.07);
+ spring('bodyPitch',clamp(-acc*.042-weight*.15+finite(s.pitchV)*.04,-.30,.36),115,14,-.32,.37);
+ spring('bodyRoll',clamp(lat*.26,-.27,.27),120,15,-.28,.28);
+ s.riderCompression=clamp(-s.bodyHeave,0,.17);
+}
