@@ -1,0 +1,48 @@
+// Second artistic lot: only uniforms and bounded sampling; no history buffers.
+export const CINEMA_EFFECTS=Object.freeze({colorGrade:'Colorimétrie dynamique',eyeAdapt:'Adaptation de l’œil',selectiveBloom:'Bloom sélectif',depthOfField:'Profondeur de champ (garage / caméra libre)',edgeAA:'Anticrénelage amélioré',chromaticImpact:'Aberration chromatique lors des impacts',contactAO:'Ombres de contact affinées',distanceAir:'Diffusion atmosphérique'});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+export function cinemaBudget(options={},quality=1,pressure=1){
+ const q=Math.round(clamp(quality,0,3)),p=clamp(pressure,.45,1),v=k=>q&&options[k]!==false?[0,.56,.82,1][q]:0;
+ return {colorGrade:v('colorGrade'),eyeAdapt:q&&options.eyeAdapt!==false?1:0,selectiveBloom:v('selectiveBloom'),depthOfField:v('depthOfField')*p,edgeAA:v('edgeAA'),chromaticImpact:v('chromaticImpact'),contactAO:v('contactAO'),distanceAir:v('distanceAir'),lensTaps:q===3&&p>.7?6:4,contactDetail:q>=2?1:.45};
+}
+export function gradeProfile({day=1,warm=0,cloud=0,rain=0,forest=false,snow=0}={}){
+ const d=clamp(day,0,1),w=clamp(warm,0,1),c=clamp(cloud,0,1),r=clamp(rain,0,1),s=clamp(Number(snow),0,1);
+ return {saturation:1+.055*d-.075*c-.065*r-.035*s+(forest?.025:0),contrast:.025+.075*d*(1-c*.5),warmth:w*(1-.5*c),coolness:(1-d)*.48+c*.22+s*.18,forest:forest?1:0};
+}
+// Shared camera-depth aware lens. Avoid leaking the colour of the foreground
+// across silhouettes. The optional blur is intentionally background-only.
+export const LENS_GLSL=String.raw`
+ float lensLum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+ vec2 lensUV(vec2 uv){return clamp(uv,texel*.5,1.-texel*.5);}
+ vec3 edgeFilter(vec2 uv,vec3 center,float amount){
+  if(amount<.001)return center;
+  vec3 n=sceneColor(lensUV(uv+vec2(0.,texel.y))),s=sceneColor(lensUV(uv-vec2(0.,texel.y)));
+  vec3 e=sceneColor(lensUV(uv+vec2(texel.x,0.))),w=sceneColor(lensUV(uv-vec2(texel.x,0.)));
+  float l=lensLum(center),ln=lensLum(n),ls=lensLum(s),le=lensLum(e),lw=lensLum(w);
+  float hi=max(l,max(max(ln,ls),max(le,lw))),lo=min(l,min(min(ln,ls),min(le,lw)));
+  float range=hi-lo;if(range<max(.035,hi*.11))return center;
+  float gx=abs(le-lw),gy=abs(ln-ls);
+  vec2 axis=gx>gy?vec2(texel.x,0.):vec2(0.,texel.y);
+  vec3 pair=(sceneColor(lensUV(uv+axis*.5))+sceneColor(lensUV(uv-axis*.5)))*.5;
+  float strength=smoothstep(.04,.20,range/max(.2,hi));
+  return mix(center,pair,.65*amount*strength);
+ }
+ vec3 focusFilter(vec2 uv,vec3 color,float d,float focus,float strength,float taps){
+  if(strength<.001||d>=.99999)return color;
+  float z=max(.01,-viewAt(uv,d).z);
+  float coc=smoothstep(focus*1.10,focus*2.35,z)*strength;
+  if(coc<.015)return color;
+  vec3 acc=color;float count=1.;
+  for(int j=0;j<6;j++){
+   if(float(j)>=taps)break;
+   float a=float(j)*2.399963;
+   vec2 offset=vec2(cos(a),sin(a))*texel*(2.+5.*coc)*sqrt((float(j)+.5)/taps);
+   vec2 q=lensUV(uv+offset);float qd=depthAt(q);
+   if(qd<.99999){float qz=-viewAt(q,qd).z;
+    float weight=smoothstep(focus*1.03,focus*1.23,qz)*(1.-smoothstep(max(.5,z*.12),max(1.,z*.28),abs(qz-z)));
+    acc+=sceneColor(q)*weight;count+=weight;
+   }
+  }
+  return mix(color,acc/count,coc);
+ }
+`;
