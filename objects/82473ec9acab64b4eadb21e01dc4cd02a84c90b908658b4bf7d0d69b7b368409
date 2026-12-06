@@ -1,0 +1,5 @@
+// The single bag view is a facade over the authoritative local food ledger and networked gear ledger.
+// Food IDs are namespaced, so neither the slot list nor equipment IDs can collide with legacy purchases.
+export function foodBagRows(bag,products,equipped=null){return Object.entries(bag||{}).filter(([id,n])=>products[id]&&!products[id].room&&!products[id].instant&&Number.isInteger(n)&&n>0).map(([id,qty])=>({id:'food:'+id,kind:id,qty,food:true,tool:!!products[id].tool,where:equipped==='food:'+id?'hand':'pack',label:products[id].name,price:products[id].price,hunger:products[id].hunger||0,thirst:products[id].thirst||0}));}
+export function bagRows(gear,food){return [...gear,...food];}
+export function bagSignature(rows){return rows.map(i=>i.id+':'+i.where+':'+i.qty).join('|');}
