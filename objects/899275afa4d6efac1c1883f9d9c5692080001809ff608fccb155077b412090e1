@@ -1,0 +1,27 @@
+// Driver's selection is independent of the mechanical gear and gearbox type.
+export const AUTO_POSITIONS=Object.freeze(['P','R','D','S']);
+export function autoPosition(s){return s.gear<0?'R':s.gear===0?'P':s.autoSport?'S':'D';}
+export function stepAutoPosition(s,delta){const i=AUTO_POSITIONS.indexOf(autoPosition(s));return AUTO_POSITIONS[Math.max(0,Math.min(3,i+Math.sign(delta)))];}
+export function planAutoPosition(s,target){
+ if(!AUTO_POSITIONS.includes(target))return null;
+ const from=autoPosition(s);
+ if(from===target)return {gear:s.gear,sport:target==='S',parking:target==='P'?true:!!s.parking};
+ // The driver can traverse every selector position at any speed; no speed-based UI lock.
+ return {gear:target==='P'?0:target==='R'?-1:s.gear>0?s.gear:1,sport:target==='S',parking:target==='P'};
+}
+export function roadProgram(s,manualPreference='comfort'){return s.manual?manualPreference:s.holdGear||s.gear>0&&s.autoSport?'sport':'comfort';}
+export function roadGearLabel(s){if(s.arcade)return s.gear<0?'R':s.gear===0?'N':'D';return s.manual?(s.gear<0?'R':s.gear===0?'N':String(s.gear)):s.holdGear?(s.gear<0?'R':s.gear===0?(s.parking?'P':'N'):'S'+s.gear):autoPosition(s);}
+
+// Arcade is an input policy, not a different physics model. Never reverse a rolling vehicle.
+// B (service brake) stays a brake; only the backward pedal may request reverse.
+export function planArcade(s,{forward=0,backward=0,brake=0,ready=true,keepDrive=false}={}){
+ const unit=n=>Math.min(1,Math.max(0,Number(n)||0)),f=unit(forward),b=unit(backward),stop=unit(brake),u=Number(s.u)||0,v=Number(s.v)||0,speed=Math.hypot(u,v),gear=Number(s.gear)||0,parking=!!s.parking,rest=speed<=.18;
+ const idle=()=>({gear:rest&&!keepDrive?0:gear,gas:0,brake:stop,parking});
+ if(!ready)return {...idle(),brake:Math.max(stop,b)};
+ if(stop>.04||f>.04&&b>.04)return {...idle(),brake:Math.max(stop,f>.04&&b>.04?Math.max(f,b):0)};
+ const dir=f>.04?1:b>.04?-1:0,amount=dir>0?f:b;
+ if(!dir)return idle();
+ const opposed=u*dir<-.12||gear*dir<0;
+ if(opposed&&!rest||Math.abs(v)>.35&&Math.sign(gear)!==dir)return {gear,gas:0,brake:Math.max(stop,amount),parking};
+ return {gear:dir===1&&gear>0?gear:dir,gas:amount,brake:0,parking:false};
+}
