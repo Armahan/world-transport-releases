@@ -1,0 +1,24 @@
+// Marine habitat rules: approximation, not an occurrence survey. Depth in metres.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function oceanHash(x,z,k=0){const v=Math.sin(x*127.1+z*311.7+k*74.7)*43758.5453;return v-Math.floor(v);}
+export function oceanZone(depth){return depth<200?'sunlight':depth<1000?'twilight':depth<4000?'midnight':depth<6000?'abyss':'hadal';}
+export function oceanLight(depth,clarity=1){const d=Math.max(0,depth);return {sun:Math.exp(-d*.025/clarity)*Math.max(0,1-d/1000),red:Math.exp(-d*.09/clarity),green:Math.exp(-d*.037/clarity),blue:Math.exp(-d*.014/clarity),visibility:clamp((44*clarity)/(1+d*.009),5,65)};}
+export function oceanHabitat({lat=0,lon=0,bottomDepth=0,depth=0,ocean=true,seed=.5,slope=0}={}){
+ const a=Math.abs(lat),warm=a<31,polar=a>63,zone=oceanZone(depth),bottomZone=oceanZone(bottomDepth);let bed;
+ if(!ocean)bed=bottomDepth<14?'freshweed':'freshsediment';
+ else if(bottomDepth>6000)bed='trench';
+ else if(bottomDepth>4000)bed='abyssal';
+ else if(bottomDepth>1000)bed=slope>.23&&seed>.82?'deepcoral':'deepmud';
+ else if(bottomDepth>200)bed=slope>.17?'canyon':'slope';
+ else if(warm&&bottomDepth<52)bed=slope>.07||seed>.39?'reef':seed>.16?'seagrass':'sand';
+ else if(warm&&bottomDepth<120&&seed>.47)bed='deepcoral';
+ else if(!warm&&!polar&&bottomDepth<38&&slope>.045)bed='kelp';
+ else if(polar)bed='polarrock';
+ else bed=slope>.15?'rock':'sand';
+ let pelagic=!ocean?['freshfish','freshfish']:zone==='sunlight'?warm?['reefFish','tuna','jelly','ray','shark','turtle','dolphin','whale']:polar?['tuna','jelly','whale','shark']:['tuna','reefFish','jelly','ray','shark','dolphin','whale']:zone==='twilight'?['lantern','squid','jelly','tuna','shark']:zone==='midnight'?['angler','squid','jelly','lantern']:['angler','jelly','deepfish'];
+ const benthic=bed==='reef'?['coralBranch','coralPlate','coralBrain','sponge','urchin','star','crab']:bed==='kelp'?['kelp','kelp','urchin','star','crab']:bed==='seagrass'||bed==='freshweed'?['grass','grass','star']:bed==='deepcoral'?['coralFan','sponge','coralBranch','crab']:bed==='trench'||bed==='abyssal'||bed==='deepmud'?['sponge','crab','cucumber']:['rock','star','crab','cucumber'];
+ return {bed,zone,bottomZone,warm,polar,pelagic,benthic,clarity:!ocean?.6:warm?1.18:polar?.82:1};
+}
+export function oceanVisible(camera,water){return !!water&&Number.isFinite(camera?.y)&&camera.y<water.level-.08;}
+export function oceanFloorVisible({underwater,openSea,minY,maxY,eyeY,range=180}){return !openSea||underwater&&(!Number.isFinite(minY)||!Number.isFinite(maxY)||eyeY>=minY-range&&eyeY<=maxY+range);}
+export function schoolOffset(i,n,seed){const r=Math.sqrt((i+.5)/n),a=i*2.39996323+seed*6.283;return [Math.cos(a)*r*3.6,Math.sin(a*1.7)*r*.8,Math.sin(a)*r*5.2];}

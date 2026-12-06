@@ -1,0 +1,70 @@
+import {equipment} from './adventure-catalog.js';
+import {stepSwimming,stepSnow,stepPaddle,stepHorse} from './adventure-physics.js';
+import {adventurePose} from './adventure-poses.js';
+import {ACTOR_SCALE} from './actor-scale.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function createAdventureMobility(T,root,env){let state=null,underwater=null,underwaterTask=null,rope=null,paddleModel=null,lastShare=-Infinity,lastStroke=-Infinity,releaseTask=null;
+ const has=kind=>env.inventory.items.some(i=>i.kind===kind&&i.where==='worn');
+ async function start(item,mode){await stop();state={item,mode:mode==='water'?'swim':mode,age:0,oxygen:1,depth:0,phase:0,heading:env.actor().heading||0};
+  if(mode==='water'){if(item.where!=='worn'){const q=await env.mutate(item,'worn');if(!q.ok){stop();return q;}}if(item.kind==='scuba')state.mode='scuba';}
+  if(mode==='snow'){const a=env.actor(),sf=env.surface(a.x,a.z),snow=env.weather().snow||sf.id===7;if(!snow){stop();return {ok:false,reason:'Chausse tes skis ou ton snowboard sur un terrain enneigé.'};}if(item.where!=='worn'){const q=await env.mutate(item,'worn');if(!q.ok){stop();return q;}}state.mode=item.kind==='snowboard'?'snowboard':'ski';}
+  if(mode==='paddle'||mode==='surf'){
+   if(item.kind==='paddle'){stop();return {ok:false,reason:'Choisis un kayak, un canoë ou une planche pour embarquer.'};}
+   const a=env.actor();let at=item.where==='world'&&item.at?env.local(item.at):null;
+   if(at&&Math.hypot(at.x-a.x,at.z-a.z)>3.5){stop();return {ok:false,reason:'Approche de l’embarcation.'};}
+   if(!at){at={x:a.x,z:a.z};if(!env.water(at.x,at.z))for(let n=1;n<9;n++){const q={x:a.x+Math.sin(a.heading)*n*.45,z:a.z+Math.cos(a.heading)*n*.45};if(env.water(q.x,q.z)&&env.ready(q.x,q.z)){at=q;break;}}
+    if(!env.water(at.x,at.z)){stop();return {ok:false,reason:'Approche d’une berge et regarde vers l’eau.'};}
+    const q=await env.mutate(item,'world');if(!q.ok){stop();return q;}
+   }
+   if(!env.water(at.x,at.z)){stop();return {ok:false,reason:'Mets cet équipement à l’eau avant d’embarquer.'};}
+   const q=await env.ride(item);if(!q.ok){stop();return q;}state.riding=true;state.join={x:a.x,y:a.y,z:a.z,elapsed:0};state.launch=at;state.yaw=item.at?.heading??a.heading;
+  }
+  if(mode==='horse'){if(item.kind!=='horse'){stop();return {ok:false,reason:'Approche d’un cheval pour monter en selle.'};}if(item.where!=='world'){const q=await env.mutate(item,'world');if(!q.ok){stop();return q;}}const current=env.craft(item.id)||env.inventory.find(item.id),p=env.local(current.at),a=env.actor();if(!p||Math.hypot(p.x-a.x,p.z-a.z)>3.5){stop();return {ok:false,reason:'Approche du cheval.'};}const q=await env.ride(item);if(!q.ok){stop();return q;}state.riding=true;state.yaw=current.at.heading||a.heading;a.x=p.x;a.z=p.z;}
+  if(mode==='climb'){const a=env.actor(),gx=env.ground(a.x+.5,a.z)-env.ground(a.x-.5,a.z),gz=env.ground(a.x,a.z+.5)-env.ground(a.x,a.z-.5);if(Math.hypot(gx,gz)<.5){stop();return {ok:false,reason:'Approche d’un versant rocheux assez incliné.'};}state.anchor={x:a.x+gx*3,z:a.z+gz*3};state.anchor.y=env.ground(state.anchor.x,state.anchor.z)+.4;state.ropeLength=25;}
+  if(mode==='cave'){const ok=env.cave?.();stop();return {ok:!!ok,reason:ok?'':'Cavité indisponible ici.'};}
+  return {ok:true};
+ }
+ function stop(){const old=state;state=null;if(rope)rope.visible=false;paddleModel?.removeFromParent();underwater?.setActive(false);if(old?.riding)releaseTask=env.ride(old.item,true).catch(()=>({ok:false}));return releaseTask;}
+ function step(dt,input,heading,item){if(!state||!env.actor())return false;const a=env.actor(),s=state;state.age+=dt;if(s.exit){s.exit.age+=dt;const t=clamp(s.exit.age/.65,0,1),e=t*t*(3-2*t);for(const k of ['x','y','z'])a[k]=s.exit.from[k]+(s.exit.to[k]-s.exit.from[k])*e;a.speed=0;a.moving=false;a.grounded=t===1;if(t===1){env.stop();a.vy=0;}return true;}
+  if(['swim','scuba'].includes(s.mode)){
+   if(!env.water(a.x,a.z)){const speed=3,xx=a.x+(Math.sin(heading)*input.forward+Math.cos(heading)*input.right)*speed*dt,zz=a.z+(Math.cos(heading)*input.forward-Math.sin(heading)*input.right)*speed*dt;if(env.water(xx,zz)&&env.ready(xx,zz)&&!env.blocked(xx,zz,a.y)){a.x=xx;a.z=zz;}else{s.depth=0;s.oxygen=Math.min(1,s.oxygen+dt*.05);return false;}}
+   return stepSwimming(a,s,dt,input,{water:env.water,ground:(x,z)=>{const w=env.water(x,z);return w?w.bottom??w.level-6:env.ground(x,z)},heading,scuba:has('scuba'),fins:has('fins'),blocked:(x,z,y)=>!env.ready(x,z)||env.blocked(x,z,y)});
+  }
+  if(s.mode==='ski'||s.mode==='snowboard'){stepSnow(a,s,dt,input,{ground:env.ground,heading,snow:env.weather().snow||env.surface(a.x,a.z).id===7?1:0,board:s.mode==='snowboard',blocked:(x,z,y)=>!env.ready(x,z)||env.blocked(x,z,y)});if(s.hit>15){a.rag=1;a.tumble=(a.tumble||0)+dt*5;s.hit*=.85;}else a.rag=Math.max(0,(a.rag||0)-dt*.8);return true;}
+  if(s.mode==='paddle'||s.mode==='surf'){
+   const record=env.craft(s.item.id);if(env.online()&&(!record||!record.riders?.includes(env.network().selfId))){env.stop();return false;}
+   const pilot=!env.online()||record.riders?.[0]===env.network().selfId;
+   if(s.join){s.join.elapsed+=dt;const t=clamp(s.join.elapsed/.55,0,1),e=t*t*(3-2*t);a.x=s.join.x+(s.launch.x-s.join.x)*e;a.z=s.join.z+(s.launch.z-s.join.z)*e;const y=env.water(s.launch.x,s.launch.z)?.level??s.join.y;a.y=s.join.y+(y+.13-s.join.y)*e;a.speed=0;if(t===1)s.join=null;return true;}
+   if(!pilot){const p=env.local(record.at),yaw=record.at.heading||0,seat=record.riders.indexOf(env.network().selfId);if(!p){env.stop();return false;}const t=1-Math.exp(-dt*12);a.x+=(p.x-Math.sin(yaw)*seat*.65-a.x)*t;a.z+=(p.z-Math.cos(yaw)*seat*.65-a.z)*t;a.y+=(record.at.alt+.13-a.y)*t;a.heading=yaw;a.speed=Math.hypot(record.motion?.vx||0,record.motion?.vz||0);s.phase=(s.phase+dt*(Math.abs(input.forward)>0?1.5:.2))%1;if(Math.abs(input.forward)>.1&&performance.now()-lastStroke>250){lastStroke=performance.now();env.stroke(s.item.id,input.forward,input.right||0);}return true;}
+   s.crewSeen??={};for(const [id,q]of Object.entries(record?.crew||{})){if(id===env.network().selfId||q.seq<= (s.crewSeen[id]||0))continue;s.crewSeen[id]=q.seq;s.vx=(s.vx||0)+Math.sin(a.heading)*q.power*.28;s.vz=(s.vz||0)+Math.cos(a.heading)*q.power*.28;s.yaw=(s.yaw||a.heading)+q.turn*.04;}
+   if(!stepPaddle(a,s,dt,input,{water:env.water,heading,blocked:(x,z,y)=>!env.ready(x,z)||env.blocked(x,z,y),now:performance.now()})){env.stop();return false;}
+   if(s.mode==='surf'&&s.standing){const w=env.water(a.x,a.z),wx=env.water(a.x+.6,a.z),wz=env.water(a.x,a.z+.6);if(w&&wx&&wz){s.vx-=(wx.level-w.level)*dt*8;s.vz-=(wz.level-w.level)*dt*8;}s.balance=clamp((s.balance||0)+Math.abs(input.right)*a.speed*dt*.03-dt*.08,0,1);if(s.balance>.95){s.standing=false;env.notice('Chute dans l’eau · remonte sur la planche avec le clic.');}}
+   a.y=env.water(a.x,a.z).level+(s.mode==='paddle'&&item.kind!=='sup'?.13:.10);s.phase=(s.stroke||0)%1;return true;
+  }
+  if(s.mode==='horse'){if(env.online()&&!env.craft(s.item.id)?.riders?.includes(env.network().selfId)){env.stop();return false;}return stepHorse(a,s,dt,input,{ground:env.ground,water:env.water,blocked:(x,z,y)=>!env.ready(x,z)||env.blocked(x,z,y),seatHeight:1.40*ACTOR_SCALE});}
+  if(s.mode==='climb'){
+   const gx=env.ground(a.x+.4,a.z)-env.ground(a.x-.4,a.z),gz=env.ground(a.x,a.z+.4)-env.ground(a.x,a.z-.4),g=Math.hypot(gx,gz);if(g<.15){env.stop();return false;}const forward=input.forward||0,side=input.right||0,speed=.85/Math.sqrt(1+g*g),dx=(gx/g*forward+gz/g*side*.8)*speed*dt,dz=(gz/g*forward-gx/g*side*.8)*speed*dt,nx=a.x+dx,nz=a.z+dz,y=env.ground(nx,nz);if(env.ready(nx,nz)&&!env.blocked(nx,nz,y)&&Math.hypot(nx-s.anchor.x,nz-s.anchor.z,y-s.anchor.y)<s.ropeLength){a.x=nx;a.z=nz;a.y=y;a.heading=Math.atan2(gx,gz);a.speed=Math.hypot(dx,dz)/Math.max(.001,dt);a.moving=Math.abs(forward)+Math.abs(side)>.1;a.grounded=true;s.phase=(s.phase+dt*a.speed*2)%1;}return true;
+  }
+  return false;
+ }
+ function frame(now,dt,input){if(!state)return;const s=state,a=env.actor();if(['swim','scuba'].includes(s.mode)){
+   // Ocean scenery is now driven by the actual camera in the shared renderer, not by the swim HUD.
+   env.hint('Nage · directions pour avancer · Espace : remonter · Ctrl : descendre · '+(has('scuba')?'air simulé ':'souffle simulé ')+Math.round(s.oxygen*100)+' % · profondeur '+s.depth.toFixed(1)+' m · F6 : matériel');
+  }else if(s.mode==='ski'||s.mode==='snowboard')env.hint((s.mode==='ski'?'Ski':'Snowboard')+' · '+Math.round(a.speed*3.6)+' km/h · directions : carres / freinage · saut : Espace · R : déchausser');
+  else if(s.mode==='paddle'||s.mode==='surf'){env.hint((s.mode==='surf'?'Surf / bodyboard':'Pagayage')+' · avancer pour pagayer · directions pour orienter · clic : '+(s.mode==='surf'?'se lever / se coucher':'coup de pagaie')+' · R : débarquer');if(input.primaryEdge&&!s.exit){if(s.mode==='surf')s.standing=!s.standing;else{if(!env.online()||env.craft(s.item.id)?.riders?.[0]===env.network().selfId){s.vx=(s.vx||0)+Math.sin(a.heading)*.55;s.vz=(s.vz||0)+Math.cos(a.heading)*.55;}else env.stroke(s.item.id,1,0);}}if((Math.abs(a.speed)> .3||input.primaryEdge)&&now-(s.audioAt||0)>1800){s.audioAt=now;void env.sound('paddle',a,.18,s.item.id); }const craftPose=s.exit?.park||a,model=env.models.get(s.item.id);if(model){model.root.parent!==root&&root.add(model.root);model.root.position.set(craftPose.x,craftPose.y-.12,craftPose.z);model.root.rotation.set(Math.sin(now*.0013)*.035,craftPose.heading,Math.cos(now*.0011)*.025);model.root.scale.setScalar(ACTOR_SCALE);}const pilot=!env.online()||env.craft(s.item.id)?.riders?.[0]===env.network().selfId;if(pilot&&now-lastShare>220){lastShare=now;env.updateWorld(s.item.id,env.point({x:craftPose.x,y:craftPose.y-.12,z:craftPose.z,heading:craftPose.heading}),{vx:s.exit?0:s.vx||0,vy:0,vz:s.exit?0:s.vz||0});}}
+  else if(s.mode==='horse'){if(a.speed>3.5&&now-(s.audioAt||0)>10000){s.audioAt=now;void env.sound('hooves',a,.20,s.item.id);}env.hint('Équitation · directions : allure et rênes · courir : galop · accroupir : pas · R : descendre');const park=s.exit?.park||a,model=env.models.get(s.item.id),y=env.ground(park.x,park.z);if(model){root.add(model.root);model.root.position.set(park.x,y,park.z);model.root.rotation.y=park.heading;model.root.scale.setScalar(ACTOR_SCALE);env.library.animate(model.root,now,a.speed,s.phase);}if(now-lastShare>220){lastShare=now;env.updateWorld(s.item.id,env.point({x:park.x,y,z:park.z,heading:park.heading}),{vx:s.exit?0:s.vx||0,vy:0,vz:s.exit?0:s.vz||0});}}
+  else if(s.mode==='climb'){env.hint('Escalade simulée · avancer : monter · reculer : descendre / rappel · gauche-droite : traverser · R : ranger la corde');if(!rope){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(36),3));rope=new T.Line(g,new T.LineBasicMaterial({color:0xed9851}));rope.frustumCulled=false;root.add(rope);}rope.visible=true;const p=rope.geometry.attributes.position.array;for(let i=0;i<12;i++){const t=i/11;p[i*3]=s.anchor.x+(a.x-s.anchor.x)*t;p[i*3+1]=s.anchor.y+(a.y+.6-s.anchor.y)*t-Math.sin(t*Math.PI)*.15;p[i*3+2]=s.anchor.z+(a.z-s.anchor.z)*t;}rope.geometry.attributes.position.needsUpdate=true;}
+  if(s.mode==='paddle'){const rig=env.rig();if(rig?.root){if(!paddleModel)paddleModel=env.library.create('paddle');if(paddleModel.parent!==rig.root)rig.root.add(paddleModel);paddleModel.position.set(.22,-.43,.30);paddleModel.rotation.set(.15+Math.sin(s.phase*Math.PI*2)*.35,0,.9);}}
+  if(input.secondaryEdge&&!s.exit){
+   if(['swim','scuba'].includes(s.mode)&&env.water(a.x,a.z)){env.notice('Rejoins une berge pour sortir naturellement de l’eau.');return;}
+   if(['horse','paddle','surf'].includes(s.mode)){let target=null;search:for(const sign of [-1,1])for(const reach of [1.0,1.8,2.6]){const x=a.x+Math.cos(a.heading)*sign*reach,z=a.z-Math.sin(a.heading)*sign*reach,y=env.ground(x,z);if(env.ready(x,z)&&Number.isFinite(y)&&!env.water(x,z)&&!env.blocked(x,z,y)&&Math.abs(y-a.y)<2){target={x,y,z};break search;}}
+    if(target){s.exit={from:{x:a.x,y:a.y,z:a.z},to:target,park:{x:a.x,y:a.y,z:a.z,heading:a.heading},age:0};s.speed=s.vx=s.vz=0;return;}
+    if(s.mode!=='horse'){underwater?.setActive(false);env.stop();a.grounded=false;a.vy=0;void env.beginSwimming?.();return;}env.notice('Approche d’un sol dégagé pour descendre.');return;
+   }
+   if(s.mode==='ski'||s.mode==='snowboard'){if(!s.undressing){s.undressing=true;void env.mutate(s.item,'hand').then(q=>{s.undressing=false;if(q.ok)env.stop();});}return;}
+   underwater?.setActive(false);env.stop();a.grounded=false;a.vy=0;
+  }
+ }
+ function presence(){if(!state)return null;if(state.exit)return {mode:'dismount',phase:clamp(state.exit.age/.65,0,1),lean:0};if(['swim','scuba'].includes(state.mode)&&!env.water(env.actor().x,env.actor().z))return {mode:'hold',phase:0,lean:0};return {mode:state.mode==='water'?'swim':state.mode==='paddle'&&state.item.kind==='sup'?'sup':state.mode,phase:state.mode==='surf'?(state.standing?1:0):state.phase||((state.age*.6)%1),lean:clamp(-(state.vx||0)*.025,-.4,.4)};}
+ return {start,stop,step,frame,presence,pose:()=>adventurePose(presence()),get active(){return !!state},diagnostics:()=>({mode:state?.mode,oxygen:state?.oxygen,depth:state?.depth,underwater:underwater?.diagnostics()})};
+}
