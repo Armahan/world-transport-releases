@@ -1,0 +1,47 @@
+import {drawFlightDisplay,createFlightOverlay} from './aircraft-instruments.js?v=435';
+// 787-inspired sandbox presentation. Coordinates in flight-solver metres, +Z forward.
+export function airSafeAltitude(x,z,height,yaw=0){let highest=0;for(let i=-1;i<=5;i++)for(let j=-2;j<=2;j++){const f=i*300,l=j*220,xx=x+Math.sin(yaw)*f+Math.cos(yaw)*l,zz=z+Math.cos(yaw)*f-Math.sin(yaw)*l,h=height(xx,zz);if(Number.isFinite(h))highest=Math.max(highest,h)}return highest+1000;}
+const PROFILE=[[-28.35,.04,.05,.54],[-27.8,.35,.34,.54],[-26.5,.85,.82,.48],[-24,1.64,1.57,.30],[-21,2.36,2.29,.12],[-18,2.80,2.78,.03],[-15,2.93,2.96,0],[19,2.93,2.96,0],[21,2.88,2.91,-.02],[23,2.73,2.76,-.07],[24.4,2.49,2.48,-.17],[25.4,2.19,2.13,-.28],[26.25,1.86,1.74,-.39],[27,1.41,1.33,-.53],[27.58,.95,.90,-.64],[28.03,.47,.45,-.72],[28.27,.19,.19,-.75],[28.35,.045,.045,-.76]];
+function slope(i,k){if(i===0)return (PROFILE[1][k]-PROFILE[0][k])/(PROFILE[1][0]-PROFILE[0][0]);if(i===PROFILE.length-1)return (PROFILE[i][k]-PROFILE[i-1][k])/(PROFILE[i][0]-PROFILE[i-1][0]);const a=(PROFILE[i][k]-PROFILE[i-1][k])/(PROFILE[i][0]-PROFILE[i-1][0]),b=(PROFILE[i+1][k]-PROFILE[i][k])/(PROFILE[i+1][0]-PROFILE[i][0]);return a*b<=0?0:2*a*b/(a+b);}
+export function airframeSection(z){z=Math.max(-28.35,Math.min(28.35,z));let i=1;while(i<PROFILE.length-1&&PROFILE[i][0]<z)i++;const a=PROFILE[i-1],b=PROFILE[i],d=b[0]-a[0],t=(z-a[0])/d,t2=t*t,t3=t2*t;return [1,2,3].map(k=>(2*t3-3*t2+1)*a[k]+(t3-2*t2+t)*d*slope(i-1,k)+(-2*t3+3*t2)*b[k]+(t3-t2)*d*slope(i,k));}
+const doors=[-17.2,-7,8.5,18.5],angle=a=>Math.asin(Math.sin(a));
+export function airframeDoorAt(z,a){const v=angle(a);if(v<-.19||v>.64)return null;const i=doors.findIndex(d=>Math.abs(d-z)<.49);return i<0?null:'HINGE_Passenger_'+(Math.cos(a)<0?'L':'R')+'_'+i;}
+export function airframeGlazing(z,a){if(airframeDoorAt(z,a))return null;const v=angle(a);if(z>23.8){const [rx,ry,cy]=airframeSection(z),x=Math.abs(rx*Math.cos(a)),y=cy+ry*Math.sin(a);
+ // Four forward-facing panes as in a front elevation: two central trapezoids and two smaller shoulder panes.
+ if(z<24.05||y<.56||y>1.77)return null;
+ const front=x>=.025&&x<=1.19&&y>=.60+.025*x&&y<=1.73-.09*x;
+ const side=x>1.24&&x<1.92&&y>=.59+.02*(x-1.24)&&y<=1.62-.45*(x-1.24);
+ if(!front&&!side)return null;
+ const rim=front?Math.min(x-.025,1.19-x,y-(.60+.025*x),1.73-.09*x-y):Math.min(x-1.24,1.92-x,y-(.59+.02*(x-1.24)),1.62-.45*(x-1.24)-y);
+ return rim<.018?'rim':'cockpitGlass';}
+ if(z<-17.8||z>19.65||doors.some(d=>Math.abs(z-d)<.64))return null;const dz=Math.abs(((z+17.8)% .54)-.27),da=Math.abs(v-.22),q=(dz/.170)**4+(da/.087)**4;if(q>1)return null;return q>.82?'rim':'glass';}
+export function cabinRows(){const rows=[];for(let z=-16.0;z<17.5;z+=.90)if(!doors.some(d=>Math.abs(z-d)<1.02))rows.push(z);return rows;}
+const ROWS=cabinRows();
+// Seats and walking coordinates use the actual metre-scale cabin, not the road scale.
+export const AIR_PILOT_EYE=Object.freeze([-.78,.94,23.56]);
+export const AIR_FLOOR=-.52;
+// Local vertical support: use the common pedestrian jump solver, with a low cabin ceiling.
+export function airCabinJump(w,jump,dt,stepDismounted){const v=w.vertical??={x:0,z:0,y:AIR_FLOOR,heading:0,grounded:true,vy:0};stepDismounted(v,{jump:!!jump,crouch:(w.crouch||0)>.25,yaw:0,forward:0,right:0},dt,{ground:()=>AIR_FLOOR,safe:()=>true});const ceiling=AIR_FLOOR+.20;if(v.y>ceiling){v.y=ceiling;v.vy=Math.min(0,v.vy);}w.jumpHeight=Math.max(0,v.y-AIR_FLOOR);w.grounded=v.grounded;return w.jumpHeight;}
+export const AIR_PASSENGER_EYES=Object.freeze(ROWS.flatMap(row=>[-1.96,-1.43,-.27,.27,1.43,1.96].map(x=>[x,.76,row+.13])));
+export function airCabinEntry(view,seat){return view==='passenger'?{x:Math.sign(seat[0])*.95,z:seat[2]-.13}:{x:0,z:21.1};}
+export function airWalkStep(p,f,r,yaw,dt,securityOpen=true){
+ const step=Math.max(0,Math.min(.1,dt))*1.65/Math.max(1,Math.hypot(f,r)),dx=p.velocity?p.velocity.x*dt:(Math.sin(yaw)*f+Math.cos(yaw)*r)*step,dz=p.velocity?p.velocity.z*dt:(Math.cos(yaw)*f-Math.sin(yaw)*r)*step;
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),door=19.9;
+ let x=clamp(p.x+dx,-1.98,1.98),z=clamp(p.z+dz,-17.65,22.72);
+ // Pressure bulkhead: cross only through its actual central doorway.
+ if((p.z>=door-.24&&z<door+.24&&p.z>=door&&dz<0)||(p.z<=door+.24&&z>door-.24&&p.z<=door&&dz>0)){
+  if(!securityOpen||Math.abs(x)>.25)z=p.z>=door?Math.max(z,door+.24):Math.min(z,door-.24);
+ }
+ const cross=z>=17.55||z<=-16.65||doors.some(a=>Math.abs(z-a)<.68)||!ROWS.some(a=>z>a-.48&&z<a+.37);
+ if(z>19.65)x=clamp(x,-.25,.25);
+ else if(!cross){
+  const side=Math.abs(p.x)>.40?Math.sign(p.x):Math.sign(x)||1;
+  // Do not jump across seats or into an aisle when approaching a row sideways.
+  if(Math.abs(p.x-side*.95)>.24&&Math.abs(x-side*.95)>.24){z=p.z;x=clamp(x,-1.98,1.98);}
+  else x=clamp(x,side*.95-.22,side*.95+.22);
+ }
+ return {x,z};
+}
+const fmt=n=>Number.isFinite(n)?Math.round(n):'—';
+export function createAirHUD(){return createFlightOverlay();}
+export function createFlightDeckDetail(T){const root=new T.Group();root.name='FlightDeckDetail425';const mats=[],geos=[],screens=[];const mat=(color,roughness=.7)=>{const m=new T.MeshStandardMaterial({color,roughness,metalness:0,envMapIntensity:.12});mats.push(m);return m};const charcoal=mat(0x26323b),blue=mat(0x445563),rim=mat(0x141d23),silver=mat(0x9ca5a5),cream=mat(0xc9c8b9),seat=mat(0x52667c),switchMat=mat(0xe6e4d7);const make=(geo,m,x,y,z)=>{geos.push(geo);const a=new T.Mesh(geo,m);a.position.set(x,y,z);root.add(a);a.castShadow=false;return a};const box=(x,y,z,w,h,d,m)=>make(new T.BoxGeometry(w,h,d),m,x,y,z);const screen=(x,y,z,w,h,kind)=>{const canvas=document.createElement('canvas');canvas.width=640;canvas.height=480;const ctx=canvas.getContext('2d'),texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({map:texture,toneMapped:false});mats.push(m);box(x,y,z+.016,w+.055,h+.05,.045,rim);const o=make(new T.PlaneGeometry(w,h),m,x,y,z-.012);o.rotation.y=Math.PI;screens.push({ctx,texture,kind});for(let i=0;i<5;i++)box(x-w*.4+i*w*.2,y-h*.5-.022,z-.025,.022,.018,.018,switchMat);};box(0,.01,25.55,2.95,.36,.45,charcoal);box(0,.30,25.66,3.04,.10,.65,blue);box(0,.22,26.10,2.74,.22,.84,charcoal);box(0,.18,26.53,2.20,.12,.43,charcoal);for(let i=0;i<5;i++)screen(-1.12+i*.56,.04,25.32, .50,.36,['PFD','ND','EICAS','ND','PFD'][i]);box(0,.35,25.36,1.76,.15,.13,rim);for(let i=0;i<7;i++){const x=-.76+i*.25;box(x,.36,25.275,.12,.064,.03,silver);make(new T.CylinderGeometry(.029,.029,.035,12),rim,x,.32,25.23).rotation.x=Math.PI/2;}for(const side of [-1,1]){const hud=make(new T.PlaneGeometry(.31,.24),new T.MeshBasicMaterial({color:0x9debd4,transparent:true,opacity:.10,side:T.DoubleSide,depthWrite:false}),side*.78,.69,24.98);hud.rotation.x=-.16;box(side*.78,.85,24.99,.33,.045,.07,charcoal);screen(side*1.40,.08,24.65,.22,.28,'SYS');}box(0,-.17,24.28,.43,.40,1.65,charcoal);box(0,-.24,25.04,.52,.52,.45,blue);const lower=box(0,.01,24.36,.40,.22,.10,rim);screen(0,-.02,24.29,.35,.17,'SYS');const throttles=[],yokes=[];for(const x of [-.105,.105]){const g=new T.Group();g.position.set(x,-.01,24.08);root.add(g);const lever=box(0,.09,0,.055,.18,.065,silver),grip=box(0,.18,0,.13,.06,.10,rim);g.attach(lever);g.attach(grip);lever.position.set(0,.09,0);grip.position.set(0,.18,0);throttles.push(g);}for(let i=0;i<6;i++)for(let j=0;j<4;j++)box(-.15+j*.10,-.005,23.58+i*.06,.047,.021,.036,switchMat);for(const x of [-.78,.78]){box(x,-.29,23.88,.08,.51,.08,charcoal);const hub=make(new T.TorusGeometry(.15,.024,8,24,Math.PI*1.6),rim,x,-.09,23.82);hub.rotation.z=-Math.PI*.30;const bar=box(x,-.09,23.82,.20,.045,.04,charcoal);yokes.push({hub,bar});for(const k of [-1,1])box(x+k*.11,-.38,24.66,.14,.08,.23,silver);box(x,-.34,23.25,.52,.11,.48,seat);box(x,.01,23.00,.51,.66,.13,seat);box(x,.35,22.96,.29,.15,.12,cream);}box(0,1.50,23.95,1.12,.10,1.17,charcoal);for(const side of [-1,1]){box(side*1.58,-.16,24.6,.24,.50,1.35,blue);box(side*1.55,.11,24.64,.25,.07,1.35,charcoal);box(side*.78,-.32,23.22,.58,.07,.63,rim);for(let j=0;j<5;j++)box(side*1.54,.15,24.12+j*.13,.09,.025,.06,switchMat);}for(let i=0;i<9;i++)for(let j=0;j<5;j++)box(-.47+j*.22,1.43,23.44+i*.12,.041,.046,.048,i%4===0?silver:switchMat);for(const x of [-1.25,1.25]){box(x,.31,24.43,.27,.11,.47,blue);for(let i=0;i<4;i++)box(x,.37,24.26+i*.09,.065,.016,.045,rim);}let last=-Infinity;function update(s,now=0){for(let i=0;i<throttles.length;i++)throttles[i].rotation.x=-.42+Math.max(0,Math.min(1,s.throttle??s.engines?.[i]?.n??0))*.84;for(const o of yokes){o.hub.rotation.z=-Math.PI*.30+(s.controls?.roll||0)*.62;o.bar.rotation.z=(s.controls?.roll||0)*.62;}if(now-last<90)return;last=now;for(const d of screens){if(!d.ctx)continue;drawFlightDisplay(d.ctx,d.kind,s);d.texture.needsUpdate=true;}}update({electrical:1,engines:[],p:[0,0,0]},0);return {root,update,dispose(){for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const s of screens)s.texture.dispose();}};}
