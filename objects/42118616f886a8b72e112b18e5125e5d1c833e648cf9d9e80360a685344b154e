@@ -1,0 +1,29 @@
+// Deterministic room placement inside a mapped building. Coordinates in local world metres.
+const ringBounds=r=>({minX:Math.min(...r.map(p=>p.x)),maxX:Math.max(...r.map(p=>p.x)),minZ:Math.min(...r.map(p=>p.z)),maxZ:Math.max(...r.map(p=>p.z))});
+export function roomSamples(x,z,w,d,pad=0){const a=w/2+pad,b=d/2+pad,out=[];for(const dx of [-a,0,a])for(const dz of [-b,0,b])out.push({x:x+dx,z:z+dz});return out}
+export function fitWorldRoom(rings,anchor,inside){const ring=rings?.[0];if(!ring?.length)return null;
+ const fits=p=>inside(p.x,p.z,ring)&&!rings.slice(1).some(r=>inside(p.x,p.z,r));
+ const origin={x:ring[0].x,z:ring[0].z};let longest=0,heading=0;
+ for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],l=Math.hypot(b.x-a.x,b.z-a.z);if(l>longest){longest=l;heading=Math.atan2(-(b.z-a.z),b.x-a.x);}}
+ let best=null;for(const yaw of [heading,0]){const frame={...origin,yaw};const local=ring.map(p=>venueLocal(frame,p.x,p.z)),b=ringBounds(local),cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+ const candidates=[anchor?venueLocal(frame,anchor.x,anchor.z):null,{x:cx,z:cz}];for(const u of [.25,.5,.75])for(const v of [.25,.5,.75])candidates.push({x:b.minX+(b.maxX-b.minX)*u,z:b.minZ+(b.maxZ-b.minZ)*v});
+ const fullW=Math.min(15.8,b.maxX-b.minX-.18),fullD=Math.min(15.8,b.maxZ-b.minZ-.18);
+ const sizes=[[fullW,fullD],[fullW*.88,fullD*.88],[15,13],[13,15],[12,11],[11,12],[10,9],[9,10],[8,7],[7,8],[7,5.5],[5.5,7],[5.5,4.5],[4.5,5.5],[4.4,3.4],[3.4,4.4],[3.6,3],[3,3.6]];
+ for(const q of candidates){if(!q||!Number.isFinite(q.x+q.z))continue;for(const [w,d] of sizes){if(w<3||d<3||w>b.maxX-b.minX-.12||d>b.maxZ-b.minZ-.12)continue;if(!roomSamples(q.x,q.z,w,d,.065).map(p=>venueWorld(frame,p.x,p.z)).every(fits))continue;const world=venueWorld(frame,q.x,q.z),score=w*d-(anchor?Math.hypot(world.x-anchor.x,world.z-anchor.z)*.22:0);if(!best||score>best.score)best={...world,w,d,yaw,score};}}
+ }return best;
+}
+export function localRoomPoint(plan,x,z){return {x:x-plan.x,z:z-plan.z}}
+export function worldRoomPoint(plan,x,z){return {x:plan.x+x,z:plan.z+z}}
+export function clampRoomView(plan,p,pad=.18){return {x:Math.max(plan.x-plan.w/2+pad,Math.min(plan.x+plan.w/2-pad,p.x)),y:Math.max(plan.y+.25,Math.min(plan.y+plan.ceiling-.12,p.y)),z:Math.max(plan.z-plan.d/2+pad,Math.min(plan.z+plan.d/2-pad,p.z))}}
+
+// Local +Z is the entrance. A doorway is a real opening, not a proximity teleport.
+export function venueLocal(plan,x,z){const a=plan.yaw||0,c=Math.cos(a),s=Math.sin(a),dx=x-plan.x,dz=z-plan.z;return {x:dx*c-dz*s,z:dx*s+dz*c};}
+export function venueWorld(plan,x,z){const a=plan.yaw||0,c=Math.cos(a),s=Math.sin(a);return {x:plan.x+x*c+z*s,z:plan.z-x*s+z*c};}
+export function portalClear(x,z,w,d,solids=[],r=.16,door=1.04){
+ const a=w/2,b=d/2,t=.06+r,ax=Math.abs(x);
+ if(ax>a+t||z>b+t||z< -b-t)return true;
+ if(ax>=a-t||z<=-b+t)return false;
+ if(z>=b-t)return ax<=door/2-r;
+ return !solids.some(q=>Math.abs(x-q.x)<q.w/2+r&&Math.abs(z-q.z)<q.d/2+r);
+}
+export function venueFacing(plan,score){const options=[0,Math.PI/2,Math.PI,-Math.PI/2].map((angle,i)=>{const yaw=(plan.yaw||0)+angle,swap=i%2===1,p={...plan,yaw,w:swap?plan.d:plan.w,d:swap?plan.w:plan.d};const q=venueWorld(p,0,p.d/2+1);return {p,score:score(q.x,q.z)}});return options.sort((a,b)=>a.score-b.score)[0].p;}

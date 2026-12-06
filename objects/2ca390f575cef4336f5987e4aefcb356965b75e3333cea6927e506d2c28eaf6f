@@ -1,0 +1,63 @@
+import {ACTOR_SCALE} from './actor-scale.js';
+const K=ACTOR_SCALE,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,exp=(dt,k)=>1-Math.exp(-dt*k),smooth=t=>t*t*(3-2*t);
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const point=(p,x,z,h=p.heading||0)=>({x:p.x+K*(x*Math.cos(h)+z*Math.sin(h)),z:p.z+K*(-x*Math.sin(h)+z*Math.cos(h))});
+function sample(p,x,z){let y=p.groundSample?.(x,z);return Number.isFinite(y)&&Math.abs(y-p.y)<K*.48?y:p.y;}
+function target(p,side,lead=0,vel={x:0,z:0},future=0){const t=point(p,side*.115,lead);t.x+=vel.x*future;t.z+=vel.z*future;t.y=sample(p,t.x,t.z);return t;}
+export function newLocomotion(){return {last:null,heading:0,velocity:{x:0,z:0},speed:0,phase:0,feet:null,swing:-1,next:0,elapsed:0,duration:.3,land:0,air:0,pelvis:0,lean:0,roll:0,turn:0,grounded:true};}
+// World-space stance anchors, swing trajectories, predicted footfalls and terrain sampling.
+// Output is rig-local human metres; world coordinates are not rescaled globally.
+export function locomotion(s,p,dt){
+ dt=clamp(Number(dt)||1/60,.001,.1);const h=p.heading||0,ground=p.grounded!==false,crouch=clamp(p.crouch||0,0,1),prev=s.last;
+ const reset=!prev||distance(prev,p)>2||Math.abs(prev.y-p.y)>1.3;
+ const dx=reset?0:(p.x-prev.x)/dt,dz=reset?0:(p.z-prev.z)/dt,reported=Math.max(0,Number(p.speed)||0);
+ const vel={x:Number.isFinite(p.moveVX)?p.moveVX:dx,z:Number.isFinite(p.moveVZ)?p.moveVZ:dz};
+ const speed=p.moving?Math.min(5,Math.hypot(vel.x,vel.z)||reported):0;
+ if(p.moving&&Math.hypot(vel.x,vel.z)<.03&&reported){vel.x=Math.sin(h)*reported;vel.z=Math.cos(h)*reported;}
+ if(reset){s.feet=[target(p,-1),target(p,1)];s.swing=-1;s.next=0;s.phase=0;s.velocity={...vel};s.speed=speed;s.land=0;s.air=ground?0:1;s.pelvis=0;s.lean=0;s.roll=0;s.turn=0;}
+ s.speed=mix(s.speed,speed,exp(dt,10));const run=clamp((s.speed-1.6)/1.9,0,1)*(1-crouch),stride=clamp(s.speed/1.1,0,1);
+ const acc=(vel.x-s.velocity.x)*Math.sin(h)+(vel.z-s.velocity.z)*Math.cos(h);
+ s.velocity.x=mix(s.velocity.x,vel.x,exp(dt,12));s.velocity.z=mix(s.velocity.z,vel.z,exp(dt,12));
+ const turn=reset?0:clamp(angle(s.heading,h)/dt,-7,7);s.turn=mix(s.turn,turn,exp(dt,9));
+ if(ground&&!s.grounded){s.land=clamp(.05+Math.abs(prev?.vy||0)*.021,.07,.19);s.feet=[target(p,-1),target(p,1)];s.swing=-1;}
+ s.land*=Math.exp(-dt*7);s.air=mix(s.air,ground?0:1,exp(dt,13));
+ const humanSpeed=s.speed/K,reach=mix(.34,.48,run)*(1-.27*crouch),duration=clamp((reach*1.58)/Math.max(.8,humanSpeed),.115,.34)+crouch*.035;
+ const direction=Math.atan2(s.velocity.x,s.velocity.z),along=Math.cos(angle(h,direction)),sideways=Math.sin(angle(h,direction));
+ if(ground){
+  // Start the rear foot's swing before the leg reaches extension. Predict landing
+  // relative to the future pelvis, not the current pelvis; the other foot stays planted.
+  const neutral=j=>target(p,j?1:-1);
+  const errors=s.feet.map((f,j)=>distance(f,neutral(j)));
+  const forward=(f)=>(f.x-p.x)*Math.sin(direction)+(f.z-p.z)*Math.cos(direction);
+  if(s.swing<0){
+   const moving=s.speed>.10,j=moving?(forward(s.feet[0])<forward(s.feet[1])?0:1):(errors[0]>errors[1]?0:1);
+   if(moving&&(forward(s.feet[j])< -K*reach*.52||errors[j]>K*reach*.70)||!moving&&errors[j]>K*.075){
+    s.swing=j;s.elapsed=0;s.duration=moving?duration:.22;s.from={...s.feet[j]};
+    s.to=neutral(j);s.next=1-j;
+   }
+  }
+  if(s.swing>=0){
+   const j=s.swing,f=s.feet[j],moving=s.speed>.10; s.elapsed+=dt;
+   const u=clamp(s.elapsed/s.duration,0,1),t=smooth(u),left=Math.max(0,s.duration-s.elapsed);
+   const land=neutral(j),lead=moving?K*reach*.72:0;
+   if(moving){land.x+=s.velocity.x*left+Math.sin(direction)*lead;land.z+=s.velocity.z*left+Math.cos(direction)*lead;}
+   land.y=sample(p,land.x,land.z);if(u<.82){s.to.x=mix(s.to.x,land.x,exp(dt,32));s.to.z=mix(s.to.z,land.z,exp(dt,32));s.to.y=land.y;}else if(u>=1){s.to=land;}
+   f.x=mix(s.from.x,s.to.x,t);f.z=mix(s.from.z,s.to.z,t);
+   const g=sample(p,f.x,f.z),arc=Math.sin(Math.PI*u);
+   f.y=Math.max(mix(s.from.y,s.to.y,t),g)+K*arc*(mix(.18,.32,run)+crouch*.025)*Math.max(.45,stride);
+   if(u>=1){Object.assign(f,s.to);s.swing=-1;}
+  }
+  for(let j=0;j<2;j++)if(j!==s.swing){const f=s.feet[j],n=neutral(j),d=distance(f,n);if(d>K*(reach+.16)){const a=K*(reach+.16)/d;f.x=n.x+(f.x-n.x)*a;f.z=n.z+(f.z-n.z)*a;}f.y=sample(p,f.x,f.z);}
+  s.phase+=dt*Math.PI*Math.max(.2,humanSpeed/(reach*1.35))*stride;
+ }else{s.swing=-1;s.feet=[target(p,-1),target(p,1)];}
+ const c=Math.cos(h),sn=Math.sin(h),feet=s.feet.map((f,j)=>{const x=(f.x-p.x)/K,z=(f.z-p.z)/K,relY=(f.y-p.y)/K;const fore=x*sn+z*c,side=x*c-z*sn,front=sample(p,f.x+sn*K*.10,f.z+c*K*.10),back=sample(p,f.x-sn*K*.10,f.z-c*K*.10),pitch=clamp(Math.atan2(back-front,K*.20)+(j===s.swing?Math.sin(2*Math.PI*clamp(s.elapsed/s.duration,0,1))*.32:0),-.48,.48);return {x:clamp(side,-.40,.40),z:clamp(fore,-.63,.63),y:clamp(relY,-.28,.45),pitch,swing:j===s.swing};});
+ const lift=ground?(.018*Math.sin(s.phase*2)*stride+.034*run*Math.abs(Math.sin(s.phase))):0;
+ const footDelta=(feet[0].y+feet[1].y)/2;
+ const extension=Math.max(...feet.map(f=>Math.hypot(f.x*.6,f.z)));const reachDrop=Math.max(0,.792-Math.sqrt(Math.max(.10,.885*.885-extension*extension)));const pelvisTarget=clamp(Math.min(0,footDelta*.52)-s.land+lift-reachDrop,-.25,.06);
+ s.pelvis=mix(s.pelvis,pelvisTarget,exp(dt,15));s.lean=mix(s.lean,.045+run*.19+crouch*.26+clamp(acc*.013,-.10,.14),exp(dt,9));s.roll=mix(s.roll,Math.sin(s.phase)*stride*.037+clamp(s.turn*.025,-.10,.10),exp(dt,10));
+ const arms=feet.map((f,j)=>{const side=j?1:-1,op=feet[1-j];return {x:side*(.205+.04*run+.025*crouch),y:mix(-.90,-.62,run)+.10*crouch+s.air*.13,z:clamp((op.z-f.z)*.60,-.36,.40)+run*.12+s.air*.12};});
+ if(!ground){const rising=(p.vy||0)>0;for(let j=0;j<2;j++){feet[j]={x:(j?1:-1)*.12,y:rising?.24:.12,z:j===0?.23:-.15,pitch:rising?.16:-.12};arms[j].z=.22;arms[j].y=-.45;}}
+ s.last={x:p.x,y:p.y,z:p.z,vy:p.vy};s.heading=h;s.grounded=ground;
+ return {feet,arms,pelvis:s.pelvis,lean:s.lean,roll:s.roll,twist:Math.sin(s.phase)*stride*.11*(1-crouch*.35),crouch,run,stride,air:s.air};
+}
