@@ -1,0 +1,19 @@
+// Local deterministic behavioral profiles, not a literal species distribution map.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function marineTemperament(kind,seed=.5){
+ const schooling=['reefFish','freshfish','tuna','lantern','chromis','sardine'].includes(kind),territorial=['clownfish','goby','eel','octopus','butterfly','parrotfish'].includes(kind);
+ const predator=['shark','hammerhead','angler'].includes(kind),drifter=kind==='jelly';
+ const base=drifter?.05:predator?.18:territorial?.55:schooling?.72:.38;
+ return {schooling,territorial,predator,drifter,shyness:clamp(base+(seed-.5)*.44,0,1),speed:drifter?.18:kind==='turtle'?.55:['whale','dolphin','shark','hammerhead','whaleShark','manta'].includes(kind)?1.65:kind==='tuna'||kind==='sardine'?1.9:territorial?.65:.85};
+}
+export function marineThreat(fish,actor,trait){
+ if(!actor||![actor.x,actor.y,actor.z].every(Number.isFinite))return 0;
+ const dx=fish.x-actor.x,dy=fish.y-actor.y,dz=fish.z-actor.z,d=Math.hypot(dx,dy,dz),speed=Math.hypot(actor.moveVX||0,actor.vy||0,actor.moveVZ||0),closing=d>.01?Math.max(0,((actor.moveVX||0)*dx+(actor.vy||0)*dy+(actor.moveVZ||0)*dz)/d):speed;
+ const reach=.65+trait.shyness*(1.9+closing*2.7+speed*.45);
+ return clamp((1-d/reach)*(.30+trait.shyness*.68+closing*.28),0,1);
+}
+export function swimAudioEnvelope(phase,effort,speed,under){
+ const e=clamp(Number(effort)||0,0,1),v=clamp((Number(speed)||0)/2.5,0,1),p=((Number(phase)||0)%1+1)%1;
+ const pulse=Math.pow(.5+.5*Math.cos(p*Math.PI*4-.8),5);
+ return {stroke:e*(.15+.85*pulse)*(.40+.60*v)*(under?.65:1),flow:e*(.15+.85*v),bubble:under?e*pulse*.35:0};
+}
