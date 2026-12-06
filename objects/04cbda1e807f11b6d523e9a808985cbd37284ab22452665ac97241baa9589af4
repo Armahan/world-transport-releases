@@ -1,0 +1,126 @@
+import {microSpecies,microCandidates,microBehavior} from './micro-fauna-catalog.js?v=413';
+const TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const hash=(x,z,s=0)=>{let n=Math.imul(x|0,374761393)+Math.imul(z|0,668265263)+Math.imul(s,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;};
+const flyers=new Set(['bee','wasp','fly','dragon','butterfly','moth']);
+export function createMicroFauna(T,scene,env){
+ const root=new T.Group();root.name='local-discovery-fauna';scene.add(root);
+ const mat=new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide});
+ const sphere=new T.SphereGeometry(.5,8,6),rod=new T.CylinderGeometry(.5,.5,1,6),wing=new T.BufferGeometry();
+ wing.setAttribute('position',new T.Float32BufferAttribute([0,0,0,.32,0,.46,.88,0,.29,0,0,0,.88,0,.29,1,0,-.12,0,0,0,1,0,-.12,.46,0,-.39,0,0,0,.46,0,-.39,.12,0,-.16],3));wing.computeVertexNormals();
+ const pools=[sphere,rod,wing].map(g=>{const m=new T.InstancedMesh(g,mat,1800);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(m);return m;});
+ const tmp=new T.Object3D(),color=new T.Color(),up=new T.Vector3(0,1,0),v=new T.Vector3(),q=new T.Quaternion(),localQ=new T.Quaternion(),euler=new T.Euler(),center=new T.Vector3(),local=new T.Vector3();
+ let agents=new Map(),subjects=[],last=-Infinity,scanAt=-Infinity,key=null,scanCursor=0;
+ function clear(){agents.clear();subjects=[];scanAt=last=-Infinity;scanCursor=0;for(const m of pools)m.count=0;}
+ function valid(x,z){return env.ready(x,z)&&!env.blocked(x,z)&&env.road(x,z)>.85;}
+ function habitat(x,z){
+  const cover=env.cover(x,z),g=env.ground(x,z);if(!Number.isFinite(g))return {};
+  let coast=null,water=null;for(const d of [2.5,6,12]){for(const [dx,dz] of [[d,0],[-d,0],[0,d],[0,-d]]){if(!env.water(x+dx,z+dz))continue;const w=env.waterSample?.(x+dx,z+dz);if(w?.ocean&&Number.isFinite(w.level)&&Math.abs(g-w.level)<3){coast={x:x+dx,z:z+dz,level:w.level};break;}if(!water)water={x:x+dx,z:z+dz};}if(coast)break;}
+  return {cover,g,shore:coast?(cover===12?'sand':[6,7,8].includes(cover)?'rock':'mud'):null,coast,wet:!!coast||!!water||!!env.nearWater?.(x,z)};
+ }
+ function seedAgents(now,eye,o,bio,geo,limit){
+  const cell=5,ix=Math.floor(eye.x/cell),iz=Math.floor(eye.z/cell);
+  for(const [id,a] of agents)if(Math.hypot(a.ax-eye.x,a.az-eye.z)>38||!env.ready(a.ax,a.az))agents.delete(id);
+  const night=(o.night||0)>.6;
+  for(let n=0;n<36&&agents.size<limit;n++){
+   const k=(scanCursor++)%169,dx=k%13-6,dz=Math.floor(k/13)-6,gx=ix+dx,gz=iz+dz,id=gx+':'+gz;
+   if(agents.has(id))continue;
+   const h=hash(gx,gz,23),x=(gx+.15+.7*hash(gx,gz,4))*cell,z=(gz+.15+.7*hash(gx,gz,7))*cell,d=Math.hypot(x-eye.x,z-eye.z);
+   if(d<1.6||d>32||!valid(x,z)||env.water(x,z))continue;
+   const site=habitat(x,z);if(!Number.isFinite(site.g)||Math.abs(site.g-env.ground(x+.5,z))>.65)continue;
+   if(h>(site.shore?.84:.68))continue;
+   const candidates=microCandidates({bio:bio.key,lat:geo.lat,lon:geo.lon,cover:site.cover,shore:site.shore,wet:site.wet,night,snow:o.snow,rain:o.rain});
+   if(!candidates.length)continue;
+   // Avoid a beach populated exclusively by insects; select shore fauna independently.
+   const coastal=candidates.filter(k=>['bird','crab','hermit','shell'].includes(microSpecies[k].family));
+   const list=coastal.length&&hash(gx,gz,32)<.74?coastal:candidates;
+   const kind=list[Math.floor(hash(gx,gz,9)*list.length)],s=microSpecies[kind],p=hash(gx,gz,15)*TAU;
+   agents.set(id,{kind,s,x,z,ax:x,az:z,y:site.g,yaw:p,phase:p,seed:h,home:site,mode:'rest',hidden:0,wing:0,speed:0,night});
+  }
+ }
+ function part(a,i,x,y,z,sx,sy,sz,tint,rx=0,ry=0,rz=0){
+  const m=pools[i];if(m.count>=m.instanceMatrix.count)return;
+  local.set(x,y,z).multiplyScalar(a.s.size).applyQuaternion(q).add(center);tmp.position.copy(local);localQ.setFromEuler(euler.set(rx,ry,rz));tmp.quaternion.copy(q).multiply(localQ);tmp.scale.set(sx*a.s.size,sy*a.s.size,sz*a.s.size);tmp.updateMatrix();m.setMatrixAt(m.count,tmp.matrix);m.setColorAt(m.count++,color.setHex(tint));
+ }
+ function limb(a,x,y,z,ex,ey,ez,width,tint){
+  const m=pools[1];if(m.count>=m.instanceMatrix.count)return;
+  local.set((x+ex)/2,(y+ey)/2,(z+ez)/2).multiplyScalar(a.s.size).applyQuaternion(q).add(center);tmp.position.copy(local);v.set(ex-x,ey-y,ez-z);const len=v.length();if(len<.001)return;localQ.setFromUnitVectors(up,v.multiplyScalar(1/len));tmp.quaternion.copy(q).multiply(localQ);tmp.scale.set(width*a.s.size,len*a.s.size,width*a.s.size);tmp.updateMatrix();m.setMatrixAt(m.count,tmp.matrix);m.setColorAt(m.count++,color.setHex(tint));
+ }
+ function draw(a,t,eye){
+  const s=a.s,f=s.family,c=s.color,k=s.accent,black=0x242526,phase=t*9+a.phase,near=Math.hypot(a.x-eye.x,a.z-eye.z)<12;
+  center.set(a.x,a.y,a.z);q.setFromAxisAngle(up,a.yaw);
+  const P=(...args)=>part(a,...args),L=(...args)=>limb(a,...args),orb=(x,y,z,sx,sy,sz,c)=>P(0,x,y,z,sx,sy,sz,c);
+  if(f==='bird'){
+   const long=a.kind==='reef-heron',gull=a.kind==='gull'||a.kind==='tern',fly=a.mode==='fly',leg=long?.30:.12;
+   orb(0,0,0,.24,.29,.47,c);orb(0,-.07,.04,.22,.19,.37,k);orb(0,long?.30:.13,.23,.17,.18,.18,c);if(long)L(0,.07,.07,0,.28,.21,.08,c);
+   P(1,0,long?.30:.12,.36,.045,.24,.045,a.kind==='oystercatcher'?0xe77926:0xb99150,Math.PI/2);
+   P(2,0,-.02,-.20,.25,.10,.39,k,0,Math.PI/2);
+   for(const side of [-1,1]){orb(side*.066,long?.32:.15,.273,.026,.026,.026,black);const flap=fly?Math.sin(t*8+a.phase)*.7:side*.12;P(2,side*.08,.05,.01,side*(fly?.51:.16),.15,fly?.40:.33,c,0,0,side*flap);if(near||fly)P(2,side*(fly?.31:.12),.04,-.04,side*(fly?.25:.10),.12,.28,gull?0x454a52:k,0,0,side*flap);const step=fly?0:Math.sin(phase+side*2)*.08;L(side*.07,-.10,.01,side*.07,-leg-.12,step,.025,0xb19a74);if(!fly)L(side*.07,-leg-.12,step,side*.07,-leg-.12,step+.07,.018,0xb19a74);}
+   return;
+  }
+  if(f==='crab'||f==='hermit'||f==='shell'){
+   orb(0,.04,0,f==='crab'?.68:.43,.29,.49,c);
+   if(f==='hermit'){orb(0,.20,-.13,.53,.58,.54,k);for(let j=0;j<4;j++)orb(0,.23+j*.045,-.17-j*.025,.42-j*.08,.31-j*.05,.42-j*.075,j%2?k:c);}
+   if(f==='shell'){for(let j=0;j<5;j++)orb(0,.03,-.20+j*.085,.31,.22,.14,j%2?k:c);}
+   for(const side of [-1,1]){
+    for(let i=0;i<4;i++){const z=.17-i*.115,wave=Math.sin(phase+i*1.6+side)*.10*(a.speed>.02?1:.15),foot=side*(.43+(i===3&&a.mode==='swim'?.13:0));L(side*.23,0,z,side*.37,.02,z+wave,.042,c);L(side*.37,.02,z+wave,foot,-.09,z+wave+.04,.031,k);if(a.kind==='swimming-crab'&&i===3)orb(foot,-.06,z+wave,.15,.035,.09,k);}
+    const big=a.kind==='fiddler-crab'&&side===1,scale=big?1.9:1;
+    L(side*.20,.04,.12,side*.33,.04,.31,.075,c);orb(side*.34,.045,.35,.19*scale,.14*scale,.21*scale,k);
+    for(const j of [-1,1])L(side*.34+j*.055*scale,.045,.39,side*.34+j*.035*scale,.045,.50*scale,.063*scale,k);
+    L(side*.12,.10,.16,side*.12,.23,.19,.027,c);orb(side*.12,.25,.20,.045,.045,.045,black);
+   }return;
+  }
+  const spider=f==='spider'||f==='scorpion',thin=f==='stick'||f==='mantis'||f==='dragon',butter=f==='butterfly'||f==='moth',beetle=f==='beetle',ant=f==='ant'||f==='wasp';
+  const w=thin?.13:butter?.14:spider?.30:beetle?.38:.23;
+  orb(0,0,-.20,w*(ant?1.25:1.55),w*.85,thin?.55:.39,c);orb(0,0,.10,w,w*.88,.25,c);orb(0,.015,.29,w*.88,w*.8,.18,k);
+  if(ant)orb(0,0,-.035,.10,.10,.12,black);
+  if(beetle){for(const side of [-1,1])orb(side*w*.24,.065,-.20,w*.70,w*.70,.39,c);L(0,.17,-.37,0,.17,-.01,.018,black);if(a.kind==='ladybird')for(const side of [-1,1])for(let i=0;i<3;i++)orb(side*.11,.14,-.34+i*.12,.06,.025,.06,black);if(a.kind==='firefly')orb(0,.025,-.38,.19,.12,.13,0xe9f77e);if(a.kind==='rhinoceros-beetle')L(0,.08,.28,0,.25,.46,.07,black);if(a.kind==='stag-beetle')for(const side of [-1,1])L(side*.06,.02,.32,side*.15,.03,.49,.055,black);}
+  if(f==='bee'||f==='wasp')for(let j=0;j<3;j++)orb(0,0,-.34+j*.12,w*1.58,w*.88,.055,k);
+  for(const side of [-1,1]){
+   orb(side*w*.39,.04,.33,w*.40,w*.40,w*.34,black);
+   if(!spider){const length=butter||f==='hopper'||f==='stick'?.32:.15;L(side*.05,.06,.33,side*.13,.09,.33+length,.018,black);orb(side*.13,.09,.33+length,.038,.038,.038,k);}
+   const count=spider?4:3;for(let i=0;i<count;i++){const z=.15-i*.12,step=Math.sin(phase+i*2+side)*.09*(a.speed>.01?1:.15),reach=spider?.38:thin?.26:.22,high=f==='hopper'&&i===2?.22:f==='mantis'&&i===0?.19:.06;L(side*w*.35,-.02,z,side*reach,high,z+step,.029,c);L(side*reach,high,z+step,side*(reach+.09),-.13,z+step+(f==='mantis'&&i===0?.18:-.04),.022,k);}
+   if(flyers.has(f)){
+    const flying=a.mode==='fly',flap=flying?Math.sin(t*(butter?15:55)+a.phase)*.95:butter?.95:.2;
+    const span=butter?.49:f==='dragon'?.47:.31;
+    P(2,side*.035,.07,.05,side*span,.08,butter?.47:.29,butter?k:0xa7bab5,0,0,side*flap);
+    if(butter||f==='dragon'||f==='bee')P(2,side*.035,.07,-.10,side*span*.78,.08,butter?.33:.23,butter?c:0xc2cec1,0,0,side*flap);
+    if(butter&&near)orb(side*.14,.09,-.03,.095,.025,.10,c);
+   }
+  }
+  if(f==='scorpion'){for(let j=0;j<5;j++)orb(0,.05+j*.07,-.34-j*.04,.12-j*.012,.13,.16,c);orb(0,.39,-.48,.065,.09,.09,black);for(const side of [-1,1]){L(side*.1,0,.2,side*.25,.02,.4,.055,c);orb(side*.25,.02,.43,.14,.10,.16,k);}}
+ }
+ function update(now,eye,o,bio,geo){
+  if(!o.enabled||!eye||!Number.isFinite(eye.x+eye.z)){root.visible=false;subjects=[];return;}root.visible=true;
+  if(key!==o.worldKey){clear();key=o.worldKey;}
+  if(now-last<(o.mobile?95:55))return;const dt=Number.isFinite(last)?clamp((now-last)/1000,0,.15):.05;last=now;
+  const ground=env.ground(eye.x,eye.z),ratio=clamp(o.budget??1,.35,1),limit=Math.round((o.foot?(o.mobile?25:44):12)*ratio),night=(o.night||0)>.6;
+  if(Math.abs((eye.y??ground)-ground)>18||o.speed>18){subjects=[];for(const m of pools)m.count=0;return;}
+  if(now-scanAt>500){scanAt=now;seedAgents(now,eye,o,bio,geo,limit);}
+  subjects=[];for(const m of pools)m.count=0;
+  let count=0;for(const [id,a] of agents){if(count>=limit)break;const s=a.s,f=s.family,coastal=['bird','crab','hermit','shell'].includes(f);if(!coastal&&(a.night!==night||(o.snow||0)>.35||(o.rain||0)>.8)){agents.delete(id);continue;}count++;
+   const d=Math.hypot(a.x-eye.x,a.z-eye.z),p=.5+.5*Math.sin(now*.00032+a.phase),water=env.water(a.x,a.z);
+   a.mode=microBehavior(a.kind,{distance:d,speed:o.speed||0,phase:p,night,water});
+   if(a.mode==='hide'){a.hidden=clamp(a.hidden+dt*1.8,0,1);}else a.hidden=clamp(a.hidden-dt*.75,0,1);
+   const fleeing=['flee','jump'].includes(a.mode)||a.mode==='fly'&&d<4,swim=a.mode==='swim'&&a.home.coast;
+   let goal=swim?Math.atan2(a.home.coast.x-a.x,a.home.coast.z-a.z):fleeing?Math.atan2(a.x-eye.x,a.z-eye.z):Math.atan2(a.ax-a.x,a.az-a.z)+Math.sin(a.phase+now*.0008)*1.8;
+   if(!fleeing&&!swim&&Math.hypot(a.x-a.ax,a.z-a.az)<.4)goal=a.phase+Math.sin(now*.0006+a.phase)*2;
+   let v=a.mode==='hide'||a.mode==='rest'?0:f==='bird'?(a.mode==='fly'?3.3:.32):swim?.30:flyers.has(f)&&a.mode==='fly'?(f==='dragon'?1.6:.55):fleeing?.32:.09;
+   if(f==='ant')v*=.55;if(Math.hypot(a.x-a.ax,a.z-a.az)>9){goal=Math.atan2(a.ax-a.x,a.az-a.z);v*=.7;}
+   a.yaw+=clamp(Math.atan2(Math.sin(goal-a.yaw),Math.cos(goal-a.yaw)),-dt*5,dt*5);a.speed+=(v-a.speed)*Math.min(1,dt*5);
+   const nx=a.x+Math.sin(a.yaw)*a.speed*dt,nz=a.z+Math.cos(a.yaw)*a.speed*dt;
+   const wet=env.water(nx,nz),w=wet?env.waterSample?.(nx,nz):null,allowed=valid(nx,nz)&&(!wet||a.kind==='swimming-crab'&&w?.ocean||f==='bird'&&a.mode==='fly');
+   if(allowed){a.x=nx;a.z=nz;}else{a.yaw+=1.3;a.speed=0;}
+   const g=env.ground(a.x,a.z);if(!Number.isFinite(g))continue;
+   const wetNow=env.water(a.x,a.z),sample=wetNow?env.waterSample?.(a.x,a.z):null;
+   const fly=a.mode==='fly'?(f==='bird'?2.8+Math.sin(now*.001+a.phase)*.6:.55+Math.sin(now*.002+a.phase)*.25):0,jump=a.mode==='jump'?Math.abs(Math.sin(now*.007+a.phase))*.17:0;
+   const surface=sample?.level??g;const height=wetNow&&a.kind==='swimming-crab'?Math.max(g+s.size*.13,surface-.22):Math.max(g,surface)+(f==='bird'?s.size*.35:s.size*.15)+fly+jump;
+   a.y+=(height-a.y)*Math.min(1,dt*7);if(a.hidden>.96||a.y<g-.02)continue;
+   const renderY=a.y-a.hidden*s.size*.45;const previous=a.y;a.y=renderY;
+   draw(a,now*.001,eye);
+   if(a.hidden<.45)subjects.push({kind:a.kind,x:a.x,y:renderY,z:a.z,size:s.size,speed:a.speed,marine:wetNow&&a.kind==='swimming-crab',micro:true});
+   a.y=previous;
+  }
+  for(const m of pools){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+ }
+ return {update,clear,photoSubjects:()=>root.visible?subjects.slice():[],diagnostics:()=>({agents:agents.size,visible:subjects.length,instances:pools.reduce((n,m)=>n+m.count,0)}),dispose(){clear();root.removeFromParent();for(const m of pools)m.dispose();sphere.dispose();rod.dispose();wing.dispose();mat.dispose();}};
+}

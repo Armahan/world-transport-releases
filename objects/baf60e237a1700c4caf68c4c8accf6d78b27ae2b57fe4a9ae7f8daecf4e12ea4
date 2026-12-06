@@ -1,0 +1,74 @@
+// Local discovery fauna: ecological archetypes, not an occurrence database.
+const row=(label,family,size,color,accent,habitat,climate='all',night=false,rarity='commun')=>Object.freeze({label,family,size,color,accent,habitat,climate,night,rarity,category:family==='crab'||family==='hermit'||family==='shell'?'Estran':family==='bird'?'Oiseaux':family==='spider'||family==='scorpion'?'Arachnides':'Insectes'});
+export const microSpecies=Object.freeze({
+ 'ghost-crab':row('Crabe fantôme','crab',.19,0xcab896,0x897957,'sand','warm',false,'peu commun'),
+ 'fiddler-crab':row('Crabe violoniste','crab',.12,0x855b3b,0xf2a364,'mud','warm'),
+ 'swimming-crab':row('Crabe nageur','crab',.26,0x52786a,0x88afba,'wet','warm',false,'peu commun'),
+ 'shore-crab':row('Crabe de rivage','crab',.15,0x68724b,0xb38863,'wet','temperate'),
+ 'rock-crab':row('Crabe des rochers','crab',.18,0xa54e3a,0x452a24,'rock','warm'),
+ 'hermit-crab':row('Bernard-l’ermite','hermit',.12,0xa77448,0xb9a382,'sand','warm'),
+ 'sandhopper':row('Talitre des plages','shell',.025,0xbca180,0x5d4635,'sand','all'),
+ 'sandpiper':row('Bécasseau','bird',.42,0x958a77,0xe6dfc9,'wet','all'),
+ 'plover':row('Gravelot','bird',.48,0xa59575,0x272b2c,'sand','all'),
+ 'gull':row('Goéland','bird',1.18,0xdedfdc,0x555b62,'wet','temperate'),
+ 'tern':row('Sterne','bird',.82,0xd4e1e4,0x263039,'wet','all'),
+ 'reef-heron':row('Aigrette des récifs','bird',.85,0xf1eddd,0x68533e,'mud','warm',false,'peu commun'),
+ 'oystercatcher':row('Huîtrier','bird',.78,0x292d30,0xf2eee3,'rock','temperate'),
+ 'honey-bee':row('Abeille mellifère','bee',.018,0x9e642c,0xe4b84b,'flower'),
+ 'bumblebee':row('Bourdon','bee',.028,0x302a22,0xe8c13e,'flower','temperate'),
+ 'carpenter-bee':row('Abeille charpentière','bee',.033,0x282f3e,0x6a779d,'flower','warm'),
+ 'paper-wasp':row('Guêpe poliste','wasp',.025,0x483021,0xdab749,'flower','warm'),
+ 'hoverfly':row('Syrphe','fly',.017,0x2e2520,0xf0af42,'flower'),
+ 'house-fly':row('Mouche','fly',.012,0x545e52,0x8c4c42,'general'),
+ 'green-bottle':row('Mouche verte','fly',.013,0x2b795a,0x326b81,'general'),
+ 'mosquito':row('Moustique','fly',.012,0x65594a,0x9e9179,'water','warm',true),
+ 'dragonfly':row('Libellule','dragon',.084,0x387e91,0x8fbac1,'water'),
+ 'damselfly':row('Demoiselle','dragon',.052,0x3665ab,0x5eaa99,'water'),
+ 'blue-morpho':row('Morpho bleu','butterfly',.135,0x2568cd,0x262b49,'flower','america',false,'rare'),
+ 'swallowtail':row('Papillon porte-queue','butterfly',.083,0xe7d577,0x323336,'flower'),
+ 'painted-lady':row('Belle-dame','butterfly',.059,0xd38541,0x372d29,'flower'),
+ 'grass-yellow':row('Piéride jaune','butterfly',.041,0xe5d849,0xf4eb9d,'flower','warm'),
+ 'hawkmoth':row('Sphinx','moth',.09,0x8d7f63,0xbd986f,'flower','all',true),
+ 'silkmoth':row('Grand papillon de nuit','moth',.12,0x9e7654,0xd6b288,'forest','warm',true,'peu commun'),
+ 'ladybird':row('Coccinelle','beetle',.009,0xc32d24,0x20201f,'flower'),
+ 'stag-beetle':row('Lucane','beetle',.065,0x58372a,0x292020,'forest','temperate',true,'peu commun'),
+ 'rhinoceros-beetle':row('Scarabée rhinocéros','beetle',.067,0x392b24,0x75513b,'forest','warm',true,'peu commun'),
+ 'ground-beetle':row('Carabe','beetle',.027,0x272b26,0x4c7660,'forest'),
+ 'jewel-beetle':row('Bupreste','beetle',.025,0x2d8e69,0xb7a04d,'forest','warm',false,'peu commun'),
+ 'firefly':row('Luciole','beetle',.016,0x61513a,0xe9f77e,'forest','warm',true),
+ 'black-ant':row('Fourmi noire','ant',.008,0x302a26,0x5a4a3e,'general'),
+ 'red-ant':row('Fourmi rousse','ant',.012,0xa34b2d,0x532c20,'forest'),
+ 'weaver-ant':row('Fourmi tisserande','ant',.011,0xb46731,0x91602b,'forest','oldworld'),
+ 'grasshopper':row('Criquet','hopper',.045,0x758644,0xa6a76a,'grass'),
+ 'katydid':row('Sauterelle verte','hopper',.06,0x568b44,0x8ab265,'grass','warm',true),
+ 'field-cricket':row('Grillon','hopper',.031,0x4c3a2a,0x85734f,'grass','all',true),
+ 'praying-mantis':row('Mante religieuse','mantis',.075,0x65894b,0xb3ba76,'grass','warm',false,'peu commun'),
+ 'stick-insect':row('Phasme','stick',.115,0x8d7653,0x576a3d,'forest','warm',true,'peu commun'),
+ 'cicada':row('Cigale','fly',.049,0x697758,0x9b8967,'forest','warm'),
+ 'earwig':row('Perce-oreille','ant',.019,0x7d492e,0x3f2821,'forest','all',true),
+ 'jumping-spider':row('Araignée sauteuse','spider',.014,0x61504a,0xe0c7a6,'general'),
+ 'orb-weaver':row('Épeire','spider',.028,0xb78a41,0x4c3826,'forest'),
+ 'wolf-spider':row('Araignée-loup','spider',.035,0x72604a,0xbba486,'grass','all',true),
+ 'scorpion':row('Scorpion','scorpion',.085,0xc2985b,0x775331,'dry','warm',true,'peu commun')
+});
+export const microInfo=kind=>microSpecies[kind]||null;
+export function microCandidates({bio,lat,lon,cover,shore,wet=false,night=false,snow=0,rain=0}){
+ const warm=Math.abs(lat)<38&&!['alpine','polar','tundra','boreal'].includes(bio),cold=['polar','tundra','alpine'].includes(bio)||snow>.35;
+ const veg=[1,2,3,5,9,10].includes(cover),forest=[1,9,10].includes(cover),arid=['desert','dunes','canyon','dry'].includes(bio);
+ return Object.entries(microSpecies).filter(([id,s])=>{
+  if(s.climate==='warm'&&!warm||s.climate==='temperate'&&(Math.abs(lat)<20||Math.abs(lat)>67)||s.climate==='america'&&!(lat>-30&&lat<24&&lon>-100&&lon<-35)||s.climate==='oldworld'&&!(warm&&lon>20&&lon<155))return false;
+  if(s.family==='bird')return !!shore&&(!cold||['gull','tern','sandpiper'].includes(id))&&(s.habitat===shore||s.habitat==='wet'||shore==='mud'&&s.habitat==='sand');
+  if(['crab','hermit','shell'].includes(s.family))return !cold&&!!shore&&(s.habitat===shore||s.habitat==='wet'&&['mud','sand','rock'].includes(shore));
+  if(cold||rain>.8||s.night!==night)return false;
+  return s.habitat==='water'?wet:s.habitat==='flower'?veg&&!arid:s.habitat==='forest'?forest:s.habitat==='grass'?[2,3,5].includes(cover):s.habitat==='dry'?arid:veg||cover===12;
+ }).map(([id])=>id);
+}
+export function microBehavior(kind,{distance=99,speed=0,phase=0,night=false,water=false}={}){
+ const s=microInfo(kind);if(!s)return 'rest';
+ const fear=distance<(s.family==='bird'?5:s.family==='crab'||s.family==='hermit'?1.3:.55)+Math.min(3,Math.max(0,speed)*.27);
+ if(s.family==='bird')return fear?'fly':phase>.69?'rest':'forage';
+ if(s.family==='crab'||s.family==='hermit')return fear?(kind==='swimming-crab'?'swim':kind==='ghost-crab'||kind==='fiddler-crab'||s.family==='hermit'?'hide':'flee'):water&&kind==='swimming-crab'?'swim':phase>.77?'rest':'forage';
+ if(['bee','fly','wasp','dragon','butterfly','moth'].includes(s.family))return fear||phase>.38?'fly':'rest';
+ if(s.family==='hopper')return fear||phase>.88?'jump':'forage';
+ return fear?'flee':phase>.75?'rest':'forage';
+}
