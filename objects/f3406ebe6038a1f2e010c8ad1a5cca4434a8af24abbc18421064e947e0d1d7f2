@@ -1,0 +1,6 @@
+// Shared identity palette; deterministic per person, independent of render path.
+export function humanLook(p={}){return {skin:p.skin??0x976849,shirt:p.shirt??0x527982,trousers:p.trousers??0x303a43,hair:p.hair??0x352821,shoes:p.shoes??0x41454b,bodyHeight:p.bodyHeight??(p.child?.72:1),bodyWidth:p.bodyWidth??1,hairStyle:p.hairStyle??1}}
+export function assignHumanLook(p,r=Math.random){p.trousers??=[0x303a43,0x4c5258,0x645648,0x324657][Math.floor(r()*4)];p.hair??=[0x302721,0x4f3929,0x83705b,0x28282a,0x8c8176][Math.floor(r()*5)];p.shoes??=[0x33373a,0x6a5845,0xd7d5cc][Math.floor(r()*3)];p.hairStyle??=Math.floor(r()*3);return p}
+
+// The same identity is used on the street, in job portraits and in vehicle seats.
+export function npcAvatarProfile(p={}){if(p.avatarProfile)return p.avatarProfile;const hex=v=>'#'+Number(v||0).toString(16).padStart(6,'0').slice(-6),look=humanLook(p);return {skin:hex(look.skin),hairColor:hex(look.hair),hair:['buzz','crop','bob'][look.hairStyle%3]||'crop',top:'shirt',topColor:hex(look.shirt),bottom:'chino',bottomColor:hex(look.trousers),shoeColor:hex(look.shoes),shoes:'sneaker'};}
