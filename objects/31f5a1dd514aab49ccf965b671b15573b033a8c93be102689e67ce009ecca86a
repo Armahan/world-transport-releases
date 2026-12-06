@@ -1,0 +1,28 @@
+// Cabin pedestrians are independent of their own vehicle's model and LOD.
+export function collectCabinWalkers(peers,selfId,local,now,ownCabin,project){
+ const rows=[];
+ for(const [id,p] of peers){
+  const d=p.data;
+  if(!d?.active||!d.walking||!d.cabinWalking||!Array.isArray(d.cabinLocal)||d.cabinLocal.length!==3||!d.cabinLocal.every(Number.isFinite)||now-p.time>1500||local&&d.test!==local.test)continue;
+  const hostId=d.rideHost||id,host=peers.get(hostId),isLocal=hostId===selfId;
+  const parent=isLocal?ownCabin():host?.model?.root?.visible?host.model.cabinRoot?.():null;
+  // Host coordinates are authoritative for proximity: the pedestrian's absolute
+  // foot snapshot may lag when the bus moves or the observer has just rebased.
+  const hd=host?.data,root=host?.model?.root,hostPosition=root?.visible&&Number.isFinite(root.position?.x+root.position?.z)?root.position:hd?(hd.test?hd:project(hd.lat,hd.lon)):null;
+  const foot=d.foot,world=foot?project(foot.lat,foot.lon):null,validWorld=!!world&&Number.isFinite(world.x+world.z+foot.alt);
+  const near=hostPosition&&Number.isFinite(hostPosition.x+hostPosition.z)?hostPosition:validWorld?world:null;
+  if(!parent&&!validWorld||!isLocal&&local&&(!near||Math.hypot(near.x-local.x,near.z-local.z)>180))continue;
+  const baseYaw=isLocal?null:hd?.yaw,worldHeading=Number.isFinite(foot?.yaw)?foot.yaw:(Number.isFinite(baseYaw)?baseYaw:0)+(Number.isFinite(d.cabinYaw)?d.cabinYaw:0);
+  rows.push({id,hostId,parent,aircraft:hd?.vehicle==='aircraft'||d.vehicle==='aircraft'||!!parent?.userData?.airCabin,grounded:foot?.grounded!==false,crouch:foot?.crouch||0,local:d.cabinLocal,world:validWorld?[world.x,foot.alt,world.z]:[0,0,0],heading:Number.isFinite(d.cabinYaw)?d.cabinYaw:Number.isFinite(baseYaw)?worldHeading-baseYaw:null,worldHeading,speed:Number.isFinite(d.cabinSpeed)?d.cabinSpeed:null,crush:foot?.crush||0});
+ }
+ return rows;
+}
+export function advanceCabinPose(previous,row,dt){
+ const mode=row.parent?'cabin':'world',goal=row.parent?row.local:row.world;
+ const heading=row.parent?(row.heading??row.worldHeading):row.worldHeading;
+ const reset=!previous||previous.hostId!==row.hostId||previous.mode!==mode||Math.hypot(...goal.map((v,i)=>v-previous.pos[i]))>4;
+ if(reset)return {hostId:row.hostId,mode,pos:goal.slice(),heading,phase:0,speed:row.speed??0};
+ const t=1-Math.exp(-Math.max(0,Math.min(dt,.1))*18),pos=previous.pos.map((v,i)=>v+(goal[i]-v)*t);
+ const distance=Math.hypot(pos[0]-previous.pos[0],pos[2]-previous.pos[2]),speed=distance/Math.max(.001,dt);
+ return {hostId:row.hostId,mode,pos,heading:previous.heading+Math.atan2(Math.sin(heading-previous.heading),Math.cos(heading-previous.heading))*t,phase:previous.phase+distance*5,speed};
+}
