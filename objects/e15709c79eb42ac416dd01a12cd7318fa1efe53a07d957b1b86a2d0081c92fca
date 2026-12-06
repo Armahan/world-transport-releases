@@ -1,0 +1,4 @@
+# Player vitality recordings
+- Heartbeat Sound [60bpm], Seth_Makes_Sounds, CC0 1.0, https://freesound.org/people/Seth_Makes_Sounds/sounds/850306/
+- Underwater [Loop] AMB.wav, DCSFX, CC0 1.0, https://freesound.org/people/DCSFX/sounds/366159/
+Imported at content build from public previews if available; no network audio at runtime, no synthetic substitute for absent recordings. Tinnitus is a deliberately quiet procedural tone.
