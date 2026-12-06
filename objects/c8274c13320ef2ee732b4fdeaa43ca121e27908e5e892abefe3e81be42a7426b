@@ -1,0 +1,16 @@
+// Water is an independent elevation surface. Never overwrite the DEM to draw it.
+export const SEA_LEVEL=.65;
+export const WATER_BRIDGE_CLEARANCE=.85;
+export function isSeaGround(raw){return Number.isFinite(raw)&&raw<SEA_LEVEL-.025;}
+export function* seaSurfaceTriangles(grid,positions,{level=SEA_LEVEL}={}){
+ const n=grid.res+1,values=grid.values,verts=[];
+ const point=i=>({x:positions.getX(i),z:positions.getZ(i),h:values[i]});
+ if(values.every(h=>h<level)){const a=point(0),b=point(n-1),d=point(n*(n-1)),e=point(values.length-1);return [a,d,b,b,d,e].flatMap(p=>[p.x,level,p.z]);}
+ const emit=tri=>{const out=[];for(let i=0;i<3;i++){const a=tri[i],b=tri[(i+1)%3],wet=a.h<level,other=b.h<level;if(wet)out.push(a);if(wet!==other){const f=(level-a.h)/(b.h-a.h);out.push({x:a.x+(b.x-a.x)*f,z:a.z+(b.z-a.z)*f,h:level});}}for(let i=1;i<out.length-1;i++)for(const p of [out[0],out[i],out[i+1]])verts.push(p.x,level,p.z);};
+ for(let j=0;j<grid.res;j++){if(j%4===0)yield;for(let i=0;i<grid.res;i++){const k=j*n+i,ids=[k,k+1,k+n,k+n+1];if(ids.every(v=>values[v]>=level))continue;const [a,b,d,e]=ids.map(point);emit([a,d,b]);emit([b,d,e]);}}return verts;
+}
+export function waterBodyIndex(bodies,inside){
+ const bins=new Map(),wide=[],size=96;for(const b of bodies){const r=b.rings[0];if(!r?.length||!Number.isFinite(b.level))continue;let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;for(const p of r){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}const a=Math.floor(x0/size),z=Math.floor(z0/size),d=Math.floor(x1/size),f=Math.floor(z1/size);if((d-a+1)*(f-z+1)>256){wide.push(b);continue;}for(let i=a;i<=d;i++)for(let j=z;j<=f;j++){const k=i+','+j;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(b);}}
+ return (x,z)=>{let best=null;for(const b of [...(bins.get(Math.floor(x/size)+','+Math.floor(z/size))||[]),...wide])if(inside(x,z,b.rings[0])&&!b.rings.slice(1).some(r=>inside(x,z,r))&&(!best||b.level>best.level))best=b;return best;};
+}
+export function waterCrossingAt(x,z,raw,body){if(body)return raw<body.level-.025?body.level:null;return isSeaGround(raw)?SEA_LEVEL:null;}
