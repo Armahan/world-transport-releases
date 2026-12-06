@@ -1,0 +1,11 @@
+// Swept sphere against an extruded wall segment. The previous position selects the outward normal.
+export function wallSweep(p,old,wall,r=.5){const verticalRadius=r;r+=Math.max(0,wall.w.thickness||0);const a=wall.w.a,tx=wall.tx,tz=wall.tz,nx=-tz,nz=tx,s0=(old[0]-a.x)*nx+(old[2]-a.z)*nz,s1=(p[0]-a.x)*nx+(p[2]-a.z)*nz,side=s0<0?-1:1,dist0=s0*side,dist1=s1*side;
+ if(dist1>r&&dist0>r)return null;const t=dist0>r?Math.max(0,Math.min(1,(dist0-r)/Math.max(1e-8,dist0-dist1))):0;
+ const x=old[0]+(p[0]-old[0])*t,y=old[1]+(p[1]-old[1])*t,z=old[2]+(p[2]-old[2])*t,u=(x-a.x)*tx+(z-a.z)*tz;
+ const tRail=Math.max(0,Math.min(1,u/Math.max(.001,wall.len))),base=Number.isFinite(a.y)&&Number.isFinite(wall.w.b.y)?a.y+(wall.w.b.y-a.y)*tRail:null,minY=base===null?wall.minY:base-.1,maxY=base===null?wall.maxY:base+wall.w.height+.15;if(u< -r||u>wall.len+r||y<minY-verticalRadius||y>maxY+verticalRadius)return null;
+ if(dist0<r&&dist1>dist0&&dist1>=0)return null;
+ return {nx:nx*side,ny:0,nz:nz*side,depth:Math.max(.001,r-dist1),target:wall,t}
+}
+export function roofSweep(p,old,building,r,inside){const y=building.base+building.height;if(old[1]<y-r||p[1]>y+r||p[1]>=old[1])return null;const t=Math.max(0,Math.min(1,(old[1]-y-r)/(old[1]-p[1]))),x=old[0]+(p[0]-old[0])*t,z=old[2]+(p[2]-old[2])*t;if(!inside(x,z,building.rings[0])||building.rings.slice(1).some(q=>inside(x,z,q)))return null;return {nx:0,ny:1,nz:0,depth:Math.max(.001,y+r-p[1]),t,target:{kind:'roof',a:building}}}
+
+export function fractureBand(minY,maxY,hitY,span){const lo=Math.max(minY,hitY-span*.5),hi=Math.min(maxY,hitY+span*.5);if(hi<=lo)return {lo:minY,hi:maxY,remaining:[]};return {lo,hi,remaining:[[minY,lo],[hi,maxY]].filter(([a,b])=>b-a>.08)}}
