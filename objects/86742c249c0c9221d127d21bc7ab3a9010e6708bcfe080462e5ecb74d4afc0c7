@@ -1,0 +1,9 @@
+// A single user action starts or stops the engine; ACC is only an internal stage.
+export const IGNITION_HOLD_MS=650; // legacy input bindings remain compatible
+export function ignitionStage(s){return s.engineOn||s.starting?2:s.ignitionStage===0?0:1;}
+export function ignitionLabel(s){return ignitionStage(s)===2?'Couper le moteur':'Démarrer le moteur';}
+export function ignitionCommand(s,toggle,_long=false){
+ if(s.engineOn||s.starting){toggle();s.engineOn=false;s.starting=false;s.throttle=0;s.ignitionStage=0;s.ignitionDown=false;return true;}
+ s.ignitionStage=1;s.ignitionDown=false;const ok=toggle();if(ok===false){s.ignitionStage=0;return false;}s.ignitionStage=2;return ok;
+}
+export function bindIgnitionPress(button,action){if(!button)return;button.title='Démarrer / couper le moteur';button.onclick=()=>action(false);}
