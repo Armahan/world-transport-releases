@@ -1,0 +1,12 @@
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const CYCLE_WATER=Object.freeze({bicycle:{mass:16,volume:.012,height:.56},motorcycle:{mass:185,volume:.073,height:.63},scooter:{mass:32,volume:.021,height:.41},skateboard:{mass:3.5,volume:.007,height:.12}});
+export function stepCycleWater(s,dt,surface,kind,mass){
+ const q=surface(s.x,s.z,s.y),water=q?.water,p=CYCLE_WATER[kind];if(!water||!p||water.level-s.y<.025||q.h>=water.level-.025){s.waterDepth=0;s.afloat=false;return false;}
+ const m=Math.max(1,Number.isFinite(mass)?mass:p.mass)+(s.mounted?75:0),d=clamp(water.level-s.y,0,10000),fraction=clamp(d/p.height,0,1),rho=water.ocean===false?1000:1025;
+ const displaced=(p.volume+(s.mounted?.056:0))*fraction,buoyancy=9.81*rho*displaced/m;
+ const relative=(s.vy||0)-(water.vertical||0),drag=clamp(relative*Math.abs(relative)*2.5*fraction,-24,24);
+ s.vy=clamp((s.vy||0)+(buoyancy-9.81-drag)*dt,-13,7);s.y+=s.vy*dt;if(s.y<q.h){s.y=q.h;s.vy=Math.max(0,s.vy);}
+ s.speed=(s.speed||0)*Math.exp(-dt*(1.1+3.3*fraction));s.side=(s.side||0)*Math.exp(-dt*(1.5+3.3*fraction));
+ const nx=s.x+(Math.sin(s.yaw)*s.speed+Math.cos(s.yaw)*s.side+(water.currentX||0)*.12)*dt,nz=s.z+(Math.cos(s.yaw)*s.speed-Math.sin(s.yaw)*s.side+(water.currentZ||0)*.12)*dt;const next=surface(nx,nz,s.y);if(next?.water&&next.h<s.y+.12){s.x=nx;s.z=nz;}
+ s.waterDepth=d;s.displaced=displaced;s.afloat=s.y>q.h+.07&&buoyancy>8;s.contact=s.frontContact=s.rearContact=s.y<=q.h+.025;s.airborne=!s.contact&&!s.afloat;s.frontWheelY=s.rearWheelY=s.y;s.frontWheelV=s.rearWheelV=s.vy;s.frontSag=s.rearSag=0;s.frontLoad=s.rearLoad=0;s.throttle=0;if(d>p.height*.8&&kind!=='bicycle'&&kind!=='skateboard')s.engineOn=false;return true;
+}

@@ -1,0 +1,8 @@
+// One bounded render target, created only for an immersed camera. No extra scene pass on land.
+export function createUnderwaterView(T,renderer){
+ const target=new T.WebGLRenderTarget(1,1,{depthBuffer:true,stencilBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter});
+ const scene=new T.Scene(),camera=new T.Camera(),size=new T.Vector2(),uniforms={image:{value:target.texture},clock:{value:0},strength:{value:0}};
+ const material=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,toneMapped:true,vertexShader:'varying vec2 uv0; void main(){uv0=uv; gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`varying vec2 uv0;uniform sampler2D image;uniform float clock,strength;void main(){vec2 w=vec2(sin(uv0.y*19.+clock*1.6)+.45*sin(uv0.y*37.-clock),sin(uv0.x*15.-clock*1.1));vec2 u=clamp(uv0+w*strength,vec2(.002),vec2(.998));vec3 c=texture2D(image,u).rgb;gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`});
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;scene.add(quad);
+ let w=0,h=0;return {render(world,view,now,depth,scale=1){renderer.getDrawingBufferSize(size);const nw=Math.max(2,Math.floor(size.x*scale)),nh=Math.max(2,Math.floor(size.y*scale));if(nw!==w||nh!==h){w=nw;h=nh;target.setSize(w,h);}uniforms.clock.value=now*.001;uniforms.strength.value=(.0011+.0018*Math.exp(-depth*.15))*Math.min(1,depth/.24);const saved=renderer.getRenderTarget();try{renderer.setRenderTarget(target);renderer.clear();renderer.render(world,view);renderer.setRenderTarget(saved);renderer.clear();renderer.render(scene,camera);}finally{renderer.setRenderTarget(saved);}},dispose(){target.dispose();quad.geometry.dispose();material.dispose();}};
+}
