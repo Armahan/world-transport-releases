@@ -1,0 +1,19 @@
+import {actorMetres} from './actor-scale.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
+export function newShoulderCamera(){return {ready:false,offset:null,aim:null,range:1,fov:66,last:null,side:1};}
+export function shoulderFrame(s,p,yaw,pitch,distance,dt,blocked,snap=false){
+ dt=clamp(Number(dt)||0,0,.1);const crouch=clamp(p.crouch||0,0,1),run=clamp(((p.speed||0)-1.65)/2.25,0,1),h=Math.sin(yaw),c=Math.cos(yaw),tilt=clamp(pitch,-.30,.85),r=clamp(distance*.46,1.05,3.0);
+ const target={x:p.x,y:p.y+actorMetres(1.44-.50*crouch),z:p.z},side=actorMetres(.83)*s.side;
+ // Preserve the approved 371 composition at normal pitch; rotate camera and sight line together about the shoulder.
+ const base=.23,delta=tilt-base,co=Math.cos(delta),si=Math.sin(delta);
+ const orbit=(forward,vertical,lateral)=>{const f=forward*co+vertical*si,y=vertical*co-forward*si;return {x:h*f-c*lateral,y,z:c*f+h*lateral};};
+ const desired=orbit(-Math.cos(base)*r,Math.sin(base)*r+actorMetres(.24),side);
+ const aim=orbit(actorMetres(2.4),actorMetres(.10)-Math.sin(base)*.85,side);
+ snap=snap||!s.ready||!s.last||Math.hypot(p.x-s.last.x,p.y-s.last.y,p.z-s.last.z)>3;
+ const t=1-Math.exp(-dt*15);if(snap){s.offset=desired;s.aim=aim;s.range=1;s.fov=65;}else{for(const k of ['x','y','z']){s.offset[k]=mix(s.offset[k],desired[k],t);s.aim[k]=mix(s.aim[k],aim[k],t);}}
+ let allowed=1;for(let j=1;j<=16;j++){const u=j/16,q={x:target.x+s.offset.x*u,y:target.y+s.offset.y*u,z:target.z+s.offset.z*u};if(blocked?.(q)){allowed=Math.max(.08,(j-1)/16);break;}}
+ s.range=allowed<s.range?allowed:mix(s.range,allowed,1-Math.exp(-dt*5));s.fov=mix(s.fov,65+run*5-crouch*2,1-Math.exp(-dt*6));s.ready=true;s.last={x:p.x,y:p.y,z:p.z};
+ return {position:{x:target.x+s.offset.x*s.range,y:target.y+s.offset.y*s.range,z:target.z+s.offset.z*s.range},target:{x:target.x+s.aim.x,y:target.y+s.aim.y,z:target.z+s.aim.z},fov:s.fov};
+}
+// SVG logical units match CSS pixels, so only radius changes, not labels or glyphs.
+export function radialSize(count,max=760){const n=Math.max(2,count||2),r=Math.max(103,46/Math.sin(Math.PI/n));return Math.min(max,Math.max(304,Math.ceil(2*(r+49))));}
