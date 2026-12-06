@@ -1,0 +1,2 @@
+# Humanoid motion
+Quaternius — Universal Animation Library Standard and Universal Animation Library 2 Standard, CC0 1.0: https://quaternius.itch.io/universal-animation-library and https://quaternius.itch.io/universal-animation-library-2 . Mirror pinned at commit 5821923af517ac5fdc82505faa92a0d575fc1b1a of NafisRayan/Animate-Rigged-Humanoid-No-Blender; Git blob hashes checked before baking. Derived animation joint direction samples only; no source mannequin, skin, textures or raw GLB redistributed by this pipeline. No Mixamo downloads or proprietary Euphoria code.

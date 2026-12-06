@@ -1,0 +1,21 @@
+const modes=new Set(['hold','fish','photo','binoculars','sit','sleep','swim','scuba','ski','snowboard','paddle','surf','horse','climb','track','sport','detect','telescope','hike','orient','observe','gather','camp','dismount','sup']);
+export function cleanAdventurePose(v){if(!v)return null;if(v.mode==='idle')return v.backpack===true?{mode:'idle',backpack:true}:null;if(!modes.has(v.mode))return null;return {...(v.backpack===true?{backpack:true}:{}),seated:v.seated===true,mode:v.mode,phase:Number.isFinite(v.phase)?Math.max(0,Math.min(1,v.phase)):0,lean:Number.isFinite(v.lean)?Math.max(-1.3,Math.min(1.3,v.lean)):0};}
+function baseAdventurePose(v){const p=cleanAdventurePose(v);if(!p||p.mode==='idle')return {};const phase=p.phase*Math.PI*2;
+ if(['photo','binoculars','telescope'].includes(p.mode))return {right:[.19,-.17,.23],left:[-.17,-.17,.25]};
+ if(p.mode==='fish')return {right:[.18,-.56,.32],left:[.06,-.49,.52],lean:-.06};
+ if(p.mode==='dismount'){const t=p.phase;return {height:-.48*(1-t),lean:.06*(1-t),feet:[[-.38+.25*t,-1.35-.14*t,.15*(1-t)],[.38-.25*t,-1.35-.14*t,.15*(1-t)]]};}
+ if(p.mode==='horse')return {height:-.48,lean:.06+Math.sin(phase)*.025,right:[.24,-.55,.32],left:[-.24,-.55,.32],feet:[[-.38,-1.35,.15],[.38,-1.35,.15]]};
+ if(p.mode==='sit')return {height:-.46,lean:.06,right:[.24,-.55,.32],left:[-.24,-.55,.32],feet:[[-.15,-1.16,.36],[.15,-1.16,.36]]};
+ if(p.mode==='sleep')return {height:-1.2*p.phase,pitch:-Math.PI/2*p.phase,lean:0,right:[.15,-.57,.14],left:[-.15,-.57,.14],feet:[[-.10,-1.42,-.20],[.10,-1.42,-.20]]};
+ if(p.mode==='swim'||p.mode==='scuba')return {height:0,pitch:-1.10,lean:-.08,right:[.31,-.34,Math.sin(phase)*.36],left:[-.31,-.34,-Math.sin(phase)*.36],feet:[[-.10,-1.35,.2+Math.sin(phase)*.12],[.10,-1.35,.2-Math.sin(phase)*.12]]};
+ if(p.mode==='ski'||p.mode==='snowboard')return {height:-.27,lean:.20,roll:p.lean,right:[.34,-.56,.13],left:[-.34,-.56,.13],feet:p.mode==='snowboard'?[[-.19,-1.37,.10],[.19,-1.37,-.10]]:[[-.13,-1.40,0],[.13,-1.40,0]]};
+ if(p.mode==='sup')return {height:-.15,lean:.10,right:[.29,-.46,.30+Math.sin(phase)*.19],left:[-.29,-.38,.33-Math.sin(phase)*.19]};
+ if(p.mode==='paddle')return {height:-.63,lean:.10,right:[.29,-.46,.30+Math.sin(phase)*.19],left:[-.29,-.38,.33-Math.sin(phase)*.19],feet:[[-.12,-.95,.40],[.12,-.95,.40]]};
+ if(p.mode==='surf')return p.phase>.5?{height:-.12,lean:.22,right:[.42,-.45,.1],left:[-.42,-.45,.1]}:{height:-.8,lean:-1.1,right:[.35,-.3,.25],left:[-.35,-.3,.25]};
+ if(p.mode==='sport')return {lean:p.phase*.2,right:[.25,-.35+p.phase*.2,.2],left:[-.20,-.5,.25]};
+ if(p.mode==='gather'&&p.lean>.1)return {height:-.18,lean:.38,right:[.18,-1.03,.31],left:[-.20,-.61,.12]};
+ if(p.mode==='climb')return {lean:-.18,right:[.29,-.10,Math.sin(phase)*.1+.36],left:[-.29,-.10,-Math.sin(phase)*.1+.36],feet:[[-.16,-1.22,.25],[.16,-1.22,.25]]};
+ return {lean:p.lean};
+}
+
+export function adventurePose(v){const mode=({scuba:'swim',sup:'paddle',snowboard:'ski',binoculars:'photo',telescope:'photo',dismount:'exit',observe:'idle',camp:'interact',detect:'hold',track:'walk',hike:'walk',orient:'point',surf:'sport'})[v?.mode]||v?.mode;const pose={...baseAdventurePose(v),motionMode:mode,motionPhase:v?.phase};return v?.seated?{...pose,height:-.46,feet:[[-.15,-1.16,.36],[.15,-1.16,.36]]}:pose;}
