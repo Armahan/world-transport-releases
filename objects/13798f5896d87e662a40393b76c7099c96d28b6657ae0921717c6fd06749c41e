@@ -1,0 +1,345 @@
+export const marineCatalog={
+  "reefFish": {
+    "label": "Poisson de récif",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 24
+  },
+  "chromis": {
+    "label": "Chromis",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 24
+  },
+  "sardine": {
+    "label": "Sardine",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 20
+  },
+  "clownfish": {
+    "label": "Poisson-clown",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 42
+  },
+  "butterfly": {
+    "label": "Poisson-papillon",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 38
+  },
+  "parrotfish": {
+    "label": "Poisson-perroquet",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 42
+  },
+  "goby": {
+    "label": "Gobie",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 27
+  },
+  "eel": {
+    "label": "Murène",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 65
+  },
+  "freshfish": {
+    "label": "Poisson d’eau douce",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 22
+  },
+  "tuna": {
+    "label": "Thon",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 40
+  },
+  "shark": {
+    "label": "Requin",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 100
+  },
+  "turtle": {
+    "label": "Tortue marine",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 85
+  },
+  "ray": {
+    "label": "Raie",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 55
+  },
+  "jelly": {
+    "label": "Méduse",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 24
+  },
+  "dolphin": {
+    "label": "Dauphin",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 100
+  },
+  "whale": {
+    "label": "Baleine",
+    "category": "Faune",
+    "rarity": "exceptionnel",
+    "amount": 180
+  },
+  "squid": {
+    "label": "Calamar",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 40
+  },
+  "lantern": {
+    "label": "Poisson-lanterne",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 75
+  },
+  "angler": {
+    "label": "Baudroie abyssale",
+    "category": "Faune",
+    "rarity": "exceptionnel",
+    "amount": 125
+  },
+  "deepfish": {
+    "label": "Poisson abyssal",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 80
+  },
+  "manta": {
+    "label": "Raie manta",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 110
+  },
+  "hammerhead": {
+    "label": "Requin-marteau",
+    "category": "Faune",
+    "rarity": "exceptionnel",
+    "amount": 145
+  },
+  "whaleShark": {
+    "label": "Requin-baleine",
+    "category": "Faune",
+    "rarity": "exceptionnel",
+    "amount": 180
+  },
+  "octopus": {
+    "label": "Poulpe",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 65
+  },
+  "coralBranch": {
+    "label": "Corail branchu",
+    "category": "Coraux",
+    "rarity": "commun",
+    "amount": 22
+  },
+  "coralPlate": {
+    "label": "Corail tabulaire",
+    "category": "Coraux",
+    "rarity": "peu commun",
+    "amount": 32
+  },
+  "coralBrain": {
+    "label": "Corail cerveau",
+    "category": "Coraux",
+    "rarity": "peu commun",
+    "amount": 38
+  },
+  "coralFan": {
+    "label": "Gorgone",
+    "category": "Coraux",
+    "rarity": "peu commun",
+    "amount": 38
+  },
+  "coralPillar": {
+    "label": "Corail pilier",
+    "category": "Coraux",
+    "rarity": "rare",
+    "amount": 48
+  },
+  "sponge": {
+    "label": "Éponge marine",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 20
+  },
+  "kelp": {
+    "label": "Laminaire",
+    "category": "Flore",
+    "rarity": "commun",
+    "amount": 18
+  },
+  "grass": {
+    "label": "Herbier aquatique",
+    "category": "Flore",
+    "rarity": "commun",
+    "amount": 15
+  },
+  "rock": {
+    "label": "Roche sous-marine",
+    "category": "Minéraux",
+    "rarity": "commun",
+    "amount": 12
+  },
+  "crab": {
+    "label": "Crabe",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 22
+  },
+  "star": {
+    "label": "Étoile de mer",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 30
+  },
+  "urchin": {
+    "label": "Oursin",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 20
+  },
+  "cucumber": {
+    "label": "Holothurie",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 28
+  },
+  "anemone": {
+    "label": "Anémone de mer",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 32
+  },
+  "vent": {
+    "label": "Cheminée hydrothermale",
+    "category": "Décors",
+    "rarity": "exceptionnel",
+    "amount": 160
+  },
+  "wreck": {
+    "label": "Épave immergée",
+    "category": "Décors",
+    "rarity": "exceptionnel",
+    "amount": 145
+  },
+  "shell": {
+    "label": "Coquillage",
+    "category": "Décors",
+    "rarity": "commun",
+    "amount": 12
+  },
+  "rubble": {
+    "label": "Débris rocheux",
+    "category": "Minéraux",
+    "rarity": "commun",
+    "amount": 10
+  },
+  "surgeon": {
+    "label": "Poisson-chirurgien",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 40
+  },
+  "lionfish": {
+    "label": "Poisson-lion",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 75
+  },
+  "seahorse": {
+    "label": "Hippocampe",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 85
+  },
+  "barracuda": {
+    "label": "Barracuda",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 70
+  },
+  "puffer": {
+    "label": "Poisson-globe",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 45
+  },
+  "wrasse": {
+    "label": "Labre",
+    "category": "Faune",
+    "rarity": "commun",
+    "amount": 25
+  },
+  "triggerfish": {
+    "label": "Baliste",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 42
+  },
+  "lobster": {
+    "label": "Langouste",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 55
+  },
+  "coralCup": {
+    "label": "Corail coupe",
+    "category": "Coraux",
+    "rarity": "peu commun",
+    "amount": 36
+  },
+  "coralFinger": {
+    "label": "Corail digité",
+    "category": "Coraux",
+    "rarity": "peu commun",
+    "amount": 34
+  },
+  "seaLettuce": {
+    "label": "Laitue de mer",
+    "category": "Flore",
+    "rarity": "commun",
+    "amount": 18
+  },
+  "redAlgae": {
+    "label": "Algue rouge",
+    "category": "Flore",
+    "rarity": "peu commun",
+    "amount": 27
+  },
+  "tubeWorm": {
+    "label": "Ver tubicole",
+    "category": "Faune",
+    "rarity": "rare",
+    "amount": 55
+  },
+  "sandDollar": {
+    "label": "Dollar des sables",
+    "category": "Faune",
+    "rarity": "peu commun",
+    "amount": 28
+  },
+  "basalt": {
+    "label": "Basalte sous-marin",
+    "category": "Minéraux",
+    "rarity": "peu commun",
+    "amount": 30
+  }
+};
+export const marineInfo=kind=>Object.hasOwn(marineCatalog,kind)?marineCatalog[kind]:null;

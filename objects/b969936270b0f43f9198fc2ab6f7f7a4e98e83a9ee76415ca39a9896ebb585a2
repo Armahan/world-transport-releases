@@ -1,0 +1,39 @@
+import {createPhotoVault,photoName,photoDimensions,PHOTO_BYTES} from './scenic-photo.js';
+import {photoFilter} from './outdoor-optics.js';
+const E=(tag,text='',style='')=>{const e=document.createElement(tag);e.textContent=text;e.style.cssText=style;return e};
+export function mountPhotoGallery(host){
+ let vault;try{vault=createPhotoVault(indexedDB)}catch{vault=createPhotoVault(null)}
+ let alive=true,seq=0,urls=[],rows=[],page=0,filter='all';const root=E('section');root.className='wt-gallery';host.append(root);
+ const clear=()=>{for(const u of urls)URL.revokeObjectURL(u);urls=[];root.replaceChildren()};
+ const url=blob=>{const u=URL.createObjectURL(blob);urls.push(u);return u};
+ const button=(t,fn)=>{let b=E('button',t);b.className='wt-gallery-button';b.type='button';b.onclick=fn;return b};
+ function render(){
+  if(!alive)return;clear();const hero=E('header');hero.className='wt-gallery-hero';hero.append(E('small','WORLD TRANSPORT / EXPLORATION'),E('h2','Instants & découvertes'));const stats=E('div');stats.className='wt-gallery-stats';stats.append(E('span',rows.length+' clichés'),E('span',new Set(rows.flatMap(r=>(r.meta?.subjects||[]).map(q=>q.kind))).size+' découvertes'),E('span','+'+rows.reduce((n,r)=>n+(r.meta?.total||0),0)+' €'));hero.append(stats);root.append(hero);
+  const tabs=E('nav');tabs.className='wt-gallery-tabs';for(const [id,label] of [['all','Tous'],['marine','Océan'],['reward','Récompenses'],['landscape','Paysages']]){const b=button(label,()=>{filter=id;page=0;render()});b.setAttribute('aria-pressed',String(filter===id));tabs.append(b);}root.append(tabs);
+  const visible=rows.filter(r=>filter==='all'||filter==='marine'&&r.meta?.marine||filter==='reward'&&r.meta?.total>0||filter==='landscape'&&!r.meta?.subjects?.length);if(!visible.length){const empty=E('p','Aucun cliché dans cette collection.');empty.className='wt-gallery-empty';root.append(empty);return;}page=Math.max(0,Math.min(page,Math.ceil(visible.length/12)-1));
+  const grid=E('div');grid.className='wt-gallery-grid';for(const r of visible.slice(page*12,page*12+12)){const b=button('',()=>detail(r));b.classList.add('wt-gallery-tile');const im=E('img');im.src=url(r.blob);im.alt='Photo du '+new Date(r.at).toLocaleDateString('fr-FR');const caption=E('div');caption.className='wt-gallery-caption';caption.append(E('strong',r.meta?.subjects?.[0]?.label||'Instant libre'),E('small',new Date(r.at).toLocaleDateString('fr-FR')+(r.meta?.subjects?.length>1?' · +'+(r.meta.subjects.length-1)+' sujets':'')));b.append(im,caption);if(r.meta?.total){const gain=E('span','+'+r.meta.total+' €');gain.className='wt-gallery-gain';b.append(gain);}grid.append(b);}root.append(grid);
+  const nav=E('div');nav.className='wt-gallery-nav';const prev=button('‹',()=>{page--;render()}),next=button('›',()=>{page++;render()});prev.disabled=page===0;next.disabled=(page+1)*12>=visible.length;nav.append(prev,E('small',(page+1)+' / '+Math.ceil(visible.length/12)),next);root.append(nav);
+ }
+ async function refresh(){const id=++seq;const r=await vault.list();if(!alive||seq!==id)return;rows=r;page=Math.max(0,Math.min(page,Math.ceil(rows.length/12)-1));render()}
+ function detail(r){
+  clear();let rotation=0,ev=0,style='natural',soft=0,crop=false,busy=false;
+  root.append(button('‹ Toutes les photos',render),E('small',new Date(r.at).toLocaleString('fr-FR')+' · '+r.width+' × '+r.height));
+  const holder=E('div','','overflow:hidden;background:#0b0e11;min-height:110px;display:grid;place-items:center;'),img=E('img','','display:block;max-width:100%;max-height:230px;object-fit:contain;');img.src=url(r.blob);img.alt='Photo sélectionnée';holder.append(img);root.append(holder);const subjects=r.meta?.subjects||[];if(subjects.length){const section=E('section');section.className='wt-gallery-findings';section.append(E('h3','Sujets reconnus'),E('small','+'+(r.meta.total||0)+' € · +'+(r.meta.xp||0)+' XP'));for(const q of subjects){const row=E('div');row.className='wt-gallery-finding';const left=E('div');left.append(E('strong',q.label),E('small',q.category+' · '+q.rarity+' · '+q.distance+' m'));const right=E('div');right.append(E('strong',q.quality+'/100'),E('small',q.amount?'+'+q.amount+' € · '+(q.status==='record'?'Record':'Découverte'):'Déjà répertorié'));row.append(left,right);section.append(row);}root.append(section);}
+  function preview(){img.style.filter=photoFilter({ev,style,soft});img.style.transform='rotate('+rotation+'deg)';img.style.aspectRatio=crop?'1 / 1':'auto';img.style.objectFit=crop?'cover':'contain';}
+  const edit=E('details');edit.className='wt-gallery-edit';edit.append(E('summary','Studio de retouche'));const controls=E('div');controls.className='wt-gallery-tools';
+  const slide=(label,min,max,step,fn)=>{const l=E('label',label),s=E('input');s.type='range';Object.assign(s,{min,max,step,value:0});s.style.width='100%';s.oninput=()=>{fn(Number(s.value));preview()};l.append(s);controls.append(l)};
+  slide('Exposition',-2,2,.25,v=>ev=v);slide('Flou artistique',0,3,.25,v=>soft=v);
+  const l=E('label','Profil '),sel=E('select');for(const [v,t] of [['natural','Naturel'],['vivid','Vif'],['mono','Noir et blanc'],['warm','Chaud']]){const o=E('option',t);o.value=v;sel.append(o)}sel.onchange=()=>{style=sel.value;preview()};l.append(sel);controls.append(l);
+  controls.append(button('Pivoter de 90°',()=>{rotation=(rotation+90)%360;preview()}),button('Carré / original',()=>{crop=!crop;preview()}));edit.append(controls);root.append(edit);
+  const status=E('small');const save=button('Enregistrer une copie',async()=>{
+   if(busy)return;busy=true;save.disabled=true;status.textContent='Enregistrement…';try{
+    if(!img.complete)await img.decode();const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw Error('Image indisponible');
+    const sw=crop?Math.min(w,h):w,sh=crop?Math.min(w,h):h,turn=rotation%180!==0,[cw,ch]=photoDimensions(turn?sh:sw,turn?sw:sh),c=document.createElement('canvas');c.width=cw;c.height=ch;const ctx=c.getContext('2d',{alpha:false});ctx.translate(cw/2,ch/2);ctx.rotate(rotation*Math.PI/180);ctx.filter=photoFilter({ev,style,soft});const dw=turn?ch:cw,dh=turn?cw:ch;ctx.drawImage(img,(w-sw)/2,(h-sh)/2,sw,sh,-dw/2,-dh/2,dw,dh);let blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.84));if(!blob||blob.size>PHOTO_BYTES)blob=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.64));const at=Date.now();if(!blob||!await vault.save(r.scope,'outdoor:edit:'+at,{blob,width:cw,height:ch,meta:r.meta?{...r.meta,total:0,xp:0,subjects:(r.meta.subjects||[]).map(q=>({...q,amount:0,xp:0,status:'copy'})),edited:true}:undefined},at))throw Error('Stockage indisponible');status.textContent='Copie enregistrée';if(alive)await refresh();
+   }catch(e){status.textContent=e.message||'Impossible de sauvegarder.';}finally{busy=false;save.disabled=false;}
+  });
+  const a=E('a','Exporter l’original','display:block;text-align:center;padding:8px;');a.href=url(r.blob);a.download=photoName(r.scope,r.at);
+  const del=button('Supprimer',()=>{del.disabled=true;const c=button('Confirmer la suppression',async()=>{if(await vault.remove(r.key))await refresh();else status.textContent='Suppression impossible.'});root.append(c,button('Annuler',()=>detail(r)))});
+  const actions=E('div');actions.className='wt-gallery-actions';actions.append(save,a,del);root.append(actions,status);
+ }
+ void refresh();return ()=>{alive=false;seq++;clear();root.remove()};
+}
