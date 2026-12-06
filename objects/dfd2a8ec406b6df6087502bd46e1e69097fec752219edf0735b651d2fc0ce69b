@@ -1,0 +1,36 @@
+import {ACTOR_SCALE} from './actor-scale.js';
+export const isStorefront=k=>['restaurant','cafe','bar','market','shop','pharmacy','mall'].includes(k);
+const palettes={restaurant:[0x76513c,0x483a30,0xd7b88a],cafe:[0x567565,0x304c43,0xe4c89e],bar:[0x39464d,0x252c30,0xc0a074],market:[0x517563,0x344c43,0xe0d5b8],shop:[0x596c78,0x374950,0xc8bc9e],pharmacy:[0x50796c,0x324d46,0xdbe4d7],mall:[0x67747a,0x39474a,0xe0d7c9]};
+export function storefrontPlan(kind,variant,length,height){
+ if(!isStorefront(kind)||length<2.1||height<1.85)return null;
+ const s=ACTOR_SCALE,span=Math.min(length-.22,Math.max(3.2,Math.min(11,length*.92))),door=Math.min(1.48*s,span*.36),doorH=Math.min(2.12*s,height-.65),sill=.42*s,windowTop=doorH+.04*s,signH=Math.min(.48,height-windowTop-.20),signY=windowTop+.12+signH/2;
+ const [accent,frame,trim]=palettes[kind]||palettes.shop,style=((variant%3)+3)%3;
+ return {span,door,doorH,sill,windowTop,signH,signY,accent,frame,trim,style};
+}
+export function storefront(kind,variant,length,height,emit){
+ const p=storefrontPlan(kind,variant,length,height);if(!p)return null;
+ const {span,door,doorH,sill,windowTop,signH,signY,accent,frame,trim,style}=p,s=ACTOR_SCALE,glass=0x465f67;
+ const e=(x,y,out,w,h,d,c,shape='box')=>{if(w>0&&h>0&&d>0)emit(x,y,out,w,h,d,c,shape)};
+ // Separate cladding, door, display bays and sign vertically. No full-size glass slab over door.
+ e(0,.15*s,.055,span,.30*s,.11,trim);
+ e(0,signY,.105,span,signH+.07,.16,accent);
+ const awningY=signY+signH/2+.065,depth=style===0?.37:style===1?.53:.23;
+ if(awningY+.10<height)e(0,awningY,.10+depth/2,span+.06,.10,depth,frame);
+ e(0,doorH/2,.095,door+.08,doorH,.12,frame);
+ const panels=2,gap=.047*s,leaf=(door-.12*s)/panels;
+ for(let j=0;j<panels;j++){const x=(j-.5)*leaf;e(x,doorH*.54,.167,leaf-gap,doorH*.82,.035,glass,'lit');e(x,.095*s,.19,leaf-gap,.18*s,.045,frame);e(x+(j===0?1:-1)*leaf*.34,doorH*.49,.214,.035,.15*s,.04,trim);}
+ for(const side of [-1,1]){
+  const bay=(span-door)/2-.11;if(bay<.19)continue;
+  const x=side*(door/2+.055+bay/2),wh=windowTop-sill;
+  e(x,sill/2,.075,bay,sill,.14,accent);
+  e(x,(sill+windowTop)/2,.095,bay,wh,.14,frame);
+  const n=Math.max(1,Math.min(3,Math.floor(bay/1.05))),pane=bay/n;
+  for(let j=0;j<n;j++){const u=x+(j-(n-1)/2)*pane;e(u,(sill+windowTop)/2,.175,pane-.075,wh-.10,.04,glass,'lit');e(u,sill+.16*s,.20,pane-.12,.06*s,.025,trim); }
+  e(x,sill-.022,.20,bay+.02,.07,.27,trim);
+  e(side*(span/2-.045),windowTop/2,.20,.09,windowTop,.18,frame);
+  // Slim exterior sconces, rather than a glowing strip across the doorway.
+  e(side*(door/2+.075),windowTop*.78,.235,.075,.22,.07,frame);
+  e(side*(door/2+.075),windowTop*.78,.28,.045,.15,.035,0xead8b2,'lit');
+ }
+ return p;
+}

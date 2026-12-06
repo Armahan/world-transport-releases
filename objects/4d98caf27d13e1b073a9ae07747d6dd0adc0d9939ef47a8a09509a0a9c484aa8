@@ -1,0 +1,13 @@
+// Same collision padding for the prompt, mounting and dismounting.
+import {roomClear} from './civilization-venues.js';
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export function seatAccess(room,seat,actor,pad=.18){
+ if(!room||!seat||!actor)return null;
+ const {x,z,yaw=0}=seat,side={x:Math.cos(yaw),z:Math.sin(yaw)},back={x:-Math.sin(yaw),z:Math.cos(yaw)};
+ const points=[{x:seat.standX,z:seat.standZ}];
+ for(const r of [.44,.56,.69,.83])for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[.8,.7],[-.8,.7],[.8,-.7],[-.8,-.7]])points.push({x:x+r*(side.x*u+back.x*v),z:z+r*(side.z*u+back.z*v)});
+ const valid=points.filter(p=>Number.isFinite(p.x+p.z)&&roomClear(p.x,p.z,room.solids,room.w,room.d,pad));
+ // Choose an approach close to the actor without requiring them to walk through the table.
+ return valid.sort((a,b)=>dist(a,actor)-dist(b,actor)||dist(a,seat)-dist(b,seat))[0]||null;
+}
+export function seatChoices(room,actor,max=.88,pad=.18){if(!room||!actor)return [];return (room.seats||[]).map(seat=>({seat,access:seatAccess(room,seat,actor,pad)})).filter(q=>q.access&&dist(q.seat,actor)<=max&&dist(q.access,actor)<=max).sort((a,b)=>dist(a.seat,actor)-dist(b.seat,actor));}
