@@ -1,0 +1,12 @@
+// Original smooth cross sections; dimensions in metres, +z forward.
+// Seven half-section control points from crown to belly. Mirrored and periodic.
+export const SKYHAWK_SKIN=Object.freeze({rear:-4.88,front:3.04,windBase:1.75,doorFront:.96,doorRear:-.12,quarterRear:-1.22});
+const rows=[
+[-4.88,.038,.15,.065],[-4.25,.125,.23,-.025],[-3.15,.24,.31,-.23],[-2.15,.35,.43,-.35],[-1.60,.43,.54,-.46],[-1.22,.49,.63,-.50],[-.65,.55,.705,-.54],[-.12,.565,.715,-.54],[.65,.565,.715,-.54],[.96,.565,.715,-.54],[1.20,.558,.575,-.535],[1.48,.55,.39,-.53],[1.75,.55,.255,-.52],[2.12,.545,.235,-.50],[2.55,.515,.225,-.475],[2.82,.468,.21,-.415],[3.00,.425,.17,-.35],[3.04,.39,.145,-.31]];
+function interp(xs,ys,x){const n=xs.length;let i=0;while(i<n-2&&x>xs[i+1])i++;const h=xs[i+1]-xs[i],t=Math.max(0,Math.min(1,(x-xs[i])/h));const slope=j=>(ys[j+1]-ys[j])/(xs[j+1]-xs[j]);const tangent=j=>{if(j===0)return slope(0);if(j===n-1)return slope(n-2);const a=slope(j-1),b=slope(j);return a*b<=0?0:2*a*b/(a+b);};return (2*t**3-3*t*t+1)*ys[i]+(t**3-2*t*t+t)*h*tangent(i)+(-2*t**3+3*t*t)*ys[i+1]+(t**3-t*t)*h*tangent(i+1);}
+const zs=rows.map(r=>r[0]),cols=[1,2,3].map(k=>rows.map(r=>r[k]));
+export function skyhawkSkinPoint(z,u){const [w,top,bottom]=cols.map(c=>interp(zs,c,z));u=((u+6)%12+12)%12-6;
+ // Elliptical sections forward/aft, cabin shoulders and sidewalls fuller.
+ const edge=Math.max(0,Math.min(1,(z+2.0)/.85,(1.8-z)/.75)),cabin=edge*edge*(3-2*edge),theta=u*Math.PI/6,sn=Math.sin(theta),cs=Math.cos(theta),h=(top-bottom)*.5;
+ return [w*sn*(1+.62*cabin*cs*cs),(top+bottom)*.5+h*cs-.05*(top-bottom)*sn*sn,z];
+}
