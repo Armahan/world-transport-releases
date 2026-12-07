@@ -1,0 +1,8 @@
+// Small shared pool of actual detailed city actors; shared rig owns geometry/materials.
+export function createCityRigPool(T,rig,resetActor,{limit=18}={}){
+ const free=[],staging=new T.Group();
+ function acquire(parent){const actor=free.pop()||rig.createStanding(parent);if(actor.root.parent!==parent)parent.add(actor.root);return actor;}
+ function release(actor){resetActor(actor);actor.root.removeFromParent();if(free.length<limit)free.push(actor);}
+ async function prewarm(count=12,yieldFrame=()=>Promise.resolve()){for(let i=free.length;i<Math.min(limit,count);i++){const actor=rig.createStanding(staging);release(actor);if(i%2===1)await yieldFrame();}return free.length;}
+ return {acquire,release,prewarm,get size(){return free.length}};
+}
