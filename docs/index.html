@@ -30,7 +30,7 @@
 <div class="downloads">
 <article class="platform" data-platform="mac"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="17" rx="2"/><path d="M3 26h26l2-4H1z"/></svg></div><span class="tag" id="status-mac">Checking…</span></div><h3>macOS</h3><p>Ventura 13 and later, subject to hardware compatibility. Two architectures.</p><div class="download-list"><div id="mac-arm64" class="download pending"><div><strong>Apple Silicon</strong><small>.dmg · M1 and later</small></div><span class="arr">—</span></div><div id="mac-x64" class="download pending"><div><strong>Intel</strong><small>.dmg · x64</small></div><span class="arr">—</span></div></div></article>
 <article class="platform" data-platform="win"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m3 6 12-2v12H3zm15-2 11-2v14H18zM3 19h12v10L3 27zm15 0h11v12l-11-2z"/></svg></div><span class="tag" id="status-win">Checking…</span></div><h3>Windows</h3><p>64-bit PC. Compatibility and minimum requirements will be confirmed during the beta.</p><div class="download-list"><div id="win-x64" class="download pending"><div><strong>Windows x64</strong><small>.exe installer</small></div><span class="arr">—</span></div></div></article>
-<article class="platform" data-platform="android"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 5h6M14 26h4"/></svg></div><span class="tag" id="status-android">Checking…</span></div><h3>Android</h3><p>The Android beta is available, with touch controls, landscape mode and cross-platform play. Development-signed APK; install over the previous beta to keep your saves.</p><div class="download-list"><div id="android" class="download pending"><div><strong>Android</strong><small>.apk application</small></div><span class="arr">—</span></div></div></article>
+<article class="platform" data-platform="android"><div class="platform-top"><div class="platform-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 5h6M14 26h4"/></svg></div><span class="tag" id="status-android">Unavailable</span></div><h3>Android</h3><p>Android downloads are temporarily suspended while development focuses on Windows and macOS. The Android beta will return after a future update.</p><div class="download-list"><div id="android" class="download pending" aria-disabled="true"><div><strong>Android</strong><small>Temporarily unavailable</small></div><span class="arr">—</span></div></div></article>
 </div>
 <div class="statusline"><span id="release-status" role="status" aria-live="polite">Looking for published installers…</span><a href="https://github.com/Armahan/world-transport-releases/releases">All releases on GitHub ↗</a></div><noscript><p class="muted">JavaScript is disabled: find the installers directly in GitHub Releases.</p></noscript>
 </div></section>
@@ -74,7 +74,8 @@ const french={
   ".dmg · M1 and later": ".dmg · M1 et générations suivantes",
   "64-bit PC. Compatibility and minimum requirements will be confirmed during the beta.": "PC 64 bits. Compatibilité et configuration minimale à confirmer lors de la bêta.",
   ".exe installer": "Installateur .exe",
-  "The Android beta is available, with touch controls, landscape mode and cross-platform play. Development-signed APK; install over the previous beta to keep your saves.": "La bêta Android est disponible, avec commandes tactiles, mode paysage et jeu multiplateforme. APK signé avec une clé de développement ; installez-le par-dessus la bêta précédente pour conserver vos sauvegardes.",
+  "Android downloads are temporarily suspended while development focuses on Windows and macOS. The Android beta will return after a future update.": "Les téléchargements Android sont temporairement suspendus afin de privilégier Windows et macOS. La bêta Android reviendra après une prochaine mise à jour.",
+  "Temporarily unavailable": "Temporairement indisponible",
   ".apk application": "Application .apk",
   "Looking for published installers…": "Recherche des installateurs publiés…",
   "All releases on GitHub ↗": "Toutes les versions sur GitHub ↗",
@@ -120,7 +121,7 @@ const dynamic={
  unknown:['Not verified','Non vérifié'],updated:['Official downloads updated from GitHub.','Téléchargements officiels actualisés depuis GitHub.'],
  empty:['No matching installer has been published yet. Check back soon.','Aucun installateur correspondant n’est encore publié. Revenez prochainement.'],
  failed:['Could not verify availability. Please check GitHub Releases directly.','Impossible de vérifier les disponibilités. Consultez directement les versions GitHub.'],
- beta:['Beta','Bêta'],unit:['MiB','Mio']
+ unavailable:['Unavailable','Indisponible'],beta:['Beta','Bêta'],unit:['MiB','Mio']
 };
 function detectLanguage(languages){for(const value of languages||[]){const primary=String(value).toLowerCase().split(/[-_]/)[0];if(primary==='en'||primary==='fr')return primary;}return 'en';}
 let lang='en',releasePhase='checking',matches=new Map();
@@ -144,7 +145,7 @@ const specs=[
  {id:'mac-arm64',group:'mac',label:'Apple Silicon',match:n=>/^world[-_ ]transport[-_ ].*[-_]mac[-_](?:arm64|aarch64)\.dmg$/i.test(n)},
  {id:'mac-x64',group:'mac',label:'Intel',match:n=>/^world[-_ ]transport[-_ ].*[-_]mac[-_](?:x64|x86_64)\.dmg$/i.test(n)},
  {id:'win-x64',group:'win',label:'Windows x64',match:n=>/^world[-_ ]transport[-_ ].*[-_](?:win|windows)[-_]x64\.exe$/i.test(n)},
- {id:'android',group:'android',label:'Android',match:n=>/^world[-_ ]transport[-_ ].*\.apk$/i.test(n)&&!/(?:debug|unsigned)/i.test(n)}
+ // Android downloads intentionally paused by the owner.
 ];
 const el=id=>document.getElementById(id);
 function size(n){return Number.isFinite(n)&&n>=0?new Intl.NumberFormat(lang==='fr'?'fr-FR':'en-US',{maximumFractionDigits:1}).format(n/1048576)+' '+t('unit'):''}
@@ -154,6 +155,7 @@ function renderReleases(){
  for(const {spec,asset,release} of matches.values())fill(spec,asset,release);
  for(const group of ['mac','win','android']){
   const status=el('status-'+group),expected=specs.filter(s=>s.group===group),count=expected.filter(s=>matches.has(s.id)).length;
+  if(group==='android'){status.textContent=t('unavailable');status.classList.remove('ready');continue;}
   status.textContent=t(releasePhase==='checking'?'checking':releasePhase==='failed'?'unknown':count?(count===expected.length?'ready':'partial'):'soon');
   status.classList.toggle('ready',count>0);
  }
