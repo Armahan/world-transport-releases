@@ -1,0 +1,26 @@
+// Reliable snapshots: transmit only new player sequences; retry individual batches on backpressure.
+const encoder=new TextEncoder(),size=s=>encoder.encode(s).length;
+export function sendFreshSnapshots(room,players,send,now=Date.now()){
+ const live=new Set(players.map(p=>p.id)),bytes=new Map();
+ const message=rows=>({type:'snapshot',world:room.version,players:rows});
+ const overhead=size(JSON.stringify(message([])));
+ const rowSize=p=>{if(!bytes.has(p))bytes.set(p,size(JSON.stringify(p)));return bytes.get(p);};
+ for(const peer of room){
+  if(peer===room.host||peer.readyState!==1||peer.bufferedAmount>=32768)continue;
+  if(peer.snapshotWorld!==room.version){peer.snapshotWorld=room.version;peer.snapshotSequences=new Map();peer.snapshotRefreshAt=-Infinity;peer.snapshotCursor=null;}
+  const seen=peer.snapshotSequences;
+  if(now-peer.snapshotRefreshAt>=2000){seen.clear();peer.snapshotRefreshAt=now;}
+  for(const id of seen.keys())if(!live.has(id))seen.delete(id);
+  const start=(players.findIndex(p=>p.id===peer.snapshotCursor)+1)%Math.max(1,players.length);
+  let chunk=[],length=overhead;
+  const flush=()=>{if(!chunk.length)return true;if(send(peer,message(chunk))===false)return false;for(const p of chunk)seen.set(p.id,p.seq);peer.snapshotCursor=chunk[chunk.length-1].id;chunk=[];length=overhead;return true;};
+  let blocked=false;
+  for(let i=0;i<players.length;i++){
+   const p=players[(start+i)%players.length];if(p.id===peer.id||seen.get(p.id)===p.seq)continue;
+   const n=rowSize(p);
+   if(chunk.length&&length+1+n>28000){if(!flush()){blocked=true;break;}}
+   length+=n+(chunk.length?1:0);chunk.push(p);
+  }
+  if(!blocked)flush();
+ }
+}
