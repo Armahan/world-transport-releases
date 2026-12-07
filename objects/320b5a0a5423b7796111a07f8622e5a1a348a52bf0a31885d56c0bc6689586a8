@@ -1,0 +1,2 @@
+import {parseRunways,parseNavaidsCSV} from './airport-search.js?v=474';
+self.onmessage=({data})=>{try{const rows=data.kind==='navaids'?parseNavaidsCSV(data.text):parseRunways(data.text);self.postMessage({ok:true,rows})}catch(e){self.postMessage({ok:false,error:String(e?.message||e)})}};
