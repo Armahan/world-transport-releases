@@ -1,0 +1,44 @@
+// Shared event geometry. Presentation only: never changes actor positions or contact eligibility.
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+export const impossibleVisual=e=>['shadow','window','cameraOnly'].includes(e);
+export function shadowPose(e,age){
+ if(!e||!Number.isFinite(age)||age<e.at||age>=e.until)return null;
+ const t=clamp((age-e.at)/(e.until-e.at)),angle=(e.serial*2.399963229728653)% (Math.PI*2),travel=(t-.5)*1.8;
+ const opacity=.65*clamp(Math.min(t*9,(1-t)*7));
+ return {x:e.x+Math.sin(angle)*travel,z:e.z+Math.cos(angle)*travel,yaw:angle+.55*Math.sin(t*Math.PI),opacity};
+}
+export function shadowGroundValid(point,env){
+ if(!point||![point.x,point.y,point.z].every(Number.isFinite))return false;
+ for(const [dx,dz] of [[0,0],[1.8,0],[-1.8,0],[0,1.8],[0,-1.8],[1.2,1.2],[-1.2,1.2],[1.2,-1.2],[-1.2,-1.2]]){
+  const x=point.x+dx,z=point.z+dz,y=env.ground(x,z);if(!Number.isFinite(y)||Math.abs(y-point.y)>.65||env.blocked(x,z,y)||env.water(x,z))return false;
+ }return true;
+}
+export function cameraScenePoint(origin,env){
+ if(!origin||![origin.x,origin.y,origin.z,origin.heading,origin.pitch].every(Number.isFinite))return null;
+ const yaw=origin.heading,pitch=origin.pitch,vertical=origin.verticalFov||.6;
+ for(const d of [5,8,3.8,11]){const x=origin.x+Math.sin(yaw)*d,z=origin.z+Math.cos(yaw)*d,y=env.ground(x,z);if(!Number.isFinite(y)||env.blocked(x,z,y)||env.water(x,z)||Math.abs(y+1-origin.y)>d*1.6)continue;
+ const target={effect:'cameraOnly',x,y:y+1,z};if(Math.abs(Math.atan2(target.y-origin.y,d)-pitch)>vertical*.78||env.occluded?.(origin,target))continue;return target;
+ }return null;
+}
+// A terrain-following dark silhouette, not a light or a second actor. A single tiny mesh per active shadow.
+export function createIndependentShadow(T,scene,env){
+ const canvas=document.createElement('canvas');canvas.width=128;canvas.height=256;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,128,256);ctx.fillStyle='#16171b';ctx.beginPath();ctx.ellipse(64,29,18,24,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(48,52);ctx.lineTo(27,65);ctx.lineTo(13,135);ctx.lineTo(26,144);ctx.lineTo(45,99);ctx.lineTo(43,155);ctx.lineTo(33,241);ctx.lineTo(50,248);ctx.lineTo(65,171);ctx.lineTo(78,245);ctx.lineTo(94,238);ctx.lineTo(84,150);ctx.lineTo(82,98);ctx.lineTo(104,145);ctx.lineTo(117,135);ctx.lineTo(99,66);ctx.lineTo(78,52);ctx.closePath();ctx.fill();
+ const tex=new T.CanvasTexture(canvas),geo=new T.PlaneGeometry(.92,2.1,3,7),mat=new T.MeshBasicMaterial({map:tex,color:0x141418,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,toneMapped:false,side:T.DoubleSide});
+ const mesh=new T.Mesh(geo,mat);mesh.visible=false;mesh.frustumCulled=false;mesh.renderOrder=3;scene.add(mesh);const coords=geo.attributes.position,base=coords.array.slice();let last=-Infinity,valid=false;
+ function hide(){mesh.visible=false;}
+ function update(e,age){const p=shadowPose(e,age);if(!p){hide();return false;}if(age-last>=.075||age<last){last=age;valid=true;const cs=Math.cos(p.yaw),sn=Math.sin(p.yaw);for(let i=0;i<coords.count;i++){const u=base[i*3],v=base[i*3+1],x=p.x+u*cs+v*sn,z=p.z-u*sn+v*cs,y=env.ground(x,z);if(!Number.isFinite(y)||Math.abs(y-e.y)>.75||env.water(x,z)){valid=false;break;}coords.setXYZ(i,x,y+.035,z);}if(valid){coords.needsUpdate=true;geo.computeBoundingSphere();}}
+ mesh.visible=valid&&p.opacity>.015;mat.opacity=p.opacity;return mesh.visible;}
+ return {update,hide,dispose(){mesh.removeFromParent();geo.dispose();mat.dispose();tex.dispose();}};
+}
+
+// Pure bounded pose and visibility envelopes; no additional actor, camera override or physics state.
+export function manifestationPose(effect,elapsed,span,serial=0){
+ if(!['behind','window','cabin','cameraOnly'].includes(effect)||!Number.isFinite(elapsed)||!Number.isFinite(span)||span<=0||elapsed<0||elapsed>=span)return null;
+ const u=clamp(elapsed/span),side=serial%2===0?1:-1,alpha=clamp(Math.min(elapsed/.065,(span-elapsed)/.10)),snap=Math.pow(Math.sin(Math.PI*u),10);
+ const style=effect==='window'?'window':effect==='cabin'?'cabin':effect==='behind'?'behind':'optical';
+ return {style,alpha,side,snap,progress:u};
+}
+export function spectralGesture(time,phase,speed,seed){
+ const t=Math.max(0,Number.isFinite(time)?time:0),r=clamp(seed),period=3.1+r*2.7,u=(t+r*period)%period/period,held=u>.32&&u<.68,jerk=Math.pow(Math.sin(Math.PI*u),18),side=r<.5?-1:1;
+ return {held:held&&speed<.25&&phase!=='hunt',twist:side*jerk,lean:jerk*(phase==='hunt'?.16:.09)};
+}
