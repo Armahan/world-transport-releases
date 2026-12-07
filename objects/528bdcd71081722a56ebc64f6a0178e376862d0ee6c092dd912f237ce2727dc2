@@ -1,0 +1,27 @@
+// Automatic mode changes secondary work first. Manual settings and physics are untouched.
+export function createPerformanceBudget({mobile=false}={}){
+ let cpu=0,gpu=0,frame=0,count=0,last=0,over=0,under=0,level=1,scale=1,gpuAge=0;
+ return {
+  observe(cpuMs,frameMs,gpuMs){if(!(Number.isFinite(cpuMs)&&cpuMs>=0&&frameMs>0&&frameMs<2000))return;const a=count++? .05:1;cpu+=(cpuMs-cpu)*a;frame+=(frameMs-frame)*a;if(Number.isFinite(gpuMs)&&gpuMs>0){gpu+=(gpuMs-gpu)*(gpuAge>120||!gpu?1:a);gpuAge=0;}else if(++gpuAge>120)gpu=0;},
+  update(now,{enabled=true,target=60,suspended=false}={}){
+   if(!enabled){level=scale=1;over=under=0;last=now;}
+   else if(suspended){over=under=0;last=now;}
+   else if(now-last>=1000&&count>=6){last=now;const budget=1000/(Number.isFinite(target)&&target>0?target:60),pressure=Math.max(cpu,gpu,frame*.85)/budget;
+    if(pressure>1.08){over++;under=0;}else if(pressure<.88){under++;over=0;}else{over=under=0;}
+    if(pressure>2.5){if(level>(mobile?.4:.55))level=Math.max(mobile?.4:.55,level-.15);else scale=Math.max(mobile?.45:.65,scale-.08);over=0;}else if(over>=(pressure>1.75?2:3)){if(level>(mobile?.4:.55))level=Math.max(mobile?.4:.55,level-.075);else if(gpu>budget*.9||frame>budget*1.25)scale=Math.max(mobile?.45:.65,scale-(pressure>1.75?.08:.04));over=0;}
+    if(under>=8){if(scale<1)scale=Math.min(1,scale+.02);else level=Math.min(1,level+.025);under=0;}
+   }
+   return {cpuMs:cpu,gpuMs:gpu||null,frameMs:frame,level,scale,mirrorInterval:330/level,shadowInterval:100/level,secondaryInterval:66/level};
+  }
+ };
+}
+// Never wait for the GPU. Poll a bounded queue and discard disjoint/context-lost samples.
+export function createGpuTimer(gl,{sampleEvery=1}={}){
+ const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2'),pending=[];let active=null,latest=null,frame=0;
+ const clear=()=>{for(const q of pending)gl.deleteQuery(q);pending.length=0;latest=null;};
+ return {get supported(){return !!ext;},begin(){if(!ext||active||gl.isContextLost())return;try{if(pending.length&&!gl.isQuery(pending[0]))clear();if(gl.getParameter(ext.GPU_DISJOINT_EXT)){clear();return;}while(pending.length&&gl.getQueryParameter(pending[0],gl.QUERY_RESULT_AVAILABLE)){const q=pending.shift();latest=gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6;gl.deleteQuery(q);}if(++frame%Math.max(1,sampleEvery)===0&&pending.length<4){active=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,active);}}catch{if(active){try{gl.deleteQuery(active)}catch{}active=null;}clear();}},end(){if(active){try{gl.endQuery(ext.TIME_ELAPSED_EXT);pending.push(active);}catch{gl.deleteQuery(active);}active=null;}const value=latest;latest=null;return value;},dispose(){if(active){try{gl.endQuery(ext.TIME_ELAPSED_EXT);}catch{}gl.deleteQuery(active);active=null;}clear();}};
+}
+
+// requestAnimationFrame timestamps already use milliseconds.
+export function frameSampleMs(previous,now){return now-previous}
+export function inspectGraphicsAdapter(gl){try{const ext=gl.getExtension('WEBGL_debug_renderer_info'),renderer=String(gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL??gl.RENDERER)||'GPU non identifié'),vendor=String(gl.getParameter(ext?.UNMASKED_VENDOR_WEBGL??gl.VENDOR)||'');return {renderer,vendor,software:/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(renderer)}}catch{return {renderer:'GPU non identifié',vendor:'',software:false}}}

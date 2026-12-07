@@ -1,0 +1,9 @@
+// Exact nearest node in original rest pose; ties retain lowest original index.
+export function nearestCrashNode(points){
+ function build(ids,depth){if(!ids.length)return null;const axis=depth%3;ids.sort((a,b)=>points[a][axis]-points[b][axis]||a-b);const m=ids.length>>1;return {id:ids[m],axis,left:build(ids.slice(0,m),depth+1),right:build(ids.slice(m+1),depth+1)};}
+ const root=build(Array.from({length:points.length},(_,i)=>i),0);
+ return (x,y,z)=>{let best=Infinity,index=0;const visit=n=>{if(!n)return;const p=points[n.id],dx=x-p[0],dy=y-p[1],dz=z-p[2],d=dx*dx+dy*dy+dz*dz;if(d<best||d===best&&n.id<index){best=d;index=n.id;}const delta=n.axis===0?dx:n.axis===1?dy:dz;visit(delta<0?n.left:n.right);if(delta*delta<=best)visit(delta<0?n.right:n.left);};visit(root);return index;};
+}
+
+// Exact bounded nearest set, with the original stable index tie break.
+export function nearestCrashHits(points,point,limit=8){const best=[];if(limit<=0)return best;for(let i=0;i<points.length;i++){const p=points[i],d=Math.hypot(p[0]-point[0],p[1]-point[1],p[2]-point[2]);if(best.length>=limit&&d>=best[best.length-1].d)continue;let j=best.length;while(j>0&&best[j-1].d>d)j--;best.splice(j,0,{i,d});if(best.length>limit)best.pop();}return best;}
