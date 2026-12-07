@@ -1,0 +1,13 @@
+// Common seat and entry geometry: metres in aircraft local coordinates.
+export const AIR_EXIT_Z=Object.freeze([-17.2,-7,8.5,18.5]);
+export function cabinRows(){const rows=[];for(let z=-16;z<14.5;z+=.90)if(!AIR_EXIT_Z.some(d=>Math.abs(z-d)<1.02))rows.push(z);return [...rows,15,16.8];}
+export const premiumRow=z=>z>=14.9;
+export const cabinSeatXs=z=>premiumRow(z)?[-1.79,-.35,.35,1.79]:[-1.96,-1.43,-.27,.27,1.43,1.96];
+export const AIR_PASSENGER_EYES=Object.freeze(cabinRows().flatMap(z=>cabinSeatXs(z).map(x=>[x,.76,z+.13])));
+export const AIR_OBSERVER_EYES=Object.freeze([[-1.15,.84,21.34],[1.15,.84,21.34]]);
+export const AIR_COMMERCIAL_CAPACITY=AIR_PASSENGER_EYES.length;
+export const AIR_SEAT_CAPACITY=AIR_COMMERCIAL_CAPACITY+1+AIR_OBSERVER_EYES.length;
+export function airExitId(side,index){return 'HINGE_Passenger_'+(side<0?'L':'R')+'_'+index;}
+export function entryForDoor(id){const m=/^HINGE_Passenger_([LR])_([0-3])$/.exec(id||'');return m?{x:m[1]==='L'?-1.35:1.35,z:AIR_EXIT_Z[Number(m[2])]}:null;}
+export function nearestAirEntry(pos){if(!pos?.every(Number.isFinite)||pos[1]<-8||pos[1]>2)return null;let best=null;for(const [i,z] of AIR_EXIT_Z.entries())for(const side of [-1,1]){const distance=Math.hypot(pos[0]-side*2.35,pos[2]-z);if(distance<=4.2&&(!best||distance<best.distance))best={door:airExitId(side,i),distance,anchor:[side*2.35,.32,z]};}return best;}
+export function migrateAirManifest(seats){const out=[],used=new Set();for(const id of seats||[]){if(Number.isInteger(id)&&id>=0&&id<AIR_COMMERCIAL_CAPACITY&&!used.has(id)){used.add(id);out.push(id);}}const target=Math.min(AIR_COMMERCIAL_CAPACITY,(seats||[]).length);for(let i=0;out.length<target&&i<AIR_COMMERCIAL_CAPACITY;i++)if(!used.has(i))out.push(i);return out;}
