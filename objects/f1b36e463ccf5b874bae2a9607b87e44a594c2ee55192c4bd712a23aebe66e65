@@ -1,0 +1,12 @@
+// Short press controls propulsion; long press controls the electrical master.
+export const IGNITION_HOLD_MS=650;
+export function ignitionStage(s){return s.engineOn||s.starting?2:s.ignitionStage===0?0:1;}
+export function ignitionLabel(s){return (ignitionStage(s)===2?'Couper le moteur':'Démarrer le moteur')+' · maintien : contact';}
+export function ignitionCommand(s,toggle,long=false){
+ const running=!!(s.engineOn||s.starting),stage=ignitionStage(s);
+ s.ignitionDown=false;
+ if(long){if(running)toggle();s.engineOn=false;s.starting=false;s.throttle=0;s.ignitionStage=stage===0?1:0;return true;}
+ if(running){const ok=toggle();s.engineOn=false;s.starting=false;s.throttle=0;s.ignitionStage=1;return ok!==false;}
+ s.ignitionStage=1;const ok=toggle();if(ok===false)return false;s.ignitionStage=2;return true;
+}
+export function bindIgnitionPress(button,action){if(!button)return;button.title='Appui bref : moteur · maintien : contact';let start=null,hold=false;button.onpointerdown=e=>{if(e.button!==0)return;start=performance.now();hold=false;};button.onpointercancel=()=>{start=null;hold=false;};button.onpointerup=()=>{hold=start!==null&&performance.now()-start>=IGNITION_HOLD_MS;start=null;};button.onclick=e=>{const long=e.detail!==0&&hold;hold=false;start=null;action(long);};}
