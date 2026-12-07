@@ -1,0 +1,10 @@
+// Approximate decoded tile weight, not measured heap bytes. Raw disk cache is independent.
+export function vectorWeight(data){let weight=256;for(const rows of Object.values(data||{})){if(!Array.isArray(rows))continue;weight+=rows.length*320;for(const row of rows){weight+=(row?.points?.length||0)*48;for(const ring of row?.rings||[])weight+=64+ring.length*48;}}return weight;}
+export function createWeightedTileCache({maxBytes=96*1048576,maxEntries=48,weight=vectorWeight}={}){
+ const entries=new Map();let bytes=0;
+ function remove(k){const row=entries.get(k);if(!row)return false;bytes-=row.bytes;return entries.delete(k);}
+ return {get size(){return entries.size;},get estimatedBytes(){return bytes;},has:k=>entries.has(k),peek:k=>entries.get(k)?.data,get(k){const row=entries.get(k);if(!row)return undefined;entries.delete(k);entries.set(k,row);return row.data;},set(k,data){remove(k);const n=weight(data);if(!(n>=0)||n>maxBytes)return;entries.set(k,{data,bytes:n});bytes+=n;while(entries.size>maxEntries||bytes>maxBytes)remove(entries.keys().next().value);},clear(){entries.clear();bytes=0;}};
+}
+
+export function decodedElevationWeight(v){return 128+(v?.h?.byteLength||0);}
+export function terrainCacheLimits(memory=4,cores=4){const low=memory<4||cores<4,high=memory>=8&&cores>=8;return {maxBytes:(low?16:high?56:32)*1048576,maxEntries:low?64:high?220:128};}
