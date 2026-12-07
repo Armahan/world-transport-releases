@@ -1,0 +1,101 @@
+import {SKYHAWK} from './skyhawk-profile.js';
+import {drawFlightDisplay} from './aircraft-instruments.js';
+import {pickedDoor} from './vehicle-door-interaction.js';
+// Original procedural airframe; dimensions and seats share the flight profile.
+export function createSkyhawkModel(T,scene){
+ const root=new T.Group();root.name='Cessna 172S Skyhawk';root.userData.airCabin=true;root.userData.airframeId=SKYHAWK.id;scene.add(root);const owned=new Set(),mats=new Set(),textures=new Set(),doors=[],controls=[],wheels=[],yokes=[],surfaces=[],lamps=[],screens=[];
+ const material=(color,opts={})=>{const m=new T.MeshStandardMaterial({color,roughness:.72,...opts});mats.add(m);return m;};
+ const paint=material(0xf3eee1),blue=material(0x173b60),trim=material(0x29343b),metal=material(0x9ca6aa,{metalness:.65,roughness:.34}),rubber=material(0x1b2024),cream=material(0xdac6a5),seat=material(0xd7b58b),insert=material(0x233d53),stitch=material(0xc5ac87),glass=material(0x789bac,{transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide}),red=material(0xc33c37),green=material(0x3aa75b),white=material(0xfff9df),black=material(0x10191d);
+ for(const [m,zone] of [[paint,'primary'],[blue,'secondary']]){m.userData.garagePaint=true;m.userData.paintZone=zone;}const boxGeo=new T.BoxGeometry(1,1,1),sphereGeo=new T.SphereGeometry(1,20,12),cylinderGeo=new T.CylinderGeometry(1,1,1,20),torusGeo=new T.TorusGeometry(1,.17,8,24);for(const g of [boxGeo,sphereGeo,cylinderGeo,torusGeo])owned.add(g);
+ function group(name,parent=root,x=0,y=0,z=0){const g=new T.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;}
+ function mesh(name,geo,mat,parent,x=0,y=0,z=0,sx=1,sy=1,sz=1){const m=new T.Mesh(geo,mat);m.name=name;m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=!mat.transparent;m.receiveShadow=true;parent.add(m);return m;}
+ const box=(n,m,p,x,y,z,w,h,d)=>mesh(n,boxGeo,m,p,x,y,z,w,h,d),ell=(n,m,p,x,y,z,w,h,d)=>mesh(n,sphereGeo,m,p,x,y,z,w,h,d);
+ function rod(n,m,p,a,b,r1=.025,r2=r1){const u=new T.Vector3(...a),v=new T.Vector3(...b),d=v.clone().sub(u),g=r1===r2?cylinderGeo:new T.CylinderGeometry(r2,r1,1,12);if(g!==cylinderGeo)owned.add(g);const q=mesh(n,g,m,p,...u.add(v).multiplyScalar(.5).toArray(),r1===r2?r1:1,d.length(),r1===r2?r1:1);q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return q;}
+ function faces(n,m,parent,verts,indices){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts.flat(),3));g.setIndex(indices);g.computeVertexNormals();owned.add(g);return mesh(n,g,m,parent);}
+ function quad(n,m,p,a,b,c,d){return faces(n,m,p,[a,b,c,d],[0,1,2,0,2,3]);}
+ // Fuselage: lofted cowling and aft cone; cabin has real window and door apertures.
+ const shell=group('Fuselage');const doublePaint=material(0xf3eee1,{side:T.DoubleSide}),doubleBlue=material(0x173b60,{side:T.DoubleSide});for(const [m,zone] of [[doublePaint,'primary'],[doubleBlue,'secondary']]){m.userData.garagePaint=true;m.userData.paintZone=zone;}
+ function loft(n,rows,mat,skip=()=>false){const v=[],idx=[],N=24;for(const [z,c,w,h] of rows)for(let j=0;j<N;j++){const a=j*Math.PI*2/N;v.push([Math.sin(a)*w,c+Math.cos(a)*h,z]);}for(let i=0;i<rows.length-1;i++)for(let j=0;j<N;j++){if(skip(i,j,N))continue;const a=i*N+j,b=i*N+(j+1)%N,c=a+N,d=b+N;idx.push(a,c,b,b,c,d);}return faces(n,mat,shell,v,idx);}
+ loft('Engine cowling',[[3.02,-.08,.22,.29],[2.78,-.07,.42,.45],[2.15,-.05,.51,.51],[1.35,-.06,.54,.48]],doublePaint);
+ loft('Windshield lower nose transition',[[1.35,-.04,.54,.50],[.96,-.01,.55,.72]],doublePaint,(i,j)=>j<5||j>18);
+ loft('Windshield glazing',[[1.35,-.04,.54,.50],[.96,-.01,.55,.72]],glass,(i,j)=>j>=5&&j<=18);
+ loft('Cabin roof and sill',[[.96,-.01,.55,.72],[-.12,-.01,.55,.72],[-.95,-.01,.52,.65],[-1.60,-.04,.43,.48]],doublePaint,(i,j)=>j>=3&&j<=8||j>=15&&j<=20);
+ loft('Tapered rear fuselage',[[-1.60,-.04,.43,.48],[-2.2,-.01,.34,.36],[-3.2,.01,.21,.23],[-4.3,.09,.10,.13],[-4.95,.10,.025,.035]],doublePaint);
+ for(const side of [-1,1]){
+  const x=side*.545,front=.96,back=-.12,top=.54,bottom=-.48,mid=.06;
+  // Actual opening beneath the high wing; door includes a separate transparent window.
+  const hinge=group('HINGE_Passenger_'+(side<0?'L':'R')+'_0',root,x,0,front);
+  const a=0,b=back-front;
+  quad('Door lower aluminium skin',doublePaint,hinge,[0,bottom,a],[0,bottom,b],[0,mid,b],[0,mid,a]);
+  quad('Door window',glass,hinge,[0,mid,a-.065],[0,mid,b+.065],[0,top-.045,b+.065],[0,top-.045,a-.065]);
+  for(const z of [a,b])box('Door frame',paint,hinge,0,(top+bottom)/2,z,.034,top-bottom,.055);
+  box('Window top rail',paint,hinge,0,top,(a+b)/2,.035,.065,Math.abs(b));box('Window sill',cream,hinge,-side*.025,mid,(a+b)/2,.055,.07,Math.abs(b));
+  box('Door armrest',insert,hinge,-side*.07,-.09,-.48,.10,.07,.45);box('Exterior door handle',metal,hinge,side*.025,-.04,-.83,.04,.034,.14);box('Interior latch',metal,hinge,-side*.064,-.035,-.79,.035,.04,.10);
+  box('Blue door stripe',blue,hinge,side*.004,-.18,(a+b)/2,.012,.085,Math.abs(b)-.04);
+  const doorId=hinge.name;doors.push({name:doorId,id:doorId,hinge,g:hinge,side});
+  quad('Rear quarter glazing',glass,root,[x,mid,-.16],[side*.48,mid,-1.03],[side*.48,.42,-1.03],[x,.52,-.16]);
+  quad('Rear quarter lower skin',doublePaint,root,[x,-.48,-.16],[side*.43,-.38,-1.60],[side*.43,mid,-1.60],[x,mid,-.16]);
+  quad('Rear window taper panel',doublePaint,root,[side*.48,mid,-1.03],[side*.43,mid,-1.60],[side*.43,.36,-1.60],[side*.48,.42,-1.03]);
+  rod('Windshield pillar',paint,root,[side*.53,.04,1.35],[side*.54,.64,.96],.034);rod('Cabin rear pillar',paint,root,[x,-.49,-.13],[x,.60,-.13],.035);
+  quad('Blue fuselage ribbon',doubleBlue,root,[side*.51,-.14,2.13],[side*.54,-.14,1.35],[side*.54,-.23,1.35],[side*.51,-.23,2.13]);
+  quad('Tail blue ribbon',doubleBlue,root,[side*.43,-.12,-1.60],[side*.12,.05,-4.25],[side*.12,-.02,-4.25],[side*.43,-.25,-1.60]);
+  for(let i=0;i<8;i++)ell('Cowling fastener',metal,root,side*(.43+.06*i/8),-.04,2.65-i*.15,.009,.009,.009);
+  ell('Cowling air inlet',black,root,side*.18,.015,2.93,.105,.065,.09);
+  rod('Exhaust stack',metal,root,[side*.17,-.41,2.04],[side*.21,-.66,1.94],.043);
+ }
+ rod('Windshield centre post',paint,root,[0,.45,1.35],[0,.72,.96],.022);
+ box('Cabin floor',cream,root,0,-.50,-.29,1.02,.045,2.65);box('Carpet',insert,root,0,-.472,-.29,.94,.012,2.54);
+ box('Aft luggage deck',insert,root,0,-.36,-1.27,.74,.08,.56);
+ // High-wing airfoil, independently hinged flap and aileron.
+ function airfoil(n,p,rows,mat=paint){const v=[],idx=[],N=20;for(const [x,y,z,chord] of rows)for(let i=0;i<N;i++){const a=i*Math.PI*2/N,t=(1-Math.cos(a))/2,th=.12*(.2969*Math.sqrt(t)-.126*t-.3516*t*t+.2843*t**3-.1036*t**4)*5;v.push([x,y+Math.sign(Math.sin(a))*th*chord+.018*Math.sin(Math.PI*t)*chord,z-t*chord]);}for(let j=0;j<rows.length-1;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N;idx.push(a,b,a+N,b,b+N,a+N);}for(const j of [0,rows.length-1])for(let i=1;i<N-1;i++)idx.push(j*N,j*N+i,j*N+i+1);return faces(n,mat,p,v,idx);}
+ for(const side of [-1,1]){
+  airfoil('Wing '+side,root,[[side*.48,.72,1.04,1.14],[side*3.2,.74,1.04,1.13],[side*5.35,.76,.98,.91],[side*5.5,.75,.91,.77]],doublePaint);
+  for(const [name,x0,x1] of [['flap',.60,3.0],['aileron',3.08,5.40]]){const g=group(name+' '+side,root,side*x0,.72,-.09);airfoil(name,g,[[0,0,0,.40],[side*(x1-x0),.02,.02,.34]],doublePaint);surfaces.push({g,name,side});for(let i=0;i<5;i++)box('Hinge',metal,g,side*(x1-x0)*(i+.5)/5,0,.004,.045,.025,.035);}
+  rod('Lift strut',paint,root,[side*.52,-.39,.24],[side*3.22,.69,.32],.039,.028);rod('Strut mounting bracket',metal,root,[side*.49,-.37,.19],[side*.63,-.32,.24],.046);
+  ell('Fuel filler cap',metal,root,side*1.52,.83,.44,.065,.01,.065);
+  const l=ell('Wing navigation light',side<0?red:green,root,side*5.48,.75,.88,.065,.036,.10);lamps.push({mesh:l,key:'nav'});
+  const st=ell('Wing strobe',white,root,side*5.49,.74,.23,.041,.035,.07);lamps.push({mesh:st,key:'strobe'});
+  box('Landing light lens',glass,root,side*2.7,.74,1.04,.21,.065,.028);
+  airfoil('Horizontal stabilizer',root,[[side*.04,.12,-3.65,.78],[side*1.54,.15,-3.83,.52]],doublePaint);
+  const e=group('Elevator '+side,root,side*.03,.12,-4.15);airfoil('Elevator',e,[[0,0,0,.50],[side*1.5,.025,-.10,.35]],doublePaint);surfaces.push({g:e,name:'elevator',side});
+ }
+ const fin=faces('Swept vertical fin',doublePaint,root,[[0,.13,-3.35],[0,1.54,-4.25],[0,1.48,-4.59],[0,.14,-4.74]],[0,1,2,0,2,3]);
+ const rud=group('Rudder',root,0,.14,-4.48);faces('Rudder skin',doubleBlue,rud,[[0,0,0],[0,1.34,-.11],[0,1.29,-.34],[0,0,-.47]],[0,1,2,0,2,3]);surfaces.push({g:rud,name:'rudder'});
+ lamps.push({mesh:ell('Tail beacon',red,root,0,1.54,-4.38,.05,.025,.06),key:'beacon'});rod('VHF antenna',metal,root,[0,.72,-.65],[0,.99,-.92],.007);
+ // Fixed tricycle gear with actual wheel pivots and suspension movement.
+ for(const [i,g] of SKYHAWK.gear.entries()){const [x,y,z]=g.p,r=g.r,p=group('Landing gear '+i,root,x,y+r,z),top=i===0?[0,-.48,2.01]:[x*.49,-.39,z+.17];const strut=rod(i===0?'Nose oleo':'Spring steel main leg',metal,root,top,[x,y+r,z],i===0?.033:.043);const spin=group('Wheel axle',p);const tire=mesh('Tire',torusGeo,rubber,spin,0,0,0,r*.85,r*.85,r*.66);tire.rotation.y=Math.PI/2;const hub=mesh('Wheel hub',cylinderGeo,metal,spin,0,0,0,r*.50,.13,r*.50);hub.rotation.z=Math.PI/2;for(const side of [-1,1])ell('Axle cap',metal,spin,side*.075,0,0,.027,.055,.055);wheels.push({p,spin,strut,base:y+r,index:i});}
+ const prop=group('Fixed-pitch propeller',root,0,-.06,3.08);ell('Spinner',metal,prop,0,0,.12,.13,.13,.25);
+ for(const side of [-1,1]){const blade=group('Propeller blade',prop,0,side*.47,0);blade.rotation.z=side*.10;ell('Twisted blade',trim,blade,0,0,0,.089,.49,.024);box('White blade tip',white,blade,0,side*.40,0,.105,.06,.035);box('Red blade tip',red,blade,0,side*.34,0,.10,.025,.037);}
+ // Four upholstered seats, actual footwell, cabin trim and baggage space.
+ for(const [i,pos] of [SKYHAWK.pilotEye,...SKYHAWK.passengerEyes].entries()){const [x,,z]=pos,p=group('Seat '+i,root,x,-.32,z-.07);ell('Seat base',seat,p,0,.015,0,.215,.085,.24);ell('Seat insert',insert,p,0,.055,0,.145,.045,.19);const back=group('Backrest',p,0,.24,-.20);back.rotation.x=-.13;ell('Upholstered back',seat,back,0,0,0,.215,.29,.085);ell('Centre quilting',insert,back,0,0,.052,.15,.22,.036);ell('Headrest',seat,back,0,.29,-.01,.14,.095,.064);for(const t of [-1,1]){rod('Seat rail',metal,p,[t*.15,-.15,-.24],[t*.15,-.15,.22],.017);rod('Seat belt',trim,back,[t*.19,.22,.071],[t*.04,-.21,.087],.014);for(let j=0;j<5;j++)rod('Upholstery stitch',stitch,back,[t*.13,-.17+j*.07,.073],[0,-.135+j*.07,.087],.0025);}box('Buckle',metal,p,.16,.085,.03,.052,.023,.043);}
+ const panel=group('Glass cockpit',root,0,.08,1.10);
+ box('Instrument panel',trim,panel,0,.10,0,1.02,.42,.10);ell('Rounded glare shield',black,panel,0,.31,-.025,.51,.055,.09);
+ const makeScreen=(kind,x)=>{const canvas=typeof document!=='undefined'?document.createElement('canvas'):null;let m=black;if(canvas){canvas.width=640;canvas.height=480;const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;textures.add(tex);m=material(0xffffff,{map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.42});screens.push({kind,canvas,tex});}box(kind+' bezel',black,panel,x,.145,-.057,.37,.275,.032);const face=mesh(kind+' screen',new T.PlaneGeometry(.31,.233),m,panel,x,.15,-.078);owned.add(face.geometry);face.rotation.y=Math.PI;for(let i=0;i<7;i++)box('Softkey',trim,panel,x-.139+i*.046,.016,-.083,.028,.012,.015);for(const s of [-1,1])for(let i=0;i<5;i++)box('Avionics key',metal,panel,x+s*.169,.061+i*.043,-.082,.014,.016,.013);};
+ makeScreen('PFD',-.25);makeScreen('ND',.25);
+ for(let i=0;i<3;i++){const x=(i-1)*.095;const dial=mesh('Standby instrument',cylinderGeo,black,panel,x,-.043,-.075,.037,.021,.037);dial.rotation.x=Math.PI/2;rod('Instrument needle',white,panel,[x,-.043,-.089],[x+.017,-.024,-.089],.0025);}
+ function button(id,x,y,mat,kind='toggle'){const g=group(id,panel,x,y,-.089),b=box(id,mat,g,0,0,0,.026,.031,.023);b.userData.control=id;controls.push({id,g,b,kind});return g;}
+ for(let i=0;i<10;i++)button(['battery','generator','pump','nav','beacon','strobe','landing','taxi','cabin','cockpit'][i],-.44+i*.038,-.135,i===0?red:metal);
+ const throttle=button('throttle',.13,-.147,black,'axis'),mixture=button('mixture',.22,-.147,red,'axis'),flap=button('flaps',.34,-.13,white,'axis');button('parking',-.42,-.19,black);
+ for(const side of [-1,1]){const g=group('Control yoke '+side,root,side*.26,.08,.89);rod('Yoke shaft',metal,g,[0,0,0],[0,0,-.17],.026);const grip=group('Yoke grip',g,0,0,-.17);rod('Yoke crossbar',black,grip,[-.14,-.045,0],[.14,-.045,0],.025);for(const hand of [-1,1]){rod('Yoke handle',black,grip,[hand*.14,-.045,0],[hand*.145,.085,0],.027);ell('Yoke grip cap',trim,grip,hand*.145,.088,0,.03,.025,.025);}box('Yoke hub',trim,grip,0,-.02,-.015,.095,.075,.04);yokes.push({g,grip,side});for(const dx of [-.072,.072]){const pedal=box('Rudder pedal',rubber,root,side*.26+dx,-.34,1.27,.115,.15,.042);pedal.rotation.x=-.28;for(let j=0;j<4;j++)box('Pedal tread',metal,pedal,0,-.06+j*.04,-.024,.084,.008,.004);}}
+ box('Center pedestal',trim,root,0,-.31,.91,.15,.30,.28);box('Fuel selector',metal,root,0,-.14,.91,.055,.025,.055);box('Overhead console',cream,root,0,.64,.32,.23,.065,.27);lamps.push({mesh:box('Cabin light',white,root,0,.60,.25,.12,.018,.08),key:'cabin'});
+ for(const l of lamps){l.mesh.material=l.mesh.material.clone();mats.add(l.mesh.material);}
+ let phase=0,lastScreen=-Infinity,disposed=false,skin=null,lastCrash=null;const sources=[];root.traverse(o=>{if(o.isMesh)sources.push(o)});const raycaster=new T.Raycaster(),vec=new T.Vector3(),inv=new T.Matrix4();
+ function clearSkin(){if(!skin)return;for(const b of skin.bindings){b.source.visible=b.visible;b.mesh.geometry.dispose();b.mesh.removeFromParent();}skin.group.removeFromParent();skin=null;lastCrash=null;}
+ function buildSkin(crash){const group=new T.Group();group.name='Physical Skyhawk wreck skin';const bindings=[];root.updateWorldMatrix(true,true);const inverse=root.matrixWorld.clone().invert();for(const source of sources){if(!source.geometry?.attributes.position||!source.visible)continue;const rel=inverse.clone().multiply(source.matrixWorld),geo=source.geometry.clone();geo.applyMatrix4(rel);const a=geo.attributes.position,base=Float32Array.from(a.array),node=new Uint16Array(a.count);for(let i=0;i<a.count;i++){let best=Infinity,index=0;const x=a.getX(i),y=a.getY(i),z=a.getZ(i);for(let j=0;j<crash.rest.length;j++){const p=crash.rest[j],d=(x-p[0])**2+(y-p[1])**2+(z-p[2])**2;if(d<best){best=d;index=j;}}node[i]=index;}const m=new T.Mesh(geo,source.material);m.name=source.name+' · wreck';m.castShadow=source.castShadow;m.receiveShadow=true;m.frustumCulled=false;group.add(m);bindings.push({source,mesh:m,base,node,visible:source.visible,index:geo.index?Array.from(geo.index.array):null});source.visible=false;}root.add(group);skin={group,bindings,revision:-1,last:-Infinity};}
+ function updateSkin(s,now){const crash=s.crash;if(!crash?.rest?.length)return;if(lastCrash!==crash){clearSkin();buildSkin(crash);lastCrash=crash;}if(!skin||now-skin.last<65&&skin.revision===crash.revision)return;skin.last=now;root.updateWorldMatrix(true,false);inv.copy(root.matrixWorld).invert();const nodes=crash.pos.map(p=>new T.Vector3(...p).applyMatrix4(inv));const changed=skin.revision!==crash.revision;for(const b of skin.bindings){const a=b.mesh.geometry.attributes.position;for(let i=0;i<a.count;i++){const j=b.node[i],p=crash.rest[j],q=nodes[j];a.setXYZ(i,b.base[i*3]+q.x-p[0],b.base[i*3+1]+q.y-p[1],b.base[i*3+2]+q.z-p[2]);}a.needsUpdate=true;if(changed&&b.index&&crash.groups){const ix=[];for(let i=0;i<b.index.length;i+=3){const [a,c,d]=b.index.slice(i,i+3),g=crash.groups[b.node[a]];if(g===crash.groups[b.node[c]]&&g===crash.groups[b.node[d]])ix.push(a,c,d);}b.mesh.geometry.setIndex(ix);}b.mesh.geometry.computeVertexNormals();b.mesh.geometry.computeBoundingSphere();}skin.revision=crash.revision;}
+ function cabinTransform(z){if(!lastCrash)return new T.Matrix4();let j=0,best=Infinity;for(let i=0;i<lastCrash.rest.length;i++){const p=lastCrash.rest[i],d=p[0]**2+p[1]**2+(p[2]-z)**2;if(d<best){best=d;j=i;}}const p=lastCrash.rest[j],q=root.worldToLocal(new T.Vector3(...lastCrash.pos[j]));return new T.Matrix4().makeTranslation(q.x-p[0],q.y-p[1],q.z-p[2]);}
+ function cabinVelocity(z){if(!lastCrash)return null;let j=0,best=Infinity;for(let i=0;i<lastCrash.rest.length;i++){const p=lastCrash.rest[i],d=p[0]**2+p[1]**2+(p[2]-z)**2;if(d<best){best=d;j=i;}}return lastCrash.vel[j];}
+ function wreckRay(origin,direction,max=12,walkable=false){if(!skin)return null;raycaster.set(origin,direction);raycaster.far=max;const hits=raycaster.intersectObject(skin.group,true);for(const h of hits){const normal=h.face?.normal?.clone().transformDirection(h.object.matrixWorld);if(normal&&(!walkable||normal.y>.45))return {...h,normal};}return null;}
+ function reset(){clearSkin();root.visible=true;phase=0;prop.rotation.z=0;for(const d of doors){d.hinge.rotation.y=0;d.hinge.visible=true;}for(const w of wheels){w.p.position.y=w.base;w.spin.rotation.x=0;}}
+ function update(s,dt=0,now=0){if(disposed||!s)return;root.position.fromArray(s.p);root.quaternion.fromArray(s.q);if(s.crash){updateSkin(s,now);return;}else if(skin)clearSkin();const c=s.controls||{},rpm=(s.engines?.[0]?.n||0)*SKYHAWK.maxRPM;phase=(phase+Math.max(0,dt)*rpm*Math.PI/30)%(Math.PI*2);prop.rotation.z=phase;
+  for(const d of doors){const angle=s.aircraftDoorAngles?.[d.id]??(s.aircraftDoors?.[d.id]?1:0);d.hinge.rotation.y=d.side*angle;d.hinge.visible=!s.aircraftDoorFailed?.[d.id];}
+  for(const q of surfaces){q.g.rotation.x=q.name==='flap'?(s.flaps||0)*Math.PI/180:q.name==='aileron'?-q.side*(c.roll||0)*.32:q.name==='elevator'?(c.pitch||0)*.3:0;q.g.rotation.y=q.name==='rudder'?-(c.yaw||0)*.32:0;}
+  for(const w of wheels){w.p.position.y=w.base+(s.gearCompression?.[w.index]||0);w.p.rotation.y=w.index===0?-(s.noseSteer||0):0;w.spin.rotation.x=s.wheelSpin?.[w.index]||0;w.p.visible=(s.damage?.gear?.[w.index]??1)>.05;}
+  for(const y of yokes){y.g.position.z=.89+(c.pitch||0)*.055;y.grip.rotation.z=-(c.roll||0)*.75;}
+  throttle.position.z=-.089-(s.throttle||0)*.03;mixture.position.z=-.089-(s.mixture??1)*.025;flap.rotation.x=(s.flaps||0)*.024;
+  for(const l of lamps){const on=s.systems?.lights?.[l.key]&&s.electrical>.1,flash=l.key==='strobe'?now%1100<100:l.key==='beacon'?now%900<210:true;l.mesh.visible=true;l.mesh.material.emissive?.setHex(on&&flash?l.mesh.material.color.getHex():0);}
+  if(now-lastScreen>=125){lastScreen=now;for(const sc of screens){const ctx=sc.canvas.getContext('2d');if(ctx){drawFlightDisplay(ctx,sc.kind,s);sc.tex.needsUpdate=true;}}}
+ }
+ reset();
+ return {root,ready:Promise.resolve(true),reset,update,profile:SKYHAWK,get wreckReady(){return !!skin;},get breaches(){return [];},cabinTransform,cabinVelocity,wreckRay,get doorNames(){return doors.map(d=>d.id)},pilotGrip:side=>root.localToWorld(new T.Vector3(side*.26,.08,.72)),pickControl(ray){const hit=ray.intersectObjects(controls.map(c=>c.b),false)[0];return hit?{id:hit.object.userData.control,point:hit.point}:null;},pickDoor(ray){return pickedDoor(root,ray,doors);},dispose(){if(disposed)return;disposed=true;clearSkin();root.removeFromParent();for(const t of textures)t.dispose();for(const m of mats)m.dispose();for(const g of owned)g.dispose();}};
+}
