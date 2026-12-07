@@ -1,0 +1,38 @@
+import {skyhawkSkinPoint} from './skyhawk-skin.js';
+import {SKYHAWK,SKYHAWK_SCALE} from './skyhawk-profile.js';
+import {AIR_PASSENGER_EYES,AIR_OBSERVER_EYES,entryForDoor,airEntriesNear} from './air-cabin-layout.js';
+import {AIR_PILOT_EYE,AIR_FLOOR,airCabinEntry,airExitOptions,aircraftOpenings,stepAircraftWalker} from './aircraft-experience.js';
+export const isSkyhawk=id=>id===SKYHAWK.id;
+export const isAirKind=k=>k==='aircraft'||isSkyhawk(k);
+const skyhawkLayout=Object.freeze({pilot:SKYHAWK.pilotEye,seats:SKYHAWK.passengerEyes,floor:SKYHAWK.cabin.floor,commercial:3,ground:SKYHAWK.groundHeight}),jetLayout=Object.freeze({pilot:AIR_PILOT_EYE,seats:[...AIR_PASSENGER_EYES,[-AIR_PILOT_EYE[0],AIR_PILOT_EYE[1],AIR_PILOT_EYE[2]],...AIR_OBSERVER_EYES],floor:AIR_FLOOR,commercial:AIR_PASSENGER_EYES.length,ground:4.8});
+export const airLayout=id=>isSkyhawk(id)?skyhawkLayout:jetLayout;
+// Shared seat geometry for local, passenger and replicated avatars. All offsets are rig metres.
+export function airSeatFit(id,eye){const l=airLayout(id);if(!isSkyhawk(id))return {root:[eye[0],eye[1]-.07,eye[2]-.15],seatHeight:eye[1]-.07-l.floor};const root=[eye[0],eye[1]-.045,eye[2]-.075],front=eye[2]>0;return {root,seatHeight:root[1]-l.floor,seatFit:{hip:[0,-.55,-.075],ankleY:l.floor+.085-root[1],ankleZ:front?.70:.58,ankleX:.10,head:[0,0,.01]}};}
+export function cabinEntry(id,view,seat){return isSkyhawk(id)?{x:seat?.[0]??SKYHAWK.pilotEye[0],z:seat?.[2]??SKYHAWK.pilotEye[2]}:airCabinEntry(view,seat);}
+export function airStandState(id,view,seat,phase=0){const layout=airLayout(id),eye=Array.isArray(seat)&&seat.every(Number.isFinite)?seat:layout.pilot,entry=cabinEntry(id,view,eye);if(isSkyhawk(id)){entry.x=0;entry.z=Math.max(SKYHAWK.cabin.rear+.16,Math.min(SKYHAWK.cabin.front-.16,entry.z));}return {...entry,y:layout.floor,crouch:isSkyhawk(id)?1:0,heading:0,grounded:true,vy:0,returnView:view,held:new Set(),speed:0,phase:Number.isFinite(phase)?phase:0,moving:false,moveVX:0,moveVZ:0,prone:0,driftX:0,driftZ:0,jumpHeld:false};}
+export function doorEntry(id,door){if(!isSkyhawk(id))return entryForDoor(door);const d=SKYHAWK.cabin.doors.find(d=>d.id===door);return d?{x:d.x*.72,z:d.z}:null;}
+export function exitOptions(id,pos,reach=2.4){return isSkyhawk(id)?SKYHAWK.cabin.doors.map(d=>({...d,side:Math.sign(d.x)})).filter(d=>Math.hypot(pos.x-d.x,pos.z-d.z)<Math.min(reach,3)):airExitOptions(pos,reach);}
+export function openings(id,s,holes=[]){if(!isSkyhawk(id))return aircraftOpenings(s,holes);return [...holes,...SKYHAWK.cabin.doors.map(d=>({...d,y:0,area:1.05*SKYHAWK_SCALE**2*(s.aircraftDoorFailed?.[d.id]?1:Math.sin(Math.max(0,Math.min(1.45,s.aircraftDoorAngles?.[d.id]??(s.aircraftDoors?.[d.id]?1.45:0))))),door:d.id})).filter(d=>d.area>.015)];}
+export function stepCabin(id,w,input,dt,env,solver){if(!isSkyhawk(id))return stepAircraftWalker(w,input,dt,env,solver);const c=SKYHAWK.cabin,holes=env.holes||[],pass=(x,z)=>holes.some(h=>h.area>.75&&Math.sign(x)===Math.sign(h.x)&&Math.abs(z-h.z)<.43*SKYHAWK_SCALE&&Math.abs(x)<.90*SKYHAWK_SCALE),safe=(x,z)=>Math.abs(x)<c.halfWidth-.10&&z>c.rear+.15&&z<c.front-.15||pass(x,z);
+ const gy=Math.max(-2,Math.min(4,env.g?.[1]??1));solver(w,{...input,first:true,crouch:true},dt,{ground:()=>c.floor,safe,gravity:9.80665*gy});w.crouch=1;w.y=Math.min(w.y,c.floor+.06);w.vy=Math.min(0,w.vy||0);const nx=w.x+(w.driftX||0)*dt,nz=w.z+(w.driftZ||0)*dt;if(safe(nx,nz)){w.x=nx;w.z=nz;}else{w.driftX=w.driftZ=0;}return {exit:pass(w.x,w.z)&&Math.abs(w.x)>.59*SKYHAWK_SCALE,suction:0};}
+
+// Seat-local camera limits, shared by local pilots and remote passengers.
+// Walking never calls these adapters. The envelope limits translation, not airframe attitude.
+const cap=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:0));
+export function airSeatLook(id,yaw,pitch,cockpit=false){
+ const light=isSkyhawk(id),limit=cockpit?(light?1.88:2.10):2.65;
+ return [cap(yaw,-limit,limit),cap(pitch,cockpit?(light?-.96:-1.13):-1.40,cockpit?(light?.61:.96):1.40)];
+}
+export function airSeatCameraEye(id,seat,eye,cockpit=false){
+ const light=isSkyhawk(id);
+ if(!light&&!cockpit)return eye.slice();
+ const x=seat[0]+cap(eye[0]-seat[0],light?-.075:-.12,light?.075:.12);
+ const z=seat[2]+cap(eye[2]-seat[2],light?-.09:-.14,light?.09:.14);
+ let y=seat[1]+cap(eye[1]-seat[1],light?-.105:-.14,light?.045:.075);
+ if(light){
+  // Invert the upper section at the actual lateral eye coordinate.
+  let lo=0,hi=2;for(let i=0;i<18;i++){const mid=(lo+hi)*.5;if(skyhawkSkinPoint(z/SKYHAWK_SCALE,mid)[0]*SKYHAWK_SCALE<Math.abs(x))lo=mid;else hi=mid;}
+  const roof=skyhawkSkinPoint(z/SKYHAWK_SCALE,(lo+hi)*.5)[1]*SKYHAWK_SCALE;y=Math.min(y,roof-.085);
+ }
+ return [x,y,z];
+}
