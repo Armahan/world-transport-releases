@@ -1,0 +1,29 @@
+// Local presentation only. Never feed physiology into entity decisions.
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+const relax=(x,target,dt,rise,fall)=>x+(target-x)*(1-Math.exp(-dt*(target>x?rise:fall)));
+export function createParanormalPhysiology(){
+ let pulse=0,breath=0,unease=0,startle=0,ring=0,vision=0,focus=0,tremor=0,clock=0,serial=null,gaspSerial=0,gaspAge=Infinity,breathPhase=0,active=false;
+ function reset(event=null){pulse=breath=unease=startle=ring=vision=focus=tremor=clock=breathPhase=0;serial=event?.serial??null;gaspAge=Infinity;active=false;}
+ function update(dt,signal={},enabled=true){
+  dt=clamp(dt,0,.1);if(!enabled){reset(signal.event);return snapshot();}active=true;clock+=dt;gaspAge+=dt;
+  const ongoing=clamp(signal.ongoing),e=signal.event;
+  if(e&&e.serial!==serial){serial=e.serial;const s=clamp(e.strength);if(['sight','rush','contact','sound'].includes(e.kind)){
+   const abrupt=e.kind==='contact'?1:e.kind==='rush'?.88:e.kind==='sight'?.62:.35;
+   unease=Math.max(unease,s*.80);pulse=Math.max(pulse,s*(.42+abrupt*.43));breath=Math.max(breath,s*.45);startle=Math.max(startle,s*abrupt);
+   if(e.kind==='contact'||e.kind==='rush'){ring=Math.max(ring,s*.70);focus=Math.max(focus,s*.65);}
+   if(s*abrupt>.37&&gaspAge>3.5){gaspSerial++;gaspAge=0;}
+  }else if(e.kind==='silence')unease=Math.max(unease,s*.35);}
+  startle*=Math.exp(-dt*5.7);ring*=Math.exp(-dt*.52);focus*=Math.exp(-dt*1.7);
+  unease=relax(unease,ongoing*.72,dt,.90,.075);pulse=relax(pulse,Math.max(ongoing*.78,unease*.67,startle*.90),dt,2.4,.15);
+  breath=relax(breath,Math.max(pulse*.82,unease*.35,startle*.6),dt,1.1,.19);vision=relax(vision,Math.max(pulse*.62,ring*.46,ongoing*.42),dt,1.8,.40);
+  tremor=relax(tremor,Math.max(pulse*.65,breath*.28,startle*.85),dt,3.8,.32);breathPhase=(breathPhase+dt*(.24+breath*.52)*Math.PI*2)%(Math.PI*2);return snapshot();
+ }
+ function snapshot(){return {active,pulse,breath,unease,startle,ring,vision,focus,tremor,clock,gaspSerial,gaspAge,breathPhase};}
+ return {update,reset,snapshot};
+}
+export function paranormalMotion(p={},enabled=true){
+ if(!enabled||!p.active)return {pitch:0,yaw:0,roll:0,handPitch:0,handYaw:0,handRoll:0,fov:0};
+ const t=Number.isFinite(p.clock)?p.clock:0,s=clamp(p.startle),m=clamp(p.tremor),b=clamp(p.breath),phase=Number.isFinite(p.breathPhase)?p.breathPhase:0;
+ const wav=Math.sin(t*23)*.58+Math.sin(t*31.7+1)*.42,slow=Math.sin(phase),jerk=Math.sin(t*18)*s;
+ return {pitch:.0035*b*slow+.004*m*wav+.014*jerk,yaw:.0025*m*Math.sin(t*19.3)+.008*s*Math.sin(t*13),roll:.003*m*Math.sin(t*14.1)+.007*s*Math.sin(t*17),handPitch:.009*b*slow+.018*m*wav+.026*jerk,handYaw:.013*m*Math.sin(t*19.3)+.018*s*Math.sin(t*13),handRoll:.009*m*Math.sin(t*15)+.018*s*Math.sin(t*17),fov:.045*clamp(p.vision)+.018*s};
+}

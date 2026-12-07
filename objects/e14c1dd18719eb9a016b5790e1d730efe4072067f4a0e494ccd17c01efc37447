@@ -1,0 +1,11 @@
+# Player vitality recordings
+- Heartbeat Sound [60bpm], Seth_Makes_Sounds, CC0 1.0, https://freesound.org/people/Seth_Makes_Sounds/sounds/850306/
+- Underwater [Loop] AMB.wav, DCSFX, CC0 1.0, https://freesound.org/people/DCSFX/sounds/366159/
+Imported at content build from public previews if available; no network audio at runtime, no synthetic substitute for absent recordings. Tinnitus is a deliberately quiet procedural tone.
+
+## Paranormal breathing
+- Heavy Breathing.wav — ceberation, CC BY 3.0, https://freesound.org/people/ceberation/sounds/235519/ ; https://creativecommons.org/licenses/by/3.0/ .
+- Heavy Breath.wav — samule44, CC BY 4.0, https://freesound.org/people/samule44/sounds/96023/ ; https://creativecommons.org/licenses/by/4.0/ .
+- Gasp 2 — Dvideoguy, CC0 1.0, https://freesound.org/people/Dvideoguy/sounds/207779/ .
+- Gasp 3 — bacruz666, CC0 1.0, https://freesound.org/people/bacruz666/sounds/341908/ .
+Mirror: mayerwin/halloween-soundboard commit 8e4962a50eccdf3958a8f56eccf4b060d4818795; trimmed/loudness-normalized by the mirror, playback gain, pitch and fades adapted at runtime. SHA-1 Git blob and length checked at build. No live download or synthetic replacement for missing recordings.

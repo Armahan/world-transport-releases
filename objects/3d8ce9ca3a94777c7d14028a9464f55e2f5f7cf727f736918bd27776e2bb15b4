@@ -1,0 +1,33 @@
+// Local player-authored case files. Never infer identity from hidden actor or sensor internals.
+const LIMIT=32, CASE_LIMIT=100;
+const clean=(v,n)=>typeof v==='string'?v.trim().slice(0,n):'';
+export function cleanCaseEntry(v){
+ if(!v||!Number.isFinite(v.at)||v.at<0||!['signal','note','photo'].includes(v.type))return null;
+ const label=clean(v.label,100),value=clean(v.value,600);if(!label||!value)return null;
+ const recording=v.type==='signal'&&/^[a-z0-9-]{1,32}$/.test(v.recording||'')?v.recording:undefined;
+ return {at:v.at,type:v.type,label,value,...(recording?{recording}:{})};
+}
+export function createCaseArchive(storage,ids,scope){
+ const allowed=new Set(ids.slice(0,CASE_LIMIT)),key='world-transport:paranormal-cases:v1:'+(scope==='test'?'test':'earth');
+ let cases=Object.create(null),available=true;
+ try{const raw=storage.getItem(key);if(raw&&raw.length>3000000)throw Error('archive too large');const data=raw?JSON.parse(raw):{};for(const id of allowed){if(Array.isArray(data?.[id]))cases[id]=data[id].map(cleanCaseEntry).filter(Boolean).slice(0,LIMIT);}}catch{available=false;}
+ const equal=(a,b)=>a.at===b.at&&a.type===b.type&&a.label===b.label&&a.value===b.value&&a.recording===b.recording;
+ return {get:id=>(cases[id]||[]).map(e=>({...e})),available:()=>available,add(id,input){
+  const entry=cleanCaseEntry(input);if(!available||!allowed.has(id)||!entry)return 'error';
+  const prev=cases[id]||[];if(prev.some(e=>equal(e,entry)))return 'duplicate';
+  if(prev.length>=LIMIT)return 'full';
+  const next={...cases,[id]:[entry,...prev]};try{storage.setItem(key,JSON.stringify(next));}catch{return 'error';}cases=next;return 'saved';
+ },remove(id,index){if(!available||!allowed.has(id)||!Number.isInteger(index)||!cases[id]?.[index])return false;const next={...cases,[id]:cases[id].filter((_,i)=>i!==index)};try{storage.setItem(key,JSON.stringify(next));}catch{return false;}cases=next;return true;}};
+}
+const habitats={street:'Route / rue',rail:'Voies ferrées',mountain:'Relief montagneux',bank:'Berge',air:'Espace aérien',ocean:'Océan',forest:'Forêt',lake:'Lac',desert:'Désert',abyss:'Abysses',highair:'Haute atmosphère'};
+const weather={any:'Toute météo compatible',snow:'Neige',fog:'Brouillard',storm:'Orage',rain:'Pluie',wind:'Vent',clear:'Ciel dégagé'};
+const behaviors={stalk:'Peut observer et suivre',chase:'Peut poursuivre',omen:'Apparition / présage',ambush:'Peut surprendre',ram:'Peut percuter',flee:'Tendance à fuir'};
+export function caseFacts(p){
+ const h=n=>String(n).padStart(2,'0')+' h';
+ return [
+ ['Secteur',p.place],['Repère de recherche',Number.isFinite(p.lat)&&Number.isFinite(p.lon)?p.lat.toFixed(3)+', '+p.lon.toFixed(3)+' · rayon '+p.radius+' km':'Mondial · habitat compatible'],
+ ['Horaires locaux',p.from===0&&p.to===24?'Toute la journée':h(p.from)+' – '+h(p.to)],
+ ['Milieu',habitats[p.habitat]||p.habitat],['Météo',weather[p.weather]||p.weather],['Comportement indicatif',behaviors[p.behavior]||p.behavior],
+ ['Prudence',p.id==='whiteLady'?'Risque routier : ne pas provoquer de collision.':p.damage>0?'Contact potentiellement dangereux. Garder une voie de retrait.':'Pas de dégâts directs prévus par le profil.']
+ ];
+}

@@ -1,0 +1,80 @@
+import {physicalEffectAllowed,physicalDuration} from './anomaly-physical-scenes.js';
+// Contextual scene direction for adaptive terrestrial spirits. No fear/health inputs.
+// A scene is one bounded, host-owned acoustic/environmental event; a ghost can remain entirely absent.
+export const SCENE_MAX_AGE=900;
+export const SCENE_SOUNDS=Object.freeze(['silence','ghost','whoosh','scratch','growl','deep','wail','whisper','cry','breath','howl','owl','giggle','cat','choir','poltergeist','scream','snarl','whisper-close','phantom-steps','knock','window-tap','static','gust','choke','gasp-2','gasp-3','chains','footsteps-alt','floor-creaks','blood-scream','startle','step-leaves','step-gravel','step-hard','waves']);
+const allowed=new Set(SCENE_SOUNDS);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function sceneDuration(extended,r){return extended?180+Math.floor(clamp(r,0,1)*540):60;}
+export function createHorrorScene(){return {next:5,serial:0,event:null,lastKind:null,lastAction:null,quietSince:0,absentSince:null,attempt:0,previousWitnesses:0};}
+export function directorAction(scene,proposed,target,age,random,prior){
+ if(!target)return 'hidden';
+ // The director can decline an opportunity, but never turn a feint into an attack.
+ if(prior!=='hidden'&&proposed!=='hidden'&&random<.78)return 'hidden';
+ if(prior==='hidden'&&scene.event?.sound==='silence'&&age<scene.event.until&&random<.75)return 'hidden';
+ if(prior==='hidden'&&target.distance>45&&random<.72)return 'hidden';
+ return proposed;
+}
+export function directorRest(target,random,extended){
+ const r=clamp(random,0,1);
+ return extended?(!target?8+26*r:target.toward<-.25?5+17*r:5+36*r*r):2+8*r;
+}
+export function sceneOpportunity(scene,ctx,age,random){
+ if(age<scene.next||scene.event&&age<scene.event.until)return null;
+ scene.attempt++;const r=clamp(random,0,.999999),t=ctx.target;
+ scene.next=age+3+7*r;
+ const old=scene.previousWitnesses;scene.previousWitnesses=ctx.count||0;
+ if(!t||!Number.isFinite(t.distance)||t.distance>85)return null;
+ const isolated=ctx.count>1&&ctx.isolated,split=old>1&&ctx.count===1;
+ const turning=t.turn>.18,approaching=t.toward>.18,leaving=t.toward<-.25,stopped=Math.abs(t.toward)<.12;
+ // Give silence independent value. Most opportunities deliberately yield no event.
+ let kind=null;
+ if(ctx.hidden&&(split||isolated)&&r<.47)kind='split';
+ else if(ctx.hidden&&turning&&r<.51)kind='misdirect';
+ else if(ctx.hidden&&stopped&&r<.28)kind='steps';
+ else if(ctx.hidden&&approaching&&r<.26)kind='lure';
+ else if(ctx.hidden&&leaving&&r<.38)kind='echo';
+ else if(ctx.hidden&&r<.19)kind='silence';
+ else if(!ctx.hidden&&ctx.action!==scene.lastAction&&r<.16)kind='accent';
+ scene.lastAction=ctx.action;
+ if(kind===scene.lastKind&&r>.08)kind=null;
+ if(!kind)return null;
+ return kind;
+}
+export function sceneSound(kind,dossier,habitat,r){
+ const pick=values=>values[Math.min(values.length-1,Math.floor(clamp(r,0,.999999)*values.length))];
+ const clues=(dossier?.clues||[]).filter(s=>allowed.has(s)&&s!=='silence'&&s!=='silent');
+ if(kind==='silence')return 'silence';
+ if(kind==='steps')return pick([habitat==='forest'?'step-leaves':habitat==='street'?'step-hard':'step-gravel','phantom-steps','footsteps-alt']);
+ if(kind==='accent')return allowed.has(dossier?.climax)&&dossier.climax!=='silence'?dossier.climax:null;
+ if(kind==='misdirect')return pick(['phantom-steps','whisper-close',...clues]);
+ if(kind==='split')return pick(['whisper-close','footsteps-alt',...clues]);
+ if(kind==='echo')return pick(['gust','phantom-steps',...clues]);
+ return clues.length?pick(clues):null;
+}
+export function placeSceneCue(kind,t,entity,env,r){
+ if(!t||![t.x,t.y,t.z].every(Number.isFinite))return null;
+ if(kind==='accent')return {x:entity.x,y:entity.y+entity.p.size*.52,z:entity.z};
+ if(kind==='silence')return {x:t.x,y:t.y,z:t.z};
+ const heading=Number.isFinite(t.heading)?t.heading:Math.atan2(entity.x-t.x,entity.z-t.z),side=r<.5?-1:1;
+ const distance=kind==='steps'?3+5*r:kind==='misdirect'?5+9*r:kind==='split'?8+9*r:10+12*r;
+ const angle=kind==='lure'?side*.6:kind==='echo'?Math.PI:Math.PI*.78*side;
+ for(const off of [angle,angle+side*.65,angle-side*.65]){const x=t.x+Math.sin(heading+off)*distance,z=t.z+Math.cos(heading+off)*distance,y=env.ground(x,z);if(!Number.isFinite(y)||Math.abs(y-t.y)>4||env.blocked(x,z,y)||env.water(x,z))continue;return {x,y:y+.55,z};}
+ return null;
+}
+export function commitScene(scene,kind,sound,point,age,r){
+ const effect=physicalEffectAllowed(point?.effect)?point.effect:null;if(!point||(!allowed.has(sound)&&!(effect&&sound==='none')))return null;
+ const duration=effect?physicalDuration(effect,r):sound==='silence'?7+13*clamp(r,0,1):2.2;
+ scene.event={serial:++scene.serial,at:age,until:age+duration,sound,x:point.x,y:point.y,z:point.z,...(effect?{effect}:{})};scene.lastKind=kind;
+ scene.next=age+duration+5+clamp(r,0,1)*17;return scene.event;
+}
+export function sceneActive(event,age){return !!event&&age>=event.at&&age<event.until;}
+export function sceneHush(event,age,listener){
+ if(!sceneActive(event,age)||event.sound!=='silence'||!listener)return 0;
+ const d=Math.hypot(event.x-listener.x,event.y-listener.y,event.z-listener.z);
+ return clamp(1-d/48,0,1)*clamp((age-event.at)/1.4,0,1)*clamp((event.until-age)/2.2,0,1);
+}
+export function cleanSceneEvent(e,age){
+ if(!e||!Number.isSafeInteger(e.serial)||e.serial<1||e.serial>10000||(!allowed.has(e.sound)&&!(physicalEffectAllowed(e.effect)&&e.sound==='none'))||e.effect!==undefined&&!physicalEffectAllowed(e.effect)||![e.at,e.until,e.lat,e.lon,e.alt].every(Number.isFinite)||e.at<0||e.at>age+.5||e.until<=e.at||e.until-e.at>(e.effect?9.5:e.sound==='silence'?21:2.5)||e.until>SCENE_MAX_AGE+21||e.until<age-3||Math.abs(e.lat)>85||Math.abs(e.lon)>180||e.alt< -12000||e.alt>25000)return null;
+ return {serial:e.serial,at:e.at,until:e.until,sound:e.sound,lat:e.lat,lon:e.lon,alt:e.alt,...(e.effect?{effect:e.effect}:{})};
+}
