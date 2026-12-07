@@ -1,0 +1,21 @@
+// Host-owned territorial scheduling. No probability, fear score or forced reveal.
+export const MAX_TERRITORIAL_ACTORS=3;
+export const NORMAL_TERRITORIAL_ACTORS=2;
+export const territorialSpecter=p=>!!p&&(p.id==='whiteLady'||['kuchisake','teketeke','hasshaku','nopperabo','yukionna','banshee','llorona','pontianak','forestWatcher','roadEcho','forestMimic','drowned','rokurokubi','kodama','yamauba','dullahan','nokken','feuFollet','mirrorWalker','redRain'].includes(p.id));
+export function territoryTier(p,selected,road){return selected===p.id?0:p.id==='whiteLady'&&road?1:p.lat!==null&&territorialSpecter(p)?2:p.lat!==null?3:territorialSpecter(p)?4:5;}
+export function territorialOrder(rows,lastKind=new Map(),selected=null,road=false){return rows.sort((a,b)=>territoryTier(a.p,selected,road)-territoryTier(b.p,selected,road)||(lastKind.get(a.p.id)??-Infinity)-(lastKind.get(b.p.id)??-Infinity)||a.d-b.d||a.id.localeCompare(b.id));}
+export function territoryCanActivate(p,actors,selected,road=false){
+ if(!p||selected&&p.id!==selected)return false;
+ const a=[...actors];if(a.some(v=>v.p.id===p.id))return false;
+ if(a.length>=MAX_TERRITORIAL_ACTORS)return false;
+ if(p.id==='whiteLady'&&!road)return false;
+ if(a.length>=NORMAL_TERRITORIAL_ACTORS&&p.id!==selected&&!(p.id==='whiteLady'&&road&&!a.some(v=>v.p.id==='whiteLady')))return false;
+ // At most one worldwide actor, and one non-spectral actor. Reserve room for regional spirits.
+ if(p.lat===null&&p.id!==selected&&a.some(v=>v.p.lat===null))return false;
+ if(!territorialSpecter(p)&&p.id!==selected&&a.some(v=>!territorialSpecter(v.p)))return false;
+ return true;
+}
+export function createTerritoryLedger(){const records=new Map();return {
+ refresh(rows,now){for(const [k,v] of records)if(now-v.validatedAt>120000)records.delete(k);for(const v of rows){const key=v.siteKey||v.id;records.delete(key);records.set(key,{...v,validatedAt:now});}while(records.size>64)records.delete(records.keys().next().value);},
+ candidates(now){return [...records.values()].filter(v=>v.validatedAt===now);},size:()=>records.size,clear:()=>records.clear()
+};}
