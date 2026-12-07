@@ -1,0 +1,83 @@
+import {anomalyHash} from './anomaly-catalog.js';
+// A deterministic encounter director: the host owns movement and phases, clients animate the same phase.
+export function anomalyTactics(p,id,age,phase,d,temperament,h=hauntPlan(p,id,age,phase)){
+ const n=anomalyHash(id+':tempo'),period=5.8+n*5,clock=(age+n*period)%period/period,beat=Math.floor((age+n*period)/period),r=anomalyHash(id+':beat:'+beat),hostile=!!p.damage&&!['flee','omen'].includes(temperament.behavior);
+ const sea=['ocean','abyss','lake'].includes(p.habitat),air=['air','highair'].includes(p.habitat),near=sea?Math.max(14,p.size*.44):air?13:7,close=d<near;
+ let speed=1,orbit=0,vertical=0,creep=0;
+ if(phase==='hunt'&&hostile){
+  if(clock<.19&&!close){phase='watch';speed=0;}
+  else if(clock<.34&&!close&&r<.64){phase='warn';speed=.08;}
+  else if(clock<.76){speed=1.04+temperament.aggression*.35;orbit=!close&&r>.46?(r>.73?1:-1)*.52:0;vertical=sea?-1:air?-1.5:0;}
+  else if(!close&&r>.67){phase='watch';speed=.12;orbit=r>.83?1:-1;}
+  else speed=.58;
+ }else if(phase==='watch'&&hostile&&Number.isFinite(d)&&d>near&&clock>.65&&r>.42){orbit=(r>.71?1:-1)*.82;speed=1.25;}
+ else if(phase==='omen'||phase==='flee'){speed=.65+Math.sin(clock*Math.PI)*.45;vertical=sea?-Math.sin(clock*Math.PI)*Math.min(3,p.size*.1):air?Math.sin(clock*Math.PI)*2:0;}
+ // Asymmetric arcs and irregular pauses; never change a harmless profile into a hunter.
+ const style=anomalyHash(id+':approach'),window=2.1+style*3.8,step=Math.floor(age/window),q=anomalyHash(id+':turn:'+step),u=age/window-step,arc=Math.sin(Math.PI*u);
+ if(hostile&&Number.isFinite(d)&&!close&&(phase==='hunt'||phase==='watch'||phase==='warn')){
+  const sign=q<.5?-1:1;
+  if(phase==='hunt'){orbit+=sign*arc*(.24+style*.72);speed*=.63+arc*.64;}
+  else if(phase==='watch'&&q>.48){creep=.12+arc*.24;speed=Math.max(speed,.65);orbit=sign*(.65+arc*.85);}
+  else if(phase==='warn'&&q>.8){creep=.09*arc;orbit=sign*.9;}
+ }
+ if(sea||air)vertical+=Math.sin(age*(.42+style*.26)+style*6.28)*Math.min(sea?3:2,p.size*.06);
+ if(h.active&&hostile&&Number.isFinite(d)&&!close){
+  if(h.pattern==='falseDeparture'){phase='watch';orbit=Math.PI+h.sign*.24;creep=.22*h.pace;speed=1;}
+  if(h.pattern==='still'||h.pattern==='ambush'){phase='watch';creep=0;speed=0;}
+  if(h.pattern==='circle'||h.pattern==='sidestep'){orbit=h.angle;creep=.24;speed=Math.max(speed,.7);}
+  if(h.pattern==='rush'&&phase==='hunt'){speed=Math.min(1.7,1.3+h.pace*.25);orbit=h.sign*.18;}
+  if(h.pattern==='withdraw'){phase='watch';orbit=Math.PI;creep=.27;speed=1;}
+ }
+ if(h.active&&hostile&&Number.isFinite(d)&&!close){
+  if(h.pattern==='freezeRush'){if(h.progress<.58){phase='watch';speed=0;creep=0;}else{phase='hunt';speed=1.55;orbit=0;}}
+  if(h.pattern==='backstep'){phase='watch';creep=.20;orbit=Math.PI+h.sign*.35;}
+  if(h.pattern==='lateralSprint'){orbit=h.sign*1.35;creep=.55;speed=1.4;}
+  if(h.pattern==='crawlLure'){phase='watch';creep=.16;speed=.8;}
+  if(h.pattern==='bow'||h.pattern==='headSnap'||h.pattern==='wail'||h.pattern==='shiver'){phase='watch';speed=.02;creep=0;}
+  if(h.pattern==='glide'){orbit=h.sign*.6;creep=.24;speed=.8;}
+  if(h.pattern==='beckon'||h.pattern==='marionette'||h.pattern==='doubleTake'){phase='watch';speed=0;creep=0;}
+  if(h.pattern==='pursuitPause'){if(h.progress<.46||h.progress>.76){phase='watch';speed=0;creep=0;}else{phase='hunt';speed=1.35;orbit=h.sign*.30;}}
+ }
+ if(h.active&&(sea||air)){
+  if(h.pattern==='dive'||h.pattern==='drag'||h.pattern==='skyDrop')vertical-=Math.min(7,p.size*.15+1)*h.envelope;
+  if(sea&&h.pattern==='surface')vertical+=Math.min(8,p.size*.22+1)*h.envelope;
+  if(sea&&h.pattern==='undertow')vertical-=Math.min(6,p.size*.13+1)*h.envelope;
+  if(air&&h.pattern==='wingFold')vertical-=2.2*h.envelope;
+ }
+ if(p.id==='whiteLady'){phase='omen';speed=0;creep=0;orbit=0;}
+ return {phase,speed,orbit,vertical,creep};
+}
+export function anomalySignature(p){const r=anomalyHash(p.id+':form'),s=anomalyHash(p.id+':motion');return {r,s,asym:(r-.5)*.24,tempo:.8+s*.6,accent:anomalyHash(p.id+':accent'),kind:p.model};}
+
+ // Continuous within each window, keyed to the replicated encounter ID rather than local frame count.
+ export function anomalyMotion(id,age){
+  const style=anomalyHash(id+':motion-style'),period=1.5+style*2.7,k=Math.floor(age/period),u=age/period-k;
+  const r=anomalyHash(id+':motion:'+k),pulse=Math.pow(Math.sin(Math.PI*u),r<.4?10:4);
+  return {style,pulse,twist:(r<.5?-1:1)*pulse*(.4+r*.6),drag:anomalyHash(id+':drag:'+k),tempo:.72+style*.66};
+ }
+
+ // Fictional manifestations: 32 patterns, ten parameter variants each; profile-gated.
+ export const HAUNT_LAYER=29;
+ const spectralModels=new Set(['specter','spirit','faceless','hood','headless','masked','tall','longneck','light']);
+ const deviceModels=new Set(['specter','spirit','faceless','hood','headless','light']);
+ export const hauntPatterns=Object.freeze(['still','sidestep','falseDeparture','ambush','circle','rush','withdraw','screen','vanish','rear','signal','dive','headSnap','bow','backstep','freezeRush','lateralSprint','crawlLure','silent','glide','shiver','wail','surface','drag','skyDrop','roadStand','beckon','marionette','doubleTake','pursuitPause','undertow','wingFold']);
+ const hauntPools=new WeakMap();
+ function poolFor(p){let cached=hauntPools.get(p);if(cached)return cached;const spirit=spectralModels.has(p.model),device=deviceModels.has(p.model),sea=['ocean','abyss','lake'].includes(p.habitat),air=['air','highair'].includes(p.habitat);
+  let pool=sea?['still','circle','dive','withdraw','rush','ambush']:air?['circle','dive','still','withdraw','rush']:['still','sidestep','falseDeparture','ambush','circle','rush','withdraw'];
+  if(spirit&&!sea&&!air)pool=pool.concat(['screen','vanish','rear','still']);
+  if(device&&!sea&&!air)pool=pool.concat(['signal','screen','silent','shiver']);
+  if(sea)pool=pool.concat(['surface','drag','silent','undertow']);else if(air)pool=pool.concat(['skyDrop','glide','wingFold']);else if(spirit)pool=pool.concat(['headSnap','bow','backstep','glide','wail','shiver','beckon','marionette','doubleTake']);else pool=pool.concat(['freezeRush','lateralSprint','crawlLure','silent','pursuitPause']);
+  const signature={whiteLady:['roadStand','roadStand','roadStand','silent'],banshee:['wail','wail','silent','vanish'],llorona:['wail','glide','vanish','silent'],teketeke:['crawlLure','freezeRush','lateralSprint'],hasshaku:['headSnap','bow','still','glide'],mothman:['still','glide','skyDrop'],megalodon:['drag','surface','dive','rush'],kraken:['drag','dive','surface'],umibozu:['surface','still','drag'],bigfoot:['withdraw','silent','sidestep'],yeti:['withdraw','silent','freezeRush'],kappa:['crawlLure','withdraw','ambush'],kuchisake:['bow','headSnap','freezeRush'],blackShuck:['silent','circle','freezeRush'],forestMimic:['falseDeparture','backstep','headSnap','freezeRush'],forestWatcher:['still','silent','headSnap','withdraw']};
+  if(signature[p.id])pool=p.id==='whiteLady'?signature[p.id]:pool.concat(signature[p.id],signature[p.id]);if(sea)pool=pool.filter(x=>!['screen','rear','headSnap','bow','shiver','skyDrop','crawlLure'].includes(x));if(air)pool=pool.filter(x=>!['screen','rear','drag','surface','crawlLure'].includes(x));
+  hauntPools.set(p,pool);return pool;}
+ export function hauntPlan(p,id,age,phase){
+  const v=Math.floor(anomalyHash(id+':haunt-variant')*10),period=5.5+v*.45,slot=Math.floor(age/period),u=age/period-slot,q=anomalyHash(id+':haunt:'+slot),sign=anomalyHash(id+':side:'+slot)<.5?-1:1,pool=poolFor(p);
+  const pattern=pool[Math.min(pool.length-1,Math.floor(q*pool.length))],live=age>4&&age<48,active=live&&u>.15&&u<.87;
+  const screen=active&&pattern==='screen',hidden=live&&(pattern==='vanish'&&active||pattern==='rear'&&(u<.25||u>.72)),signal=active&&pattern==='signal',envelope=Math.sin(Math.PI*u);
+  return {pattern,variant:v,active,screen,hidden,signal,sign,window:slot,progress:u,envelope,angle:sign*(.55+v*.13),pace:.48+v*.10,range:5+v*.7};
+ }
+
+ // Reset exclusion is geographic and vertical; marine and airborne encounters do not lock distant terrain.
+ export function hauntZoneRadius(p){return p.id==='whiteLady'?110:['ocean','abyss','lake'].includes(p.habitat)?Math.min(330,120+p.size*2):['air','highair'].includes(p.habitat)?140:Math.min(105,65+p.size*2);}
+ export function inHauntZone(p,z){return !!p&&!!z&&[p.x,p.y,p.z,z.x,z.y,z.z,z.radius].every(Number.isFinite)&&Math.hypot(p.x-z.x,p.y-z.y,p.z-z.z)<=z.radius;}
+ export function roadGhostWall(a){const nx=Math.sin(a.yaw),nz=Math.cos(a.yaw),half=.48;const w={a:{x:a.x+nz*half,z:a.z-nx*half},b:{x:a.x-nz*half,z:a.z+nx*half},broken:false};return {kind:'wall',a:{kind:'wall',anomalyId:a.id,threshold:Infinity,broken:false},w,tx:-nz,tz:nx,len:half*2,minY:a.y-.05,maxY:a.y+2};}
