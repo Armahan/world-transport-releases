@@ -1,0 +1,24 @@
+import {encounterAward} from './anomaly-catalog.js';
+import {discoveryAward,qualityAward} from './photo-discovery.js?v=504';
+// Fictitious local progression. Discontinuous movement, menus and other players never generate distance.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const travelRate=mode=>mode==='foot'?4:['bicycle','skateboard','scooter'].includes(mode)?3:2;
+export function createTravelCounter(){
+ let last=null;
+ return {step(p,dt){if(!p||![p.x,p.z,p.speed,dt].every(Number.isFinite)||dt<=0||dt>.25){last=null;return 0;}const prev=last;last={...p};if(!prev||prev.object!==p.object||prev.world!==p.world||prev.mode!==p.mode)return 0;const metres=Math.hypot(p.x-prev.x,p.z-prev.z),limit=Math.max(0,p.speed,prev.speed)*dt*1.65+.08;return metres<=limit&&Math.max(p.speed,prev.speed)>.12&&metres<35?metres:0},reset(){last=null}};
+}
+const rewards={visit:[8,12],photo:[4,6],binoculars:[5,8],telescope:[5,8],'fish-kept':[15,18],'fish-released':[8,12],'animal-observed':[12,15],'animal-marked':[18,22],botany:[6,8],waypoint:[5,7],found:[20,24],meal:[3,5],sport:[10,18]};
+export function activityAward(type,entry){
+ const q=type==='anomaly-encounter'?[1,1]:rewards[type];if(!q||!Number.isFinite(entry?.lat)||!Number.isFinite(entry?.lon)||Math.abs(entry.lat)>85||Math.abs(entry.lon)>180)return null;
+ if(type==='anomaly-encounter')return encounterAward(entry.species);
+ if(type==='photo'&&entry.species)return qualityAward(discoveryAward(entry.species),entry.quality);
+ const lat=Math.floor(entry.lat*400),lon=Math.floor(entry.lon*400);
+ // One reward per category and geographic cell, not per button press or photograph.
+ const category=['fish-kept','fish-released'].includes(type)?'fishing':['animal-observed','animal-marked','binoculars'].includes(type)?'wildlife':type;
+ const key=category==='visit'&&typeof entry.id==='string'&&/^[-\d]+:[-\d]+$/.test(entry.id)?'visit:'+entry.id:category+':'+lat+':'+lon;
+ return {key,amount:q[0],xp:q[1]};
+}
+export const BANK_PERIOD=30*86400000;
+export function loanQuote(amount,term){if(!Number.isSafeInteger(amount)||amount<100||amount>5000||![3,6,12].includes(term))return null;const total=Math.ceil(amount*1.05);return {amount,term,total,installment:Math.ceil(total/term)};}
+export function loanLimit(balance,xp){return clamp(Math.floor(500+Math.max(0,balance)*.5+Math.max(0,xp)*.35),500,5000)}
+export function normalizeBank(raw={}){if(!raw||typeof raw!=='object')raw={};const loan=raw.loan&&loanQuote(raw.loan.amount,raw.loan.term)&&Number.isFinite(raw.loan.remaining)&&Number.isFinite(raw.loan.next)&&Number.isFinite(raw.loan.installment)&&raw.loan.installment>0?{...raw.loan,remaining:clamp(raw.loan.remaining,0,5250)}:null;return {frozen:raw.frozen===true,cards:{debit:raw.cards?.debit===true,credit:raw.cards?.credit===true},savings:clamp(Number(raw.savings)||0,0,1e9),loan,chat:Array.isArray(raw.chat)?raw.chat.filter(x=>['you','advisor'].includes(x?.role)&&typeof x.text==='string').slice(-36).map(x=>({role:x.role,text:x.text.slice(0,800)})):[],requests:Array.isArray(raw.requests)?raw.requests.slice(-20):[]}}

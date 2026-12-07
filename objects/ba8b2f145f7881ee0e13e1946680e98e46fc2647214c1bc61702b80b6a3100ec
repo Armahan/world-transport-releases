@@ -1,0 +1,21 @@
+import {anomalyInfo,anomalyById} from './anomaly-catalog.js';
+import {landInfo,birdInfo,birdExpansion} from './fauna-expansion.js';
+import {attackProfile} from './wildlife-threat.js';
+import {floraInfo} from './flora-catalog.js';
+import {marineInfo} from './marine-catalog.js';
+import {microInfo} from './micro-fauna-catalog.js?v=506';
+export const birdLabels={'bird-coastal':'Oiseau côtier','bird-polar':'Oiseau polaire','bird-tropical-green':'Oiseau tropical vert','bird-tropical-dark':'Oiseau tropical sombre','bird-tropical-rufous':'Oiseau tropical roux','bird-woodland':'Oiseau forestier','bird-brown':'Oiseau brun','bird-dark':'Oiseau sombre'};
+for(const [k,row] of Object.entries(birdExpansion))birdLabels[k]=row[0];
+export function photoSubjectRank(p,ndc,distance,fov,aspect,ratio='original'){if(!p||!Number.isFinite(distance)||distance<.1||ndc.z< -1||ndc.z>1)return -1;const r={'16:9':16/9,'4:3':4/3,'1:1':1,'3:4':3/4}[ratio]||aspect,wx=Math.min(1,r/aspect),hy=Math.min(1,aspect/r);if(Math.abs(ndc.x)>wx*.94||Math.abs(ndc.y)>hy*.94)return -1;const size=(p.size||.3)/(distance*Math.tan(fov*Math.PI/360));if(size<.012)return -1;return size/(1+Math.hypot(ndc.x/wx,ndc.y/hy)*2);}
+export function discoveryAward(kind){if(typeof kind!=='string'||!/^[a-zA-Z][a-zA-Z-]{1,39}$/.test(kind))return null;const anomaly=anomalyInfo(kind);if(anomaly)return {key:'photo-species:'+kind,amount:anomaly.amount,xp:Math.round(anomaly.amount*1.4),label:anomaly.label};const plant=floraInfo(kind);if(plant){const amount=12+plant.rarity*9;return {key:'photo-species:'+kind,amount,xp:Math.round(amount*1.4),label:plant.label};}const m=marineInfo(kind);const small=microInfo(kind);if(small){const amount=small.rarity==='rare'?45:small.rarity==='peu commun'?30:18;return {key:'photo-species:'+kind,amount,xp:Math.round(amount*1.4),label:small.label};}if(m)return {key:'photo-species:'+kind,amount:m.amount,xp:Math.round(m.amount*1.35),label:m.label};const land=landInfo(kind);if(land){const amount=land.rarity==='rare'?65:36;return {key:'photo-species:'+kind,amount,xp:Math.round(amount*1.4),label:land.label};}const bird=Object.hasOwn(birdLabels,kind)||['penguin','ostrich','emu'].includes(kind),rare=['elephant','giraffe','rhino','hippo','polarBear','lion','bison'].includes(kind);return {key:'photo-species:'+kind,amount:rare?45:bird?20:30,xp:rare?60:bird?30:40,label:birdLabels[kind]||kind};}
+
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+export function photoQuality(subject,{distance,rank,weather={},hour=12}={}){
+ const size=Math.max(.12,subject?.size||.3),near=clamp(1-distance/(Math.max(subject?.micro?.45:3,(subject?.micro?subject.size:size)*14))),framing=clamp(rank/.22),danger=anomalyById[subject?.kind]?.damage||attackProfile(subject?.kind,subject?.marine?'sea':'land')?1:.18,alert=clamp(subject?.alarm||0),rain=clamp(weather.rain||0),light=clamp(Math.sin((hour-6)*Math.PI/12)),movement=clamp((subject?.speed||0)/5);
+ if(anomalyById[subject?.kind]){const edge=Math.max(.1,distance-size*.32),close=clamp(1-edge/Math.max(3,Math.min(28,size*.8+3)));return Math.round(100*clamp(.08+.52*close+.20*framing+.10*near+.07*close*danger+.03*alert));}
+ return Math.round(100*clamp(.15+.40*near+.23*framing+.13*near*danger+.035*alert*near+.025*movement+.025*rain+.025*(1-light)));
+}
+export function qualityAward(base,quality){if(!base)return null;if(!Number.isFinite(quality))return base;const q=clamp(Math.round(quality),0,100),factor=anomalyById[base.key?.slice('photo-species:'.length)]?(.5+q*.065):.5+q*.035;return {...base,quality:q,amount:Math.round(base.amount*factor),xp:Math.round(base.xp*factor)};}
+export function photoRewardDelta(base,old){return {...base,amount:Math.max(0,base.amount-(old?.amount||0)),xp:Math.max(0,base.xp-(old?.xp||0))};}
+
+export function uniquePhotoSubjects(rows,max=8){const seen=new Set(),out=[];for(const row of rows){if(seen.has(row.p.kind))continue;seen.add(row.p.kind);out.push(row);if(out.length>=max)break;}return out;}
