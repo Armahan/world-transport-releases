@@ -1,0 +1,22 @@
+// Compact measured instrument state, independent of the model's render-local transform.
+const finite=(v,f=0)=>Number.isFinite(v)?v:f;
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const quant=(v,lo,hi,precision)=>Math.round(clamp(finite(v),lo,hi)*precision)/precision;
+export function packAirInstruments(s){
+ return [quant(s.ias,0,350,10),quant(s.groundSpeed,0,400,10),quant(s.vs,-150,150,10),quant(s.agl,-100,20000,10),quant(s.mach,0,2,1000),quant(s.fuel,0,150000,10),quant(s.trim,-1,1,1000),quant(s.burn,0,20,1000)];
+}
+export function cleanAirInstruments(v){
+ if(!Array.isArray(v)||v.length!==8||!v.every(Number.isFinite))return null;
+ return packAirInstruments({ias:v[0],groundSpeed:v[1],vs:v[2],agl:v[3],mach:v[4],fuel:v[5],trim:v[6],burn:v[7]});
+}
+export function remoteAirInstruments(d){
+ const a=d.air||{},t=cleanAirInstruments(a.instruments),ground=Math.hypot(finite(d.vx),finite(d.vz)),speed=Math.hypot(ground,finite(d.vy));
+ // Older senders have no indicated speed; the velocity estimate is a compatibility fallback.
+ return {displayAlt:finite(d.alt),heading:finite(d.yaw),pitch:finite(d.pitch),bank:finite(d.roll),ias:t?.[0]??speed,groundSpeed:t?.[1]??ground,vs:t?.[2]??finite(d.vy),agl:t?.[3]??0,mach:t?.[4]??speed/340,fuel:t?.[5]??0,trim:t?.[6]??0,burn:t?.[7]??0};
+}
+export function airPanelKey(kind,s){
+ if(finite(s.electrical,1)<.1)return 'off';
+ if(kind==='ND')return JSON.stringify([kind,finite(s.heading),Math.round(finite(s.groundSpeed)*1.94384)]);
+ if(kind==='PFD')return JSON.stringify([kind,finite(s.bank),finite(s.pitch),finite(s.ias),s.displayAlt??finite(s.p?.[1]),finite(s.heading),Math.round(finite(s.vs)*196.85),finite(s.mach).toFixed(2),Math.round(finite(s.agl)*3.28084)]);
+ return null;
+}
