@@ -1,0 +1,29 @@
+import {anomalyHash} from './anomaly-catalog.js';
+const spectral=new Set(['specter','spirit','faceless','hood','headless','masked','tall','longneck','light']);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const random=(id,salt)=>anomalyHash(id+':pacing:'+salt);
+export function encounterPacing(p,id){
+ const road=p.id==='whiteLady',ghost=!road&&spectral.has(p.model)&&!['ocean','abyss','lake','air','highair'].includes(p.habitat);
+ const style=ghost?(p.damage&&random(id,'style')<.48?'rush':random(id,'style')<.74?'gaze':'glimpse'):'physical';
+ const first=1.35+random(id,'first')*1.7,firstEnd=first+.32+random(id,'hold')*.38;
+ const second=firstEnd+1.15+random(id,'gap')*1.25,secondEnd=second+.48+random(id,'second')*.65;
+ const third=secondEnd+.65+random(id,'last')*.8,thirdEnd=third+(style==='rush'?1.25+random(id,'flash')*.75:.30+random(id,'flash')*.42);
+ const duration=road?5.2+random(id,'life')*2.8:ghost?thirdEnd+.22:8+random(id,'life')*6;
+ return {road,ghost,style,duration,first,firstEnd,second,secondEnd,third,thirdEnd,gazeHold:.12+random(id,'gaze')*.18};
+}
+// Presentation is derived solely from the host-replicated id and real age.
+export function encounterExposure(plan,age){
+ const t=Number.isFinite(age)?age:0;if(t<0||t>=plan.duration)return {visible:false,alpha:0};
+ if(plan.road){const alpha=clamp((t-1.75)/.25,0,1)*clamp((plan.duration-t)/.35,0,1);return {visible:t>=2,alpha:t>=2?alpha:0};}
+ if(!plan.ghost){const alpha=clamp(t/.45,0,1)*clamp((plan.duration-t)/.6,0,1);return {visible:alpha>.04,alpha};}
+ for(const [a,b,beat] of [[plan.first,plan.firstEnd,1],[plan.second,plan.secondEnd,2],[plan.third,plan.thirdEnd,3]])if(t>=a&&t<b){const alpha=clamp((t-a)/.045,0,1)*clamp((b-t)/.075,0,1);return {visible:alpha>.04,alpha,beat,rush:beat===3&&plan.style==='rush'};}
+ return {visible:false,alpha:0};
+}
+export function encounterStoryAge(plan,age){return clamp(age/plan.duration*62,0,62);}
+export function initialEncounterGate(now,key){return {regional:now+8000+random(key,'arrival')*12000,global:now+75000+random(key,'world-arrival')*55000};}
+export function nextEncounterGate(now,plan,id){const end=now+plan.duration*1000;return {regional:end+45000+random(id,'regional-gap')*45000,global:end+90000+random(id,'global-gap')*60000};}
+export function encounterGateAllows(gate,p,now){return !!gate&&now>=(p.lat===null?gate.global:gate.regional);}
+
+// Explicit short event windows; scheduler deduplicates by encounter and beat.
+export function encounterCue(p,plan,age,phase){if(plan.road)return age>=2&&age<2.6?{key:'road',sound:'whoosh'}:null;if(plan.ghost){if(age>=plan.first-.55&&age<plan.first)return {key:'omen',sound:p.id==='hasshaku'?'whisper-close':p.id==='banshee'?'wail':'phantom-steps'};if(plan.style==='rush'&&age>=plan.third&&age<plan.third+.65)return {key:'rush',sound:p.id==='banshee'?'wail':'scream'};if(age>=plan.second&&age<plan.second+.40&&plan.style!=='rush')return {key:'return',sound:p.id==='nopperabo'?'whoosh':p.id==='hasshaku'?'whisper-close':'whoosh'};return null;}if(phase==='hunt'&&age>=1)return {key:'attack',sound:['ocean','abyss','lake'].includes(p.habitat)?'deep':p.sound==='ghost'?'scream':'growl'};return null;}
+export function gazeVanish(plan,exposure,held){return plan.ghost&&plan.style==='gaze'&&exposure.visible&&held>=plan.gazeHold;}
