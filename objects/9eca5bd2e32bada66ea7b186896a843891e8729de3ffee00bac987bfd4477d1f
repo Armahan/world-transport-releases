@@ -1,0 +1,14 @@
+// Rehearse actual shared character rig and solver on disposable actors, never live players or NPCs.
+export const CHARACTER_WARM_MODES=Object.freeze(['talk','wave','point','interact','eat','drink','phone','sleep','dance','hit','roll','fish','paddle','ski','horse','sport','photo','gather','hold','board','exit','swim','tread','climb','crawl']);
+export async function rehearseCharacters({T,scene,cabinPeople,applyAvatar,clearAvatar,avatar,origin,createStandingRagdoll,stepPlayerRagdoll,draw,yieldFrame=()=>Promise.resolve()}){
+ const root=new T.Group();root.name='Isolated character shader rehearsal';root.position.copy(origin);const actor=cabinPeople.createStanding(root),report=[];
+ const base={x:0,y:0,z:0,heading:0,grounded:true,dt:1/60};
+ const run=async(name,fn)=>{try{await fn();report.push({vehicle:name,ok:true})}catch(e){report.push({vehicle:name,ok:false});console.warn('Character rehearsal',name,e)}await yieldFrame();};
+ try{scene.add(root);applyAvatar(T,actor,avatar);
+  await run('npc-locomotion',async()=>{for(const scenario of [{speed:0},{speed:1.5,moving:true},{speed:4,moving:true},{speed:6,moving:true},{speed:.8,moving:true,crouch:1},{speed:.42,moving:true,prone:1},{speed:0,prone:.5},{speed:0,prone:1},{speed:1,moving:true,grounded:false},{speed:0,grounded:true}]){for(let i=0;i<8;i++)cabinPeople.standing(actor,{...base,...scenario,z:i*(scenario.speed||0)/60,phase:i/8,headYaw:.4,lookPitch:.2},false);await yieldFrame();}await draw(root);});
+  await run('npc-interactions-equipment',async()=>{for(const mode of CHARACTER_WARM_MODES){cabinPeople.standing(actor,base,false);for(let i=0;i<4;i++)cabinPeople.equipmentPose(actor,{motionMode:mode,motionPhase:i/4});await yieldFrame();}await draw(root);});
+  await run('npc-seated-cabin',async()=>{for(const aircraft of [false,true])for(const belt of [false,true]){for(const animationMode of ['sit','talk','eat','drink','phone'])cabinPeople.urbanPose(actor,{seated:true,seatHeight:1.13,aircraft,belt,animationMode,headYaw:.2},1/60);await draw(root);}});
+  await run('active-ragdoll-recovery',async()=>{for(const [vx,vy,vz] of [[4,0,2],[0,-5,0],[0,2,7]]){const r=createStandingRagdoll({x:0,y:.5,z:0,vx,vy,vz});for(let i=0;i<24;i++){stepPlayerRagdoll(r,1/60,()=>({h:0}));if(i%6===5)await yieldFrame();}if(!r.points.every(p=>Number.isFinite(p.x+p.y+p.z)))throw Error('Non-finite ragdoll');cabinPeople.standing(actor,{...base,ragdollPoints:r.points},false);await draw(root);for(let i=0;i<40;i++){cabinPeople.standing(actor,base,false);if(i%10===9)await yieldFrame();}}await draw(root);});
+ }finally{clearAvatar(actor);root.removeFromParent();}
+ return report;
+}

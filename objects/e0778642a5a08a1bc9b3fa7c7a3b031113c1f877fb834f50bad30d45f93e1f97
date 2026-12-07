@@ -1,0 +1,8 @@
+import {actorMetres} from './actor-scale.js';
+const clamp=v=>Math.max(0,Math.min(1,Number(v)||0));
+export const PRONE_PACE=.42;
+export function postureHeight(p){const prone=clamp(p?.prone),crouch=clamp(p?.crouch);return 1.65*(1-prone)+.47*prone-.52*crouch*(1-prone);}
+export function postureEye(p){const prone=clamp(p?.prone),crouch=clamp(p?.crouch);return (1.65-.52*crouch)*(1-prone)+.37*prone;}
+export function proneFootprint(x,z,heading,scale=actorMetres(1)){const h=Math.sin(heading||0),c=Math.cos(heading||0);return [[0,0],[0,.75],[0,-.96],[-.23,.20],[.23,.20],[-.15,-.55],[.15,-.55]].map(([side,fore])=>({x:x+(side*c+fore*h)*scale,z:z+(-side*h+fore*c)*scale}));}
+export function proneClearance(x,z,y,heading,ground,safe){return proneFootprint(x,z,heading).every(p=>{const h=ground(p.x,p.z);return Number.isFinite(h)&&Math.abs(h-y)<=actorMetres(.24)&&safe(p.x,p.z,h,.49);});}
+export function stepPosture(p,input,dt,{allowProne=true,canProne=()=>true,canStand=()=>true}={}){dt=Math.max(0,Math.min(.1,Number(dt)||0));const old=clamp(p.prone),oldC=clamp(p.crouch),ground=p.grounded!==false,wants=!!input.prone&&allowProne&&ground;let target=wants&&(old>.05||canProne())?1:0;if(ground&&old>.05&&!target&&!canStand())target=1;const blend=(v,t,k)=>{const a=v+(t-v)*(1-Math.exp(-dt*k));return Math.abs(a-t)<.008?t:a;};p.prone=ground?blend(old,target,6.5):0;const crouchWanted=ground&&!target&&(input.crouch||oldC>.1&&!canStand());p.crouch=blend(oldC,crouchWanted?1:0,12);return {...input,prone:target===1||p.prone>.08,crouch:!!crouchWanted,jump:!!input.jump&&p.prone<.08&&!target&&!crouchWanted};}
