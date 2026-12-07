@@ -1,0 +1,64 @@
+{
+  "assets": [
+    {
+      "id": "anomaly-ghost",
+      "path": "assets/immersion/audio/anomaly-ghost.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "BrainClaim",
+      "source": "https://freesound.org/people/BrainClaim/sounds/267179/",
+      "mirror": "https://raw.githubusercontent.com/mayerwin/halloween-soundboard/8e4962a50eccdf3958a8f56eccf4b060d4818795/src/sounds/sfx/ghosts/ghost-moan-2.mp3",
+      "gitBlob": "7154162c98c4b716cb62c5802b5f4e4366a4e85a",
+      "sha256": "e1b8eb24e2c179a830a9c84384ecc50adebcb087c1bd68732ea6de04432bfeac",
+      "bytes": 229502
+    },
+    {
+      "id": "anomaly-whoosh",
+      "path": "assets/immersion/audio/anomaly-whoosh.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "julianmateo_",
+      "source": "https://freesound.org/people/julianmateo_/sounds/522691/",
+      "mirror": "https://raw.githubusercontent.com/mayerwin/halloween-soundboard/8e4962a50eccdf3958a8f56eccf4b060d4818795/src/sounds/sfx/ghosts/ghost-whoosh-2.mp3",
+      "gitBlob": "e3b3e9f3171b96ade5cc6d0bc59e8246f0c59dfc",
+      "sha256": "94bf10b69102863a6ab81a090ff1d50e693cae807af97a8a2ee1e1768917909d",
+      "bytes": 137342
+    },
+    {
+      "id": "anomaly-scratch",
+      "path": "assets/immersion/audio/anomaly-scratch.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "quadraslayer",
+      "source": "https://freesound.org/people/quadraslayer/sounds/398908/",
+      "mirror": "https://raw.githubusercontent.com/mayerwin/halloween-soundboard/8e4962a50eccdf3958a8f56eccf4b060d4818795/src/sounds/sfx/monsters/creature-snarl.mp3",
+      "gitBlob": "dba446682e96684317a4ceea60b2990941401e85",
+      "sha256": "88d6d0cef3a0f033de916b842d3133456c96411319004d978eb12df1a120af68",
+      "bytes": 125430
+    },
+    {
+      "id": "anomaly-growl",
+      "path": "assets/immersion/audio/anomaly-growl.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "JoelAudio",
+      "source": "https://freesound.org/people/JoelAudio/sounds/85568/",
+      "mirror": "https://raw.githubusercontent.com/mayerwin/halloween-soundboard/8e4962a50eccdf3958a8f56eccf4b060d4818795/src/sounds/sfx/monsters/monster-growl.mp3",
+      "gitBlob": "3dbe8bc3d34ca576daf19aa727c66c1f65d3bf34",
+      "sha256": "accda121a03f8082066dc9c57e6f1a8e7d6df28c6e360d596a4eb8a4144e2e89",
+      "bytes": 149254
+    },
+    {
+      "id": "anomaly-deep",
+      "path": "assets/immersion/audio/anomaly-deep.mp3",
+      "license": "CC0-1.0",
+      "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "author": "JoelAudio",
+      "source": "https://freesound.org/people/JoelAudio/sounds/85568/",
+      "mirror": "https://raw.githubusercontent.com/mayerwin/halloween-soundboard/8e4962a50eccdf3958a8f56eccf4b060d4818795/src/sounds/sfx/monsters/monster-growl.mp3",
+      "gitBlob": "3dbe8bc3d34ca576daf19aa727c66c1f65d3bf34",
+      "sha256": "accda121a03f8082066dc9c57e6f1a8e7d6df28c6e360d596a4eb8a4144e2e89",
+      "bytes": 149254
+    }
+  ]
+}
