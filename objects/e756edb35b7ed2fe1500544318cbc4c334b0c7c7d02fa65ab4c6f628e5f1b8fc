@@ -1,0 +1,8 @@
+// +Z is forward; a front-hinged leaf extends toward -Z.
+// A positive control roll must visually turn clockwise from the pilot looking +Z.
+export const SKYHAWK_YOKE=Object.freeze({x:.26,y:.100,z:1.35,shaft:-.36,shaftBaseY:-.115,handX:.145,handY:.045});
+export function skyhawkDoorRotation(side,angle){return -side*angle;}
+export function skyhawkYokeRotation(roll){return roll*.75;}
+
+// Aircraft +Z is forward; positive pitch commands nose-up (pull toward pilot).
+export function skyhawkYokeZ(pitch){return SKYHAWK_YOKE.z-pitch*.055;}
