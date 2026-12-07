@@ -1,0 +1,26 @@
+// Coarse vegetation is a distant visual proxy, not a physical tree.
+export function natureExclusion(level){return level<14?{min:420,factor:12}:{min:140,factor:9}}
+export function natureProxyHidden(level,radius,center,eye,actor){
+ const {min,factor}=natureExclusion(level),limit=Math.max(min,Math.max(0,radius)*factor);
+ const d=p=>p&&[p.x,p.y,p.z].every(Number.isFinite)?Math.hypot(center.x-p.x,(center.y-p.y)*.65,center.z-p.z):Infinity;
+ return Math.min(d(eye),d(actor))<limit;
+}
+// Every vertex of an excluded instance receives the same offscreen clip coordinate.
+export function installNatureExclusion(material,eye,actor,level){
+ const p=natureExclusion(level),minimum={value:p.min},factor={value:p.factor},previous=material.onBeforeCompile,key=material.customProgramCacheKey();
+ material.onBeforeCompile=function(shader,renderer){
+  previous.call(this,shader,renderer);
+  shader.uniforms.wtNatureEye=eye;shader.uniforms.wtNatureActor=actor;shader.uniforms.wtNatureMinimum=minimum;shader.uniforms.wtNatureFactor=factor;
+  shader.vertexShader='uniform vec3 wtNatureEye,wtNatureActor; uniform float wtNatureMinimum,wtNatureFactor;\n'+shader.vertexShader;
+  shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n#ifdef USE_INSTANCING\nvec3 wtProxyCenter=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;\nfloat wtProxyRadius=max(length(instanceMatrix[0].xyz),length(instanceMatrix[2].xyz));\nvec3 wtEyeDelta=(wtProxyCenter-wtNatureEye)*vec3(1.,.65,1.);vec3 wtActorDelta=(wtProxyCenter-wtNatureActor)*vec3(1.,.65,1.);\nfloat wtProxyLimit=max(wtNatureMinimum,wtProxyRadius*wtNatureFactor);\nif(min(dot(wtEyeDelta,wtEyeDelta),dot(wtActorDelta,wtActorDelta))<wtProxyLimit*wtProxyLimit)gl_Position=vec4(2.,2.,2.,1.);\n#endif');
+ };
+ material.customProgramCacheKey=()=>key+'-nature-hard-exclusion-468';
+ return material;
+}
+// Current position, not enqueue time, viewing direction or predicted destination.
+export function currentStreamDistance(p,nw,se){const d=(x,z)=>Math.hypot(Math.max(nw.x-x,0,x-se.x),Math.max(nw.z-z,0,z-se.z));return d(p.x,p.z)}
+export function currentStreamRank(p,nw,se,{phase='decor',level=14,physical=false,inView=false}={}){
+ const near=currentStreamDistance(p,nw,se),band=Math.floor(near/24),background=level<14||['nature','visual','preview'].includes(phase),critical=physical&&level===14,lane=critical?0:background?4:near<350?1:near<1500?2:3;
+ const tie=({terrain:0,roads:1,airfield:1,cover:2,buildings:3,extra:4,architecture:5,vegetation:5,decor:5,skyline:6,coverFinish:7,amenities:8,preview:9,nature:10,visual:11})[phase]??6;
+ return {near,band,critical,lane,inView,score:lane*1e8+Math.min(1e6,band)*64+Math.min(23,near%24)+tie+(inView?0:2)};
+}
