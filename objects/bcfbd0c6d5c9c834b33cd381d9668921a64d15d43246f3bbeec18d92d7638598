@@ -1,0 +1,9 @@
+export const NETWORK_PROTOCOL=6;
+export const SIGNAL_HTTP='https://world-transport-signal.world-transport.workers.dev';
+export const RENDER_HTTP='https://meridian-network.onrender.com';
+export function networkMode(){try{return localStorage.getItem('world-transport-network')==='relay'?'relay':'p2p';}catch{return 'p2p';}}
+export function setNetworkMode(value){try{localStorage.setItem('world-transport-network',value==='relay'?'relay':'p2p');}catch{}}
+export function sessionDirectory(){return (networkMode()==='relay'?RENDER_HTTP:SIGNAL_HTTP)+'/sessions';}
+
+export function sessionDirectories(){return [{mode:'p2p',label:'P2P',url:SIGNAL_HTTP+'/sessions'},{mode:'relay',label:'Render',url:RENDER_HTTP+'/sessions'}];}
+export function cleanSessionRows(rows,mode){if(!Array.isArray(rows))throw Error('Annuaire invalide');const seen=new Set(),out=[];for(const s of rows.slice(0,256)){if(!s||typeof s.code!=='string'||!/^[a-z0-9_-]{1,32}$/.test(s.code)||seen.has(s.code)||!Number.isInteger(s.players)||!Number.isInteger(s.max)||s.max<1||s.max>24||s.players<1||s.players>s.max)continue;seen.add(s.code);out.push({code:s.code,host:String(s.host||'Pilote').slice(0,24),players:s.players,max:s.max,mode});}return out;}

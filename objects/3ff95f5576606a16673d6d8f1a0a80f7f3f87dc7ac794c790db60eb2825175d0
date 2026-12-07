@@ -1,0 +1,15 @@
+// Transport interruption is not a departure. Physics still excludes stale states at its existing cutoffs.
+export const PEER_RETENTION_MS=60000,ICE_GRACE_MS=60000,ICE_RETRY_MS=10000;
+export const RECONNECT_DELAYS=Object.freeze([1000,3000,7000,12000,15000,20000]);
+export function directoryIndependent(socket){return socket.readyState===1&&(socket.isHost?!!socket.authority:socket.peers.get(socket.hostId)?.dc?.readyState==='open');}
+export function admitPeerMessage(peer,type,bytes,now){
+ if(!Number.isFinite(bytes)||bytes<0||bytes>131072)return false;
+ if(peer.rateStart===undefined||now-peer.rateStart>=1000){peer.rateStart=now;peer.rateCount=0;peer.rateBytes=0;peer.controlCount=0;peer.controlBytes=0;}
+ peer.rateCount++;peer.rateBytes+=bytes;
+ if(peer.rateCount<=90&&peer.rateBytes<=1048576)return true;
+ if(['state','snapshot','proposal','wildlife','anomaly'].includes(type))return false;
+ peer.controlCount++;peer.controlBytes+=bytes;
+ return peer.controlCount<=24&&peer.controlBytes<=262144;
+}
+export function recoveryState(peer,now){if(peer.recoverySince==null)peer.recoverySince=now;return now-peer.recoverySince>=ICE_GRACE_MS?'expired':now-(peer.lastRecovery??-Infinity)>=ICE_RETRY_MS?'retry':'wait';}
+export function resetRecovery(peer){peer.recoverySince=null;peer.lastRecovery=null;peer.restarts=0;}
