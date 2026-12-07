@@ -1,0 +1,20 @@
+// Contact damage profiles in game units. No real-world injury model.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const landAttackProfiles={
+ elephant:[38,9,2.1,2.6,.70],rhino:[52,13,3.8,2.8,.82],hippo:[39,8,1.8,2.5,.75],bison:[34,8,2,2.5,.62],boar:[17,4,1,1.3,.57],bear:[32,5,1.5,1.9,.65],polarBear:[40,6,1.8,2.1,.78],lion:[29,5,1,1.6,.58],wolf:[15,2.4,.4,1.1,.38],dog:[7,1,.1,.7,.12],deer:[10,2,.4,1.1,.15],kangaroo:[15,3,.8,1.2,.35],ostrich:[16,3,.7,1.2,.30],emu:[10,2,.3,1,.22],
+ tiger:[40,6,1.5,2,.7],leopard:[25,4,1,1.4,.6],jaguar:[30,5,1,1.6,.66],cheetah:[14,2,.4,1.2,.20],hyena:[20,3,.6,1.3,.55],buffalo:[40,9,2.4,2.5,.76],wildebeest:[19,5,1.2,1.6,.4],moose:[31,7,2,2,.64],muskOx:[27,6,1.4,1.7,.6],blackBear:[24,4,1,1.7,.5],puma:[24,4,1,1.4,.54],lynx:[9,1.5,.3,.85,.25],warthog:[15,3,.7,1.2,.5],gorilla:[34,5,1.4,1.8,.45],chimpanzee:[16,2,.3,1,.45],baboon:[11,1.7,.3,.9,.42],crocodile:[35,5,.5,1.9,.65],alligator:[26,4,.4,1.7,.55],komodo:[17,2,.3,1.2,.48],cassowary:[24,4,1.1,1.2,.55]
+};
+export const seaAttackProfiles={shark:[30,4,.6,1.2,.36],hammerhead:[22,3,.4,1.15,.22],greatWhite:[52,6,1,2.2,.46],tigerShark:[41,5,.7,1.8,.52],bullShark:[38,5,.6,1.6,.57],reefShark:[13,2,.2,.9,.23],nurseShark:[8,1,.1,.7,.12],barracuda:[13,2,.2,.65,.25],eel:[16,1.2,.1,.6,.35],morayGreen:[18,1.4,.1,.7,.36],triggerfish:[6,.5,0,.4,.32],lionfish:[10,.4,0,.45,.24],jelly:[7,0,0,.55,1],boxJelly:[25,0,0,.6,1],ray:[12,.5,0,.6,.18],stingray:[17,.6,0,.75,.30],seal:[10,1.5,.1,.9,.19],seaLion:[15,2,.2,1.1,.26]};
+export function attackProfile(kind,medium='land'){return (medium==='sea'?seaAttackProfiles:landAttackProfiles)[kind]||null;}
+export function individualAggression(kind,phase=0,medium='land'){const p=attackProfile(kind,medium);return p?clamp(p[4]*(.65+.70*(.5+.5*Math.sin(phase*3.713+1.23))),0,1):0;}
+export function wildlifeStrike(kind,animal,actor,medium='land'){
+ const p=attackProfile(kind,medium);if(!p||!actor||actor.protected||![animal.x,animal.y,animal.z,actor.x,actor.y,actor.z].every(Number.isFinite))return null;
+ const dx=actor.x-animal.x,dz=actor.z-animal.z,dy=actor.y-animal.y,d=Math.hypot(dx,dz),contact=medium==='sea'?Math.hypot(dx,dy,dz):d;
+ if(contact>p[3]||Math.abs(dy)>(medium==='sea'?p[3]:1.45))return null;
+ const yaw=animal.yaw||0,passive=medium==='sea'&&['jelly','boxJelly'].includes(kind);
+ if(!passive&&d>.25&&(dx*Math.sin(yaw)+dz*Math.cos(yaw))/d<.30)return null;
+ const n=d||1,nx=d>.001?dx/n:Math.sin(yaw),nz=d>.001?dz/n:Math.cos(yaw);
+ const force=medium==='land'?clamp(.65+(animal.speed||0)/5,.65,1.6):1;
+ return {kind,medium,damage:p[0]*force,vx:nx*p[1]*force,vz:nz*p[1]*force,vy:p[2]*force,ragdoll:medium==='land'&&p[1]>=3};
+}
+export function protectedFromWildlife(now,until,dead=false){return dead||now<until;}
