@@ -1,0 +1,12 @@
+// Keep the rendered camera on the actual animated head, not an independently sprung proxy.
+export function attachHeadCamera(camera,rig){if(!rig?.root?.visible||!rig.head?.getWorldPosition)return false;rig.head.getWorldPosition(camera.position);camera.updateMatrixWorld(true);return true;}
+export function waterViewContext(anchor,eye,sample,allow=true,independentCamera=false){
+ if(!allow||!anchor||!eye||![anchor.x,anchor.y,anchor.z,eye.x,eye.y,eye.z].every(Number.isFinite))return {near:null,underwater:false,water:null,depth:0};
+ const w=sample(anchor.x,anchor.z),valid=q=>q&&Number.isFinite(q.level)&&Number.isFinite(q.bottom)&&q.level-q.bottom>.15;
+ let near=valid(w)&&anchor.y<=w.level+8?{x:anchor.x,y:Math.max(w.bottom+.08,Math.min(anchor.y,w.level-.12)),z:anchor.z,water:w}:null;
+ if(!near){for(const [dx,dz] of [[3,0],[-3,0],[0,3],[0,-3],[6,0],[-6,0],[0,6],[0,-6]]){const x=anchor.x+dx,z=anchor.z+dz,q=sample(x,z);if(valid(q)&&anchor.y>=q.level-1&&anchor.y<=q.level+5){near={x,y:Math.max(q.bottom+.08,q.level-.12),z,water:q};break;}}}
+ const water=sample(eye.x,eye.z);
+ if((independentCamera||!near||eye.y<water?.level)&&valid(water)&&eye.y<=water.level+8)near={x:eye.x,y:Math.max(water.bottom+.08,Math.min(eye.y,water.level-.12)),z:eye.z,water};
+ const underwater=!!(valid(water)&&eye.y<water.level-.08&&eye.y>water.bottom+.025);
+ return {near,underwater,water:underwater?water:null,depth:underwater?water.level-eye.y:0};
+}
