@@ -1,0 +1,12 @@
+[
+  {
+    "name": "outboard",
+    "file": "outboard.mp3",
+    "status": "available"
+  },
+  {
+    "name": "hull-water",
+    "file": "hull-water.mp3",
+    "status": "available"
+  }
+]

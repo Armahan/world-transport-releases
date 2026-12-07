@@ -1,0 +1,11 @@
+# Marine recordings
+- nomadas, River boat with outboard engine (at a constant speed): https://freesound.org/people/nomadas/sounds/690161/ — CC0 1.0.
+- nomadas, River boat with outboard engine (bow breaking through water): https://freesound.org/people/nomadas/sounds/690162/ — CC0 1.0.
+Public preview MP3 imported at build time if accessible. Playback is pitch-adjusted and looped; not an authentic recording of the fictional Marin 7.
+
+0.0.490: both public CC0 recordings rechecked; build attempts both canonical and beta Freesound pages, playback uses a cosine crossfade and randomized offset. Source retrieval remains subject to access by the publisher.
+
+0.0.495: alternate real recordings when Freesound previews cannot be retrieved:
+- Vega16, *Wiki Motor lancha.wav*, Susurros del Lago, 2025, https://commons.wikimedia.org/wiki/File:Wiki_Motor_lancha.wav — CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/. Original recording distributed unmodified; runtime trims/crossfades and varies pitch, adapted audio under the same license.
+- Luftrum, *Oceanwavescrushing.ogg*, 2008, https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg — CC BY 3.0, https://creativecommons.org/licenses/by/3.0/. Original recording distributed unmodified; runtime trims/crossfades and varies pitch. This is shore water, a substitute for the bow recording, not an actual Marin 7 recording.
+Missing sources are explicitly reported in status.json; no synthetic marine engine or water is played.
