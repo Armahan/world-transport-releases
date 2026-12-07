@@ -1,0 +1,54 @@
+import {createFramePhoto,createPhotoVault} from './scenic-photo.js';
+// Lens centers in authored handset metres. +Z is the rear, -Z the screen.
+export const PHONE_LENSES=Object.freeze({rear:Object.freeze({position:[.021,.061,.016],direction:[0,0,1],fov:66}),front:Object.freeze({position:[0,.065,-.010],direction:[0,0,-1],fov:73})});
+export function phoneLensPose(T,model,selfie=false){const lens=PHONE_LENSES[selfie?'front':'rear'];model.updateWorldMatrix(true,false);const q=model.getWorldQuaternion(new T.Quaternion());return {position:model.localToWorld(new T.Vector3(...lens.position)),direction:new T.Vector3(...lens.direction).applyQuaternion(q).normalize(),up:new T.Vector3(0,1,0).applyQuaternion(q).normalize(),fov:lens.fov};}
+export function createPhoneCamera(T,renderer,scene,env){
+ const camera=new T.PerspectiveCamera(66,3/4,.008,3500),capture=createFramePhoto(()=>document.createElement('canvas'));
+ let vault;try{vault=createPhotoVault(indexedDB)}catch{vault=createPhotoVault(null)}
+ let session=null,target=null,pixels=null,image=null,light=null,lastAt=-Infinity,serial=0;
+ const el=(tag,txt='')=>{const n=document.createElement(tag);n.textContent=txt;return n};
+ function release(){capture.cancel();target?.dispose();target=null;pixels=null;image=null;if(light){light.removeFromParent();light.target.removeFromParent();light=null;}env.aim?.(0,0);}
+ function mount(host,openGallery){
+  if(session)release();const panel=el('section');panel.className='wt-phone-camera';panel.style.cssText='display:grid;gap:8px;align-content:start;color:inherit';
+  const display=el('canvas');display.width=360;display.height=480;display.style.cssText='width:100%;aspect-ratio:3/4;object-fit:contain;max-height:46vh;background:#10171d;border-radius:12px;display:block';display.setAttribute('aria-label','Aperçu de la caméra du téléphone');
+  const status=el('small','Positionnement du téléphone…');status.setAttribute('aria-live','polite');const controls=el('div');controls.style.cssText='display:flex;flex-wrap:wrap;gap:6px;justify-content:center';
+  const s={panel,display,status,selfie:false,flash:false,torch:false,pending:null,busy:false,yaw:0,pitch:0};
+  const button=(label,fn)=>{const b=el('button',label);b.type='button';b.className='p874-button';b.style.cssText='flex:1 1 42%;min-height:36px';b.onclick=fn;controls.append(b);return b};
+  const flip=button('Caméra avant',()=>{s.selfie=!s.selfie;flip.textContent=s.selfie?'Caméra arrière':'Caméra avant';lastAt=-Infinity;});
+  const flash=button('Flash : OFF',()=>{s.flash=!s.flash;flash.textContent='Flash : '+(s.flash?'ON':'OFF');flash.setAttribute('aria-pressed',String(s.flash));});flash.setAttribute('aria-pressed','false');
+  const torch=button('Lampe : OFF',()=>{s.torch=!s.torch;torch.textContent='Lampe : '+(s.torch?'ON':'OFF');torch.setAttribute('aria-pressed',String(s.torch));lastAt=-Infinity;});torch.setAttribute('aria-pressed','false');
+  const shutter=button('● Photographier',()=>{if(s.busy||session!==s||!env.active()||!env.pose())return;s.pending={selfie:s.selfie,flash:s.flash};s.busy=true;shutter.disabled=true;status.textContent='Capture…';});s.shutter=shutter;
+  button('Galerie',openGallery);
+  const sliders=el('div');sliders.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
+  for(const [key,label,max] of [['yaw','Orientation',.75],['pitch','Inclinaison',.65]]){const l=el('label',label),i=el('input');i.type='range';i.min=String(-max);i.max=String(max);i.step='.025';i.value='0';i.style.width='100%';i.oninput=()=>{s[key]=Number(i.value);env.aim?.(s.yaw,s.pitch);lastAt=-Infinity;};l.append(i);sliders.append(l);}
+  panel.append(display,status,controls,sliders);host.append(panel);session=s;lastAt=-Infinity;
+  return ()=>{if(session===s){session=null;release();}panel.remove();};
+ }
+ function frame(now){
+  const s=session;if(!s)return;if(!env.active()){if(light)light.intensity=0;return;}
+  const pose=env.pose();if(!pose?.model){if(light)light.intensity=0;s.status.textContent='Téléphone en cours de prise en main…';if(s.pending){s.pending=null;s.busy=false;s.shutter.disabled=false;}return;}
+  const shot=s.pending,selfie=shot?.selfie??s.selfie;
+  if(!shot&&!s.torch&&now-lastAt<150){if(light)light.intensity=0;return;}const lens=phoneLensPose(T,pose.model,selfie);if(!light){light=new T.SpotLight(0xfff0db,0,14,.60,.65,2);light.castShadow=false;scene.add(light,light.target);}
+  light.position.copy(pose.model.localToWorld(new T.Vector3(...(selfie?[0,0,-.010]:[-.005,.057,.009]))));light.target.position.copy(light.position).addScaledVector(lens.direction,4);light.target.updateMatrixWorld();light.intensity=s.torch?16:0;
+  if(!shot&&now-lastAt<150)return;lastAt=now;s.pending=null;
+  const w=shot?720:360,h=shot?960:480;
+  let previous,cube,mip,auto,shadow,needs,saved=false;
+  const bodyParts=[pose.rig?.head,pose.rig?.neck,pose.rig?.torso,pose.rig?.pelvis].filter(Boolean),visibility=bodyParts.map(o=>o.visible);
+  try{
+   if(!target){target=new T.WebGLRenderTarget(w,h,{depthBuffer:true});target.texture.colorSpace=renderer.outputColorSpace;}else if(target.width!==w||target.height!==h)target.setSize(w,h);
+   if(!pixels||pixels.length!==w*h*4)pixels=new Uint8Array(w*h*4);
+   camera.position.copy(lens.position);camera.up.copy(lens.up);camera.fov=lens.fov;camera.lookAt(lens.position.clone().add(lens.direction));camera.updateProjectionMatrix();camera.updateMatrixWorld();
+   previous=renderer.getRenderTarget();cube=renderer.getActiveCubeFace?.()||0;mip=renderer.getActiveMipmapLevel?.()||0;auto=renderer.autoClear;shadow=renderer.shadowMap.autoUpdate;needs=renderer.shadowMap.needsUpdate;saved=true;
+   // The actual avatar's first-person body visibility is changed only for this render.
+   if(selfie)for(const o of bodyParts)o.visible=true;
+   if(shot?.flash)light.intensity=45;
+   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false;renderer.autoClear=true;target.viewport.set(0,0,w,h);target.scissorTest=false;renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,camera);renderer.readRenderTargetPixels(target,0,0,w,h,pixels);
+   const c=s.display;if(c.width!==w||c.height!==h){c.width=w;c.height=h;}const ctx=c.getContext('2d',{alpha:false});if(!image||image.width!==w||image.height!==h)image=ctx.createImageData(w,h);const img=image;
+   for(let y=0;y<h;y++)img.data.set(pixels.subarray((h-y-1)*w*4,(h-y)*w*4),y*w*4);ctx.putImageData(img,0,0);
+   if(shot){const scope=env.scope(),at=Date.now(),id='outdoor:phone:'+at+':'+(++serial),promise=capture.request(()=>session===s&&env.active(),{ratio:'3:4'});capture.frame(c);void promise.then(async photo=>{if(!photo)return false;return vault.save(scope,id,{...photo,meta:{source:'smartphone',selfie,subjects:[],total:0}},at)}).then(ok=>{if(session===s){s.status.textContent=ok?'Photo enregistrée dans Galerie.':'Enregistrement impossible.';s.busy=false;s.shutter.disabled=false;}}).catch(()=>{if(session===s){s.status.textContent='Enregistrement impossible.';s.busy=false;s.shutter.disabled=false;}});}
+   else if(!s.busy&&(s.status.textContent.startsWith('Positionnement')||s.status.textContent.startsWith('Téléphone en cours')))s.status.textContent='Photo · objectif réel du téléphone';
+  }catch(e){console.warn('Phone camera',e);s.status.textContent='Aperçu indisponible.';s.busy=false;s.shutter.disabled=false;}
+  finally{bodyParts.forEach((o,i)=>o.visible=visibility[i]);if(light)light.intensity=s.torch?16:0;if(saved){renderer.setRenderTarget(previous,cube,mip);renderer.autoClear=auto;renderer.shadowMap.autoUpdate=shadow;renderer.shadowMap.needsUpdate=needs;}}
+ }
+ return {mount,frame};
+}

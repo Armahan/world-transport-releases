@@ -1,0 +1,11 @@
+# Aircraft sound sources (493)
+- craigsmith, G10-02-Constant Jet Noise.wav — CC0, https://freesound.org/people/craigsmith/sounds/437917/ (vintage steady jet effect, not a 787-specific recording).
+- qubodup, Plane Loop.flac — CC0, https://freesound.org/people/qubodup/sounds/184723/ (mid-flight aircraft recording).
+- InspectorJ (www.jshaw.co.uk), Ambience, Airbus Plane, Interior, Loop, A.wav — CC BY 4.0, https://freesound.org/people/InspectorJ/sounds/321169/ ; https://creativecommons.org/licenses/by/4.0/ . Recording labelled 777 by creator; cropped, level-adjusted, filtered and looped in game.
+- qubodup, Jet Plane Wind Noise Loop of a KC-135 Stratotanker 1.flac — CC0, https://freesound.org/people/qubodup/sounds/162417/ (airflow recording, not an actual 787 door recording).
+Public previews imported at content build time; availability depends on provider. Old takeoff clips are no longer used for continuous engine sound.
+
+## Skyhawk (528)
+- JLWSound, Small plane (Cessna) engine start, idle, and takeoff — CC0, https://freesound.org/people/JLWSound/sounds/322321/ ; actual 1964 Cessna 172E, excerpt 960–984 s, not the exact 172S variant.
+- keng-wai-chane-chick-te, PLANE_CESSNA152_STARTING_TAXING_GRASS.wav — CC0, https://freesound.org/people/keng-wai-chane-chick-te/sounds/443290/ ; taxi excerpt 120–142 s, related piston aircraft, not 172S.
+- Same author, PLANE_CESSNA152_FLIGHT.wav — CC0, https://freesound.org/people/keng-wai-chane-chick-te/sounds/444940/ ; cruise fallback excerpt 180–204 s. Excerpts cut at MP3 frame boundaries, crossfaded and pitch/level-adjusted in game. Import requires reachable public previews. No synthetic engine substitute for Skyhawk when unavailable. Exact excerpt acoustic quality not yet auditioned.

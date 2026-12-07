@@ -1,0 +1,6 @@
+// Exact nearest node in original rest pose; ties retain lowest original index.
+export function nearestCrashNode(points){
+ function build(ids,depth){if(!ids.length)return null;const axis=depth%3;ids.sort((a,b)=>points[a][axis]-points[b][axis]||a-b);const m=ids.length>>1;return {id:ids[m],axis,left:build(ids.slice(0,m),depth+1),right:build(ids.slice(m+1),depth+1)};}
+ const root=build(Array.from({length:points.length},(_,i)=>i),0);
+ return (x,y,z)=>{let best=Infinity,index=0;const visit=n=>{if(!n)return;const p=points[n.id],dx=x-p[0],dy=y-p[1],dz=z-p[2],d=dx*dx+dy*dy+dz*dz;if(d<best||d===best&&n.id<index){best=d;index=n.id;}const delta=n.axis===0?dx:n.axis===1?dy:dz;visit(delta<0?n.left:n.right);if(delta*delta<=best)visit(delta<0?n.right:n.left);};visit(root);return index;};
+}
