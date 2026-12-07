@@ -1,0 +1,50 @@
+import {eventCenter,eventSample,weatherAge} from './weather-events.js';
+// Regional observations and deterministic cloud volumes. No player-centred weather override.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rad=Math.PI/180,wrap=x=>((x+180)%360+360)%360-180;
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
+export function hashCell(x,z,l=0){let n=Math.imul(x+37,374761393)^Math.imul(z+17,668265263)^Math.imul(l+5,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295}
+export function regionalLocations(lat,lon){const step=.48,cy=Math.round(lat/step)*step,cx=Math.round(lon/step)*step,points=[];for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)points.push({lat:clamp(cy+j*step,-83.9,83.9),lon:wrap(cx+i*step)});return points}
+export function observation(raw,p){const w=raw?.current;if(!w||!Number.isFinite(w.temperature_2m))return null;const c=k=>clamp((Number(w[k])||0)/100,0,1);return {...p,cloud:c('cloud_cover'),low:c('cloud_cover_low'),mid:c('cloud_cover_mid'),high:c('cloud_cover_high'),temperature:w.temperature_2m,humidity:c('relative_humidity_2m'),wind:Math.max(0,w.wind_speed_10m||0),windDirection:w.wind_direction_10m??90,rain:clamp((w.precipitation||0)/2.5,0,1),fog:[45,48].includes(w.weather_code)?.85:0,snow:(w.snowfall||0)>0||[71,73,75,77,85,86].includes(w.weather_code)?1:0,storm:w.weather_code>=95?.85:0,hail:w.weather_code>=96?.65:0};}
+export function regionalSample(nodes,lat,lon,fallback){
+ if(!nodes?.length)return fallback;const nearest=nodes.map(n=>({n,d:Math.hypot((n.lat-lat)*111320,wrap(n.lon-lon)*111320*Math.max(.1,Math.cos(lat*rad)))})).sort((a,b)=>a.d-b.d);if(nearest[0].d<5)return {...fallback,...nearest[0].n};if(nearest[0].d>110000)return fallback;
+ const keys=['cloud','low','mid','high','temperature','humidity','rain','fog','snow','storm','hail'];let out={},sum=0,wx=0,wz=0;for(const {n,d} of nearest.slice(0,4)){const a=1/Math.max(100,d)**2;sum+=a;for(const k of keys)out[k]=(out[k]||0)+(Number(n[k])||0)*a;const dir=n.windDirection*rad;wx-=Math.sin(dir)*n.wind*a;wz+=Math.cos(dir)*n.wind*a}
+ for(const k of keys)out[k]/=sum;out.wind=Math.hypot(wx,wz)/sum;out.windDirection=(Math.atan2(-wx,wz)/rad+360)%360;return {...fallback,...out};
+}
+export function cloudLayers(w){const cloud=clamp(w.cloud||0,0,1),storm=clamp((w.storm||0)*smooth(.12,.58,cloud),0,1),humidity=clamp(w.humidity??(.42+cloud*.45),0,1),rain=w.rain||0;return [{coverage:Math.max(w.low??cloud*.87,storm*.82),base:Math.max(140,650-390*humidity-130*rain),depth:370+cloud*550+storm*1200,step:.024},{coverage:Math.max(w.mid??cloud*.48,storm*.85),base:storm>.3?950:1600,depth:600+cloud*700+storm*5000,step:.065},{coverage:Math.max(w.high??cloud*.28,storm*.65),base:storm>.3?5100:6100,depth:350+storm*900,step:.14}]}
+export const CLOUD_STEPS=[.024,.065,.14];
+export function cloudCell(ix,iz,l,sample,project,epoch){
+ const step=CLOUD_STEPS[l],seed=hashCell(ix,iz,l),lat=clamp((iz+.24+.52*hashCell(ix,iz,l+10))*step,-84,84),lon=wrap((ix+.24+.52*hashCell(ix,iz,l+20))*step),p=project(lat,lon),w=sample(p.x,p.z,0),layer=cloudLayers(w)[l],coverage=clamp(layer.coverage,0,1);
+ if(seed>coverage*.98)return null;
+ const storm=clamp(w.storm||0,0,1),cos=Math.max(.15,Math.cos(lat*rad)),cell=111320*step,r=(.36+.22*hashCell(ix,iz,l+30))*(.8+coverage*.35),dir=(w.windDirection||0)*rad,wind=(w.wind||0)/3.6;
+ // Bounded advection: same deterministic phase in both simulation and renderer; no camera drift.
+ const phase=(epoch/1000+seed*79)/180,drift=Math.sin(phase)*Math.min(cell*.14,wind*75);
+ const sx=cell*cos*r*(l===2?1.4:1),sz=cell*r*(l===2?1.15:1),sy=layer.depth*(.40+.25*hashCell(ix,iz,l+40));
+ return {id:l+','+ix+','+iz,x:p.x-Math.sin(dir)*drift,z:p.z+Math.cos(dir)*drift,y:layer.base+sy,sx,sy,sz,r:seed,storm,coverage,rain:clamp(w.rain||0,0,1),layer:l,shape:storm>.45?2:coverage>.74||l===2?1:0};
+}
+export function cloudCellsAt(g,range,sample,project,epoch,limit=900){
+ const out=[],cos=Math.max(.15,Math.cos(g.lat*rad));for(let l=0;l<3;l++){const step=CLOUD_STEPS[l],cx=Math.floor(g.lon/step),cz=Math.floor(g.lat/step),rx=Math.min(15,Math.ceil(range/(111320*step*cos))+1),rz=Math.min(15,Math.ceil(range/(111320*step))+1);for(let z=cz-rz;z<=cz+rz;z++)for(let x=cx-rx;x<=cx+rx;x++){const c=cloudCell(x,z,l,sample,project,epoch);if(c)out.push(c)}}return out.slice(0,limit);
+}
+export function cloudOccupancy(c,x,y,z){if(c.shape===4)return 0;const dx=(x-c.x)/c.sx,dy=(y-c.y)/c.sy,dz=(z-c.z)/c.sz,r=Math.hypot(dx,dy,dz);if(c.shape===3){const v=clamp((dy+1)/2,0,1),radius=.13+.63*v;return (1-smooth(radius*.55,radius,Math.hypot(dx,dz)))*smooth(-1,-.8,dy)*(1-smooth(.83,1,dy))}return (1-smooth(.34,.98,r))*smooth(-.94,-.45,dy)*(1-smooth(.76,1,dy))*clamp(c.coverage*.6+c.storm*.6+.22,0,1)}
+export function cloudAt(g,x,y,z,sample,project,epoch){let density=0,storm=0;for(let l=0;l<3;l++){const step=CLOUD_STEPS[l],cx=Math.floor(g.lon/step),cz=Math.floor(g.lat/step);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const c=cloudCell(cx+a,cz+b,l,sample,project,epoch);if(c){const d=cloudOccupancy(c,x,y,z);density=Math.max(density,d);storm=Math.max(storm,d*c.storm)}}}return {density,storm}}
+export function lightningPulse(c,epoch){if(c.storm<.48)return 0;const t=epoch/1000+c.r*197,slot=Math.floor(t/9),phase=t-slot*9;if(hashCell(slot,Math.floor(c.r*1e6),23)>c.storm*.46)return 0;return Math.max(0,1-Math.abs(phase-.13)/.13, .68*(1-Math.abs(phase-.41)/.10));}
+export function windDamageDose(kind,r,height,wind,seconds,salt=0){const v=Math.max(0,wind),tree=kind==='tree'||kind==='palm',limit=(tree?(kind==='palm'?52:43):kind==='sign'?31:kind==='furniture'?34:kind==='lamp'?62:kind==='bush'?30:kind==='building'?82:Infinity)*(.83+.34*salt)*(tree?clamp(Math.pow(Math.max(.12,r)/.35,.17),.75,1.35):1);if(v<=limit||!Number.isFinite(limit))return 0;const pressure=.5*1.225*(v*v-limit*limit),area=tree?Math.max(2,height*height*.22):Math.max(.5,height*Math.max(.3,r)*2),lever=tree?height*.48:Math.max(.5,height*.35);return pressure*area*lever*Math.max(0,seconds)*.025;}
+
+ // Explicit storm volumes preserve the eye, parent wall cloud and rain shaft even when
+ // a narrow storm lies between the ordinary geographic lattice cells.
+ export function eventCloudCells(events,project,epoch,ground=()=>0){
+  const out=[];for(const e of events||[]){const age=weatherAge(e,epoch);if(age<0||age>=e.duration||!['cyclone','tornado','storm','hail','gust','squall'].includes(e.type))continue;
+   const q=eventCenter(e,epoch),p=project(q.lat,q.lon),strength=e.intensity/100*Math.min(1,age/12,(e.duration-age)/15);if(strength<=.025)continue;
+   const seed=hashCell(Math.round(e.lat*1000),Math.round(e.lon*1000),5),r=e.radius;
+   const add=(id,x,z,base,sx,sy,sz,shape=2,rain=.9)=>{out.push({id:'storm,'+e.id+','+id,x,z,y:base+sy,sx,sy,sz,r:(seed+id*.173)%1,storm:strength,coverage:strength,rain,shape,layer:0,explicit:true})};
+   if(e.type==='cyclone'){for(let j=0;j<20;j++){const a=j*Math.PI*2/10+age*.00008*(e.lat<0?1:-1),ring=j<10?.18:.57,dist=r*ring,x=p.x+Math.cos(a)*dist,z=p.z+Math.sin(a)*dist;add(j,x,z,260+ring*220,r*(j<10?.085:.19),1800+strength*2600,r*(j<10?.085:.15),2,.9);if(j<10)add(j+50,x,z,0,r*.066,210,r*.066,4,.85)}}
+   else{const base=Math.max(180,(ground(p.x,p.z)||0)+160),width=Math.max(450,r*(e.type==='tornado'?.9:.42)),depth=e.type==='tornado'?1100:900+strength*2800;add(0,p.x,p.z,base,width,depth,width*.85,2,.95);add(1,p.x+width*.65,p.z-width*.22,base+depth*.7,width*1.1,depth*.72,width*.88,2,.85);add(2,p.x-width*.5,p.z+width*.24,base,width*.7,depth*.7,width*.75,2,.95);add(3,p.x,p.z,Math.max(0,base-180),width*.7,Math.max(100,base*.45),width*.65,4,.9);if(e.type==='tornado'){const h=Math.max(300,Math.min(2500,r*1.2)),bottom=Math.max(0,ground(p.x,p.z)||0);add(4,p.x,p.z,bottom,Math.max(50,r*.2),h*.5,Math.max(50,r*.2),3,.25)}}
+  }return out;
+ }
+ export function eventWindDose(events,lat,lon,kind,r,h,now){
+  let total=0;const salt=hashCell(Math.round(lat*100000),Math.round(lon*100000),9),cos=Math.max(.1,Math.cos(lat*rad));
+  for(const e of events||[]){const end=clamp(weatherAge(e,now),0,Math.min(e.duration,Number.isFinite(e.endedAt)?Math.max(0,(e.endedAt-e.start)/1000):e.duration));if(end<=0||e.type==='quake')continue;const dx=wrap(lon-e.lon)*111320*cos,dz=(e.lat-lat)*111320,heading=e.heading*rad,vx=Math.sin(heading)*e.speed,vz=-Math.cos(heading)*e.speed,v2=vx*vx+vz*vz;
+   let lo=0,hi=end;if(v2>.01){const t=(dx*vx+dz*vz)/v2,perp2=Math.max(0,dx*dx+dz*dz-t*t*v2),span2=e.radius*e.radius-perp2;if(span2<=0)continue;const span=Math.sqrt(span2/v2);lo=Math.max(0,t-span);hi=Math.min(end,t+span)}else if(Math.hypot(dx,dz)>e.radius)continue;
+   if(hi<=lo)continue;const n=Math.min(32,Math.max(1,Math.ceil((hi-lo)/4))),dt=(hi-lo)/n;
+   for(let j=0;j<n;j++){const t=lo+(j+.5)*dt,at=e.start+t*1000,c=eventCenter(e,at),s=eventSample(e,wrap(lon-c.lon)*111320*cos,(c.lat-lat)*111320,Math.max(1,h*.65),at);total+=windDamageDose(kind,r,h,Math.hypot(s.x,s.z),dt,salt)}
+  }return total;
+ }

@@ -1,0 +1,77 @@
+// Geographical weather contract: metres, seconds, degrees and m/s.
+export const WEATHER_TYPES={
+ tornado:{label:'Tornade',radius:1200,min:100,max:10000,wind:115,height:1800,duration:900},
+ cyclone:{label:'Cyclone tropical',radius:220000,min:30000,max:600000,wind:85,height:13000,duration:14400},
+ storm:{label:'Supercellule',radius:12000,min:1000,max:80000,wind:49,height:11500,duration:2400},
+ hail:{label:'Grêle',radius:6000,min:500,max:40000,wind:31,height:9000,duration:1200},
+ gust:{label:'Microrafale',radius:1800,min:100,max:10000,wind:55,height:2500,duration:300},
+ blizzard:{label:'Blizzard',radius:35000,min:1000,max:150000,wind:40,height:2500,duration:3600},
+ dust:{label:'Tempête de sable',radius:25000,min:1000,max:150000,wind:36,height:2300,duration:3600},
+ squall:{label:'Ligne de grains',radius:35000,min:2000,max:150000,wind:48,height:8500,duration:2400},
+ quake:{label:'Séisme (hors météo)',radius:500,min:40,max:8000,wind:0,height:30,duration:90}
+};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), finite=(x,d=0)=>Number.isFinite(x)?x:d;
+const num=(x,a,b,d)=>clamp(finite(x,d),a,b);
+const rad=Math.PI/180,lonWrap=v=>((v+180)%360+360)%360-180;
+const smooth=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u)};
+export const ATMOSPHERE_CAPABILITY='atmosphere-v1';
+export function cleanWeatherEvent(v){
+ if(!v||!Object.hasOwn(WEATHER_TYPES,v.type)||typeof v.id!=='string'||!v.id.length||v.id.length>64||![v.lat,v.lon,v.start].every(Number.isFinite)||Math.abs(v.lat)>84||Math.abs(v.lon)>180)return null;
+ const p=WEATHER_TYPES[v.type];return {id:v.id,type:v.type,lat:v.lat,lon:v.lon,start:v.start,endedAt:Number.isFinite(v.endedAt)?Math.max(v.start,Math.min(v.start+num(v.duration,10,86400,p.duration)*1000,v.endedAt)):null,intensity:num(v.intensity,1,100,70),radius:num(v.radius,p.min,p.max,p.radius),duration:num(v.duration,10,86400,p.duration),speed:num(v.speed,0,45,8),heading:num(v.heading,0,360,0),name:String(v.name||p.label).slice(0,100),source:v.source==='ibtracs'?'ibtracs':'sandbox',maxWind:num(v.maxWind,0,130,0)};
+}
+export function cleanAtmosphere(v){
+ if(!v||!Number.isFinite(v.utc)||Math.abs(v.utc)>8e15||!['real','clear','cloudy','overcast','rain','storm','fog','snow','custom'].includes(v.mode))return null;
+ const b=v.base||{},regions=Array.isArray(v.regions)?v.regions.slice(0,9).filter(r=>r&&Number.isFinite(r.lat)&&Math.abs(r.lat)<=84&&Number.isFinite(r.lon)&&Math.abs(r.lon)<=180).map(r=>({lat:r.lat,lon:r.lon,cloud:num(r.cloud,0,1,0),low:num(r.low,0,1,0),mid:num(r.mid,0,1,0),high:num(r.high,0,1,0),humidity:num(r.humidity,0,1,.6),rain:num(r.rain,0,1,0),fog:num(r.fog,0,1,0),snow:num(r.snow,0,1,0),storm:num(r.storm,0,1,0),hail:num(r.hail,0,1,0),wind:num(r.wind,0,450,0),windDirection:num(r.windDirection,0,360,0),temperature:num(r.temperature,-80,65,20)})):[],events=Array.isArray(v.events)?v.events.slice(0,12).map(cleanWeatherEvent).filter(Boolean):[],history=Array.isArray(v.history)?v.history.slice(-24).map(cleanWeatherEvent).filter(e=>e&&Number.isFinite(e.endedAt)):[];
+ return {mode:v.mode,utc:v.utc,epoch:num(v.epoch,-8e15,8e15,Date.now()),fixed:v.fixed===true,regions,history,base:{cloud:num(b.cloud,0,1,0),rain:num(b.rain,0,1,0),fog:num(b.fog,0,1,0),wind:num(b.wind,0,450,0),windDirection:num(b.windDirection,0,360,0),temperature:num(b.temperature,-80,65,20),storm:num(b.storm,0,1,0)},events};
+}
+export function weatherAge(e,now){return (now-e.start)/1000}
+export function eventCenter(e,now){
+ const age=clamp(weatherAge(e,now),0,e.duration),a=e.heading*rad,d=e.speed*age;
+ const lat=clamp(e.lat+Math.cos(a)*d/111320,-84,84);
+ return {lat,lon:lonWrap(e.lon+Math.sin(a)*d/(111320*Math.max(.1,Math.cos(e.lat*rad))))};
+}
+export function eventSample(e,dx,dz,alt,now){
+ const age=weatherAge(e,now),p=WEATHER_TYPES[e.type],r=Math.hypot(dx,dz),q=r/e.radius;
+ const zero={x:0,y:0,z:0,rain:0,cloud:0,fog:0,hail:0,snow:0,dust:0,storm:0,strength:0};
+ if(age<0||age>=e.duration||q>=1||!p||e.type==='quake')return zero;
+ const fade=smooth(0,Math.min(15,e.duration*.15),age)*(1-smooth(e.duration*.85,e.duration,age)),edge=1-smooth(.68,1,q),int=e.intensity/100*fade,vertical=1-smooth(p.height*.65,p.height*1.25,Math.max(0,alt)),a=Math.atan2(dz,dx),phase=age*.08+a*4+q*17;
+ const gust=1+.13*Math.sin(phase)+.075*Math.cos(age*.29-dx*.008+dz*.003),vmax=e.maxWind||p.wind*e.intensity/100;
+ let speed=vmax*fade*edge*vertical*gust,radial=0,spin=0,up=0,rain=0,cloud=0,fog=0,hail=0,snow=0,dust=0;
+ const hemisphere=e.lat<0?1:-1,band=.62+.38*Math.sin(q*24+a*hemisphere*3-age*.018)**2;
+ if(e.type==='cyclone'||e.type==='tornado'){
+  const eye=e.type==='cyclone'?.105:.095,core=q/eye,profile=core<1?core:Math.pow(core,e.type==='cyclone'?-.47:-.8);
+  spin=speed*profile*hemisphere;radial=-Math.abs(spin)*(e.type==='cyclone'?.19:.33);up=Math.abs(spin)*(e.type==='tornado'?.55:.10)*vertical;
+  const wall=smooth(eye*.38,eye*.93,q);rain=int*edge*wall*(e.type==='cyclone'?band:Math.max(.35,band));cloud=int*edge*(e.type==='cyclone'?wall*(.5+.5*band):1);fog=rain*.83;
+ }else if(e.type==='gust'){
+  radial=speed*smooth(0,.17,q);up=-speed*.58*(1-smooth(.08,.58,q));rain=int*edge*.8;cloud=int*edge;fog=rain*.5;
+ }else{
+  const dir=e.heading*rad;radial=speed*.13*Math.sin(phase);spin=speed*.12*Math.cos(phase);
+  zero.x=Math.sin(dir)*speed;zero.z=-Math.cos(dir)*speed;
+  up=(e.type==='storm'||e.type==='hail'||e.type==='squall')?speed*.23*Math.sin(phase)*vertical:0;
+  rain=int*edge*band;cloud=int*edge;fog=rain*.7;
+  if(e.type==='hail')hail=int*edge*band;
+  if(e.type==='blizzard'){snow=int*edge;rain=snow*.75;fog=snow*.95}
+  if(e.type==='dust'){dust=int*edge;rain=0;cloud*=.45;fog=dust*.98}
+ }
+ const inv=r>1e-4?1/r:0,nx=dx*inv,nz=dz*inv;
+ return {x:zero.x+nx*radial-nz*spin,y:up,z:zero.z+nz*radial+nx*spin,rain,cloud,fog,hail,snow,dust,storm:int*edge,strength:int*edge};
+}
+export function aerodynamicAcceleration(w,v,mass,areas=[.5,.45,.5],density=1.225){
+ return w.map((x,i)=>{const d=finite(x)-finite(v[i]);return clamp(.5*density*Math.max(0,areas[i]||0)*d*Math.abs(d)/Math.max(1,mass),-35,35)});
+}
+export function parseCycloneCSV(csv,now=Date.now()){
+ const rows=csv.split(/\r?\n/),header=(rows.shift()||'').split(',').map(s=>s.trim().replace(/^"|"$/g,'')),at=k=>header.indexOf(k), latest=new Map();
+ if(['SID','ISO_TIME','LAT','LON','NAME'].some(k=>at(k)<0))throw Error('Format IBTrACS inattendu');
+ for(const line of rows){const a=line.split(',').map(s=>s.trim().replace(/^"|"$/g,'')),sid=a[at('SID')],time=Date.parse((a[at('ISO_TIME')]||'').replace(' ','T')+'Z'),lat=Number(a[at('LAT')]),lon=Number(a[at('LON')]);if(!sid||!a[at('LAT')]||!a[at('LON')]||![time,lat,lon].every(Number.isFinite)||now-time>72*3600000||time>now+3600000)continue;
+ const wind=Number(a[at('WMO_WIND')]||a[at('USA_WIND')]);if(!Number.isFinite(wind)||wind<34)continue;
+ const old=latest.get(sid);if(!old||time>old.time)latest.set(sid,{sid,time,lat,lon:lonWrap(lon),name:a[at('NAME')]||sid,wind});
+ }
+ return [...latest.values()].sort((a,b)=>b.time-a.time).slice(0,30);
+}
+
+ // Correction to the existing still-air drag; avoids counting the baseline twice.
+ export function cycleWindLoad(s,wind,mass,areas=[.42,.55]){
+ if(!wind||!wind.every(Number.isFinite))return {long:0,side:0};
+ const sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),u=s.speed||0,v=s.side||0,wLong=wind[0]*sn+wind[2]*cs,wSide=wind[0]*cs-wind[2]*sn,drag=d=>d*Math.abs(d);
+ return {long:clamp(.5*1.225*areas[0]*(drag(wLong-u)-drag(-u))/Math.max(1,mass),-25,25),side:clamp(.5*1.225*areas[1]*(drag(wSide-v)-drag(-v))/Math.max(1,mass),-25,25)};
+ }
