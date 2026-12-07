@@ -1,0 +1,32 @@
+// Original approximate Boeing 787-8 planform in metres, +Z forward. Boeing D6-58333 Rev Q (2025).
+// Single source for geometry, aerodynamic panels, collision and structural lattice.
+export const WING_SPAN=60.12, WING_AREA=325.29;
+const raw=[[0,-.72,8.35,-3.35,.67],[2.5,-.72,7.8,-3.5,.63],[5,-.69,5.95,-3.45,.54],[9,-.46,3.6,-3.9,.42],[13,-.10,.9,-5.05,.33],[17,.19,-1.6,-6.2,.25],[21,.53,-4.25,-7.65,.19],[24,.85,-6.15,-8.85,.13],[27,1.19,-8.05,-10,.09],[29,1.54,-9.85,-11.2,.05],[29.65,1.72,-10.8,-11.55,.03],[30.06,1.85,-12.02,-12.04,.012]];
+const integral=rows=>rows.slice(1).reduce((a,b,i)=>{const p=rows[i];return a+(b[0]-p[0])*(p[2]-p[3]+b[2]-b[3])},0);
+const ratio=WING_AREA/integral(raw);
+export const WING_STATIONS=Object.freeze(raw.map(([x,y,l,t,h])=>{const c=(l-t)*ratio,p=l+(t-l)*.25;return Object.freeze([x,y,p+c*.25,p-c*.75,h*ratio])}));
+export function wingSection(x){x=Math.max(0,Math.min(WING_SPAN/2,Math.abs(x)));let i=1;while(i<WING_STATIONS.length-1&&WING_STATIONS[i][0]<x)i++;const a=WING_STATIONS[i-1],b=WING_STATIONS[i],t=(x-a[0])/(b[0]-a[0]);return a.map((v,k)=>v+(b[k]-v)*t)}
+export function wingPoint(side,x,u,upper){const [,y,l,t,h]=wingSection(x),shape=Math.sin(Math.PI*Math.pow(u,.7));return [side*Math.abs(x),y+.08*u+(upper?1:-.48)*h*shape,l+(t-l)*u]}
+export function wingPlanformArea(){return integral(WING_STATIONS)}
+export function wingAeroPanels(){const out=[],a=2.9,b=WING_SPAN/2,n=6;for(let i=0;i<n;i++){const lo=a+(b-a)*i/n,hi=a+(b-a)*(i+1)/n,breaks=[lo,...WING_STATIONS.map(s=>s[0]).filter(x=>x>lo&&x<hi),hi];let area=0,mx=0,mz=0,my=0;for(let k=1;k<breaks.length;k++){const x0=breaks[k-1],x1=breaks[k],p=wingSection(x0),q=wingSection(x1),c0=p[2]-p[3],c1=q[2]-q[3],s=(x1-x0)*(c0+c1)/2,x=x0+(x1-x0)*(c0+2*c1)/(3*(c0+c1||1)),v=wingSection(x);area+=s;mx+=s*x;mz+=s*(v[2]+(v[3]-v[2])*.27);my+=s*v[1];}out.push({p:[mx/area,my/area,mz/area],area,i});}const scale=WING_AREA/(2*out.reduce((a,b)=>a+b.area,0));return [-1,1].flatMap(side=>out.map(q=>({...q,p:[side*q.p[0],q.p[1],q.p[2]],area:q.area*scale,side})))}
+const PROFILE=[[-28.35,.04,.05,.54],[-27.8,.35,.34,.54],[-26.5,.85,.82,.48],[-24,1.64,1.57,.30],[-21,2.36,2.29,.12],[-18,2.80,2.78,.03],[-15,2.93,2.96,0],[19,2.93,2.96,0],[21,2.90,2.91,-.01],[22.5,2.82,2.82,-.03],[23.6,2.67,2.68,-.08],[24.4,2.51,2.47,-.15],[25.4,2.22,2.16,-.25],[26.25,1.91,1.80,-.35],[27,1.51,1.38,-.47],[27.58,1.10,1.01,-.58],[28.03,.64,.59,-.67],[28.27,.30,.29,-.72],[28.35,.045,.045,-.74]];
+function slope(i,k){if(i===0)return (PROFILE[1][k]-PROFILE[0][k])/(PROFILE[1][0]-PROFILE[0][0]);if(i===PROFILE.length-1)return (PROFILE[i][k]-PROFILE[i-1][k])/(PROFILE[i][0]-PROFILE[i-1][0]);const a=(PROFILE[i][k]-PROFILE[i-1][k])/(PROFILE[i][0]-PROFILE[i-1][0]),b=(PROFILE[i+1][k]-PROFILE[i][k])/(PROFILE[i+1][0]-PROFILE[i][0]);return a*b<=0?0:2*a*b/(a+b);}
+export function airframeSection(z){z=Math.max(-28.35,Math.min(28.35,z));let i=1;while(i<PROFILE.length-1&&PROFILE[i][0]<z)i++;const a=PROFILE[i-1],b=PROFILE[i],d=b[0]-a[0],t=(z-a[0])/d,t2=t*t,t3=t2*t;return [1,2,3].map(k=>(2*t3-3*t2+1)*a[k]+(t3-2*t2+t)*d*slope(i-1,k)+(-2*t3+3*t2)*b[k]+(t3-t2)*d*slope(i,k));}
+
+// Four real openings on the curved nose. Coordinates are metres in the frontal
+// projection (+Z looking aft); the side panes wrap naturally around the same shell.
+// Rounded quadrilaterals, not angular masks in cylindrical coordinates.
+function roundedPolygon(points,r=.09){const out=[];for(let i=0;i<points.length;i++){const a=points[(i+points.length-1)%points.length],b=points[i],c=points[(i+1)%points.length];const d1=Math.hypot(a[0]-b[0],a[1]-b[1]),d2=Math.hypot(c[0]-b[0],c[1]-b[1]),s=Math.min(.25,r/d1),t=Math.min(.25,r/d2),u=b.map((v,k)=>v+(a[k]-v)*s),v=b.map((v,k)=>v+(c[k]-v)*t);for(let j=0;j<=8;j++){const q=j/8;out.push(b.map((n,k)=>(1-q)**2*u[k]+2*q*(1-q)*n+q*q*v[k]))}}return out}
+export const COCKPIT_FRONT=roundedPolygon([[.075,.86],[1.015,.87],[.965,1.58],[.075,1.53]],.105);
+export const COCKPIT_SIDE=roundedPolygon([[1.145,.84],[1.96,.68],[2.015,.86],[1.59,1.43],[1.145,1.53]],.105);
+export const COCKPIT_SEAL=.021;
+function signedPolygon(x,y,poly){let inside=false,edge=Infinity;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [x0,y0]=poly[j],[x1,y1]=poly[i];if((y0>y)!==(y1>y)&&x<(x1-x0)*(y-y0)/(y1-y0)+x0)inside=!inside;const dx=x1-x0,dy=y1-y0,t=Math.max(0,Math.min(1,((x-x0)*dx+(y-y0)*dy)/(dx*dx+dy*dy||1)));edge=Math.min(edge,Math.hypot(x-x0-t*dx,y-y0-t*dy));}return inside?edge:-edge}
+export function cockpitProjection(x,y){const front=signedPolygon(Math.abs(x),y,COCKPIT_FRONT),side=signedPolygon(Math.abs(x),y,COCKPIT_SIDE);return {distance:Math.max(front,side),pane:(x<0?'L':'R')+(front>=side?'-front':'-side')}}
+export function cockpitSigned(z,a){if(z<23.7||z>27.5||Math.sin(a)<=0)return -1;const [rx,ry,cy]=airframeSection(z);return cockpitProjection(rx*Math.cos(a),cy+ry*Math.sin(a)).distance}
+export function cockpitPane(z,a){if(z<23.7||z>27.5||Math.sin(a)<=0)return null;const [rx,ry,cy]=airframeSection(z),p=cockpitProjection(rx*Math.cos(a),cy+ry*Math.sin(a));return p.distance<0?null:{pane:p.pane,material:p.distance<COCKPIT_SEAL?'rim':'cockpitGlass'}}
+ // Clip one parameter-space triangle against the exact sampled signed contour.
+ // Shared edge interpolation is used by skin, seal and glass, including the cabin side.
+ export function splitCockpitTriangle(vertices){
+  const cut=(poly,level,positive)=>{const out=[];for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],ina=positive?a[2]>=level:a[2]<=level,inb=positive?b[2]>=level:b[2]<=level;if(ina)out.push(a);if(ina!==inb){const t=(level-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,level])}}return out};
+  const inside=cut(vertices,0,true);return [['skin',cut(vertices,0,false)],['rim',cut(inside,COCKPIT_SEAL,false)],['cockpitGlass',cut(inside,COCKPIT_SEAL,true)]].filter(([,p])=>p.length>=3&&Math.abs(p.reduce((a,v,i)=>{const w=p[(i+1)%p.length];return a+v[0]*w[1]-w[0]*v[1]},0))>1e-12);
+ }
