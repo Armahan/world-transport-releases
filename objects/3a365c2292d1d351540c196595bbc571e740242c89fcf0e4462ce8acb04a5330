@@ -1,0 +1,7 @@
+// Mark only the written prefix of a dynamic instanced buffer. The first GPU upload
+// remains a full allocation, subsequent updates transfer the visible instances only.
+export function uploadInstances(mesh,{matrix=true,color=true}={}){
+ const count=mesh.count;if(!Number.isInteger(count)||count<=0)return;
+ const upload=(attr,n)=>{if(!attr)return;if(typeof attr.clearUpdateRanges==='function'&&typeof attr.addUpdateRange==='function'){attr.clearUpdateRanges();attr.addUpdateRange(0,Math.min(attr.array.length,n));}else if(attr.updateRange){attr.updateRange.offset=0;attr.updateRange.count=Math.min(attr.array.length,n);}attr.needsUpdate=true;};
+ if(matrix)upload(mesh.instanceMatrix,count*16);if(color)upload(mesh.instanceColor,count*3);
+}

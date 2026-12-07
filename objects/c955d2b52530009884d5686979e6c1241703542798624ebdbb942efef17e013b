@@ -1,0 +1,44 @@
+import {birdExpansion,regionalBirds} from './fauna-expansion.js';
+import {ecosystemProfile,environmentWind} from './ecosystem-profile.js';
+import {region,coverBiome} from './world-nature.js';
+import {createMicroFauna} from './micro-fauna.js?v=506';
+// Cosmetic life is local. Fixed instance pools, no physical bodies or network packets.
+import {uploadInstances} from './instance-upload.js';
+export function createEnvironmentLife(T,scene,env){
+ const root=new T.Group();root.name='environment-life';scene.add(root);const object=new T.Object3D(),color=new T.Color(),up=new T.Vector3(0,1,0);
+ const birdGeo=new T.BufferGeometry();birdGeo.setAttribute('position',new T.Float32BufferAttribute([0,0,.10,.27,.045,.19,.59,.025,.10,0,0,.10,.59,.025,.10,.32,-.02,-.16,.32,-.02,-.16,.59,.025,.10,.94,-.045,-.12,.32,-.02,-.16,.94,-.045,-.12,.62,-.055,-.29,.62,-.055,-.29,.94,-.045,-.12,.85,-.06,-.25,.62,-.055,-.29,.85,-.06,-.25,.73,-.07,-.32],3));birdGeo.computeVertexNormals();
+ const material=new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide}),speck=new T.IcosahedronGeometry(.5,0);
+ const birdBodyGeo=new T.SphereGeometry(.5,12,8),birdBodies=new T.InstancedMesh(birdBodyGeo,material,24),birdHeads=new T.InstancedMesh(birdBodyGeo,material,24),birdTails=new T.InstancedMesh(birdGeo,material,24),beakGeo=new T.ConeGeometry(.5,1,6),birdBeaks=new T.InstancedMesh(beakGeo,material,24);const wings=[new T.InstancedMesh(birdGeo,material,24),new T.InstancedMesh(birdGeo,material,24)],insects=new T.InstancedMesh(birdGeo,material,48),particles=new T.InstancedMesh(speck,material,64);
+ for(const mesh of [...wings,birdBodies,birdHeads,birdTails,birdBeaks,insects,particles]){mesh.count=0;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(mesh);}
+ let last=-Infinity,lastScan=-Infinity,particleLighting=false,anchors=[],key='',context=null,wind=null;
+ const random=(i,s=0)=>{const a=Math.sin(i*127.1+s*311.7)*43758.5453;return a-Math.floor(a);};
+ const photoBirds=[],micro=createMicroFauna(T,scene,env);
+ function update(now,eye,o={}){
+  if(!o.enabled||!eye){root.visible=false;photoBirds.length=0;micro.update(now,null,{enabled:false});return;}root.visible=true;const lit=!!o.litParticles;if(lit!==particleLighting){particleLighting=lit;for(const m of [particles,insects])m.receiveShadow=lit;}
+  const interval=o.mobile?90:50;if(now-last<interval)return;const dt=Math.min(.2,(now-last)/1000);last=now;
+  const geo=env.geo(eye.x,eye.z),id=env.cover(eye.x,eye.z),bio=coverBiome(region(geo.lat,geo.lon,env.ground(eye.x,eye.z)),id),seed=Math.floor(geo.lat*1800)*771+Math.floor(geo.lon*1800),signature=o.worldKey+':'+Math.floor(eye.x/60)+':'+Math.floor(eye.z/60);
+  context=ecosystemProfile(bio,id,{wet:o.wet,water:o.waterNear||0});wind=environmentWind(now,geo.lat,geo.lon,o.wind,o.direction);
+  if(signature!==key||now-lastScan>8000){if(key&&key.split(':').slice(0,-2).join(':')!==signature.split(':').slice(0,-2).join(':'))anchors=[];key=signature;lastScan=now;anchors=anchors.filter(a=>Math.hypot(a.x-eye.x,a.z-eye.z)<175);for(let i=0;i<24&&anchors.length<24;i++){const a=random(seed+i,8)*Math.PI*2,r=25+random(seed+i,9)*95,x=eye.x+Math.sin(a)*r,z=eye.z+Math.cos(a)*r;if(!env.ready(x,z)||anchors.some(b=>Math.hypot(b.x-x,b.z-z)<9))continue;const perch=env.perch?.(x,z),y=env.ground(x,z);anchors.push({x,z,y,px:perch?.x??x,pz:perch?.z??z,py:perch?.y??y+14,perch,phase:random(seed+i,4)*10,seed:seed+i,flightUntil:0,heading:a,flight:perch?0:1,turnAt:now+random(seed+i,17)*6000});}}
+  const storm=(o.rain||0)>.65||(o.snow||0)>.5||wind.strength>45,day=(o.night||0)<.6,cold=['polar','tundra'].includes(bio.key),dry=['desert','dunes','canyon'].includes(bio.key),ratio=Math.max(.35,Math.min(1,o.budget??1)),birdCount=storm?0:Math.min(anchors.length,Math.round((cold?5:o.mobile?10:20)*ratio));
+  for(const m of [...wings,birdBodies,birdHeads,birdTails,birdBeaks])m.count=0;
+  photoBirds.length=0;for(let i=0;i<birdCount;i++){const a=anchors[i],near=Math.hypot(a.px-eye.x,a.pz-eye.z),t=now*.001,perched=!!a.perch&&id===1&&i%3===0&&day;if(near<(o.speed>6?24:7)&&(!o.foot||o.speed>1.8||near<4))a.flightUntil=now+8000+random(a.seed,31)*10000;const flying=!perched||a.flightUntil>now;
+   a.flight+=(Number(flying)-a.flight)*(1-Math.exp(-dt*1.6));if(now>a.turnAt||Math.hypot(a.px-a.x,a.pz-a.z)>45){a.turnAt=now+2500+random(a.seed,Math.floor(now/2000))*5000;a.targetYaw=Math.atan2(a.x-a.px,a.z-a.pz)+Math.sin(a.phase+t*.11)*1.25;}
+   const goal=flying?(a.targetYaw??a.heading):Math.atan2((a.perch?.x??a.x)-a.px,(a.perch?.z??a.z)-a.pz),delta=Math.atan2(Math.sin(goal-a.heading),Math.cos(goal-a.heading));a.heading+=Math.max(-dt*.9,Math.min(dt*.9,delta));const glide=0.5+.5*Math.sin(t*.6+a.phase),speed=(2.8+random(a.seed,12)*4.0)*a.flight;
+   if(flying){a.px+=(Math.sin(a.heading)*speed+wind.x*.025)*dt;a.pz+=(Math.cos(a.heading)*speed+wind.z*.025)*dt;}else{a.px+=((a.perch?.x??a.x)-a.px)*Math.min(1,dt*1.2);a.pz+=((a.perch?.z??a.z)-a.pz)*Math.min(1,dt*1.2);}
+   const height=flying?a.y+9+random(a.seed,13)*23+Math.sin(t*.35+a.phase)*2:(a.perch?.y??a.y+.15);a.py+=(height-a.py)*Math.min(1,dt*.8);
+   const x=a.px,y=a.py,z=a.pz,water=env.water(x,z),choices=regionalBirds(bio,geo,water,!day),kind=a.kind??(a.kind=choices[Math.floor(random(a.seed,82)*choices.length)]),profile=birdExpansion[kind],birdColor=profile[1],yaw=a.heading,sz=profile[2]*(.85+random(a.seed,44)*.3),bank=Math.max(-.25,Math.min(.25,delta*.22))*a.flight;
+   photoBirds.push({kind,x,y,z,size:sz*1.5,speed:a.flight?4:0});
+   for(const [mesh,forward,sx,sy,sl,tint] of [[birdBodies,0,.34,.36,.91,birdColor],[birdHeads,.38,.24,.25,.32,['bird-gull','bird-pelican','bird-albatross','bird-magpie','bird-puffin'].includes(kind)?0xf0eee4:birdColor],[birdTails,-.40,.32,.14,.42*profile[4],0x4c5352],[birdBeaks,.50+.10*profile[5],.10,.24*profile[5],.10,profile[6]]]){object.position.set(x+Math.sin(yaw)*forward*sz,y+(mesh===birdHeads?.04:0)*sz,z+Math.cos(yaw)*forward*sz);object.rotation.set(mesh===birdBeaks?Math.PI/2:0,yaw,bank,'YXZ');object.scale.set(sx*sz,sy*sz,sl*sz);object.updateMatrix();mesh.setMatrixAt(mesh.count,object.matrix);mesh.setColorAt(mesh.count++,color.setHex(tint));}
+   for(let j=0;j<2;j++){const side=j?1:-1;object.position.set(x,y,z);object.rotation.set(0,yaw,bank+side*(flying?Math.sin(t*(profile[7]+random(a.seed,14)*.9)+a.phase)*.58*glide+.08:.64),'YXZ');object.scale.set(side*sz*profile[3]*(flying?1:.62),sz,sz);object.updateMatrix();wings[j].setMatrixAt(wings[j].count,object.matrix);wings[j].setColorAt(wings[j].count++,color.setHex(birdColor));}
+  }
+  for(const m of [...wings,birdBodies,birdHeads,birdTails,birdBeaks])uploadInstances(m);
+  insects.count=particles.count=0;const t=now*.001;micro.update(now,eye,o,bio,geo);
+  const count=storm?0:Math.round((o.foot?36:20)*ratio),sand=dry&&wind.strength>10,leaves=id===1,emit=sand||leaves||day&&context.flowers>.15;
+  if(emit)for(let i=0;i<count;i++){const life=(t*.09+i*.618)%1,angle=i*2.39996,r=3+random(seed+i,27)*14,x=eye.x+Math.cos(angle)*r+wind.x*life*.12,z=eye.z+Math.sin(angle)*r+wind.z*life*.12;if(!env.ready(x,z)||env.water(x,z))continue;
+   const y=env.ground(x,z)+(leaves?(1-life)*4.5:life*.8+.1);object.position.set(x,y,z);object.rotation.set(life*7+i,angle,life*5);object.scale.set(leaves?.08:sand?.018:.025,leaves?.012:.018,leaves?.13:.018);object.updateMatrix();particles.setMatrixAt(particles.count,object.matrix);particles.setColorAt(particles.count++,color.setHex(sand?bio.soil:leaves?bio.colors[i%bio.colors.length]:0xfff0d6));
+  }
+  uploadInstances(particles);
+ }
+ function clear(){micro.clear();key='';anchors=[];photoBirds.length=0;for(const m of [...wings,birdBodies,birdHeads,birdTails,birdBeaks,insects,particles])m.count=0;}
+ return {update,clear,photoSubjects:()=>root.visible?[...photoBirds,...micro.photoSubjects()]:[],diagnostics:()=>({birds:wings[0].count,insects:micro.diagnostics().visible,micro:micro.diagnostics(),particles:particles.count,wind}),dispose(){micro.dispose();root.removeFromParent();birdGeo.dispose();birdBodyGeo.dispose();beakGeo.dispose();speck.dispose();material.dispose();for(const m of [...wings,birdBodies,birdHeads,birdTails,birdBeaks,insects,particles])m.dispose();}};
+}
