@@ -1,0 +1,7 @@
+export const HOTBAR_SIZE=9;
+export const slotEligible=i=>!!i&&['pack','hand','worn'].includes(i.where);
+export function reconcileSlots(saved,items,autoFill=true){const eligible=items.filter(slotEligible),ids=new Set(eligible.map(i=>i.id)),used=new Set(),out=Array.from({length:HOTBAR_SIZE},(_,n)=>{const id=saved?.[n];if(!ids.has(id)||used.has(id))return null;used.add(id);return id;});if(autoFill)for(const i of eligible){if(used.has(i.id))continue;const n=out.indexOf(null);if(n<0)break;out[n]=i.id;used.add(i.id);}return out;}
+export function assignSlot(slots,id,n){if(!Number.isInteger(n)||n<0||n>=HOTBAR_SIZE)return slots;const out=slots.slice(),old=out.indexOf(id);if(old===n)return out;const swap=out[n];if(old>=0)out[old]=swap;out[n]=id;return out;}
+export function digitSlot(code){const m=/^(?:Digit|Numpad)([1-9])$/.exec(code||'');return m?Number(m[1])-1:-1;}
+
+export function clearSlot(slots,n){if(!Number.isInteger(n)||n<0||n>=HOTBAR_SIZE)return slots;const out=slots.slice();out[n]=null;return out;}
