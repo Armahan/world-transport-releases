@@ -1,0 +1,10 @@
+// Handheld display is derived from actual device state, never a hidden entity's identity.
+export function instrumentPanel(id,r={},d={},guide={}){
+ const on=d.settings?.on!==false&&(d.battery??100)>0,rec=d.recording===true,channel=d.channel,leds=['paraEMF','paraREM'].includes(id),strength=r.online?Math.max(0,Math.min(1,r.strength||0)):0;
+ const audio=channel==='audio',video=channel==='video',thermo=id==='paraThermo',light=['paraUV','paraIR','paraLaser'].includes(id);
+ const variant=leds?'led':thermo?'thermo':audio?'audio':video?'video':id==='paraSpiritBox'?'radio':light?'light':channel==='motion'||channel==='proximity'?'motion':id==='paraCompass'?'compass':'numeric';
+ const value=audio?(rec?'ENREGISTREMENT':on?'PRÊT À ENREGISTRER':'ÉTEINT'):video?(rec?'ENREGISTREMENT':on?(d.settings?.thermal?'THERMIQUE':d.settings?.night?'INFRAROUGE':'COULEUR'):'ÉTEINT'):light?(on?'ÉCLAIRAGE ACTIF':'ÉTEINT'):r.value||'Initialisation…';
+ const controls=audio?'Clic · REC / STOP | X · Moniteur':video&&['paraCamcorder','paraThermal','paraHeadCam'].includes(id)?'F8 · Viseur | F9 · REC'+(id==='paraThermal'?'':' | F10 · Mode')+' | X · Moniteur':thermo?'Viser une surface · Clic · Marche / arrêt | X · Moniteur':'Clic · Marche / arrêt | X · Moniteur';
+ const detail=thermo&&[r.temperature,r.ambient,r.distance].every(Number.isFinite)?'Ambiante '+r.ambient.toFixed(1)+' °C · Δ '+(r.temperature-r.ambient).toFixed(1)+' °C · '+r.distance.toFixed(1)+' m':guide.evidence||'';
+ return {variant,level:on&&r.online?Math.max(1,Math.ceil(strength*5)):0,value,detail,controls,recording:rec,battery:Math.round(d.battery??100),online:d.connected===true,showMeter:!leds&&!audio&&!video&&!light&&variant!=='motion'};
+}

@@ -1,0 +1,19 @@
+// Ordinary readings use real nearby actors and environment. They never carry paranormal event IDs.
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+export function ordinaryReading(kind,channel,origin,range,actors=[],weather={},occluded=()=>false){
+ if(!origin||!Number.isFinite(range)||range<=0)return 0;let best=0;
+ const wind=clamp(Math.abs(weather.windSpeed??weather.wind??0)/25),rain=clamp(weather.rain??weather.precipitation??0);
+ if(channel==='audio')best=wind*.28+rain*.18;
+ if(channel==='vibration')best=wind*.10+rain*.05;
+ if(channel==='pressure')best=wind*.10;
+ for(const a of actors.slice(0,40)){if(!a||![a.x,a.y,a.z].every(Number.isFinite))continue;
+ const dx=a.x-origin.x,dz=a.z-origin.z,dist=Math.hypot(dx,a.y-origin.y,dz);if(dist>=range||dist<.35)continue;
+ const speed=clamp(Math.abs(a.speed||0)/3),vehicle=a.type==='vehicle',moving=speed>.05;
+ let s=channel==='motion'?speed:channel==='proximity'?vehicle?.85:.65:channel==='vibration'?speed*(vehicle?.75:.32):channel==='emf'&&vehicle?.42:channel==='magnetic'&&vehicle?.25:channel==='audio'?speed*(vehicle?.65:.40):channel==='radio'&&vehicle?.18:0;
+ if(!s||!moving&&['motion','vibration','audio'].includes(channel))continue;
+ if(['motion','proximity','audio'].includes(channel)&&Number.isFinite(origin.heading)&&Math.cos(Math.atan2(dx,dz)-origin.heading)<.55)continue;
+ if(occluded(origin,a)&&!['emf','magnetic','radio'].includes(channel))continue;
+ s*=Math.pow(1-dist/range,.8);best=Math.max(best,s);
+ }return clamp(best);
+}
+export function calibratedValue(row,baseline){if(!row||!Number.isFinite(baseline)||!Number.isFinite(row.strength))return null;return Math.max(-1,Math.min(1,row.strength-baseline));}
