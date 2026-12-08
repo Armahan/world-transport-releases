@@ -1,0 +1,36 @@
+// Evidence metadata is produced by capture paths, never by a progress bar or an arbitrary click.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const str=(v,n=200)=>typeof v==='string'&&v.length>0&&v.length<=n?v:null;
+export const proofTypes=Object.freeze(['photo','trace','video','audio','signal','object']);
+export const proofLabels=Object.freeze({photo:'Photographie de manifestation',trace:'Trace matérielle photographiée',video:'Séquence vidéo',audio:'Enregistrement sonore',signal:'Relevé instrumental',object:'Déplacement matériel filmé'});
+export function cleanInvestigationProof(p){
+ if(!p||!proofTypes.includes(p.type)||!str(p.event)||!str(p.id)||!Number.isFinite(p.at)||!Number.isFinite(p.quality)||!p.geo||!Number.isFinite(p.geo.lat+p.geo.lon)||Math.abs(p.geo.lat)>85||Math.abs(p.geo.lon)>180)return null;
+ const q={type:p.type,id:p.id,event:p.event,at:p.at,quality:clamp(p.quality,0,100),geo:{lat:p.geo.lat,lon:p.geo.lon},distance:Number.isFinite(p.distance)?clamp(p.distance,0,10000):null,channel:str(p.channel,32)||'',source:str(p.source,140)||'',actor:str(p.actor,90)||'',kind:str(p.kind,64)||'',duration:clamp(Number.isFinite(p.duration)?p.duration:0,0,16000),ambiguous:p.ambiguous===true};
+ if(p.subject&&Number.isFinite(p.subject.lat+p.subject.lon)&&Math.abs(p.subject.lat)<=85&&Math.abs(p.subject.lon)<=180)q.subject={lat:p.subject.lat,lon:p.subject.lon};
+ if(Number.isFinite(p.bearing))q.bearing=Math.atan2(Math.sin(p.bearing),Math.cos(p.bearing));if(str(p.author,80))q.author=p.author;return q;
+}
+export function eventRoot(id){return typeof id==='string'?id.split(/:(?:scene|step|move|impact|cue|sound|uv|contact):/)[0]:'';}
+export function mergeProof(rows,p,limit=96){
+ const key=q=>q.type+'|'+q.event+'|'+(q.type==='signal'?q.channel:q.type==='video'||q.type==='audio'?q.source:'');
+ const old=rows.find(q=>q.id===p.id&&q.event===p.event&&q.type===p.type||key(q)===key(p));
+ if(old&&old.quality+(p.type==='signal'?10:0)>=p.quality)return null;
+ if(!old&&rows.length>=limit)return null;return [...rows.filter(q=>q!==old),p];
+}
+const angle=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+export function assessInvestigation(rows){
+ const valid=rows.map(cleanInvestigationProof).filter(Boolean),events=new Map(),types=new Set(),signals=new Set();let direct=false,close=false,video=false,trace=false,audio=false,multi=false;
+ const weights={photo:30,trace:16,video:48,audio:20,signal:12,object:30};
+ for(const p of valid){if(p.quality<12)continue;if(['video','audio','object'].includes(p.type)&&p.duration<400)continue;
+ const quality=p.quality/100*(p.ambiguous?.22:1),w=weights[p.type]*quality;if(!events.has(p.event))events.set(p.event,[]);events.get(p.event).push({...p,w});if(!p.ambiguous){types.add(p.type);if(p.type==='signal')signals.add(p.channel);if(p.type==='photo'&&p.quality>=35||p.type==='video'&&p.quality>=40&&p.duration>=500)direct=true;if(p.type==='photo'&&p.quality>=65&&p.distance!==null&&p.distance<5)close=true;if(p.type==='video'&&p.quality>=50&&p.duration>=500)video=true;if(p.type==='trace'&&p.quality>=45)trace=true;if(p.type==='audio'&&p.quality>=45&&p.duration>=400)audio=true;}}
+ let score=0,distinct=0;const familyScores=new Map();
+ for(const group of events.values()){group.sort((a,b)=>b.w-a.w);const best=group[0];if(!best)continue;if(group.some(p=>!p.ambiguous&&p.quality>=25))distinct++;let extra=0;const used=new Set([best.type]);for(const p of group.slice(1))if(!used.has(p.type)&&!p.ambiguous){used.add(p.type);extra+=p.w*.32;}
+ const cams=group.filter(p=>p.type==='video'&&!p.ambiguous&&p.quality>=45&&p.duration>=500&&p.source&&Number.isFinite(p.bearing));if(cams.some((a,i)=>cams.slice(i+1).some(b=>a.source!==b.source&&Math.abs(a.at-b.at)<=3000&&angle(a.bearing,b.bearing)>.40))){multi=true;extra+=14;}
+ const amount=Math.min(65,best.w+Math.min(17,extra));familyScores.set(best.type,(familyScores.get(best.type)||0)+amount);}
+ for(const [type,value] of familyScores)score+=Math.min(({photo:53,trace:36,video:65,audio:42,signal:signals.size>=2?48:30,object:44})[type],value);
+ const accepted=(distinct>=3&&types.size>=2&&score>=60&&(direct||types.size>=3))||(multi&&distinct>=2&&types.size>=2&&score>=68);
+ const bonusIds=[];if(close)bonusIds.push('close');if(signals.size>=2&&valid.filter(p=>p.type==='signal'&&!p.ambiguous).length>=2)bonusIds.push('instrument');if(new Set(valid.filter(p=>p.type==='photo'&&!p.ambiguous&&p.quality>=35).map(p=>p.event)).size>=2)bonusIds.push('repeat');if(video)bonusIds.push('video');if(multi)bonusIds.push('multi');if(trace)bonusIds.push('trace');if(audio)bonusIds.push('audio');
+ return {accepted,bonusIds};
+}
+// Samples are appended only following a successful rendered/recorded frame.
+export function addCaptureSample(samples,p,at,limit=16){if(!p||!Number.isFinite(at)||!p.event)return;const key=p.event+'|'+p.type;let row=samples.get(key);if(!row){if(samples.size>=limit)return;row={...p,first:at,last:at,frames:0,span:0};samples.set(key,row);}if(at-row.last<=1000&&row.frames)row.span+=Math.max(0,at-row.last);row.last=at;row.frames++;if(p.quality>row.quality)Object.assign(row,{...p,first:row.first,last:row.last,frames:row.frames,span:row.span});}
+export function capturedProofs(samples,id,type,segmentAt,source){return [...samples.values()].filter(p=>p.frames>=2&&p.span>=400).map(p=>cleanInvestigationProof({...p,type:p.type==='object'?'object':type,id,source,at:p.first,duration:Math.min(16000,p.span),quality:Math.round(p.quality*Math.min(1,.70+p.span/3000))})).filter(Boolean);}

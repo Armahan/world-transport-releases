@@ -1,0 +1,43 @@
+import {observeInvestigation} from './investigation-team.js';
+import {anomalyById} from './anomaly-catalog.js';
+import {isAdaptiveGhost} from './anomaly-intelligence.js';
+import {SCENE_MAX_AGE,cleanSceneEvent} from './anomaly-scene-director.js';
+export const ANOMALY_CAPABILITY='anomaly-v1',ANOMALY_IMPACT_CAPABILITY='anomaly-impact-v1',ANOMALY_SCENE_CAPABILITY='anomaly-scene-v1',ANOMALY_AUDIENCE_CAPABILITY='anomaly-audience-v1';
+export function anomalyFresh(age,limit=550){return Number.isFinite(age)&&age>=0&&age<=limit;}
+export function sceneForWitness(scene,id){return !scene?.audience||scene.audience===id?scene:null;}
+export function snapshotForWitness(data,id){return {...data,actors:data.actors.map(a=>{let out=a;if(a.scene&&!sceneForWitness(a.scene,id)){const {scene,...rest}=out;out=rest;}if(out.contact&&out.contact.target!==id){const {contact,...rest}=out;out=rest;}return out;})};}
+export function cleanSpectralContact(c,age,serial){if(!c||typeof c.target!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(c.target)||!Number.isSafeInteger(c.serial)||c.serial!==serial||![c.at,c.lat,c.lon,c.alt,c.speed].every(Number.isFinite)||c.at<0||c.at>age+.05||age-c.at>1.0||Math.abs(c.lat)>85||Math.abs(c.lon)>180||c.alt< -12000||c.alt>25000||c.speed<0||c.speed>42)return null;if(c.door!==undefined&&(typeof c.door!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(c.door)))return null;return {target:c.target,serial:c.serial,at:c.at,lat:c.lat,lon:c.lon,alt:c.alt,speed:c.speed,...(c.door?{door:c.door}:{})};}
+
+const intents=new Set(['hidden','stare','lure','optical','feint','strike','ambush']);
+const phases=new Set(['emerge','watch','warn','hunt','flee','omen','retreat']),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function cleanAnomalySnapshot(m){if(!m||!Number.isSafeInteger(m.seq)||m.seq<0||!Number.isSafeInteger(m.world)||m.world<0||!Array.isArray(m.actors)||m.actors.length>3)return null;const actors=[],ids=new Set();for(const a of m.actors){if(!a||typeof a.id!=='string'||!/^[a-zA-Z0-9:_-]{1,90}$/.test(a.id)||ids.has(a.id)||!Object.hasOwn(anomalyById,a.kind)||anomalyById[a.kind].enabled===false||!phases.has(a.phase)||![a.lat,a.lon,a.alt,a.yaw,a.speed,a.age].every(Number.isFinite)||Math.abs(a.lat)>85||Math.abs(a.lon)>180||a.alt< -12000||a.alt>25000||a.speed<0||a.speed>42||a.age<0||a.age>(isAdaptiveGhost(anomalyById[a.kind])?SCENE_MAX_AGE:65))continue;const adaptive=isAdaptiveGhost(anomalyById[a.kind]),age=clamp(a.age,0,adaptive?SCENE_MAX_AGE:62),scene=adaptive||a.kind==='whiteLady'?cleanSceneEvent(a.scene,age):null,contact=adaptive&&anomalyById[a.kind].damage>0&&a.phase==='hunt'?cleanSpectralContact(a.contact,age,a.actionSerial):null;ids.add(a.id);actors.push({id:a.id,kind:a.kind,lat:a.lat,lon:a.lon,alt:a.alt,yaw:Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw)),speed:a.speed,phase:a.phase,age,...(Number.isFinite(a.lookYaw)?{lookYaw:Math.atan2(Math.sin(a.lookYaw),Math.cos(a.lookYaw))}:{}),...(Number.isFinite(a.actionSince)?{actionSince:clamp(a.actionSince,0,age)}:{}),...(Number.isSafeInteger(a.actionSerial)&&a.actionSerial>=0&&a.actionSerial<100000?{actionSerial:a.actionSerial}:{}),...(adaptive&&intents.has(a.intent)?{intent:a.intent}:{}),...(Number.isFinite(a.fade)?{fade:clamp(a.fade,0,1)}:{}),...(scene?{scene}:{}),...(contact?{contact}:{})});}return {seq:m.seq,world:m.world,actors};}
+
+const roadExcluded=new Set(['boat','aircraft','bicycle','motorcycle','scooter','skateboard']);
+export function spectralContactMatchesPeer(c,peer,now,p){
+ const s=peer?.state;if(!c||!s?.active||!p?.damage||s.wildlifeProtected||s.health===0||s.interior||s.rideHost||!Number.isFinite(peer.last)||now-peer.last<0||now-peer.last>1500)return false;
+ const road=!!c.door,foot=s.walking&&!s.cabinWalking&&!s.deck&&s.foot,at=road?s:foot;
+ if(!at||![at.lat,at.lon,at.alt,c.lat,c.lon,c.alt].every(Number.isFinite))return false;
+ const dx=(((c.lon-at.lon+540)%360)-180)*111320*Math.cos(at.lat*Math.PI/180),dz=(at.lat-c.lat)*111320;
+ if(road){if(s.vehicleAbsent||s.crashed||s.walking&&!s.cabinWalking||roadExcluded.has(s.vehicle)||!(s.doors||[]).some(d=>d.id===c.door)||![s.w,s.l,s.yaw].every(Number.isFinite))return false;const side=dx*Math.cos(s.yaw)-dz*Math.sin(s.yaw),long=dx*Math.sin(s.yaw)+dz*Math.cos(s.yaw);return Math.abs(c.alt-at.alt)<2.8&&Math.abs(side)<=s.w/2+2.25&&Math.abs(long)<=s.l/2+2.25;}
+ const reach=Math.max(1.05,Math.min(p.size*.48,6));return Math.abs(c.alt-at.alt)<reach+1.25&&Math.hypot(dx,dz)<=reach+1.25;
+}
+function retire(room,a){const retired=room.anomalyRetired??(room.anomalyRetired=new Map());const old=retired.get(a.id);if(old)return old;const event={type:'anomalyImpact',world:room.version,id:a.id,lat:a.lat,lon:a.lon,alt:a.alt};retired.set(a.id,event);while(retired.size>256)retired.delete(retired.keys().next().value);return event;}
+export function cleanAnomalyImpact(m){return m&&Number.isSafeInteger(m.world)&&m.world>=0&&typeof m.id==='string'&&/^whiteLady:[a-zA-Z0-9:_-]{1,80}$/.test(m.id)&&[m.lat,m.lon,m.alt].every(Number.isFinite)&&Math.abs(m.lat)<=85&&Math.abs(m.lon)<=180&&m.alt>=-12000&&m.alt<=25000?{world:m.world,id:m.id,lat:m.lat,lon:m.lon,alt:m.alt}:null;}
+export function handleAnomalyMessage({m,ws,room,now,broadcast,send}){
+ if(m.type!=='anomaly'&&m.type!=='anomalyImpact')return false;
+ if(!room.world||m.world!==room.version)return true;
+ if(m.type==='anomalyImpact'){
+  if(typeof m.id!=='string'||now-(ws.anomalyImpactAt??-Infinity)<300)return true;ws.anomalyImpactAt=now;
+  const old=room.anomalyRetired?.get(m.id);if(old){send?.(ws,old);return true;}
+  const a=room.anomaly?.actors.find(a=>a.id===m.id&&a.kind==='whiteLady'&&a.age>=0&&a.age<=56&&a.phase==='omen'),s=ws.state;
+  if(!a||!s?.active||s.walking||s.vehicleAbsent||s.rideHost||roadExcluded.has(s.vehicle)||now-(ws.last??-Infinity)>1500||now-(room.anomalyAt??-Infinity)>1600||![s.lat,s.lon,s.alt,s.vx,s.vz].every(Number.isFinite))return true;
+  const dx=(((s.lon-a.lon+540)%360)-180)*111320*Math.cos(a.lat*Math.PI/180),dz=(s.lat-a.lat)*111320,range=Math.min(65,Math.max(8,(s.l||5)*.6+Math.hypot(s.vx,s.vz)*.65+5));
+  if(Math.abs(s.alt-a.alt)>5||Math.hypot(dx,dz)>range)return true;
+  const event=retire(room,a);a.phase='retreat';a.speed=0;delete a.scene;broadcast(room,event);return true;
+ }
+ if(ws!==room.host||now-(room.anomalyAt??-Infinity)<180)return true;
+ const data=cleanAnomalySnapshot(m);if(!data||room.anomaly&&data.seq<=room.anomaly.seq)return true;
+ for(const a of data.actors){if(a.contact){const peer=typeof room[Symbol.iterator]==='function'?[...room].find(p=>p!==ws&&p.id===a.contact.target):null;if(!spectralContactMatchesPeer(a.contact,peer,now,anomalyById[a.kind]))delete a.contact;}}
+ for(const a of data.actors)if(a.kind==='whiteLady'){if(room.anomalyRetired?.has(a.id)){a.phase='retreat';a.speed=0;delete a.scene;}else if(a.phase==='retreat'){const event=retire(room,a);broadcast(room,event);}}
+ room.anomaly=data;room.anomalyAt=now;observeInvestigation(room,data,now);if(data.actors.some(a=>a.scene?.audience||a.contact)){if(typeof room[Symbol.iterator]==='function'&&send){for(const peer of room)if(peer!==ws)send(peer,{type:'anomaly',...snapshotForWitness(data,peer.id)});}else broadcast(room,{type:'anomaly',...snapshotForWitness(data,null)},ws);}else broadcast(room,{type:'anomaly',...data},ws);return true;
+}
