@@ -1,0 +1,8 @@
+// Auditor 83aa61f6b9176450c3d27b3d1035d4f8fbf3ebf7: original control state, calculator and document applications.
+const controlStates841=new Map(),get=(k,d)=>{try{return localStorage.getItem('wt-auditor:'+k)??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem('wt-auditor:'+k,v);return true}catch{return false}};
+function controlState841(device){if(!controlStates841.has(device)){let saved={};try{saved=JSON.parse(get('os841:'+device,'{}'));}catch{}controlStates841.set(device,{brightness:Math.max(10,Math.min(100,Number(saved.brightness??100)||100)),volume:Math.max(0,Math.min(100,Number(saved.volume??75)||0)),output:'local'});}return controlStates841.get(device);}
+function saveControl841(device){let {brightness,volume}=controlState841(device);put('os841:'+device,JSON.stringify({brightness,volume}));}
+
+export {controlState841,saveControl841};
+const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e},button=(text,fn,cls='action')=>{const b=el('button',cls,text);b.type='button';b.onclick=fn;return b};
+export function calculator(p){let input=el('input'),out=el('strong','');input.placeholder='Ex. 12 + 8';const run=()=>{let m=/^\s*(-?\d+(?:[.,]\d+)?)\s*([+*/-])\s*(-?\d+(?:[.,]\d+)?)\s*$/.exec(input.value);if(!m){out.textContent='Saisis deux nombres et un opérateur.';return;}let a=Number(m[1].replace(',','.')),b=Number(m[3].replace(',','.')),v=m[2]==='+'?a+b:m[2]==='-'?a-b:m[2]==='*'?a*b:b?a/b:NaN;out.textContent=Number.isFinite(v)?String(v):'Calcul impossible';};input.onkeydown=e=>{if(e.key==='Enter')run();};p.append(el('h2','','Calculatrice'),input,button('Calculer',run,'primary'),out);}
