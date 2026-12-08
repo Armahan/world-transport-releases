@@ -1,0 +1,24 @@
+// Simulated IR point measurement: first physical surface along the actual aim.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function infraredSurfaceReading(origin,subjects,weather,firstSurface,occluded,signature){
+ const ambient=Number.isFinite(weather?.temperature)?weather.temperature:20;
+ const yaw=origin.heading||0,pitch=origin.pitch||0,dir={x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:Math.cos(yaw)*Math.cos(pitch)};
+ const max=27,surface=firstSurface?.(origin,dir,max);let hit=surface&&Number.isFinite(surface.distance)&&surface.distance>0&&surface.distance<=max?surface:null;
+ let distance=hit?.distance??max,point=hit?.point??null,event=null,strength=0;
+ for(const p of subjects||[]){
+  if(p.traceOnly||p.screenOnly||!p.rig?.visible||p.marine||![p.x,p.y,p.z,p.size].every(Number.isFinite))continue;
+  const x=p.x-origin.x,y=p.y-origin.y,z=p.z-origin.z,along=x*dir.x+y*dir.y+z*dir.z,r=clamp(p.size*.25,.15,.8),delta=x*x+y*y+z*z-along*along;
+  if(along<=0||delta>r*r)continue;const d=along-Math.sqrt(Math.max(0,r*r-delta));if(d<=0||d>=distance)continue;
+  const q={x:origin.x+dir.x*d,y:origin.y+dir.y*d,z:origin.z+dir.z*d};if(occluded?.(origin,q,p))continue;
+  const sig=clamp(signature(p).temperature||0,0,1);distance=d;point=q;event=p;strength=sig;
+ }
+ if(!point)return {strength:0,value:'Aucune surface',active:false,eventId:null,temperature:null,ambient,distance:null};
+ if(!event)for(const p of subjects||[]){if(!p.traceOnly||p.screenOnly||![p.x,p.y,p.z].every(Number.isFinite)||Math.hypot(p.x-point.x,p.y-point.y,p.z-point.z)>1.4||occluded?.(origin,point,p))continue;const s=clamp(signature(p).temperature||0,0,1);if(s>strength){strength=s;event=p;}}
+ const temp=ambient-strength*14;
+ return {strength,value:temp.toFixed(1)+' °C',active:strength>.17,eventId:event?.id??null,temperature:temp,ambient,distance};
+}
+export function terrainSurface(origin,dir,max,blocked){
+ if(typeof blocked!=='function')return null;
+ const p=t=>({x:origin.x+dir.x*t,y:origin.y+dir.y*t,z:origin.z+dir.z*t});
+ let lo=.05;for(let hi=.4;hi<=max+.001;hi=Math.min(max,hi+.5)){if(blocked(p(hi))){for(let j=0;j<7;j++){const mid=(lo+hi)/2;if(blocked(p(mid)))hi=mid;else lo=mid;}return {distance:hi,point:p(hi)};}lo=hi;if(hi===max)break;}return null;
+}
