@@ -1,0 +1,64 @@
+import {anomalyById,anomalyRegion} from './anomaly-catalog.js';
+import {focusDistance} from './anomaly-focus.js';
+// Public search territory, not an actor position. All distances in metres.
+const SIZE={street:3000,rail:3000,forest:1500,mountain:4000,bank:2000,desert:3000,lake:2500,ocean:7500,abyss:7500,air:5000,highair:7500};
+const valid=p=>!!p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=85&&Math.abs(p.lon)<=180;
+const copy=p=>p?{lat:p.lat,lon:p.lon}:null;
+export const missionGeo=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)?{lat:p.lat,lon:((p.lon+540)%360+360)%360-180}:null;
+const delta=(a,b)=>{const g=missionGeo(b);if(!valid(a)||!valid(g))return null;return {x:((g.lon-a.lon+540)%360-180)*111320*Math.cos((a.lat+g.lat)*Math.PI/360),y:(g.lat-a.lat)*111132};};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const MAX=96, ARCHIVE=80;
+export function missionOffer(p,center){
+ if(!p||p.enabled===false)return null;
+ const c=valid(center)?center:Number.isFinite(p.lat)&&Number.isFinite(p.lon)?p:null;
+ if(!valid(c)||!anomalyRegion(p,c.lat,c.lon))return null;
+ const radius=SIZE[p.habitat]||2500;if(Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&focusDistance(p,c)+radius>p.radius*1000)return null;
+ const base=Math.round((35000+Math.min(160000,(p.damage||0)*3000+(p.size||0)*8000)+(radius>=5000?25000:0))/5000)*5000;
+ const angle=Number.isFinite(c.angle)&&['street','rail','bank'].includes(p.habitat)?((c.angle%360)+360)%360:null,minor=angle===null?radius:Math.round(radius*.62);
+ return {kind:p.id,center:copy(c),radius,minor,angle,base,bonuses:[{id:'close',label:'Cliché net à moins de 5 m',amount:30000},{id:'instrument',label:'Deux familles de relevés concordants',amount:12000},{id:'repeat',label:'Deux manifestations distinctes photographiées',amount:18000}]};
+}
+function signedDistance(m,g){const d=m&&delta(m.center,g);if(!d)return Infinity;const a=(m.angle||0)*Math.PI/180,along=d.x*Math.sin(a)+d.y*Math.cos(a),cross=d.x*Math.cos(a)-d.y*Math.sin(a),distance=Math.hypot(along,cross),scaled=Math.hypot(along/m.radius,cross/(m.minor||m.radius));return scaled>0?distance-distance/scaled:-m.radius;}
+export function missionContains(m,g){return signedDistance(m,g)<=0;}
+export function missionStatus(m,g){if(!m)return 'none';if(!valid(missionGeo(g)))return 'unknown';const d=signedDistance(m,g);return d<=0?'inside':d>100?'outside':'boundary';}
+export function missionDistance(m,g){return Math.max(0,signedDistance(m,g));}
+export function missionOutline(m){if(!m)return [];const out=[],a=(m.angle||0)*Math.PI/180;for(let i=0;i<64;i++){const t=i*Math.PI/32,u=Math.cos(t)*m.radius,v=Math.sin(t)*(m.minor||m.radius),lat=m.center.lat+(u*Math.cos(a)-v*Math.sin(a))/111132,lon=m.center.lon+(u*Math.sin(a)+v*Math.cos(a))/(111320*Math.cos((m.center.lat+lat)*Math.PI/360));out.push([lat,lon]);}return out;}
+const eventKey=v=>typeof v==='string'&&v.length>0&&v.length<=200?v:null;
+function cleanProof(p){if(!p||!['photo','signal'].includes(p.type)||!eventKey(p.event)||!eventKey(p.id)||!valid(p.geo)||!Number.isFinite(p.at)||!Number.isFinite(p.quality))return null;
+ return {type:p.type,event:p.event,id:p.id,geo:copy(p.geo),at:p.at,quality:clamp(p.quality,0,100),distance:Number.isFinite(p.distance)?Math.max(0,p.distance):null,channel:typeof p.channel==='string'?p.channel.slice(0,32):''};}
+export function evaluateMission(m,proofs=m?.proofs||[]){
+ const photos=proofs.filter(p=>p.type==='photo'),signals=proofs.filter(p=>p.type==='signal'&&p.channel!=='video');
+ const unique=(rows,key)=>[...new Set(rows.map(key))];
+ const photoEvents=unique(photos,p=>p.event),channels=unique(signals,p=>p.channel),events=unique(proofs,p=>p.event);
+ const photoWeights=photos.map(p=>p.quality).sort((a,b)=>b-a);const photoWeight=[30,15,8].reduce((n,w,i)=>n+w*(photoWeights[i]||0)/100,0);
+ // Existing verified photographs and instrument events only. Independent video/audio
+ // media and richer trace assessment extend this contract in block 3.
+ const byEvent=new Map();for(const p of signals){const w=7+5*p.quality/100;byEvent.set(p.event,Math.max(w,byEvent.get(p.event)||0));}
+ const signalWeight=Math.min(channels.length>=2?48:30,[...byEvent.values()].reduce((a,b)=>a+b,0));
+ const accepted=events.length>=3&&photoWeight+signalWeight>=60;
+ const bonusIds=[];if(photos.some(p=>p.quality>=65&&p.distance!==null&&p.distance<5))bonusIds.push('close');if(channels.length>=2&&unique(signals,p=>p.event).length>=2)bonusIds.push('instrument');if(photoEvents.length>=2)bonusIds.push('repeat');
+ return {accepted,bonusIds,amount:accepted?m.base+m.bonuses.filter(b=>bonusIds.includes(b.id)).reduce((a,b)=>a+b.amount,0):0};
+}
+export function createMissionStore(storage,scope='earth',clock=()=>Date.now(),makeId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2)){
+ const key='wt-paranormal-missions-v1:'+scope;let data={active:null,archives:[]},available=true,submitting=false;
+ try{const raw=storage?.getItem(key);if(!storage||raw?.length>500000)throw Error('storage');if(raw){const d=JSON.parse(raw);data.archives=Array.isArray(d.archives)?d.archives.slice(0,ARCHIVE):[];const m=d.active,p=m&&anomalyById[m.kind],offer=missionOffer(p,m?.center?{...m.center,angle:m.angle}:null);if(offer&&eventKey(m.id)&&Number.isFinite(m.started)){data.active={...offer,id:m.id,started:m.started,arrived:!!m.arrived,proofs:(Array.isArray(m.proofs)?m.proofs:[]).map(cleanProof).filter(x=>x&&x.at>=m.started&&missionContains(offer,x.geo)).slice(0,MAX),arrival:valid(m.arrival)&&missionDistance(offer,m.arrival)<=1500?copy(m.arrival):null,pending:null};const verified=evaluateMission(data.active);if(m.pending&&verified.accepted&&m.pending.amount===verified.amount)data.active.pending={amount:verified.amount,bonusIds:verified.bonusIds};}}}catch{available=false;}
+ function save(next){if(!available)return false;try{storage.setItem(key,JSON.stringify(next));data=next;return true;}catch{return false;}}
+ function archive(status,amount=0){const m=data.active;if(!m)return false;return save({active:null,archives:[{id:m.id,kind:m.kind,center:m.center,radius:m.radius,started:m.started,ended:clock(),status,amount},...data.archives].slice(0,ARCHIVE)});}
+ return {get active(){return data.active;},get archives(){return data.archives.slice();},get available(){return available;},
+ accept(kind,center){if(data.active)return false;const offer=missionOffer(anomalyById[kind],center);return !!offer&&save({...data,active:{...offer,id:makeId(),started:clock(),arrived:false,arrival:null,proofs:[],pending:null}});},
+ setArrival(g){const m=data.active;g=missionGeo(g);return !!m&&valid(g)&&missionDistance(m,g)<=1500&&save({...data,active:{...m,arrival:g}});},
+ visit(g){const m=data.active;if(!m||m.arrived||!missionContains(m,g))return false;return save({...data,active:{...m,arrived:true}});},
+ record(kind,input){const m=data.active,p=cleanProof(input);if(!m||m.pending||m.kind!==kind||!p||p.at<m.started||!missionContains(m,p.geo))return false;
+ const old=m.proofs.find(q=>q.type===p.type&&(q.id===p.id||q.event===p.event&&q.channel===p.channel));if(old&&old.quality+(p.type==='signal'?10:0)>=p.quality)return false;
+ const proofs=[...m.proofs.filter(q=>q!==old),p];if(proofs.length>MAX)return false;return save({...data,active:{...m,arrived:true,proofs}});},
+ cancel(){return !submitting&&!!data.active&&!data.active.pending&&archive('cancelled');},
+ async submit(g,verifyPhoto,pay){if(submitting)return 'busy';submitting=true;const getPosition=typeof g==='function'?g:()=>g;try{const m=data.active;if(!m||!m.arrived||missionStatus(m,getPosition())!=='outside')return 'outside-required';if(!m.pending){
+ const proofs=[];for(const p of m.proofs){if(p.type!=='photo'||await verifyPhoto(p))proofs.push(p);}
+ if(data.active!==m)return 'changed';if(missionStatus(m,getPosition())!=='outside')return 'outside-required';const result=evaluateMission(m,proofs);if(!result.accepted)return 'insufficient';
+ if(!save({...data,active:{...m,proofs,pending:{amount:result.amount,bonusIds:result.bonusIds}}}))return 'storage';
+ }const a=data.active;if(missionStatus(a,getPosition())!=='outside')return 'outside-required';if(!await pay(a.id,a.pending.amount))return 'payment';return archive('paid',a.pending.amount)?'paid':'storage';}finally{submitting=false;}}
+ };
+}
+const stores=new Map();
+export function missionStore(scope='earth'){scope=scope==='test'?'test':'earth';if(!stores.has(scope)){let storage;try{storage=globalThis.localStorage;}catch{}stores.set(scope,createMissionStore(storage,scope));}return stores.get(scope);}
+export function missionFor(scope,kind){const m=missionStore(scope).active;return m?.kind===kind?m:null;}
+export function missionDefersReward(scope,kind,geo){return missionContains(missionFor(scope,kind),geo);}
