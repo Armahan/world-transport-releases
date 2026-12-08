@@ -1,0 +1,23 @@
+// Model-local grip points, authored metres. Aim is independent of model mounting orientation.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function equipmentGrip(id,def){
+ const [w,h,d]=def.size,shape=def.shape,make=(origin,right,left=null,rotation=[0,0,0],aim=true)=>({origin,right,left,rotation,aim});
+ if(shape==='auditorLaptop')return make([0,-.40,.32],[-w*.38,.012,d*.22],[w*.38,.012,d*.22],[0,Math.PI,0],false);
+ if(id==='smartphone')return make([.16,-.22,.39],[.025,-.055,0],null);
+ if(id==='flashlight'||shape==='lamp')return make([.19,-.37,.32],[0,0,-.025]);
+ if(shape==='paraTorch')return make([.19,-.37,.33],[0,-h*.19,0],null,[Math.PI/2,0,0]);
+ if(shape==='paraPistol')return make([.19,-.32,.37],[0,-h*.25,-d*.12]);
+ if(shape==='paraCompass'||shape==='watch'||shape==='map')return make([.11,-.39,.32],[w*.32,-h*.2,0],shape==='map'?[-w*.36,0,0]:null,[0,0,0],false);
+ if(['paraMeter','paraRadio','paraRecorder'].includes(shape)){const large=w>.12;return make([large?.04:.17,-.37,.34],[w*.40,-h*.28,-d*.10],large?[-w*.40,-h*.30,-d*.10]:null,[.40,Math.PI,0]);}
+ if(shape==='paraDish')return make([.13,-.30,.38],[0,-h*.20,0],[-w*.32,h*.12,-d*.12]);
+ if(['paraStation','paraBeacon','paraCamera','paraTrail'].includes(shape))return make([0,-.42,.37],[w*.42,-h*.23,0],[-w*.42,-h*.23,0],shape==='paraCamera'?[0,0,0]:[.18,Math.PI,0]);
+ if(shape==='camera'||shape==='binoculars'||shape==='telescope')return make([0,-.17,.23],[w*.46,-h*.12,0],[-w*.46,-h*.12,0]);
+ if(shape==='rod')return make([.16,-.52,.28],[0,0,.03],[-.08,.04,.16],[0,0,0],false);
+ if(['racket','club','tagger','iceAxe','net','poles','paddle'].includes(shape))return make([.22,-.54,.23],[0,-h*.25,0],shape==='tagger'?[-.16,.06,.12]:null,[0,0,0],false);
+ if(Math.max(w,h,d)<.24)return make([.19,-.48,.24],[0,-h*.22,0],null,[0,0,0],false);
+ return make([0,-.55,clamp(d*.5+.14,.26,.48)],[clamp(w*.42,.10,.27),-Math.min(.11,h*.16),0],[-clamp(w*.42,.10,.27),-Math.min(.11,h*.16),0],[0,0,0],false);
+}
+export function equipmentAim(direction,limit=1.48){const x=direction?.x,y=direction?.y,z=direction?.z;if(![x,y,z].every(Number.isFinite)||Math.hypot(x,y,z)<.0001)return {yaw:0,pitch:0};return {yaw:clamp(Math.atan2(x,z),-1.25,1.25),pitch:clamp(Math.atan2(y,Math.hypot(x,z)),-limit,limit)};}
+
+// Final view alignment for the held flashlight; the solved hand remains its physical grip.
+export function aimHeldTorch(model,worldDirection,hand,grip,scratch){if(!model?.parent||![worldDirection?.x,worldDirection?.y,worldDirection?.z].every(Number.isFinite)||worldDirection.lengthSq()<.0001)return false;const {forward,local,parentQ}=scratch;model.parent.getWorldQuaternion(parentQ).invert();local.copy(worldDirection).applyQuaternion(parentQ).normalize();model.quaternion.setFromUnitVectors(forward,local);if(hand&&grip)model.position.copy(hand).sub(local.fromArray(grip).applyQuaternion(model.quaternion));model.updateWorldMatrix(true,false);return true;}
