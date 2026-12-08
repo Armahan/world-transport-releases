@@ -1,0 +1,15 @@
+// Persistent expedition areas, never an entity position or a GPS marker.
+export const FOCUS_RADIUS=420,FOCUS_RENEW=1600;
+const KEY='wt-paranormal-foci-v1',LIMIT=48;
+const valid=g=>g&&Number.isFinite(g.lat)&&Number.isFinite(g.lon)&&Math.abs(g.lat)<=85&&Math.abs(g.lon)<=180;
+export function focusDistance(a,b){if(!valid(a)||!valid(b))return Infinity;const dx=((b.lon-a.lon+540)%360-180)*111320*Math.cos((a.lat+b.lat)*Math.PI/360),dz=(b.lat-a.lat)*111132;return Math.hypot(dx,dz);}
+export function createInvestigationFoci(storage){
+ const records=new Map();let loaded=false;
+ function load(){if(loaded)return;loaded=true;try{const raw=storage?.getItem(KEY);if(!raw||raw.length>24000)return;for(const [k,v] of JSON.parse(raw).slice(0,LIMIT)){if(/^(earth|test):[a-zA-Z0-9]{1,48}$/.test(k)&&valid(v)&&Number.isFinite(v.at))records.set(k,{lat:v.lat,lon:v.lon,at:v.at});}}catch{}}
+ const key=(scope,kind)=>(scope==='test'?'test':'earth')+':'+kind;
+ function allows(scope,kind,site,witness){load();if(!valid(site)||!valid(witness))return false;const prev=records.get(key(scope,kind));return !prev||focusDistance(prev,site)<=FOCUS_RADIUS||focusDistance(prev,witness)>=FOCUS_RENEW&&focusDistance(prev,site)>=FOCUS_RENEW-FOCUS_RADIUS;}
+ function commit(scope,kind,site,witness){if(!allows(scope,kind,site,witness))return false;const k=key(scope,kind),prev=records.get(k);if(prev&&focusDistance(prev,site)<=FOCUS_RADIUS)return true;records.delete(k);records.set(k,{lat:Math.round(site.lat*1e5)/1e5,lon:Math.round(site.lon*1e5)/1e5,at:Date.now()});while(records.size>LIMIT)records.delete(records.keys().next().value);try{storage?.setItem(KEY,JSON.stringify([...records]));}catch{}return true;}
+ function contains(scope,kind,site){load();const v=records.get(key(scope,kind));return !v||focusDistance(v,site)<=FOCUS_RADIUS;}
+ return {allows,commit,contains};
+}
+export function ruralSpectralSite({cover,urbanSamples=0,buildingCount=0,ready=true}={}){return ready!==false&&cover!==5&&urbanSamples<2&&buildingCount<5;}

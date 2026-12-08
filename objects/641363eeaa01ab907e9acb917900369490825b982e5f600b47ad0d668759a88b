@@ -1,0 +1,36 @@
+// Fictional instrument signatures: events, not hidden actor coordinates or attack intent.
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+const electrical={emf:.92,magnetic:.62,radio:.65,spectral:.35};
+const voices=new Set(['ghost','wail','whisper','cry','breath','giggle','choir','poltergeist','scream','whisper-close','choke','gasp-2','gasp-3','blood-scream']);
+const steps=new Set(['phantom-steps','footsteps-alt','floor-creaks','step-leaves','step-gravel','step-hard','knock','window-tap','chains','scratch']);
+export function evidenceSignature(p){
+ if(p.traceOnly){
+  if(p.residue==='uv')return {optical:.93};
+  if(p.misdirection)return {radio:.95,emf:.62,audio:.48};
+  if(p.effect==='shadow')return {optical:.7};
+  if(p.effect==='window')return {optical:.42,spectral:.32};
+  if(p.effect==='streetlamp'||p.effect==='headlights'||p.effect==='torch'||p.effect==='radio')return {...electrical,...(p.effect==='radio'?{audio:.55}: {})};
+  if(p.effect==='door'||p.effect==='object')return {audio:.72,vibration:.68,pressure:.12};
+  if(p.effect==='cabin'||p.effect==='behind')return {spectral:.45,temperature:.42,optical:.32};
+  if(p.sound==='silence')return {};
+  if(voices.has(p.sound))return {audio:.92,radio:.55,spectral:.28};
+  if(steps.has(p.sound))return {audio:.85,vibration:.48};
+  if(p.sound==='static')return {audio:.55,radio:.85,emf:.35};
+  if(p.sound==='gust')return {audio:.6,pressure:.38};
+  if(p.sound==='none')return {};
+  return p.sound?{audio:.65}: {spectral:.24,emf:.16};
+ }
+ const movement=clamp((p.speed||0)/2),optical=!!p.screenOnly;
+ if(optical)return {video:1,optical:.88,spectral:.72,temperature:.18};
+ const special={kuchisake:{temperature:.32,emf:.24},teketeke:{vibration:movement*.8,temperature:.2},hasshaku:{temperature:.6,spectral:.8},nopperabo:{optical:.75,temperature:.2},yukionna:{temperature:.98,pressure:.45},banshee:{temperature:.42,spectral:.65},llorona:{temperature:.76,pressure:.3},pontianak:{temperature:.48,spectral:.9},forestWatcher:{spectral:.9,magnetic:.45},roadEcho:{radio:.2,temperature:.32},forestMimic:{motion:movement*.9,temperature:.34},drowned:{temperature:.9,pressure:.35},rokurokubi:{spectral:.85,temperature:.3},kodama:{spectral:.42,temperature:.2},yamauba:{vibration:movement*.7,temperature:.36},dullahan:{vibration:movement*.9,magnetic:.52},nokken:{temperature:.9,pressure:.4},feuFollet:{optical:.85,temperature:.05,motion:0},mirrorWalker:{optical:.7,magnetic:.62},redRain:{pressure:.8,spectral:.85},whiteLady:{temperature:.68,optical:.65}}[p.kind]||{};return {video:1,optical:.38,motion:movement,proximity:.84,emf:.32,magnetic:.24,temperature:.65,spectral:.7,vibration:movement*.32,pressure:.24,...special};
+}
+export function raySpectralDistance(origin,dir,subjects,max=14){
+ let nearest=max;
+ for(const p of subjects||[]){if(p.traceOnly||p.screenOnly||p.marine||![p.x,p.y,p.z,p.size].every(Number.isFinite))continue;
+ const x=p.x-origin.x,y=p.y-origin.y,z=p.z-origin.z,t=x*dir.x+y*dir.y+z*dir.z,r=clamp(p.size*.24,.14,.8),d2=x*x+y*y+z*z-t*t;if(t>0&&d2<r*r){const q=t-Math.sqrt(Math.max(0,r*r-d2));if(q>0&&q<nearest)nearest=q;}}
+ return nearest;
+}
+export function evidenceRecording(p){return p?.traceOnly&&typeof p.sound==='string'&&/^[a-z0-9-]{1,32}$/.test(p.sound)&&p.sound!=='none'&&p.sound!=='silence'&& !p.sound.startsWith('step-')&&p.sound!=='waves'?p.sound:null;}
+
+// Direction and occlusion gate for the actual UV illumination, not a global highlight.
+export function uvTraceVisible(origin,p,occluded=()=>false){if(!origin||p?.residue!=='uv'||![origin.x,origin.y,origin.z,p.x,p.y,p.z].every(Number.isFinite))return false;const x=p.x-origin.x,y=p.y-origin.y,z=p.z-origin.z,d=Math.hypot(x,y,z),h=origin.heading||0,v=origin.pitch||0;if(d<.12||d>12)return false;const dot=(x*Math.sin(h)*Math.cos(v)+y*Math.sin(v)+z*Math.cos(h)*Math.cos(v))/d;return dot>.84&&!occluded(origin,p);}
