@@ -1,0 +1,107 @@
+import {cleanSceneRhythm} from './anomaly-scene-rhythm.js';
+import {physicalEffectAllowed,physicalDuration} from './anomaly-physical-scenes.js';
+// Contextual scene direction for adaptive terrestrial spirits. No fear/health inputs.
+// A scene is one bounded, host-owned acoustic/environmental event; a ghost can remain entirely absent.
+export const SCENE_MAX_AGE=900;
+export const SCENE_SOUNDS=Object.freeze(['silence','ghost','whoosh','scratch','growl','deep','wail','whisper','cry','breath','howl','owl','giggle','cat','choir','poltergeist','scream','snarl','whisper-close','phantom-steps','knock','window-tap','static','gust','choke','gasp-2','gasp-3','chains','footsteps-alt','floor-creaks','blood-scream','startle','step-leaves','step-gravel','step-hard','waves']);
+const allowed=new Set(SCENE_SOUNDS);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function sceneDuration(extended,r){return extended?180+Math.floor(clamp(r,0,1)*540):60;}
+export function createHorrorScene(){return {next:3,serial:0,event:null,lastKind:null,lastAction:null,quietSince:0,absentSince:null,attempt:0,previousWitnesses:0};}
+export function directorAction(scene,proposed,target,age,random,prior){
+ if(!target)return 'hidden';
+ if(proposed==='strike'||proposed==='ambush')return proposed;
+ if(prior==='hidden'&&target.distance>45&&proposed!=='optical')return 'hidden';
+ return proposed;
+}
+export function directorRest(target,random,extended){
+ const r=clamp(random,0,1);
+ return !target?1.5+5*r:.45+2.4*r*r;
+}
+// Witness transitions are sampled, never inferred from radial velocity alone. No fear or chance gate.
+export function observeSceneContext(scene,ctx,age){
+ const t=ctx.target;
+ if(!t||t.protected||![t.x,t.y,t.z,t.distance].every(Number.isFinite)||t.distance>85){scene.witness=null;scene.pending=null;return;}
+ const id=t.id??'local',old=scene.witness;
+ if(old&&old.id===id&&age-old.at<.5)return;
+ const valid=old&&old.id===id&&age-old.at<=1.8;
+ const elapsed=valid?age-old.at:1,speed=valid?Math.hypot(t.x-old.x,t.z-old.z)/elapsed:0;
+ const turn=valid&&Number.isFinite(t.heading)&&Number.isFinite(old.heading)?Math.abs(Math.atan2(Math.sin(t.heading-old.heading),Math.cos(t.heading-old.heading))):0;
+ const plausible=valid&&speed<65,moving=plausible?speed>.65:!!t.moving;
+ const stopped=plausible&&!moving&&old.moving,restarted=plausible&&moving&&!old.moving;
+ const stillSince=moving?null:plausible?(old.stillSince??age):age,split=plausible&&old.count>1&&ctx.count===1;
+ scene.witness={id,x:t.x,z:t.z,heading:t.heading,at:age,moving,stillSince,count:ctx.count||0,nearRefuge:!!ctx.nearRefuge};
+ if(!plausible||!ctx.hidden){scene.pending=null;return;}
+ let kind=null;
+ if(split)kind='split';
+ else if(restarted&&old.stillSince!==null&&age-old.stillSince>2&&ctx.isolated&&['forestMimic','teketeke','pontianak','dullahan','yamauba'].includes(ctx.profile))kind='rush';
+ else if(stopped)kind='steps';
+ else if(turn>.65)kind='misdirect';else if(old.nearRefuge&&!ctx.nearRefuge&&moving)kind='lure';
+ else if(restarted)kind='echo';
+ else if(moving&&t.toward>.3)kind='lure';
+ else if(moving&&t.toward<-.35)kind='echo';
+ if(kind&&(!scene.pending||scene.pending.kind!==kind||scene.pending.until<age))scene.pending={kind,until:age+4};
+}
+export function sceneOpportunity(scene,ctx,age,random){
+ observeSceneContext(scene,ctx,age);
+ if(!ctx.target||!scene.witness||scene.event&&age<scene.event.until)return null;
+ const r=clamp(random,0,.999999),t=ctx.target,w=scene.witness,pending=scene.pending;
+ const reactive=ctx.hidden&&pending&&age<=pending.until;
+ if(age<scene.next&&!(reactive&&age>=(scene.reactiveAt??0)))return null;
+ scene.attempt++;scene.next=age+7+9*r;scene.reactiveAt=age+7;
+ const previous=scene.lastAction;scene.lastAction=ctx.action;
+ let kind=null;
+ if(ctx.hidden){
+  if(ctx.satisfied)return null;
+  if(scene.falseCalm){const moved=scene.calmOrigin&&Math.hypot(t.x-scene.calmOrigin.x,t.z-scene.calmOrigin.z)>3;if(!moved&&!reactive&&age-scene.quietSince<18)return null;scene.falseCalm=false;scene.pending=null;return scene.lastKind==='echo'?'misdirect':'echo';}
+  if(ctx.satisfied){return scene.lastKind==='silence'?null:'silence';}
+  if(reactive){kind=pending.kind;scene.pending=null;}
+  else if(w.stillSince!==null&&age-w.stillSince>=2.5&&scene.lastKind!=='steps'&&scene.lastKind!=='silence')kind='steps';
+  else if(w.stillSince!==null&&age-w.stillSince>=5&&scene.lastKind!=='silence')kind='silence';
+  else if(w.stillSince!==null&&age-w.stillSince>=12&&scene.lastKind==='silence'&&age-(scene.lastEventAt??0)>=16)kind='lure';
+  else if(ctx.nearRefuge&&scene.lastKind!=='lure')kind='lure';
+  else if(w.moving&&t.toward>.25)kind='lure';
+  else if(w.moving&&t.toward<-.25)kind='echo';
+ }else if(previous!==null&&ctx.action!==previous&&['strike','ambush','feint'].includes(ctx.action))kind=null;
+ return kind===scene.lastKind?null:kind;
+}
+export function sceneSound(kind,dossier,habitat,r){
+ const pick=values=>values[Math.min(values.length-1,Math.floor(clamp(r,0,.999999)*values.length))];
+ const clues=(dossier?.clues||[]).filter(s=>allowed.has(s)&&s!=='silence'&&s!=='silent');
+ if(kind==='silence')return 'silence';
+ if(kind==='rush')return habitat==='forest'?'step-leaves':habitat==='street'||habitat==='rail'?'step-hard':'step-gravel';
+ if(kind==='steps')return pick([habitat==='forest'?'step-leaves':habitat==='street'?'step-hard':'step-gravel','phantom-steps','footsteps-alt']);
+ if(kind==='accent')return allowed.has(dossier?.climax)&&dossier.climax!=='silence'?dossier.climax:null;
+ if(kind==='misdirect')return pick(['phantom-steps','whisper-close',...clues]);
+ if(kind==='split')return pick(['whisper-close','footsteps-alt',...clues]);
+ if(kind==='echo')return pick(['gust','phantom-steps',...clues]);
+ return clues.length?pick(clues):null;
+}
+export function placeSceneCue(kind,t,entity,env,r){
+ if(!t||![t.x,t.y,t.z].every(Number.isFinite))return null;
+ if(kind==='accent')return {x:entity.x,y:entity.y+entity.p.size*.52,z:entity.z};
+ if(kind==='silence')return {x:t.x,y:t.y,z:t.z};
+ const heading=Number.isFinite(t.heading)?t.heading:Math.atan2(entity.x-t.x,entity.z-t.z),side=r<.5?-1:1;
+ const distance=kind==='rush'?11+5*r:kind==='steps'?5+6*r:kind==='misdirect'?5+9*r:kind==='split'?8+9*r:10+12*r;
+ const angle=kind==='rush'?Math.PI+side*.35:kind==='lure'?(t.nearRefuge&&Number.isFinite(t.refugeBearing)?Math.atan2(Math.sin(t.refugeBearing+Math.PI-heading),Math.cos(t.refugeBearing+Math.PI-heading)):side*.6):kind==='echo'?Math.PI:Math.PI*.78*side;
+ for(const off of [angle,angle+side*.65,angle-side*.65]){const x=t.x+Math.sin(heading+off)*distance,z=t.z+Math.cos(heading+off)*distance,y=env.ground(x,z);if(!Number.isFinite(y)||Math.abs(y-t.y)>4||env.blocked(x,z,y)||env.water(x,z))continue;return {x,y:y+.55,z};}
+ return null;
+}
+export function commitScene(scene,kind,sound,point,age,r){
+ const effect=physicalEffectAllowed(point?.effect)?point.effect:null;if(!point||(!allowed.has(sound)&&!(effect&&sound==='none')))return null;
+ const rhythm=cleanSceneRhythm(point.rhythm,sound,effect),duration=effect?physicalDuration(effect,r):sound==='silence'?7+13*clamp(r,0,1):rhythm?3.2:2.2;
+ scene.event={serial:++scene.serial,at:age,until:age+duration,sound,x:point.x,y:point.y,z:point.z,...(effect?{effect}:{}),...(rhythm?{rhythm}:{})};scene.lastKind=kind;scene.lastEventAt=age;
+ scene.reactiveAt=age+duration+5;scene.next=age+duration+(sound==='silence'?9:8)+clamp(r,0,1)*12;return scene.event;
+}
+export function sceneActive(event,age){return !!event&&age>=event.at&&age<event.until;}
+export function sceneHush(event,age,listener){
+ if(!sceneActive(event,age)||event.sound!=='silence'||!listener)return 0;
+ const d=Math.hypot(event.x-listener.x,event.y-listener.y,event.z-listener.z);
+ return clamp(1-d/48,0,1)*clamp((age-event.at)/1.4,0,1)*clamp((event.until-age)/2.2,0,1);
+}
+export function cleanSceneEvent(e,age){
+ if(!e||!Number.isSafeInteger(e.serial)||e.serial<1||e.serial>10000||(!allowed.has(e.sound)&&!(physicalEffectAllowed(e.effect)&&e.sound==='none'))||e.effect!==undefined&&!physicalEffectAllowed(e.effect)||![e.at,e.until,e.lat,e.lon,e.alt].every(Number.isFinite)||e.at<0||e.at>age+.5||e.until<=e.at||e.until-e.at>(e.effect?9.5:e.sound==='silence'?21:e.rhythm?3.3:2.5)||e.until>SCENE_MAX_AGE+21||e.until<age-3||Math.abs(e.lat)>85||Math.abs(e.lon)>180||e.alt< -12000||e.alt>25000)return null;
+ const rhythm=cleanSceneRhythm(e.rhythm,e.sound,e.effect);if(e.rhythm!==undefined&&!rhythm)return null;
+ if(e.audience!==undefined&&(e.effect!=='cameraOnly'||typeof e.audience!=='string'||!/^[a-zA-Z0-9_-]{1,64}$/.test(e.audience)))return null;
+ return {serial:e.serial,at:e.at,until:e.until,sound:e.sound,lat:e.lat,lon:e.lon,alt:e.alt,...(e.effect?{effect:e.effect}:{}),...(e.audience?{audience:e.audience}:{}),...(rhythm?{rhythm}:{})};
+}

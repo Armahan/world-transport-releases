@@ -1,0 +1,22 @@
+// Only an actually experienced close visual shock can cause a brief bodily reaction.
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+const neutral=()=>({active:false,pulse:0,breath:0,unease:0,startle:0,ring:0,vision:0,focus:0,tremor:0,clock:0,gaspSerial:0,gaspAge:Infinity,breathPhase:0});
+export function createParanormalPhysiology(){
+ let serial=null,clock=0,shock=0,age=Infinity,gaspSerial=0,output=neutral();
+ function reset(){shock=0;age=Infinity;output=neutral();return output;}
+ function update(dt,signal,enabled){
+  const step=clamp(dt,0,.1),event=signal?.event;clock+=step;
+  if(!enabled){if(event)serial=event.serial;return reset();}
+  if(event&&event.serial!==serial){serial=event.serial;if(event.experienced===true&&['rush','sight'].includes(event.kind)&&event.strength>=.68&&age>2){shock=clamp(event.strength,.68,1);age=0;gaspSerial++;}}
+  age+=step;
+  if(!shock||age>=5.2){shock=0;output=neutral();return output;}
+  const startle=shock*Math.exp(-age*5.2),pulse=shock*.34*Math.exp(-age*1.05),breath=shock*.28*Math.exp(-age*1.1),ring=shock*.11*Math.exp(-age*3.4),vision=shock*.12*Math.exp(-age*3.1),focus=shock*.13*Math.exp(-age*4.2),tremor=shock*.17*Math.exp(-age*2.7);
+  output={active:true,pulse,breath,unease:0,startle,ring,vision,focus,tremor,clock,gaspSerial,gaspAge:age,breathPhase:clock*3.3};return output;
+ }
+ return {update,reset,snapshot:()=>output};
+}
+export function paranormalMotion(p,enabled=true){
+ if(!enabled||!p?.active)return {pitch:0,yaw:0,roll:0,handPitch:0,handYaw:0,handRoll:0,fov:0};
+ const s=clamp(p.startle),t=clamp(p.tremor),phase=(p.clock||0)*35,side=p.gaspSerial%2?1:-1;
+ return {pitch:-.012*s,yaw:side*.008*s,roll:side*.007*s,handPitch:.009*t*Math.sin(phase),handYaw:.008*t*Math.cos(phase*.89),handRoll:.007*t*Math.sin(phase*.74),fov:0};
+}

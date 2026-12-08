@@ -1,0 +1,47 @@
+// Host-owned locomotion; render pose is independent of the traversable path. No presence or aggression roulette.
+export function uncannyMotion(style,phase,elapsed,seed,aim,attention=0){
+ const t=Math.max(0,elapsed),r=Math.max(0,Math.min(.999,seed)),s=r<.5?-1:1,attack=phase==='strike'||phase==='ambush',feint=phase==='feint',retreat=phase==='lure'||phase==='withdraw',withdraw=phase==='withdraw',stalk=phase==='stalk',wave=Math.sin(t*(5+r*9)+r*19),step=Math.floor(t*(2+r*3)+r*5),beat=Math.sin(step*2.39+r*31),burst=wave>.12?1:.14;
+ let travel=aim+(retreat?Math.PI:0),body=aim,rate=1;
+ if(style==='reverse'){body=aim+Math.PI;travel+=s*.32*beat;rate=.34+1.6*burst;}
+ else if(style==='burst'){travel+=s*.48*beat;body=aim+s*.7*beat;rate=.20+1.95*burst;}
+ else if(style==='glide'){travel+=s*.24*beat;body=aim+s*.8;rate=.15+1.45*burst;}
+ else if(style==='drag'){travel+=s*.35*beat;body=aim+s*1.35;rate=.15+1.65*burst;}
+ else{travel+=s*.43*beat;body=aim+s*(beat>.25?1.6:.28);rate=.12+1.75*burst;}
+ if(feint){travel+=s*(.22+.78*Math.pow(.5+.5*Math.sin(t*2.7+r*5),3));if(beat<-.55)rate*=.16;}
+ if(stalk){travel=aim+s*.16*beat;body=aim+s*.32;rate=(.35+.65*burst)*.62;}if(!attack&&!feint&&!retreat&&!stalk)rate=0;
+ if(attack&&t<.22)rate=1.65;
+ if(withdraw){travel=aim+Math.PI+s*.18*beat;body=style==='reverse'?aim:style==='glide'?aim+s*.6:travel+s*.35*beat;rate=t<.18?.28:style==='glide'?1.65:wave>.08?1.95:.18;}
+ else if(retreat)rate*=.55;
+ return {travel,body,look:withdraw?(t<.22||attention>.55&&beat>.1?aim:travel):retreat&&attention<.15?travel:aim,rate,beat,hold:wave<-.25};
+}
+export function spectralConsequence(p,hit,facing=0){if(!hit||!(p.damage>0))return null;const hard=['teketeke','pontianak','dullahan','yamauba','forestMimic','kuchisake','redRain'].includes(p.id),shove=hit.contactSpeed>10||facing<-.6,v=hard?18:12;return {...hit,damage:shove?Math.min(65,Math.max(16,p.damage*.85)):Math.min(100,45+Math.round(p.damage*1.65)),vx:hit.nx*v,vz:hit.nz*v,vy:hard?5:3.3,ragdoll:true,spectral:true,breach:hard&&(hit.doorId?hit.contactSpeed>=4||facing>=-.6:!shove)};}
+
+// Individual kinetic envelopes: rate, pause, snap, lean, arm exaggeration and contact.
+const identityMotion=Object.freeze({
+ kuchisake:[1.15,.42,1.15,.7,.85,'reach'], teketeke:[1.32,.22,1.4,1.25,1.3,'drag'],
+ hasshaku:[.84,.73,.65,.42,.28,'reach'], nopperabo:[.55,.76,.35,.15,.12,'none'],
+ yukionna:[.85,.64,.48,.18,.22,'reach'], banshee:[.44,.78,.42,.24,.35,'none'],
+ llorona:[.80,.58,.68,.5,.5,'drag'], pontianak:[1.28,.30,1.6,.8,1.2,'reach'],
+ forestWatcher:[.62,.84,.40,.22,.15,'reach'], roadEcho:[.65,.66,.48,.25,.30,'none'],
+ forestMimic:[1.18,.38,1.35,.65,1.15,'reach'], drowned:[.71,.56,.7,.8,.42,'drag'],
+ rokurokubi:[.86,.52,.9,.28,.45,'reach'], kodama:[.43,.72,.72,.22,.20,'none'],
+ yamauba:[.95,.49,.8,1.1,.85,'drag'], dullahan:[1.38,.22,1.2,.7,.6,'ram'],
+ nokken:[.87,.55,.72,.48,.6,'drag'], feuFollet:[.48,.65,.1,0,0,'none'],
+ mirrorWalker:[1.06,.40,1.3,.55,.72,'reach'], redRain:[1.16,.64,.85,.58,.74,'reach'],
+ whiteLady:[0,1,0,0,0,'road']
+});
+export function identityKinetics(id){const [speed,pause,snap,lean,arms,contact]=identityMotion[id]||[1,.5,1,.5,.5,'none'];return {speed,pause,snap,lean,arms,contact};}
+export function ghostKinetics(id,style,phase,elapsed,seed,aim,attention=0){
+ const k=identityKinetics(id),u=uncannyMotion(style,phase,elapsed,seed,aim,attention),attack=phase==='strike'||phase==='ambush',t=Math.max(0,elapsed);
+ const pulse=Math.sin(t*(3.1+k.snap*5.7)+seed*13),hold=!attack&&pulse<k.pause-.7;
+ const rate=k.speed===0?0:Math.min(2.2,u.rate*k.speed*(hold?.16:1));
+ const glide=style==='glide',drag=style==='drag'||k.contact==='drag',withdraw=phase==='withdraw',still=phase==='stare'||phase==='optical',jerk=Math.sign(u.beat)*Math.pow(Math.abs(u.beat),3)*k.snap,legScale=still?.06:glide?.08:drag?.23:style==='reverse'?.40:.72;
+ return {...u,rate,hold:hold||u.hold,beat:u.beat*k.snap,lean:k.lean,arms:k.arms,contact:k.contact,attacking:attack,withdraw,glide,drag,legScale,jerk,torsoPitch:(attack?-.18:withdraw?-.26:0)*k.lean,neckTilt:(still?.08:.18)*jerk};
+}
+export function sweptSpectralContact(points,test){for(const point of points||[]){const result=test(point);if(result)return result;}return null;}
+// Bounded spring in the existing ragdoll solver, never overwrite a point position.
+export function pullRagdollPoint(point,anchor,dt){if(!point||!anchor||![point.x,point.y,point.z,point.vx,point.vy,point.vz,anchor.x,anchor.y,anchor.z,dt].every(Number.isFinite)||dt<=0)return false;const dx=anchor.x-point.x,dy=anchor.y-point.y,dz=anchor.z-point.z,d=Math.hypot(dx,dy,dz);if(d>2.6)return false;const n=Math.min(1,dt*12),v=Math.min(9,d*9),m=d>.001?v/d:0;point.vx+=(dx*m-point.vx)*n;point.vy+=(dy*m-point.vy)*n;point.vz+=(dz*m-point.vz)*n;return true;}
+
+// Occupied road vehicle geometry uses the same dimensions and transform as boarding.
+// The contact point is outside the shell; this is a collision guard, never a presence gate.
+export function roadSpectralSolid(t,x,z,y){if(!t||t.kind!=='road'||![t.x,t.z,t.heading,t.w,t.l,t.h,t.bodyY,x,z,y].every(Number.isFinite)||t.w<=0||t.l<=0||t.h<=0)return false;const dx=x-t.x,dz=z-t.z,cs=Math.cos(t.heading),sn=Math.sin(t.heading),lx=dx*cs-dz*sn,lz=dx*sn+dz*cs;return Math.abs(lx)<t.w*.5+.12&&Math.abs(lz)<t.l*.5+.12&&y<t.bodyY+t.h&&y+1.1>t.bodyY+.08;}

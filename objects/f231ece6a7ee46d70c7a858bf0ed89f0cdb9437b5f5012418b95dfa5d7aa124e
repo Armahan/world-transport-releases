@@ -1,0 +1,18 @@
+// Documentation is a physical action by the witness, never a camera feed watching the player.
+export function documentReaction(profile,state,target,view,age){
+ if(!state||!target||target.protected||target.incapacitated||target.encounter?.satisfied)return false;
+ const mode=view?.documenting||null,id=target.id||'local',old=state.documentWitness;
+ if(!old||old.id!==id){state.documentWitness={id,mode,at:age};return false;}
+ if(old.mode===mode)return false;
+ state.documentWitness={id,mode,at:age};
+ if(!mode||!['photo','video','optics'].includes(mode)||target.distance>30||target.distance<4||['strike','ambush','hidden','optical','withdraw'].includes(state.action))return false;
+ if(target.encounter?.gaze?.kind!=='direct'&&target.encounter?.gaze?.kind!=='peripheral')return false;
+ if(state.lastDocumentEscape!==undefined&&age-state.lastDocumentEscape<25)return false;
+ const shy=['forestMimic','forestWatcher','banshee','llorona','yukionna','nopperabo','kodama','mirrorWalker','roadEcho','nokken','feuFollet','drowned'].includes(profile.id);
+ if(!shy||target.toward>.5&&target.encounter?.engaged)return false;
+ state.lastDocumentEscape=age;return true;
+}
+export function cameraSceneInterrupted(e,t,view,previous,age,observed=false){
+ if(!observed||!e||!t||t.protected||!['behind','window','cabin','shadow'].includes(e.effect)||!view?.documenting||previous===view.documenting||age-e.at<.15)return false;
+ return Math.hypot(e.x-t.x,e.y-t.y,e.z-t.z)<18;
+}
