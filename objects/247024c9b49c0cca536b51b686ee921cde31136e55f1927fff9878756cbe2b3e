@@ -1,0 +1,16 @@
+// Gameplay controls are independent of DOM focus. Native editing remains available.
+const TEXT='textarea,input:not([type]),input[type=text],input[type=search],input[type=email],input[type=password],input[type=tel],input[type=url],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week],[contenteditable]:not([contenteditable=false])';
+const POINTER_FORM='select,input[type=range],input[type=color],input[type=file]';
+export function textEditing(node){return !!node?.closest?.(TEXT);}
+export function createMenuSelection(){let node=null;return {clear(){node?.classList.remove('wt-menu-selection');node=null;},select(items,step=0){if(!items.length){this.clear();return null;}const i=items.indexOf(node),n=i<0?(step<0?items.length-1:0):(i+step+items.length)%items.length;this.clear();node=items[n];node.classList.add('wt-menu-selection');return node;},current(items){return items.includes(node)?node:null;}};}
+export function installUIInputIsolation(doc=document,win=window){
+ let pointerForm=null;const fieldModal=()=>!!doc.body?.classList?.contains('wt-field-computer-open');const release=(node=doc.activeElement)=>{if(node&&node!==doc.body&&node!==doc.documentElement)node.blur?.();};
+ const focusin=e=>{if(fieldModal())return;const n=e.target;if(!textEditing(n)&&!(n===pointerForm&&n.matches?.(POINTER_FORM)))release(n);};
+ const pointerdown=e=>{if(fieldModal())return;const n=e.target?.closest?.(POINTER_FORM);pointerForm=n||null;const a=doc.activeElement;if(a!==n&&!e.target?.closest?.(TEXT))release(a);};
+ const pointerend=()=>{const n=pointerForm;if(n?.matches?.('input[type=range]')){pointerForm=null;Promise.resolve().then(()=>{if(doc.activeElement===n)release(n);});}};
+ const change=e=>{const n=e.target;if(n?.matches?.(POINTER_FORM)){pointerForm=null;Promise.resolve().then(()=>{if(doc.activeElement===n)release(n);});}};
+ const keydown=e=>{if(fieldModal())return;if(e.key==='Tab'){e.preventDefault();release();pointerForm=null;}};
+ const reset=()=>{pointerForm=null;if(!fieldModal())release();};
+ doc.addEventListener('focusin',focusin,true);doc.addEventListener('pointerdown',pointerdown,true);doc.addEventListener('pointerup',pointerend,true);doc.addEventListener('pointercancel',pointerend,true);doc.addEventListener('change',change,true);win.addEventListener('keydown',keydown,true);win.addEventListener('wt-input-reset',reset);
+ return {release:reset,maintain(gameplay){if(fieldModal())return;const a=doc.activeElement;if(!a||a===doc.body||a===doc.documentElement)return;if(a.closest?.('[hidden],dialog:not([open]),[inert]')||(!textEditing(a)&&a!==pointerForm)||gameplay&&(a!==pointerForm||!a.matches?.('input[type=range]')))reset();},dispose(){doc.removeEventListener('focusin',focusin,true);doc.removeEventListener('pointerdown',pointerdown,true);doc.removeEventListener('pointerup',pointerend,true);doc.removeEventListener('pointercancel',pointerend,true);doc.removeEventListener('change',change,true);win.removeEventListener('keydown',keydown,true);win.removeEventListener('wt-input-reset',reset);reset();}};
+}
