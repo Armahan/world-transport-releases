@@ -1,0 +1,912 @@
+// Explicit fictional field dossiers, one per catalog profile. Sound aliases share licensed recordings.
+import {anomalyHash} from './anomaly-catalog.js';
+export const investigationDossiers=Object.freeze({
+ "kuchisake": {
+  "clues": [
+   "whisper-close",
+   "scratch"
+  ],
+  "climax": "blood-scream",
+  "style": "gaze",
+  "note": "Une voix près du trottoir, puis un bruit métallique; surveiller les silhouettes masquées."
+ },
+ "teketeke": {
+  "clues": [
+   "chains",
+   "scratch"
+  ],
+  "climax": "blood-scream",
+  "style": "rush",
+  "note": "Écouter le métal et le frottement au ras du sol; surveiller les voies."
+ },
+ "hasshaku": {
+  "clues": [
+   "ghost",
+   "whisper-close"
+  ],
+  "climax": "blood-scream",
+  "style": "gaze",
+  "note": "Une voix grave isolée, puis des murmures proches; observer le haut des silhouettes et les bords de route."
+ },
+ "nopperabo": {
+  "clues": [
+   "phantom-steps",
+   "whoosh"
+  ],
+  "climax": "gasp-2",
+  "style": "gaze",
+  "note": "Des pas ordinaires s'arrêtent; chercher un visage absent, sans attendre une attaque."
+ },
+ "yukionna": {
+  "clues": [
+   "gust",
+   "whisper-close"
+  ],
+  "climax": "wail",
+  "style": "gaze",
+  "note": "Un souffle dans le froid, puis une voix; contrôler les zones dégagées."
+ },
+ "kappa": {
+  "clues": [
+   "phantom-steps",
+   "breath"
+  ],
+  "climax": "scratch",
+  "style": "ambush",
+  "note": "Écouter les remous et les respirations près de la berge."
+ },
+ "tengu": {
+  "clues": [
+   "whoosh",
+   "gust"
+  ],
+  "climax": "whoosh",
+  "style": "pass",
+  "note": "Scruter les hauteurs après un battement d'ailes et un souffle."
+ },
+ "umibozu": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "deep",
+  "style": "ambush",
+  "note": "Écouter les grondements sous la coque avant d'examiner l'horizon."
+ },
+ "funayurei": {
+  "clues": [
+   "choir",
+   "phantom-steps"
+  ],
+  "climax": "wail",
+  "style": "pass",
+  "note": "Des voix indistinctes et de l'eau proche du bateau; surveiller la surface."
+ },
+ "whiteLady": {
+  "clues": [
+   "step-hard",
+   "choir"
+  ],
+  "climax": "whoosh",
+  "style": "road",
+  "note": "Des pas au bord de la chaussée et un chant lointain; rester attentif à la route."
+ },
+ "gevaudan": {
+  "clues": [
+   "step-leaves",
+   "growl"
+  ],
+  "climax": "snarl",
+  "style": "rush",
+  "note": "Pas lourds dans les bois, puis grognement rapproché."
+ },
+ "banshee": {
+  "clues": [
+   "wail",
+   "cry"
+  ],
+  "climax": "blood-scream",
+  "style": "gaze",
+  "note": "Une lamentation lointaine se répète; localiser la voix sans attendre une attaque."
+ },
+ "blackShuck": {
+  "clues": [
+   "howl",
+   "step-hard"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Un hurlement puis des pas sur la route; surveiller les bas-côtés."
+ },
+ "nessie": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un remous puis un grondement; observer la surface sans se précipiter."
+ },
+ "kelpie": {
+  "clues": [
+   "phantom-steps",
+   "breath"
+  ],
+  "climax": "growl",
+  "style": "ambush",
+  "note": "Des pas mouillés et un souffle près de l'eau."
+ },
+ "troll": {
+  "clues": [
+   "step-gravel",
+   "deep"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Des pas lourds et un grondement dans les hauteurs."
+ },
+ "kraken": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "growl",
+  "style": "ambush",
+  "note": "Un grondement suivi d'un mouvement d'eau; observer les abords du bateau."
+ },
+ "bigfoot": {
+  "clues": [
+   "step-leaves",
+   "breath"
+  ],
+  "climax": "growl",
+  "style": "flee",
+  "note": "Pas lourds et respiration; rester discret en lisière."
+ },
+ "mothman": {
+  "clues": [
+   "owl",
+   "whoosh"
+  ],
+  "climax": "whoosh",
+  "style": "pass",
+  "note": "Un appel nocturne puis un battement d'ailes; regarder au-dessus des arbres."
+ },
+ "jerseydevil": {
+  "clues": [
+   "whoosh",
+   "scratch"
+  ],
+  "climax": "blood-scream",
+  "style": "rush",
+  "note": "Un frottement et des ailes; suivre le bruit dans le ciel."
+ },
+ "dogman": {
+  "clues": [
+   "howl",
+   "step-leaves"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Un hurlement puis des pas rapides parmi les arbres."
+ },
+ "skunkape": {
+  "clues": [
+   "phantom-steps",
+   "breath"
+  ],
+  "climax": "growl",
+  "style": "flee",
+  "note": "Des pas dans la boue; attendre à distance des rives."
+ },
+ "chupacabra": {
+  "clues": [
+   "scratch",
+   "breath"
+  ],
+  "climax": "snarl",
+  "style": "ambush",
+  "note": "Un grattement suivi d'une respiration basse."
+ },
+ "llorona": {
+  "clues": [
+   "cry",
+   "phantom-steps"
+  ],
+  "climax": "wail",
+  "style": "gaze",
+  "note": "Des pleurs en bord d'eau, suivis de pas humides."
+ },
+ "cadejo": {
+  "clues": [
+   "step-hard",
+   "howl"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Des pas puis un hurlement sur une route déserte."
+ },
+ "mapinguari": {
+  "clues": [
+   "step-leaves",
+   "deep"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Le bruit de pas massifs précède un grondement."
+ },
+ "nahuelito": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un remous isolé puis un bruit sourd dans le lac."
+ },
+ "mokele": {
+  "clues": [
+   "deep",
+   "phantom-steps"
+  ],
+  "climax": "deep",
+  "style": "flee",
+  "note": "Un bruit grave et de l'eau déplacée; examiner les zones calmes."
+ },
+ "kongamato": {
+  "clues": [
+   "whoosh",
+   "whoosh"
+  ],
+  "climax": "scratch",
+  "style": "pass",
+  "note": "Battements secs au-dessus de l'eau, puis passage rapide."
+ },
+ "yeti": {
+  "clues": [
+   "step-gravel",
+   "breath"
+  ],
+  "climax": "growl",
+  "style": "flee",
+  "note": "Pas sur le relief et souffle; observer les pentes."
+ },
+ "deathworm": {
+  "clues": [
+   "scratch",
+   "step-gravel"
+  ],
+  "climax": "snarl",
+  "style": "ambush",
+  "note": "Grattements et vibrations au ras du sable."
+ },
+ "pontianak": {
+  "clues": [
+   "cry",
+   "whisper-close"
+  ],
+  "climax": "blood-scream",
+  "style": "rush",
+  "note": "Des pleurs isolés puis une voix proche; inspecter la lisière."
+ },
+ "aswang": {
+  "clues": [
+   "whoosh",
+   "choke"
+  ],
+  "climax": "blood-scream",
+  "style": "rush",
+  "note": "Des ailes suivies d'un son de gorge; scruter le ciel."
+ },
+ "yowie": {
+  "clues": [
+   "step-leaves",
+   "howl"
+  ],
+  "climax": "breath",
+  "style": "flee",
+  "note": "Des pas lourds puis un appel; attendre en retrait."
+ },
+ "bunyip": {
+  "clues": [
+   "phantom-steps",
+   "deep"
+  ],
+  "climax": "growl",
+  "style": "ambush",
+  "note": "Bruit de boue et grondement venant de l'eau."
+ },
+ "lagoonShadow": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "ambush",
+  "note": "Un remous sans source évidente; explorer le lagon avec prudence."
+ },
+ "forestWatcher": {
+  "clues": [
+   "step-leaves",
+   "whisper-close"
+  ],
+  "climax": "blood-scream",
+  "style": "gaze",
+  "note": "Les pas cessent, un murmure persiste; surveiller les arbres."
+ },
+ "leviathan": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "growl",
+  "style": "ambush",
+  "note": "Grondement abyssal et eau déplacée; scruter la profondeur."
+ },
+ "megalodon": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Un déplacement d'eau massif avant le passage de la créature."
+ },
+ "abyssMaw": {
+  "clues": [
+   "deep",
+   "breath"
+  ],
+  "climax": "growl",
+  "style": "ambush",
+  "note": "Un bruit grave dans le noir précède une approche."
+ },
+ "skyEater": {
+  "clues": [
+   "gust",
+   "whoosh"
+  ],
+  "climax": "whoosh",
+  "style": "pass",
+  "note": "Une rafale et un battement distant; observer les nuages."
+ },
+ "roadEcho": {
+  "clues": [
+   "step-hard",
+   "static"
+  ],
+  "climax": "whoosh",
+  "style": "gaze",
+  "note": "Des pas puis une perturbation radio; examiner les silhouettes."
+ },
+ "deepLantern": {
+  "clues": [
+   "deep",
+   "choir"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un bruit sourd et une présence lumineuse possible dans les profondeurs."
+ },
+ "stormSerpent": {
+  "clues": [
+   "gust",
+   "deep"
+  ],
+  "climax": "whoosh",
+  "style": "pass",
+  "note": "Rafales et grondement pendant les orages; scruter l'air."
+ },
+ "forestMimic": {
+  "clues": [
+   "step-leaves",
+   "ghost"
+  ],
+  "climax": "blood-scream",
+  "style": "rush",
+  "note": "Des pas suivis d'une voix étrange; ne pas suivre aveuglément le son."
+ },
+ "boneHound": {
+  "clues": [
+   "chains",
+   "howl"
+  ],
+  "climax": "snarl",
+  "style": "rush",
+  "note": "Un cliquetis sec et un hurlement dans les bois."
+ },
+ "iceGiant": {
+  "clues": [
+   "step-gravel",
+   "gust"
+  ],
+  "climax": "deep",
+  "style": "rush",
+  "note": "Des pas lourds dans le froid, puis une rafale."
+ },
+ "sandStalker": {
+  "clues": [
+   "step-gravel",
+   "scratch"
+  ],
+  "climax": "snarl",
+  "style": "ambush",
+  "note": "Un frottement à ras de terre précède le mouvement."
+ },
+ "drowned": {
+  "clues": [
+   "phantom-steps",
+   "choke"
+  ],
+  "climax": "wail",
+  "style": "gaze",
+  "note": "Des pas mouillés et une respiration étranglée."
+ },
+ "islandMaw": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "growl",
+  "style": "ambush",
+  "note": "Une perturbation de l'eau près des côtes; surveiller la profondeur."
+ },
+ "rokurokubi": {
+  "clues": [
+   "whisper-close",
+   "choke"
+  ],
+  "climax": "blood-scream",
+  "style": "gaze",
+  "note": "Une voix basse puis un bruit de gorge; observer la silhouette et son cou."
+ },
+ "jorogumo": {
+  "clues": [
+   "scratch",
+   "breath"
+  ],
+  "climax": "snarl",
+  "style": "ambush",
+  "note": "Un grattement puis une respiration; surveiller les berges et les angles."
+ },
+ "nureonna": {
+  "clues": [
+   "cry",
+   "phantom-steps"
+  ],
+  "climax": "blood-scream",
+  "style": "ambush",
+  "note": "Des pleurs puis de l'eau remuée; rester à distance."
+ },
+ "nue": {
+  "clues": [
+   "owl",
+   "step-leaves"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Un appel nocturne puis des pas dans les bois."
+ },
+ "kodama": {
+  "clues": [
+   "whisper-close",
+   "step-leaves"
+  ],
+  "climax": "whoosh",
+  "style": "gaze",
+  "note": "Un murmure près des arbres; un aperçu suffit, inutile de poursuivre."
+ },
+ "hitotsume": {
+  "clues": [
+   "giggle",
+   "step-hard"
+  ],
+  "climax": "gasp-2",
+  "style": "gaze",
+  "note": "Un rire puis des pas; observer sans chercher le contact."
+ },
+ "kamaitachi": {
+  "clues": [
+   "gust",
+   "scratch"
+  ],
+  "climax": "whoosh",
+  "style": "rush",
+  "note": "Une rafale et un frottement soudain sur les pentes."
+ },
+ "yamauba": {
+  "clues": [
+   "whisper-close",
+   "step-gravel"
+  ],
+  "climax": "wail",
+  "style": "gaze",
+  "note": "Une voix et des pas sur le relief; surveiller les sentiers."
+ },
+ "ushiOni": {
+  "clues": [
+   "phantom-steps",
+   "breath"
+  ],
+  "climax": "snarl",
+  "style": "rush",
+  "note": "Des pas mouillés et une respiration lourde."
+ },
+ "kasaObake": {
+  "clues": [
+   "giggle",
+   "gust"
+  ],
+  "climax": "whoosh",
+  "style": "gaze",
+  "note": "Un rire isolé et un souffle; chercher un objet anormal."
+ },
+ "akkorokamui": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un remous en mer; observer la masse sans la poursuivre."
+ },
+ "owlman": {
+  "clues": [
+   "owl",
+   "whoosh"
+  ],
+  "climax": "blood-scream",
+  "style": "pass",
+  "note": "Un cri nocturne suivi d'ailes; surveiller les cimes."
+ },
+ "bodmin": {
+  "clues": [
+   "cat",
+   "step-leaves"
+  ],
+  "climax": "growl",
+  "style": "flee",
+  "note": "Un miaulement rauque puis des pas discrets."
+ },
+ "morgawr": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un bruit grave précède une perturbation de la surface."
+ },
+ "afanc": {
+  "clues": [
+   "phantom-steps",
+   "deep"
+  ],
+  "climax": "growl",
+  "style": "ambush",
+  "note": "Des bruits humides et un grondement au bord du lac."
+ },
+ "puca": {
+  "clues": [
+   "step-leaves",
+   "breath"
+  ],
+  "climax": "whoosh",
+  "style": "gaze",
+  "note": "Des pas et un souffle dans la forêt; ne pas s'approcher sans précaution."
+ },
+ "dullahan": {
+  "clues": [
+   "chains",
+   "step-hard"
+  ],
+  "climax": "blood-scream",
+  "style": "rush",
+  "note": "Un cliquetis et des pas sur la route; chercher une silhouette décapitée."
+ },
+ "nokken": {
+  "clues": [
+   "whisper-close",
+   "waves"
+  ],
+  "climax": "wail",
+  "style": "gaze",
+  "note": "Un murmure à la berge puis un bruit d'eau."
+ },
+ "lindworm": {
+  "clues": [
+   "scratch",
+   "step-leaves"
+  ],
+  "climax": "breath",
+  "style": "flee",
+  "note": "Un frottement dans les feuilles; rester discret."
+ },
+ "basilisk": {
+  "clues": [
+   "scratch",
+   "choke"
+  ],
+  "climax": "snarl",
+  "style": "ambush",
+  "note": "Grattement au sol et bruit de gorge avant l'approche."
+ },
+ "tarasque": {
+  "clues": [
+   "phantom-steps",
+   "deep"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Des pas massifs près de l'eau et un grondement."
+ },
+ "feuFollet": {
+  "clues": [
+   "silent",
+   "silent"
+  ],
+  "climax": "silent",
+  "style": "gaze",
+  "note": "Observer les lueurs près de l'eau; aucune signature sonore prévue."
+ },
+ "melusine": {
+  "clues": [
+   "choir",
+   "phantom-steps"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un chant puis un remous; observer à distance."
+ },
+ "krampus": {
+  "clues": [
+   "chains",
+   "step-gravel"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Un bruit de chaînes suivi de pas lourds en montagne."
+ },
+ "champ": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Remous sur le lac puis bruit sourd; guetter la surface."
+ },
+ "cadborosaurus": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un sillage possible et un bruit grave au large."
+ },
+ "ogopogo": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un bruit sourd suivi de remous dans le lac."
+ },
+ "flatwoods": {
+  "clues": [
+   "static",
+   "gust"
+  ],
+  "climax": "whoosh",
+  "style": "gaze",
+  "note": "Une perturbation radio et un souffle; observer les lisières."
+ },
+ "hodag": {
+  "clues": [
+   "step-leaves",
+   "snarl"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Pas lourds puis grognements entre les arbres."
+ },
+ "loveland": {
+  "clues": [
+   "phantom-steps",
+   "silent"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Des bruits humides; rechercher une silhouette au bord de l'eau."
+ },
+ "dover": {
+  "clues": [
+   "breath",
+   "step-hard"
+  ],
+  "climax": "gasp-3",
+  "style": "flee",
+  "note": "Un souffle léger et des pas; observer sans poursuivre."
+ },
+ "snallygaster": {
+  "clues": [
+   "owl",
+   "whoosh"
+  ],
+  "climax": "blood-scream",
+  "style": "rush",
+  "note": "Appel strident puis ailes; surveiller les passages au-dessus de soi."
+ },
+ "lizardman": {
+  "clues": [
+   "phantom-steps",
+   "scratch"
+  ],
+  "climax": "snarl",
+  "style": "rush",
+  "note": "Un bruit de boue puis des grattements."
+ },
+ "brayRoad": {
+  "clues": [
+   "howl",
+   "step-hard"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Hurlement près de la route puis pas lourds."
+ },
+ "altamaha": {
+  "clues": [
+   "deep",
+   "waves"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un remous côtier suivi d'un bruit grave."
+ },
+ "ahool": {
+  "clues": [
+   "whoosh",
+   "owl"
+  ],
+  "climax": "blood-scream",
+  "style": "pass",
+  "note": "Des ailes puis un appel; examiner le ciel."
+ },
+ "ropen": {
+  "clues": [
+   "gust",
+   "whoosh"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un souffle et des ailes; surveiller le passage aérien."
+ },
+ "alicanto": {
+  "clues": [
+   "silent",
+   "whoosh"
+  ],
+  "climax": "silent",
+  "style": "pass",
+  "note": "Chercher les silhouettes aériennes, avec de rares battements."
+ },
+ "mahamba": {
+  "clues": [
+   "phantom-steps",
+   "deep"
+  ],
+  "climax": "snarl",
+  "style": "rush",
+  "note": "Boue déplacée et grondement près de la rive."
+ },
+ "nandiBear": {
+  "clues": [
+   "step-leaves",
+   "growl"
+  ],
+  "climax": "snarl",
+  "style": "rush",
+  "note": "Des pas lourds suivis de grognements dans les bois."
+ },
+ "burrunjor": {
+  "clues": [
+   "step-gravel",
+   "step-leaves"
+  ],
+  "climax": "growl",
+  "style": "rush",
+  "note": "Pas massifs sur sol dur puis dans la végétation."
+ },
+ "roc": {
+  "clues": [
+   "gust",
+   "whoosh"
+  ],
+  "climax": "whoosh",
+  "style": "pass",
+  "note": "Un souffle aérien et de grands battements au-dessus des nuages."
+ },
+ "phantomTrain": {
+  "clues": [
+   "chains",
+   "poltergeist"
+  ],
+  "climax": "whoosh",
+  "style": "road",
+  "note": "Profil désactivé; aucun signal en jeu."
+ },
+ "mirrorWalker": {
+  "clues": [
+   "static",
+   "step-hard"
+  ],
+  "climax": "blood-scream",
+  "style": "gaze",
+  "note": "Des interférences puis des pas; observer sans fixer la silhouette."
+ },
+ "redRain": {
+  "clues": [
+   "phantom-steps",
+   "breath"
+  ],
+  "climax": "blood-scream",
+  "style": "gaze",
+  "note": "Des pas mouillés et un souffle pendant la pluie."
+ },
+ "glassWhale": {
+  "clues": [
+   "choir",
+   "deep"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Un chant et un bruit grave dans l'eau."
+ },
+ "abyssEyes": {
+  "clues": [
+   "silent",
+   "silent"
+  ],
+  "climax": "silent",
+  "style": "gaze",
+  "note": "Observer les lueurs abyssales; aucun son imposé."
+ },
+ "sunGiant": {
+  "clues": [
+   "silent",
+   "step-gravel"
+  ],
+  "climax": "silent",
+  "style": "pass",
+  "note": "Observer les silhouettes au loin; un pas lourd peut précéder le passage."
+ },
+ "fogHorse": {
+  "clues": [
+   "phantom-steps",
+   "breath"
+  ],
+  "climax": "whoosh",
+  "style": "flee",
+  "note": "Pas humides et souffle dans la brume."
+ },
+ "cloudJelly": {
+  "clues": [
+   "silent",
+   "gust"
+  ],
+  "climax": "silent",
+  "style": "pass",
+  "note": "Observer les nuages; un souffle peut précéder le passage."
+ }
+});
+export function investigationDossier(p){return investigationDossiers[p.id];}
+export function investigationTimeline(p,id){const d=investigationDossier(p),r=s=>anomalyHash(id+':case:'+s);const wait=9+r('wait')*13,second=wait+5+r('gap')*8,first=second+5+r('suspense')*10;return {d,wait,second,first,abort:p.id!=='whiteLady'&&r('abort')<.12,variant:r('variant')};}
+export function investigationSignal(plan,age){const w=plan.investigation;if(!w||age<0||age>=plan.duration)return null;if(age>=w.wait&&age<w.wait+.85)return {key:'clue1',sound:w.d.clues[0],strength:.36,stage:'indice'};if(age>=w.second&&age<w.second+1.1)return {key:'clue2',sound:w.d.clues[1],strength:.62,stage:'indice'};return null;}
+export function investigationFear(previous,dt,signal=0){const target=Math.max(0,Math.min(.85,Number.isFinite(signal)?signal:0)),t=Math.max(0,Math.min(.1,Number.isFinite(dt)?dt:0)),old=Math.max(0,Math.min(.85,Number.isFinite(previous)?previous:0));return old+(target-old)*(1-Math.exp(-t*(target>old?5: .36)));}
+
+// Road ghost placement only while hidden. Validate road and forward direction, never move a visible collider.
+export function investigationRoadPoint(driver,env,seed,p){if(!driver||!Number.isFinite(driver.heading))return null;const dir=driver.heading,speed=Math.abs(driver.speed||0),reactionDistance=p?.id==='whiteLady'?Math.max(22,speed*1.6+speed*speed/15):12,look=Math.max(24,Math.min(78,speed*2.1+17),reactionDistance);if(reactionDistance>100)return null;for(const delta of [0,12,-10]){const r=look+delta,x=driver.x+Math.sin(dir)*r,z=driver.z+Math.cos(dir)*r,q=env.roadPoint?.(x,z,seed);if(!q)continue;const dx=q.x-driver.x,dz=q.z-driver.z,y=env.ground(q.x,q.z),dist=Math.hypot(dx,dz);if(dist<reactionDistance||dist>100||dx*Math.sin(dir)+dz*Math.cos(dir)<dist*.55||!Number.isFinite(y)||env.blocked(q.x,q.z,y)||env.water(q.x,q.z))continue;const eye=env.ground(driver.x,driver.z);if(!Number.isFinite(eye)||env.lineOfSight&&!env.lineOfSight({x:driver.x,y:eye+1.35,z:driver.z},{x:q.x,y:y+p.size*.52,z:q.z}))continue;return {...q,y};}return null;}
+export function prioritiseInvestigation(rows,selected){return selected?rows.filter(v=>v.p.id===selected):rows;}
