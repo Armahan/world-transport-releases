@@ -1,0 +1,10 @@
+// Shared, bounded paranormal controls. Only the equipment owner may change these.
+export function cleanParanormalSettings(raw={}){
+ raw=raw&&typeof raw==='object'?raw:{};const clamp=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;
+ return {on:raw.on!==false,night:raw.night===true&&raw.thermal!==true,thermal:raw.thermal===true,flash:raw.flash===true,pan:clamp(raw.pan,-Math.PI,Math.PI,0),tilt:clamp(raw.tilt,-.8,.8,0),zoom:clamp(raw.zoom,1,3,1),...(Number.isFinite(raw.battery)?{battery:Math.round(clamp(raw.battery,0,100,100)*100)/100}:{}),...(raw.charging===true?{charging:true}:{})};
+}
+export function sameParanormalSettings(a,b){return !!a&&!!b&&a.on===b.on&&a.night===b.night&&a.thermal===b.thermal&&a.flash===b.flash&&a.pan===b.pan&&a.tilt===b.tilt&&a.zoom===b.zoom&&(a.battery??100)===(b.battery??100)&&!!a.charging===!!b.charging;}
+export function paranormalControlAllowed(item,owner,position,distance,test){
+ if(!item||item.owner!==owner||!position)return false;
+ return item.where==='hand'||item.where==='worn'&&item.kind==='paraHeadCam'||item.where==='world'&&item.at?.test===test&&distance(item.at,position,test)<=120;
+}

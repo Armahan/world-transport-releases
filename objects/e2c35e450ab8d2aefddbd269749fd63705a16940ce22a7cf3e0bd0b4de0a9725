@@ -1,0 +1,7 @@
+import {auditorLaptops,laptopDimensions926} from './auditor-laptop-model.js';
+export const laptopKind=id=>'auditorLaptop_'+id;
+const models=new Map(auditorLaptops.map(m=>[laptopKind(m.id),m]));
+export const laptopModel=kind=>models.get(kind)||null;
+export const laptopRows=auditorLaptops.map(m=>{const d=laptopDimensions926(m);return [laptopKind(m.id),m.name,m.weight||1.8,Math.max(1.2,d.w*d.d*d.th*1000),[d.w,d.th,d.d],'auditorLaptop','paranormal'];});
+export function cleanLaptopSettings(s={},kind){s=s&&typeof s==='object'?s:{};const m=laptopModel(kind),cap=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;return {open:s.open===true,on:s.on===true,charging:s.charging===true,angle:Math.round(cap(s.angle,65,m?.hinge||160,105)),battery:Math.round(cap(s.battery,0,100,100)*100)/100};}
+export function laptopPower(settings,model,seconds,{charging=false,lab=false,brightness=100}={}){const wh=model?.battery||55,watts=settings.on?(lab?18:9)+brightness*.055:0;return Math.max(0,Math.min(100,settings.battery+(charging?45-watts:-watts)*seconds/3600/wh*100));}
