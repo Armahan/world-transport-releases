@@ -1,0 +1,3 @@
+// Common world equipment interaction contract. G never takes an item from occupied hands.
+export function equipmentKeyAction({held=false,placing=false,hasTarget=false,canPlace=false}={}){if(held)return canPlace?'place':'none';if(placing)return 'cancel';return hasTarget?'take':'none';}
+export function equipmentPrompt({usable=false,held=false}={}){return {key:usable?(held?'Clic':'G / clic'):held?'':'G',label:usable?(held?'Clic : utiliser':'G : ramasser · clic : utiliser'):held?'Mains occupées':'G : ramasser'};}
