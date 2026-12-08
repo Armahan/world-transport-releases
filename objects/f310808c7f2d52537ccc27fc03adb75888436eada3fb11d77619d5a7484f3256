@@ -1,0 +1,49 @@
+// Contact fairness is geometry and observed behaviour, not a countdown or aggression score.
+export const hostileIntent=a=>a==='strike'||a==='ambush';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const spectralReach=p=>Math.max(1.05,Math.min(p.size*.48,6));
+export const revealClearance=(p,t)=>Math.max(9,spectralReach(p)+7)+(t?.kind==='road'?Math.max(0,(t.l||4)*.5):0);
+export const feintClearance=p=>Math.max(2.2,spectralReach(p)+.8);
+export const revealIsClear=(p,point,witnesses)=>!(witnesses||[]).some(w=>Math.hypot(w.x-point.x,w.z-point.z)<revealClearance(p,w));
+// Victim state survives actor disposal, neighbouring cells and temporary absence.
+function invalidate(record){record.generation++;record.seen=false;record.heard=false;record.engaged=false;record.displaced=false;record.exposure=null;record.discovery=null;}
+function defeat(record,point){invalidate(record);record.satisfied=true;record.defeat=point||record.previous||null;record.down=true;}
+export function createEncounterLedger(){
+ const records=new Map(),victims=new Map();
+ function status(id,down,point){let v=victims.get(id);if(!v){v={epoch:0,down:false,point:null};victims.set(id,v);}if(down&&!v.down){v.epoch++;v.point=point||null;}v.down=!!down;while(victims.size>64)victims.delete(victims.keys().next().value);return v;}
+ function sync(record,v){if(v&&v.epoch>record.defeatEpoch){record.defeatEpoch=v.epoch;defeat(record,v.point);record.down=v.down;}}
+ return {observeStatus(id,down,point){const v=status(id,down,point);for(const [key,r] of records)if(key.endsWith('|'+id))sync(r,v);},
+ get(kind,id){const key=kind+'|'+id;let v=records.get(key);if(!v)v={generation:0,present:false,seen:false,heard:false,engaged:false,displaced:false,down:false,satisfied:false,origin:null,previous:null,exposure:null,defeatEpoch:0};sync(v,victims.get(id));records.delete(key);records.set(key,v);while(records.size>192)records.delete(records.keys().next().value);return v;},
+ suspend(){for(const r of records.values()){markWitnessAbsent(r);r.previous=null;r.origin=null;}},
+ clear(){records.clear();victims.clear();}};
+}
+export function witnessContext(record,t,now){if(!t||![t.x,t.y,t.z].every(Number.isFinite))return record;const old=record.previous,point={x:t.x,y:t.y,z:t.z},gap=old?now-old.at:Infinity,delta=old?Math.hypot(t.x-old.x,t.z-old.z):Infinity,relocated=!!old&&delta>Math.max(35,Math.min(3,Math.max(0,gap))*42+12);
+ if(!record.present||relocated){invalidate(record);record.origin=point;record.present=true;}
+ if(t.incapacitated){if(!record.down)defeat(record,point);record.down=true;}
+ else if(!t.protected){record.down=false;}
+ if(record.origin&&Math.hypot(t.x-record.origin.x,t.z-record.origin.z)>7)record.displaced=true;
+ record.previous={...point,at:now,kind:t.kind};return record;}
+export function markWitnessAbsent(record){if(!record)return;if(record.present)invalidate(record);record.present=false;}
+export function witnessExposure(record,t,entity,p,{visible=false,audible=false,actorId=null}={}){if(!record||t.protected||record.down||!record.present)return;const d=Math.hypot(t.x-entity.x,t.z-entity.z);if(visible||audible){if(!record.exposure||record.exposure.actor!==actorId){record.seen=false;record.heard=false;record.engaged=false;record.discovery=null;record.exposure={actor:actorId,distance:d,x:t.x,z:t.z,ax:entity.x,az:entity.z,safe:false,visual:false};}if(visible)record.exposure.visual=true;if(d>=spectralReach(p)+2.5)record.exposure.safe=true;if(visible)record.seen=true;if(audible)record.heard=true;}
+ // Deliberate approach is relative to the actual manifestation, not movement towards an invisible spawn.
+ const exp=record.exposure,approached=exp&&exp.actor===actorId&&exp.visual&&exp.safe&&exp.distance-d>1.4&&((t.x-exp.x)*(exp.ax-exp.x)+(t.z-exp.z)*(exp.az-exp.z))/Math.max(.1,exp.distance)>1.2;
+ if(visible&&approached&&d<Math.max(8,spectralReach(p)+4)){if(record.satisfied){record.generation++;record.satisfied=false;}record.engaged=true;}
+}
+export function attackOpportunity(p,t,record,{visible=false,actorId=null,clear=true}={}){if(!(p.damage>0)||!t||t.protected||t.incapacitated||!record||record.down||record.satisfied||!record.present||!clear)return false;
+ const d=t.distance;if(!Number.isFinite(d)||!record.exposure||record.exposure.actor!==actorId||!(record.seen||record.heard)||!visible)return false;
+ if(record.engaged)return true; // knowingly closing on a manifested entity is dangerous immediately
+ return d>=spectralReach(p)+2.5&&(record.displaced||record.heard||t.isolated||t.toward<-.25);
+}
+export function contactOpportunity(record,action,targetId,witnessId,generation=record?.generation){return hostileIntent(action)&&targetId===witnessId&&!!record?.present&&!record.down&&!record.satisfied&&record.generation===generation;}
+export function guestContactOpportunity(record,actorId){return !!record?.present&&!record.down&&!record.satisfied&&record.exposure?.actor===actorId&&(record.exposure.safe||record.engaged);}
+export function encounterTargetPriority(t){const c=t.encounter;return c?.satisfied||c?.down?-5:c?.engaged?.8:0;}
+export function encounterActionWeight(action,t,state){const c=t.encounter;if(!c)return 1;const first=!c.seen&&!c.heard;
+ if(hostileIntent(action))return t.attackReady?((c.engaged?2.4:1)*(t.isolated?1.22:.72)):0;
+ if(c.satisfied)return action==='hidden'?7:action==='stare'&&t.distance>=12?1.1:action==='optical'?1.1:0;
+ if(action==='stare')return first?2.5:1.15;
+ if(action==='stalk')return first?1.7:t.isolated?1.5:.85;
+ if(action==='hidden')return first?1.3:state.action==='feint'?4.2:hostileIntent(state.action)?2.4:1.5;
+ if(action==='lure')return t.nearRefuge?1.7:c.displaced?1.25:1.1;
+ if(action==='feint')return !c.seen?0:t.distance>feintClearance({size:t.entitySize||2})+1?1.35:0;
+ if(action==='optical')return first?1.3:1;
+ return 1;}
