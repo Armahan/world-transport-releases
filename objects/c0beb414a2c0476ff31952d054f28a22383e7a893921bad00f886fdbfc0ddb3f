@@ -1,0 +1,4 @@
+// Paranormal presence is not a physiological warning. Actual injuries retain the common vitality/ragdoll/audio systems.
+const neutral=()=>({active:false,pulse:0,breath:0,unease:0,startle:0,ring:0,vision:0,focus:0,tremor:0,clock:0,gaspSerial:0,gaspAge:Infinity,breathPhase:0});
+export function createParanormalPhysiology(){return {update:neutral,reset:neutral,snapshot:neutral};}
+export function paranormalMotion(){return {pitch:0,yaw:0,roll:0,handPitch:0,handYaw:0,handRoll:0,fov:0};}
