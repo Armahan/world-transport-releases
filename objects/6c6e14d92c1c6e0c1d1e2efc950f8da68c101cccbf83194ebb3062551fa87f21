@@ -1,0 +1,13 @@
+// Placement/occlusion rays must only visit physical meshes. Sprite.raycast needs a camera
+// and can throw on raycaster.camera.matrixWorld when a ray is created from origin/direction.
+export function physicalSurfaceHits(ray,root,{exclude=new Set(),camera=null,onError=null}={}){
+ if(!root?.visible)return [];
+ if(camera)ray.camera=camera;
+ const candidates=[],stack=[root];
+ while(stack.length){const o=stack.pop();if(!o?.visible||exclude.has(o))continue;
+  if(o.isMesh&&o.geometry&&o.material&&!o.isSkinnedMesh){const materials=Array.isArray(o.material)?o.material:[o.material];if(materials.some(m=>m&&m.visible!==false&&m.opacity!==0&&(!m.transparent||m.opacity>=.85)))candidates.push(o);}
+  for(const child of o.children||[])stack.push(child);
+ }
+ const hits=[];for(const mesh of candidates){try{ray.intersectObject(mesh,false,hits);}catch(e){onError?.(e,mesh);}}
+ return hits.sort((a,b)=>a.distance-b.distance);
+}
