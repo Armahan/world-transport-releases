@@ -1,0 +1,15 @@
+export function cursorHeading(actor,origin,direction,minimum=.18){
+ if(!actor||!origin||!direction||![actor.x,actor.y,actor.z,origin.x,origin.y,origin.z,direction.x,direction.y,direction.z].every(Number.isFinite)||Math.abs(direction.y)<1e-5)return null;
+ const t=(actor.y-origin.y)/direction.y;if(t<0)return null;
+ const dx=origin.x+direction.x*t-actor.x,dz=origin.z+direction.z*t-actor.z;
+ return Math.hypot(dx,dz)>=minimum?Math.atan2(dx,dz):null;
+}
+export function actorAim(heading,pitch=0){const h=Number.isFinite(heading)?heading:0,p=Number.isFinite(pitch)?pitch:0;return {x:Math.sin(h)*Math.cos(p),y:Math.sin(p),z:Math.cos(h)*Math.cos(p)};}
+export function obliqueFacing(current,aim,dx=0,dz=0){return Number.isFinite(aim)?aim:Math.hypot(dx,dz)>.0001?Math.atan2(dx,dz):current;}
+export const terrainCut={enabled:{value:0},target:{value:{x:0,y:0,z:0}},toward:{value:{x:0,y:0,z:1}},radius:{value:2},length:{value:40}};
+export function terrainCutContains(p,target,toward,radius,length){const x=p.x-target.x,y=p.y-target.y,z=p.z-target.z,t=x*toward.x+y*toward.y+z*toward.z;return y>.25&&t>.5&&t<length&&x*x+y*y+z*z-t*t<radius*radius;}
+export function installTerrainCut(shader){
+ shader.uniforms.wtCutEnabled=terrainCut.enabled;shader.uniforms.wtCutTarget=terrainCut.target;shader.uniforms.wtCutToward=terrainCut.toward;shader.uniforms.wtCutRadius=terrainCut.radius;shader.uniforms.wtCutLength=terrainCut.length;
+ shader.fragmentShader='uniform float wtCutEnabled,wtCutRadius,wtCutLength;uniform vec3 wtCutTarget,wtCutToward;\n'+shader.fragmentShader;
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`if(wtCutEnabled>.5){vec3 d=mdGround-wtCutTarget;float t=dot(d,wtCutToward);if(d.y>.25&&t>.5&&t<wtCutLength&&dot(d,d)-t*t<wtCutRadius*wtCutRadius){float pattern=fract(dot(floor(gl_FragCoord.xy),vec2(.754877666,.569840296)));if(pattern>.08)discard;}}\n#include <opaque_fragment>`);
+}

@@ -1,0 +1,22 @@
+// Stylize the completed screen color only. No extra scene render or change to resolution.
+export function pixelGrid(w,h,style){const b=style===2?5:3;return {x:Math.max(1,Math.floor(w/b)),y:Math.max(1,Math.floor(h/b)),levels:style===2?18:32};}
+export function createPixelArtPass(T,renderer){
+ let texture=null,failed=false;
+ const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,0,1),geometry=new T.PlaneGeometry(2,2);
+ const uniforms={source:{value:null},grid:{value:new T.Vector2(1,1)},levels:{value:32}};
+ const material=new T.ShaderMaterial({uniforms,depthTest:false,depthWrite:false,toneMapped:false,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D source;uniform vec2 grid;uniform float levels;varying vec2 vUv;
+ void main(){vec2 p=floor(vUv*grid);vec3 c=texture2D(source,(p+.5)/grid).rgb;float d=(mod(p.x+2.0*p.y,4.0)-1.5)/4.0;c=floor(clamp(c,0.,1.)*levels+.5+d)/levels;gl_FragColor=vec4(clamp(c,0.,1.),1.);}`});
+ const quad=new T.Mesh(geometry,material);quad.frustumCulled=false;scene.add(quad);
+ const size=new T.Vector2(),origin=new T.Vector2(),viewport=new T.Vector4(),scissor=new T.Vector4();
+ function release(){texture?.dispose();texture=null;uniforms.source.value=null;failed=false;}
+ function draw(style){
+  if(!style){if(texture)release();return false;}if(failed||renderer.getRenderTarget())return false;
+  const auto=renderer.autoClear,test=renderer.getScissorTest();renderer.getViewport(viewport);renderer.getScissor(scissor);
+  try{renderer.getDrawingBufferSize(size);const w=Math.floor(size.x),h=Math.floor(size.y);if(w<2||h<2)return false;
+  if(!texture||texture.image.width!==w||texture.image.height!==h){release();texture=new T.FramebufferTexture(w,h);texture.minFilter=texture.magFilter=T.NearestFilter;texture.generateMipmaps=false;uniforms.source.value=texture;}
+  const grid=pixelGrid(w,h,style);uniforms.grid.value.set(grid.x,grid.y);uniforms.levels.value=grid.levels;renderer.copyFramebufferToTexture(origin,texture);renderer.autoClear=false;renderer.setScissorTest(false);renderer.render(scene,camera);return true;}
+  catch(e){release();failed=true;console.warn('Filtre pixel art indisponible',e);return false;}
+  finally{renderer.autoClear=auto;renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(test);}
+ }
+ return {draw,release,dispose(){release();geometry.dispose();material.dispose();}};
+}
