@@ -1,0 +1,31 @@
+// Local rendering is a visibility policy, not a graphics preset or physics radius.
+export function normalizeRenderScope(value){return value==='eco-plus'?'eco-plus':'standard';}
+export function localRenderActive(mode,topdown=false,protectedView=false){return !protectedView&&(normalizeRenderScope(mode)==='eco-plus'||!!topdown);}
+export function localDetailRadius({air=false,marine=false,topdown=false,zoom=26}={}){
+ return topdown?Math.max(100,Math.min(260,Number(zoom)*2.8||100)):air?240:marine?200:180;
+}
+export function detailNear(anchor,nw,se,radius){
+ if(!anchor||![anchor.x,anchor.z,nw?.x,nw?.z,se?.x,se?.z,radius].every(Number.isFinite))return true;
+ return Math.hypot(Math.max(nw.x-anchor.x,0,anchor.x-se.x),Math.max(nw.z-anchor.z,0,anchor.z-se.z))<=radius;
+}
+export function suppressLocalDetails(tiles,anchor,radius,legacy=[],aboveGround=false){
+ const restore=new Map();
+ function visible(obj,value){if(!obj||obj.visible===value)return;if(!restore.has(obj))restore.set(obj,obj.visible);obj.visible=value;}
+ try{
+ for(const t of tiles){
+  // Coarse terrain, water, runway, road meshes and physical state are never hidden here.
+  for(const m of t.natureLOD?.meshes||[])visible(m,false);
+  visible(t.skyline?.mesh,false);visible(t.previewBuildings,false);visible(t.previewLights,false);if(t.visual||t.z<14)visible(t.previewRoad,false);
+  for(const b of t.buildings||[]){
+   const near=!aboveGround&&detailNear(anchor,{x:b.minX,z:b.minZ},{x:b.maxX,z:b.maxZ},radius);
+   if(!near)visible(b.original,false);
+   else if(b.original&&!b.original.userData?.demolished&&!b.breached&&!b.sharedSource)visible(b.original,true);
+  }
+  for(const cell of t.sceneryCells?.values()||[])if(aboveGround||!detailNear(anchor,cell.nw,cell.se,radius))for(const m of cell.meshes)visible(m,false);
+  for(const d of t.details||[])if(aboveGround||!detailNear(anchor,{x:d.x,z:d.z},{x:d.x,z:d.z},radius))visible(d.m,false);
+ }
+ for(const e of legacy)if(e.always||!e.whole&&(aboveGround||!detailNear(anchor,e,e,radius)))visible(e.mesh,false);
+ }catch(e){for(const [obj,value] of restore)obj.visible=value;throw e;}
+ return ()=>{for(const [obj,value] of restore)obj.visible=value;};
+}
+export function localStreamLead(speed,base){return Math.max(base,Math.min(2200,420+Math.max(0,Number(speed)||0)*38));}
