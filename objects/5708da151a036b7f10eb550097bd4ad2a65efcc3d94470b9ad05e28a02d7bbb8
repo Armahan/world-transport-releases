@@ -1,0 +1,13 @@
+import {proofLabels} from './investigation-proof.js';
+let photoVault=null,videoVault=null;
+async function openLocalPiece(p){
+ if(['photo','trace'].includes(p.type)){const {createPhotoVault}=await import('./scenic-photo.js');photoVault??=createPhotoVault(globalThis.indexedDB);const row=await photoVault.get('earth',p.id);return row?.blob?{blob:row.blob,tag:'img'}:null;}
+ if(['video','audio','object'].includes(p.type)){const {createVideoVault}=await import('./paranormal-video.js');videoVault??=createVideoVault(globalThis.indexedDB);const row=await videoVault.get(p.id);return row?.scope==='earth'&&row.blob?{blob:row.blob,tag:p.type==='audio'?'audio':'video',offset:Math.max(0,(p.at-row.at)/1000)}:null;}
+ return null;
+}
+export function appendGhostProofs(root,proofs=[]){
+ if(!proofs.length)return;const list=document.createElement('details'),sum=document.createElement('summary');sum.textContent='Pièces archivées · '+proofs.length;list.append(sum);
+ for(const p of proofs){const row=document.createElement('div'),label=document.createElement('p');label.textContent=(proofLabels[p.type]||p.type)+' · '+Math.round(p.quality||0)+'/100 · '+(p.authorName||p.author||'Local')+' · '+new Date(p.at).toLocaleString('fr-FR');row.append(label);
+ if(p.type!=='signal'){const b=document.createElement('button');b.type='button';b.textContent='Consulter le fichier';row.append(b);b.onclick=async()=>{b.disabled=true;try{const file=await openLocalPiece(p);if(!file){b.textContent='Fichier indisponible sur cet appareil';return;}if(!root.isConnected)return;const d=document.createElement('dialog'),media=document.createElement(file.tag),close=document.createElement('button'),url=URL.createObjectURL(file.blob);d.style.cssText='max-width:90vw;max-height:90vh;background:#111b23;color:white;border:1px solid #53656e';media.style.cssText='display:block;max-width:80vw;max-height:72vh';media.src=url;if(file.tag!=='img'){media.controls=true;media.addEventListener('loadedmetadata',()=>{if(file.offset>0&&file.offset<media.duration)media.currentTime=file.offset;},{once:true});}close.textContent='Fermer';close.onclick=()=>d.close();d.addEventListener('close',()=>{URL.revokeObjectURL(url);d.remove();},{once:true});d.append(media,close);document.body.append(d);d.showModal();}catch{b.textContent='Fichier indisponible';}finally{b.disabled=false;}};}
+ list.append(row);}root.append(list);
+}
