@@ -1,0 +1,13 @@
+// Side-on orthographic composition, independent of chase-camera heading.
+export const OBLIQUE_ELEVATION=35*Math.PI/180;
+export function obliqueZoom({air=false,smallAir=false,marine=false,walking=false,length=4.5}={}){
+ return air?(smallAir?20:52):marine?Math.max(16,Math.min(65,length*1.65)):walking?8:Math.max(11,Math.min(32,length*2.7));
+}
+export function obliqueAzimuth(heading=0,walking=false){
+ const h=Number.isFinite(heading)?heading:0;
+ return h+(walking?Math.PI:Math.PI/2);
+}
+export function obliquePose({x,y,z,azimuth=0,half=12,aspect=16/9}){
+ const distance=Math.max(24,half*3.6),horizontal=Math.cos(OBLIQUE_ELEVATION)*distance;
+ return {x:x+Math.sin(azimuth)*horizontal,y:y+Math.sin(OBLIQUE_ELEVATION)*distance,z:z+Math.cos(azimuth)*horizontal,left:-half*aspect,right:half*aspect,top:half,bottom:-half,target:{x,y,z}};
+}
