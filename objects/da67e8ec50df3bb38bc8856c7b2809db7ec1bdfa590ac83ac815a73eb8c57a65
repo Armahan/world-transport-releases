@@ -1,0 +1,161 @@
+import {energyVisualThresholds} from './energy-budget.js';
+import {createOcclusionBudget} from './visual-occlusion.js';
+// Per-camera visual LOD for explicitly enrolled, non-gameplay scenery.
+// No mutation of instance indices, collisions, source geometries or saved graphics.
+const registry=new Set(),rigs=new Set(),variants=new WeakMap(),autoVariants=new WeakMap();
+let worker=null,disabled=false,serial=0,inflight=null,queue=[],generated=0,rejected=0;
+
+export function projectedPixels(worldSize,depth,projectionY,height,orthographic=false){
+ if(![worldSize,depth,projectionY,height].every(Number.isFinite)||worldSize<0||height<=0)return Infinity;
+ return worldSize*Math.abs(projectionY)*height*.5/(orthographic?1:Math.max(.01,depth));
+}
+export function selectVisualTier(pixels,previous=0,{hide=.65,medium=14,low=5}={}){
+ if(!Number.isFinite(pixels))return 0;
+ const edges=[medium,low,hide];let tier=0;
+ for(let i=0;i<edges.length;i++){if(edges[i]>0&&pixels<edges[i]*(previous>i?1.18:.82))tier=i+1;else break;}
+ return tier;
+}
+export function registerVisualBatch(mesh,{size,hide=.65,medium=14,low=5,geometries=null,automatic=null,scale=size,shadow=false,distantMaterial=null,occlusion=true}={}){
+ if(!mesh?.isInstancedMesh||!Number.isFinite(size)||size<=0)return;
+ const e={mesh,size,hide,medium,low,geometries,automatic,scale,shadow,distantMaterial,sourceMaterial:mesh.material,occlusion,tiers:new WeakMap()};registry.add(e);
+ const remove=()=>{registry.delete(e);mesh.removeEventListener('dispose',remove);};
+ mesh.addEventListener('dispose',remove);
+}
+// Rigid model pieces, never the skinned mesh or physical source. No source
+// mutation; if deformation changes an attribute/index, fail open to the live mesh.
+export function registerRigidRoot(T,root){
+ const rows=[];root.traverse(mesh=>{
+  const g=mesh.geometry,mat=mesh.material;
+  if(!mesh.isMesh||mesh.isInstancedMesh||mesh.isSkinnedMesh||!g||Array.isArray(mat)||!mat?.isMeshStandardMaterial||mat.transparent||mat.alphaTest>0||mat.displacementMap||mesh.customDepthMaterial||mesh.customDistanceMaterial||Object.values(g.morphAttributes||{}).some(v=>v.length)||!g.attributes.position||g.attributes.position.usage!==T.StaticDrawUsage)return;
+  const automatic=automaticLODs(T,g);if(!automatic)return;
+  if(!g.boundingSphere)g.computeBoundingSphere();const radius=g.boundingSphere?.radius;if(!(radius>0))return;
+  const attrs=Object.entries(g.attributes).map(([name,value])=>({name,value,version:value.version})),index=g.index,indexVersion=index?.version;
+  const row={mesh,size:2*radius,hide:0,medium:14,low:5,automatic,scale:1,shadow:false,occlusion:false,source:g,rigid:true,tiers:new WeakMap(),valid:()=>mesh.geometry===g&&g.index===index&&index?.version===indexVersion&&attrs.every(a=>g.attributes[a.name]===a.value&&a.value.version===a.version)};
+  registry.add(row);rows.push(row);
+ });
+ return ()=>{for(const r of rows)registry.delete(r);rows.length=0;};
+}
+// Existing articulated LODs can be selected independently by each camera
+// (including a zoomed photo), while retaining the default simulation selection.
+export function registerVisualRig(root,size,apply){
+ const row={root,size,apply,tiers:new WeakMap()};rigs.add(row);return ()=>rigs.delete(row);
+}
+// For procedural geometry made of repeated contiguous independent components.
+// A variant retains complete components and their original attributes; no arbitrary
+// triangle deletion, no UV seam welding, no geometry change on the original.
+export function componentVariant(T,source,components,keep){
+ if(!source||components<2||keep>=components||keep<1||source.groups.length||source.morphAttributes.position?.length)return null;
+ const n=source.index?.count??source.attributes.position.count;
+ if(n%components||n/components%3)return null;
+ const stride=n/components,indices=[];
+ for(let j=0;j<keep;j++){const k=Math.floor(j*components/keep);for(let i=k*stride;i<(k+1)*stride;i++)indices.push(source.index?source.index.getX(i):i);}
+ // Share vertex attributes; own only index. Never dispose shared buffers independently:
+ // copy compact attributes instead, keeping the lifetime isolated.
+ return compactVariant(T,source,indices);
+}
+export function compactVariant(T,source,indices){
+ const out=new T.BufferGeometry(),remap=new Map(),vertices=[];
+ const mapped=Array.from(indices,i=>{if(!remap.has(i)){remap.set(i,vertices.length);vertices.push(i);}return remap.get(i);});
+ for(const [key,a] of Object.entries(source.attributes)){
+  if(a.isInterleavedBufferAttribute){out.dispose();return null;}
+  const values=new a.array.constructor(vertices.length*a.itemSize);
+  for(let j=0;j<vertices.length;j++)for(let k=0;k<a.itemSize;k++)values[j*a.itemSize+k]=a.array[vertices[j]*a.itemSize+k];
+  out.setAttribute(key,new T.BufferAttribute(values,a.itemSize,a.normalized));
+ }
+ out.setIndex(mapped);out.computeBoundingSphere();out.computeBoundingBox();return out;
+}
+export function componentLODs(T,geometry,components){
+ if(variants.has(geometry))return variants.get(geometry);
+ const list=[geometry,componentVariant(T,geometry,components,Math.ceil(components*.6)),componentVariant(T,geometry,components,Math.max(1,Math.floor(components*.3)))];
+ variants.set(geometry,list);const release=()=>{geometry.removeEventListener('dispose',release);for(const g of list.slice(1))g?.dispose();variants.delete(geometry);};geometry.addEventListener('dispose',release);return list;
+}
+// Bounded offline WASM worker; never transfer live geometry buffers.
+export function automaticLODs(T,geometry){
+ if(autoVariants.has(geometry))return autoVariants.get(geometry);
+ const p=geometry?.attributes?.position,n=geometry?.index?.count??p?.count??0;
+ if(disabled||typeof Worker==='undefined'||!p||p.itemSize!==3||p.isInterleavedBufferAttribute||p.count>12000||n<240||n%3||geometry.groups.length>1||Object.values(geometry.morphAttributes).some(a=>a.length)||Object.keys(geometry.attributes).some(k=>!['position','normal','uv','color'].includes(k))||Object.values(geometry.attributes).some(a=>a.isInterleavedBufferAttribute||a.normalized||!(a.array instanceof Float32Array))||queue.length>=24)return null;
+ const state={rows:[],cancelled:false};autoVariants.set(geometry,state);
+ const release=()=>{state.cancelled=true;queue=queue.filter(q=>q.state!==state);for(const r of state.rows)r?.geometry.dispose();state.rows=[];geometry.removeEventListener('dispose',release);autoVariants.delete(geometry);};geometry.addEventListener('dispose',release);
+ queue.push({T,geometry,state,id:++serial});pump();return state;
+}
+function pump(){
+ if(disabled||inflight||!queue.length)return;
+ const q=queue.shift(),{geometry:g,state,id}=q;if(state.cancelled){pump();return;}
+ try{
+  if(!worker){worker=new Worker(new URL('./visual-lod-worker.js',import.meta.url),{type:'module'});worker.onmessage=({data})=>{
+   const job=inflight;if(!job||data.id!==job.id)return;inflight=null;
+   try{if(!job.state.cancelled){if(data.error){rejected++;}else{job.state.rows=data.rows.map(r=>{if(!r||!Number.isFinite(r.error)||r.indices.length%3||r.indices.some(i=>i>=job.geometry.attributes.position.count))return null;const geo=compactVariant(job.T,job.geometry,r.indices);if(!geo)return null;generated++;return {geometry:geo,error:r.error};});}}}catch{rejected++;}finally{pump();}};
+   worker.onerror=()=>{disabled=true;rejected++;inflight=null;queue=[];worker?.terminate();worker=null;};}
+  const p=g.attributes.position,positions=new Float32Array(p.array),indices=g.index?Uint32Array.from(g.index.array):Uint32Array.from({length:p.count},(_,i)=>i);
+  const fields=['normal','uv','color'].filter(k=>g.attributes[k]),weights=fields.flatMap(k=>Array(g.attributes[k].itemSize).fill(k==='normal'?.7:1)),attributes=new Float32Array(p.count*weights.length);
+  for(let i=0;i<p.count;i++){let j=i*weights.length;for(const k of fields){const a=g.attributes[k];for(let c=0;c<a.itemSize;c++)attributes[j++]=a.array[i*a.itemSize+c];}}
+  inflight=q;worker.postMessage({id,positions,indices,attributes,weights},[positions.buffer,indices.buffer,attributes.buffer]);
+ }catch{inflight=null;rejected++;disabled=true;queue=[];worker?.terminate();worker=null;}
+}
+export function geometryForError(rows,project,errorPixels=1){
+ for(let i=rows.length-1;i>=0;i--){const r=rows[i];if(r&&project(r.error)<=errorPixels)return r.geometry;}return null;
+}
+// Density is nested: every distant tuft also exists in the closer tier.
+export function grassStride(tier){return [1,2,4][Math.max(0,Math.min(2,tier|0))];}
+export function grassDistanceTier(distance,previous=-1,near=28,mid=46){
+ if(previous===0&&distance<near+5)return 0;
+ if(previous===2&&distance>mid-5)return 2;
+ return distance<near?0:distance<mid?1:2;
+}
+export function shadowTexelDensity(camera,mapSize){
+ if(!camera?.isOrthographicCamera||!mapSize)return Infinity;
+ const w=Math.abs(camera.right-camera.left),h=Math.abs(camera.top-camera.bottom);
+ if(!(w>0&&h>0&&camera.zoom>0&&mapSize.x>0&&mapSize.y>0))return Infinity;
+ return Math.max(mapSize.x/w,mapSize.y/h)*camera.zoom;
+}
+// Only registered batches are inspected, and only for the actual world render.
+// Shadow casters are not hidden by camera visibility; their separate policy is
+// independent. Secondary cameras use their actual projection and target size.
+// Per-pass parent matrices are shared by enrolled meshes; no cache survives a camera pass.
+export function createRenderMatrixPass(){
+ const updated=new Set();
+ function update(node){
+  if(!node||updated.has(node))return;
+  update(node.parent);node.updateWorldMatrix(false,false);updated.add(node);
+ }
+ return update;
+}
+export function installVisualBudget(T,renderer,world){
+ const original=renderer.render,center=new T.Vector3(),sphere=new T.Sphere(),frustum=new T.Frustum(),matrix=new T.Matrix4(),buf=new T.Vector2(),lightPos=new T.Vector3(),lightTarget=new T.Vector3();
+ const shadowMap=renderer.shadowMap,originalShadow=shadowMap?.render,occlusionBudget=createOcclusionBudget(T,renderer,original);let colorSources=null,energyPolicy=null,energyCamera=null,energyProtected=false,scopeCamera=null,scopeApply=null;
+ const empty=()=>({passes:0,batches:0,hidden:0,simplified:0,estimatedTrianglesAvoided:0,shadowSimplified:0,shadowHidden:0,occluded:0,materialSimplified:0});
+ let totals=empty(),last={...totals};
+ const triangles=g=>(g?.index?.count??g?.attributes.position?.count??0)/3;
+ if(typeof originalShadow==='function')shadowMap.render=function(lights,scene,camera){
+  if(scene!==world||!this.enabled||!this.autoUpdate&&!this.needsUpdate||!lights.length)return originalShadow.call(this,lights,scene,camera);
+  const restore=[],active=lights.filter(l=>l.shadow&&(l.shadow.autoUpdate||l.shadow.needsUpdate));let density=0;
+  for(const light of active){if(!light.isDirectionalLight){density=Infinity;break;}light.getWorldPosition(lightPos);light.target.getWorldPosition(lightTarget);lightPos.sub(lightTarget);const sine=lightPos.y/Math.max(.001,lightPos.length());if(sine<.3){density=Infinity;break;}density=Math.max(density,shadowTexelDensity(light.shadow.camera,light.shadow.mapSize)/sine);}
+  try{for(const e of registry){const mesh=e.mesh;if(!mesh.parent||!mesh.visible||!mesh.castShadow||(mesh.isInstancedMesh?mesh.count:1)<=0||(!e.shadow&&!colorSources?.has(mesh)))continue;const color=mesh.geometry,source=colorSources?.get(mesh)||color;let chosen=source,cast=true;
+   if(e.shadow&&active.length&&Number.isFinite(density)&&!mesh.customDepthMaterial&&!mesh.customDistanceMaterial){const scale=e.scale*mesh.matrixWorld.getMaxScaleOnAxis(),pixels=e.size*mesh.matrixWorld.getMaxScaleOnAxis()*density;if(pixels<.65){cast=false;totals.shadowHidden++;}else{const v=geometryForError(e.automatic?.rows||[],err=>err*scale*density,.55);if(v&&triangles(v)<triangles(source)){chosen=v;totals.shadowSimplified++;}}}
+   if(chosen!==color||!cast){restore.push([mesh,color,mesh.castShadow]);mesh.geometry=chosen;mesh.castShadow=cast;}
+  }return originalShadow.call(this,lights,scene,camera);
+  }finally{for(let j=restore.length-1;j>=0;j--){const [mesh,g,cast]=restore[j];mesh.geometry=g;mesh.castShadow=cast;}}
+ };
+ function render(scene,camera,...args){
+  if(scene!==world||!camera?.projectionMatrix||(!camera.isPerspectiveCamera&&!camera.isOrthographicCamera)||!registry.size&&!rigs.size)return original.call(this,scene,camera,...args);
+  const target=this.getRenderTarget(),height=target?.height??this.getDrawingBufferSize(buf).y;
+  camera.updateWorldMatrix(true,false);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(matrix);
+  const restore=[],materialRestore=[],rigRestore=[],priorSources=colorSources;colorSources=new Map();totals.passes++;const canOcclude=target?.depthBuffer&&target.height>=600&&!camera.layers.isEnabled(29);if(canOcclude)occlusionBudget.start(camera,target,height);
+  try{for(const r of rigs){const root=r.root;if(!root.parent||!root.visible)continue;let top=root;while(top.parent&&top.visible)top=top.parent;if(top!==world)continue;root.updateWorldMatrix(true,false);center.setFromMatrixPosition(root.matrixWorld).applyMatrix4(camera.matrixWorldInverse);const scale=root.matrixWorld.getMaxScaleOnAxis(),depth=Math.max(.01,-center.z-r.size*scale),pixels=projectedPixels(r.size*scale,depth,camera.projectionMatrix.elements[5],height,camera.isOrthographicCamera),prior=r.tiers.get(camera)??true,high=pixels>(prior?22:30);r.tiers.set(camera,high);const undo=r.apply(high);if(undo)rigRestore.push(undo);}
+  const updateMatrix=createRenderMatrixPass();
+  for(const e of registry){const m=e.mesh,count=m.isInstancedMesh?m.count:1;if(!m.parent||!m.visible||count<=0||e.rigid&&(!e.valid()||camera.layers.isEnabled(29))||!m.layers.test(camera.layers)||m.castShadow&&(typeof originalShadow!=='function'||m.customDepthMaterial||m.customDistanceMaterial))continue;
+   const bounds=m.isInstancedMesh?m.boundingSphere:m.geometry.boundingSphere;if(!bounds)continue;let visible=true,top=m;for(let p=m.parent;p;p=p.parent){top=p;if(!p.visible){visible=false;break;}}if(!visible||top!==world)continue;
+   updateMatrix(m);sphere.copy(bounds).applyMatrix4(m.matrixWorld);
+   if(!frustum.intersectsSphere(sphere))continue; // Three already rejects the batch.
+   center.copy(sphere.center).applyMatrix4(camera.matrixWorldInverse);
+   const depth=Math.max(.01,-center.z-sphere.radius),worldScale=m.matrixWorld.getMaxScaleOnAxis(),projectionY=camera.projectionMatrix.elements[5],orthographic=camera.isOrthographicCamera,pixels=projectedPixels(e.size*worldScale,depth,projectionY,height,orthographic);
+   if(e.rigid&&(depth<65||pixels>100))continue;const thresholds=energyPolicy?.active&&!energyProtected&&camera===energyCamera&&!e.rigid&&!camera.layers.isEnabled(29)&&depth>=65&&pixels<=100?energyVisualThresholds(e,energyPolicy,{depth,pixels}):e,tier=selectVisualTier(pixels,e.tiers.get(camera)??0,thresholds);e.tiers.set(camera,tier);totals.batches++;
+   const occluded=canOcclude&&e.occlusion&&m.isInstancedMesh&&!m.castShadow&&occlusionBudget.consider(m,sphere,depth,pixels);if((tier===3||occluded)&&!m.castShadow){restore.push([m,m.visible,m.geometry]);m.visible=false;totals.hidden++;if(occluded)totals.occluded++;totals.estimatedTrianglesAvoided+=triangles(m.geometry)*count;}
+   else {if(pixels<8&&e.distantMaterial&&m.material===e.sourceMaterial&&!m.castShadow){materialRestore.push([m,m.material]);m.material=e.distantMaterial;totals.materialSimplified++;}const chosen=geometryForError(e.automatic?.rows||[],err=>projectedPixels(err*e.scale*worldScale,depth,projectionY,height,orthographic),thresholds.error??.85)||e.geometries?.[tier];if(chosen&&chosen!==m.geometry&&triangles(chosen)<triangles(m.geometry)){restore.push([m,m.visible,m.geometry]);if(m.castShadow)colorSources.set(m,m.geometry);totals.simplified++;totals.estimatedTrianglesAvoided+=(triangles(m.geometry)-triangles(chosen))*count;m.geometry=chosen;}}
+  }const result=original.call(this,scene,camera,...args);if(canOcclude)occlusionBudget.finish();return result;
+  }finally{for(const [mesh,material] of materialRestore)mesh.material=material;for(let i=restore.length-1;i>=0;i--){const [m,v,g]=restore[i];m.visible=v;m.geometry=g;}for(let j=rigRestore.length-1;j>=0;j--)rigRestore[j]();colorSources=priorSources;}
+ }
+ renderer.render=function(scene,camera,...args){const undo=scene===world&&camera===scopeCamera?scopeApply?.():null;try{return render.call(this,scene,camera,...args);}finally{undo?.();}};
+ return {setRenderScope(camera,apply){scopeCamera=camera;scopeApply=apply;},setEnergyPolicy(policy,camera=null,protectedView=false){energyPolicy=policy;energyCamera=camera;energyProtected=protectedView;},begin(){totals=empty();},end(){last={...totals};},snapshot(){return {...last,registered:registry.size,rigs:rigs.size,occlusion:occlusionBudget.snapshot(),worker:{queued:queue.length,active:!!inflight,generated,rejected,disabled}};}};
+}

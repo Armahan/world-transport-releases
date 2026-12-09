@@ -1,0 +1,27 @@
+// Protocol 6: serialize each fresh row once per tick, then build exact UTF-8 bounded batches.
+const encoder=new TextEncoder(),size=s=>encoder.encode(s).length;
+export function sendFreshSnapshots(room,players,send,now=Date.now()){
+ const indices=new Map(players.map((p,i)=>[p.id,i])),encoded=new Map();
+ const prefix='{"type":"snapshot","world":'+JSON.stringify(room.version)+',"players":[',suffix=']}';
+ const overhead=size(prefix)+size(suffix);
+ const row=p=>{let r=encoded.get(p);if(!r){const raw=JSON.stringify(p);r={raw,bytes:size(raw)};encoded.set(p,r);}return r;};
+ for(const peer of room){
+  if(peer===room.host||peer.readyState!==1||peer.bufferedAmount>=32768)continue;
+  if(peer.snapshotWorld!==room.version){peer.snapshotWorld=room.version;peer.snapshotSequences=new Map();peer.snapshotRefreshAt=-Infinity;peer.snapshotCursor=null;}
+  const seen=peer.snapshotSequences;
+  if(now-peer.snapshotRefreshAt>=2000){seen.clear();peer.snapshotRefreshAt=now;}
+  for(const id of seen.keys())if(!indices.has(id))seen.delete(id);
+  const start=((indices.get(peer.snapshotCursor)??-1)+1)%Math.max(1,players.length);
+  let chunk=[],parts=[],length=overhead;
+  const flush=()=>{if(!chunk.length)return true;if(peer.readyState!==1||peer.bufferedAmount>=32768||send(peer,{type:'snapshot',world:room.version,players:chunk},prefix+parts.join(',')+suffix)===false)return false;for(const p of chunk)seen.set(p.id,p.seq);peer.snapshotCursor=chunk[chunk.length-1].id;chunk=[];parts=[];length=overhead;return true;};
+  let blocked=false;
+  for(let i=0;i<players.length;i++){
+   const p=players[(start+i)%players.length];if(p.id===peer.id||seen.get(p.id)===p.seq)continue;
+   const r=row(p);
+   if(overhead+r.bytes>48000)continue;
+   if(chunk.length&&length+1+r.bytes>28000){if(!flush()){blocked=true;break;}}
+   length+=r.bytes+(chunk.length?1:0);chunk.push(p);parts.push(r.raw);
+  }
+  if(!blocked)flush();
+ }
+}

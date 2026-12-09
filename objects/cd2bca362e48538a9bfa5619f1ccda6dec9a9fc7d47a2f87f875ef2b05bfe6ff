@@ -1,0 +1,49 @@
+// Conservative GPU depth queries for small, static, non-shadow scenery batches.
+// A camera change immediately invalidates past results. Never waits for a query.
+export function sameOcclusionView(a,b){return !!a&&!!b&&a.length===b.length&&a.every((v,i)=>v===b[i]);}
+export function occlusionMayHide(row,view,now,version){return !!row&&row.zeros>=2&&now-row.at<=100&&row.version===version&&sameOcclusionView(row.view,view);}
+// Preserve hidden-first and rotating cold order without allocating full copies of the candidate list.
+export function chooseOcclusionCandidates(candidates,cursor,limit){
+ const chosen=[];let cold=0;
+ for(const c of candidates){if(c.hide){if(chosen.length<limit)chosen.push(c);}else cold++;}
+ if(chosen.length>=limit||!cold)return chosen;
+ const start=cursor%cold;let index=0;
+ for(const c of candidates){if(c.hide)continue;if(index++>=start){chosen.push(c);if(chosen.length>=limit)return chosen;}}
+ index=0;
+ for(const c of candidates){if(c.hide)continue;if(index++>=start)break;chosen.push(c);if(chosen.length>=limit)break;}
+ return chosen;
+}
+export function createOcclusionBudget(T,renderer,draw){
+ const gl=renderer.getContext(),supported=renderer.capabilities?.isWebGL2&&typeof gl.createQuery==='function'&&typeof gl.ANY_SAMPLES_PASSED_CONSERVATIVE==='number';
+ const scene=new T.Scene(),geometry=new T.BoxGeometry(1,1,1),material=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:true,side:T.DoubleSide});
+ const pending=[],history=new WeakMap(),candidates=[];let view=null,lastView=null,target=null,camera=null,now=0,disabled=!supported,queries=0,hidden=0,zero=0,cursor=0,stable=false,active=null;
+ const pool=Array.from({length:4},()=>{const m=new T.Mesh(geometry,material);m.frustumCulled=false;m.visible=false;scene.add(m);return m;});
+ function start(cam,rt,height){
+  candidates.length=0;camera=cam;target=rt;now=performance.now();view=[...cam.matrixWorld.elements,...cam.projectionMatrix.elements,height,rt?.width??0];
+  stable=sameOcclusionView(lastView,view);lastView=view;
+  if(disabled)return;try{for(let i=pending.length-1;i>=0;i--){const j=pending[i];if(gl.isContextLost()||now-j.at>150){gl.deleteQuery(j.query);pending.splice(i,1);continue;}
+    if(!gl.getQueryParameter(j.query,gl.QUERY_RESULT_AVAILABLE))continue;
+    const visible=!!gl.getQueryParameter(j.query,gl.QUERY_RESULT);gl.deleteQuery(j.query);pending.splice(i,1);
+    const old=history.get(j.mesh);const zeros=visible?0:(sameOcclusionView(old?.view,j.view)&&old.version===j.version&&now-old.at<=100?old.zeros+1:1);
+    history.set(j.mesh,{view:j.view,version:j.version,at:j.at,zeros});if(!visible)zero++;
+  }}catch{disable();}
+ }
+ function disable(){disabled=true;for(const j of pending.splice(0))try{gl.deleteQuery(j.query)}catch{}}
+ function consider(mesh,sphere,depth,pixels){
+  if(disabled||!stable||!target?.depthBuffer||target.samples>0||depth<45||pixels>15||sphere.radius>80||mesh.castShadow||mesh.material?.transparent||mesh.userData?.mdOwners||mesh.count*(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/3<128)return false;
+  const version=mesh.instanceMatrix.version,prior=history.get(mesh),hide=occlusionMayHide(prior,view,now,version);
+  if(!pending.some(j=>j.mesh===mesh))candidates.push({mesh,version,center:sphere.center.clone(),radius:sphere.radius,hide});
+  if(hide)hidden++;return hide;
+ }
+ function finish(){
+  if(disabled||!stable||!candidates.length||pending.length>=4||renderer.getRenderTarget()!==target)return;
+  // Four at most; prioritize rechecking hidden batches, round-robin the rest.
+  const chosen=chooseOcclusionCandidates(candidates,cursor,4-pending.length);cursor+=chosen.length;
+  const auto=renderer.autoClear,shadow=renderer.shadowMap.enabled;
+  try{for(let i=0;i<chosen.length;i++){const c=chosen[i],m=pool[i];m.visible=true;m.layers.mask=camera.layers.mask;m.position.copy(c.center);m.scale.setScalar(Math.max(.01,c.radius*2.02));m.onBeforeRender=()=>{const q=gl.createQuery();if(!q)throw Error('query');active=q;gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE,q);};m.onAfterRender=()=>{if(!active)return;gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);pending.push({...c,query:active,view:view.slice(),at:now});active=null;queries++;};}
+   renderer.autoClear=false;renderer.shadowMap.enabled=false;draw.call(renderer,scene,camera);
+  }catch{if(active){try{gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);gl.deleteQuery(active);}catch{}active=null;}disable();}
+  finally{for(const m of pool){m.visible=false;m.onBeforeRender=()=>{};m.onAfterRender=()=>{};}renderer.autoClear=auto;renderer.shadowMap.enabled=shadow;}
+ }
+ return {start,consider,finish,snapshot:()=>({supported,disabled,pending:pending.length,queries,hidden,zero}),dispose(){disable();geometry.dispose();material.dispose();}};
+}
