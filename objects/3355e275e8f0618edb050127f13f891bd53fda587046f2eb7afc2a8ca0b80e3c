@@ -1,0 +1,38 @@
+import {anomalyCatalog,anomalyById,seaHabitats,airHabitats} from './anomaly-catalog.js';
+import {equipment,vehicleCargo} from './adventure-catalog.js';
+import {FIELD_LAPTOP_KIND} from './auditor-laptop-contract.js';
+export const GHOST_CAPABILITY='ghost-hq-v1';
+export const ghostMissions=anomalyCatalog.filter(p=>p.enabled!==false&&!seaHabitats.has(p.habitat)&&!airHabitats.has(p.habitat));
+export const ghostVehicles=Object.freeze({luxury:'L580',escalade_v:'Escalade-V',cybertruck:'Cybertruck',truck:'S730',coach:'Tourismo'});
+export const ghostGear=Object.freeze(Object.keys(equipment).filter(k=>k.startsWith('para')||[FIELD_LAPTOP_KIND,'flashlight','headlamp','camera','binoculars','map','fieldTable','lantern','chair','smartphone'].includes(k)));
+import {GHOST_CAR,GHOST_BOUNDS,ghostSpawn,nearCargo} from './ghost-hq-layout.js';
+export {GHOST_CAR,GHOST_BOUNDS,ghostSpawn,nearCargo};
+export const ghostWearSlots=Object.freeze({flashlight:'light',headlamp:'light',paraUV:'light',paraIR:'light',paraHeadCam:'camera'});
+
+export const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const validMission=k=>ghostMissions.some(p=>p.id===k);
+export function createGhostPlan(){return {mission:validMission('hasshaku')?'hasshaku':ghostMissions[0].id,approach:2,kit:{flashlight:2,camera:1,paraEMF:1,paraCam:2,paraEVP:1,[FIELD_LAPTOP_KIND]:1},phase:'prepare',revision:0,players:{}};}
+export function cleanGhostKit(raw){const out={};let remaining=120;for(const k of ghostGear){const n=clamp(Math.floor(Number(raw?.[k])||0),0,8),q=Math.min(n,remaining);if(q>0){out[k]=q;remaining-=q;}}return out;}
+export function ghostPlayer(id,name='Enquêteur'){return {id,name:String(name).slice(0,24),vehicle:'luxury',ready:false,...ghostSpawn(),bag:{},worn:{}};}
+export function ghostStock(plan){const out={...plan.kit};for(const p of Object.values(plan.players))for(const [k,n] of Object.entries(p.bag||{}))out[k]=Math.max(0,(out[k]||0)-n);return out;}
+export function kitTotals(kit){let kg=0,litres=0,count=0;for(const [k,n] of Object.entries(kit||{})){const d=equipment[k];if(!d)continue;kg+=d.mass*n;litres+=d.litres*n;count+=n;}return {kg,litres,count};}
+export function ghostPlanError(plan){if(!validMission(plan.mission))return 'Mission invalide';if(!Object.keys(plan.kit).length)return 'Sélectionnez un kit';const cap=Object.values(plan.players).reduce((a,p)=>{const c=vehicleCargo[p.vehicle]||vehicleCargo.luxury;return {kg:a.kg+c.kg,litres:a.litres+c.litres};},{kg:0,litres:0}),q=kitTotals(plan.kit);if(q.kg>cap.kg||q.litres>cap.litres)return 'Capacité de chargement insuffisante';return '';}
+export function ghostCommand(plan,id,host,m){const p=Object.hasOwn(plan.players,id)?plan.players[id]:null;if(!p||!m)return false;const action=m.action;
+ if(action==='pose'){if(![m.x,m.z,m.yaw].every(Number.isFinite))return false;p.x=clamp(m.x,GHOST_BOUNDS.minX,GHOST_BOUNDS.maxX);p.z=clamp(m.z,GHOST_BOUNDS.minZ,GHOST_BOUNDS.maxZ);p.yaw=Math.atan2(Math.sin(m.yaw),Math.cos(m.yaw));if(m.motion&&typeof m.motion==='object'){const q=m.motion;if([q.y,q.heading,q.speed,q.vy,q.crouch,q.prone].every(Number.isFinite))p.motion={y:clamp(q.y,0,2),heading:Math.atan2(Math.sin(q.heading),Math.cos(q.heading)),speed:clamp(q.speed,0,4.2),vy:clamp(q.vy,-10,6),crouch:clamp(q.crouch,0,1),prone:clamp(q.prone,0,1),grounded:q.grounded===true};}return true;}
+ if(action==='reset'&&host){plan.phase='prepare';for(const q of Object.values(plan.players)){q.bag={};q.worn={};q.ready=false;}plan.revision++;return true;}
+ if(plan.phase!=='prepare')return false;
+ if(action==='configure'&&host&&validMission(m.mission)&&[1,2,3].includes(m.approach)){plan.mission=m.mission;plan.approach=m.approach;plan.kit=cleanGhostKit(m.kit);if(Object.hasOwn(ghostVehicles,m.vehicle))p.vehicle=m.vehicle;for(const q of Object.values(plan.players)){q.bag={};q.worn={};q.ready=false;}let slots=12;for(const k of ghostGear){const n=Math.min(slots,plan.kit[k]||0,Math.max(0,Math.floor(Number(m.bag?.[k])||0)));if(n>0){p.bag[k]=n;slots-=n;}}for(const k of Object.keys(ghostWearSlots)){const slot=ghostWearSlots[k];if(p.bag[k]>0&&m.worn?.[slot]===k)p.worn[slot]=k;}}
+ else if(action==='mission'&&host&&validMission(m.kind)){plan.mission=m.kind;for(const q of Object.values(plan.players))q.ready=false;}
+ else if(action==='approach'&&host&&[1,2,3].includes(m.value)){plan.approach=m.value;for(const q of Object.values(plan.players))q.ready=false;}
+ else if(action==='kit'&&host){plan.kit=cleanGhostKit(m.kit);for(const q of Object.values(plan.players)){q.bag={};q.worn={};q.ready=false;}}
+ else if(action==='vehicle'&&Object.hasOwn(ghostVehicles,m.kind)){p.vehicle=m.kind;p.ready=false;}
+ else if(action==='ready'){p.ready=m.value===true;}
+ else if(action==='wear'){if(!Object.hasOwn(ghostWearSlots,m.kind)||!(p.bag[m.kind]>0))return false;const slot=ghostWearSlots[m.kind];p.worn??={};if(p.worn[slot]===m.kind)delete p.worn[slot];else p.worn[slot]=m.kind;p.ready=false;}
+ else if(action==='take'||action==='put'){if(!nearCargo(p)||!ghostGear.includes(m.kind))return false;const k=m.kind,n=p.bag[k]||0;if(action==='take'){if(!(ghostStock(plan)[k]>0)||kitTotals(p.bag).count>=12)return false;p.bag[k]=n+1;}else{if(n<1)return false;if(n===1){delete p.bag[k];const slot=ghostWearSlots[k];if(slot&&p.worn?.[slot]===k)delete p.worn[slot];}else p.bag[k]=n-1;}p.ready=false;}
+ else if(action==='start'&&host){if(ghostPlanError(plan)||Object.values(plan.players).some(q=>q.id!==id&&!q.ready))return false;plan.phase='confirmed';}
+ else return false;plan.revision++;return true;
+}
+export function ghostRoom(code){return typeof code==='string'&&/^ghost-[a-z0-9-]{4,24}$/.test(code);}
+export function handleGhostHQ({m,ws,room,now=Date.now(),send}){if(m?.type!=='ghostHQ')return false;if(!ghostRoom(ws.room)||room.world)return true;const plan=room.ghostHQ??(room.ghostHQ=createGhostPlan());const live=new Set([...room].map(q=>q.id));let changed=false;for(const id of Object.keys(plan.players))if(!live.has(id)){delete plan.players[id];changed=true;}for(const q of room)if(!Object.hasOwn(plan.players,q.id)){Object.defineProperty(plan.players,q.id,{value:ghostPlayer(q.id,q.name),enumerable:true,writable:true,configurable:true});changed=true;}const hostId=room.host?.id;if(!hostId)return true;if(room.ghostHostId!==hostId){room.ghostHostId=hostId;changed=true;}if(changed){plan.phase='prepare';for(const q of Object.values(plan.players))q.ready=false;plan.revision++;}
+ const packet={type:'ghostHQ',plan,host:hostId};const broadcast=()=>{for(const q of room)send(q,packet);};const pose=m.action==='pose';if(pose&&now-(ws.ghostPoseAt||0)<75){if(changed)broadcast();return true;}if(pose)ws.ghostPoseAt=now;else if(m.action!=='sync'){if(now-(ws.ghostActionAt||0)<120){if(changed)broadcast();send(ws,{...packet,error:'Action trop rapide : réessayez.'});return true;}ws.ghostActionAt=now;}
+ const ok=m.action==='sync'||ghostCommand(plan,ws.id,ws===room.host,m);if(ok&&pose&&!changed){const p=plan.players[ws.id];for(const q of room)if(q!==ws)send(q,{type:'ghostHQ',pose:{id:p.id,x:p.x,z:p.z,yaw:p.yaw,...(p.motion?{motion:p.motion}:{})}});}else if(ok){if(m.action==='sync'&&!changed)send(ws,packet);else broadcast();}else{if(changed)broadcast();send(ws,{...packet,error:'Action indisponible : vérifiez les droits, la distance et la préparation.'});}return true;}

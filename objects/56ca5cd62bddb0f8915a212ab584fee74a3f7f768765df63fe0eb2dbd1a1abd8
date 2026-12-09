@@ -1,0 +1,25 @@
+// Interior only. No global shader changes, no second renderer.
+export function createHQLighting(T,scene,renderer){
+ const lights=[],beams=[],dust=[];
+ const ambient=new T.HemisphereLight(0xb9cbdc,0x35312d,.68);scene.add(ambient);
+ const volumeGeo=new T.CylinderGeometry(.76,.11,1,24,1,true);
+ const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{tint:{value:new T.Color()},strength:{value:.04},time:{value:0}},vertexShader:`
+ varying vec3 vLocal;varying vec3 vWorld;varying vec3 vNormal;
+ void main(){vLocal=position;vec4 world=modelMatrix*vec4(position,1.);vWorld=world.xyz;vNormal=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*world;}`,fragmentShader:`
+ uniform vec3 tint;uniform float strength;uniform float time;varying vec3 vLocal;varying vec3 vWorld;varying vec3 vNormal;
+ void main(){float h=clamp(vLocal.y+.5,0.,1.);float endFade=smoothstep(0.,.20,h)*(1.-smoothstep(.72,1.,h));float edge=pow(abs(dot(normalize(cameraPosition-vWorld),normalize(vNormal))),1.7);float grain=.88+.12*sin(vWorld.x*11.+vWorld.z*7.+time*.35);gl_FragColor=vec4(tint,strength*endFade*edge*grain);}`});
+ function spot(x,y,z,tx,ty,tz,color,power,angle=.66,shadow=false,volume=true){const l=new T.SpotLight(color,power,8,angle,.7,2);l.position.set(x,y,z);l.target.position.set(tx,ty,tz);scene.add(l,l.target);l.castShadow=shadow;if(shadow){l.shadow.mapSize.set(1024,1024);l.shadow.camera.near=.12;l.shadow.camera.far=8;l.shadow.bias=-.00015;l.shadow.normalBias=.018;l.shadow.radius=2;l.shadow.autoUpdate=false;l.shadow.needsUpdate=true;}lights.push(l);
+ if(volume){const a=l.position.clone(),b=l.target.position.clone(),delta=b.clone().sub(a),length=delta.length(),m=material.clone();m.uniforms.tint.value.setHex(color);m.uniforms.strength.value=shadow?.055:.035;const beam=new T.Mesh(volumeGeo,m);beam.position.copy(a).lerp(b,.5);beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());beam.scale.set(Math.tan(angle)*length/.76,length,Math.tan(angle)*length/.76);beam.renderOrder=5;scene.add(beam);beams.push(beam);}
+ return l;}
+ // Main room and workshop bay get separate shadow sources. Other fixtures are fill.
+ spot(-2.10,2.02,-1.7,-2.05,.05,-2.3,0xffe6bd,15,.88,true);
+ spot(2.40,3.04,-.7,2.35,.04,.5,0xd3eaff,33,.76,true);
+ spot(-2.1,2.03,2.25,-2.1,.1,2.0,0xd7e9ef,9,.78,false);
+ spot(-.4,1.99,-4.05,-1.5,.75,-4.9,0xa9d7e4,5,.64,false,false);
+ const lamp=new T.PointLight(0xffaf69,1.6,1.6,2);lamp.position.set(-3.53,1.13,-2.9);scene.add(lamp);
+ const dustGeo=new T.BufferGeometry(),positions=new Float32Array(90*3),base=new Float32Array(positions.length);let seed=9182;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};for(let i=0;i<90;i++){const bay=i>=48;base[i*3]=(bay?1.0:-3.7)+rand()*(bay?2.7:3.8);base[i*3+1]=.25+rand()*(bay?2.65:1.55);base[i*3+2]=-4.3+rand()*8.6;}positions.set(base);dustGeo.setAttribute('position',new T.BufferAttribute(positions,3));const dustMat=new T.PointsMaterial({color:0xd9e6d9,size:.013,transparent:true,opacity:.22,depthWrite:false,sizeAttenuation:true});const particles=new T.Points(dustGeo,dustMat);scene.add(particles);let next=0,lastShadow=-1000,dirty=true,lastX=Infinity,lastZ=Infinity,lastYaw=Infinity,lastY=Infinity;
+ function invalidate(){dirty=true;}
+ function frame(now,p){if(now>next){next=now+100;for(let i=0;i<90;i++){positions[i*3]=base[i*3]+.10*Math.sin(now*.00032+i);positions[i*3+1]=base[i*3+1]+.06*Math.sin(now*.00048+i*1.7);positions[i*3+2]=base[i*3+2]+.08*Math.cos(now*.00027+i);}dustGeo.attributes.position.needsUpdate=true;for(const b of beams)b.material.uniforms.time.value=now/1000;}
+ const moved=Math.hypot(p.x-lastX,p.z-lastZ,p.y-lastY)>.035||Math.abs(p.yaw-lastYaw)>.075||p.moving||now-lastShadow>500;if((dirty||moved)&&now-lastShadow>=66){lastShadow=now;lastX=p.x;lastZ=p.z;lastY=p.y;lastYaw=p.yaw;dirty=false;for(const l of lights)if(l.castShadow)l.shadow.needsUpdate=true;renderer.shadowMap.needsUpdate=true;}}
+ return {frame,invalidate};
+}
