@@ -1,0 +1,25 @@
+// Bounded asynchronous work. Callers submit factories, not already-started promises.
+export function createWorkPool({concurrency=3,maxPending=128}={}){
+ const queue=[];let running=0,peak=0,completed=0,rejected=0;
+ function pump(){while(running<concurrency&&queue.length){const job=queue.shift();if(!job.current()){job.reject(Error('Resource generation retired'));rejected++;continue;}running++;peak=Math.max(peak,running);Promise.resolve().then(()=>{if(!job.current())throw Error('Resource generation retired');return job.run();}).then(job.resolve,job.reject).finally(()=>{running--;completed++;pump();});}}
+ return {run(run,current=()=>true){return new Promise((resolve,reject)=>{if(queue.length>=maxPending){rejected++;reject(Error('Resource queue full'));return;}queue.push({run,current,resolve,reject});pump();});},diagnostics:()=>({running,pending:queue.length,peak,completed,rejected})};
+}
+// Read streams incrementally and refuse oversized data before assembling a buffer.
+export async function boundedResponseBuffer(response,maxBytes,signal){
+ if(signal?.aborted)throw signal.reason||Error('Resource cancelled');
+ if(Number(response.headers?.get('content-length'))>maxBytes)throw Error('Resource too large');
+ if(!response.body?.getReader){const data=await response.arrayBuffer();if(data.byteLength>maxBytes)throw Error('Resource too large');if(signal?.aborted)throw signal.reason||Error('Resource cancelled');return data;}
+ const reader=response.body.getReader(),chunks=[];let size=0,done=false;
+ try{for(;;){if(signal?.aborted)throw signal.reason||Error('Resource cancelled');const row=await reader.read();if(row.done){done=true;break;}size+=row.value.byteLength;if(size>maxBytes)throw Error('Resource too large');chunks.push(row.value);}if(signal?.aborted)throw signal.reason||Error('Resource cancelled');const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}return bytes.buffer;}finally{if(!done)try{await reader.cancel()}catch{}reader.releaseLock?.();}
+}
+export function audioBufferBytes(buffer){return Math.max(0,(buffer?.length||0)*(buffer?.numberOfChannels||0)*4);}
+
+// Ref-counted shared resources. Only idle entries are evicted; live equipment keeps its geometry.
+// byte estimates cover typed arrays, not driver allocations.
+export function createLeaseCache({maxIdleBytes=16*1024*1024,maxIdleEntries=32,weight=()=>0,dispose=v=>v.dispose()}={}){
+ const entries=new Map();let total=0,idleBytes=0,idleCount=0;
+ function remove(k,e){if(e.refs!==0)return false;entries.delete(k);total-=e.bytes;idleBytes-=e.bytes;idleCount--;dispose(e.value);return true;}
+ function trim(bytes=maxIdleBytes,count=maxIdleEntries){for(const [k,e] of entries){if(idleBytes<=bytes&&idleCount<=count)break;if(!e.refs)remove(k,e);}}
+ return {acquire(key,make){let e=entries.get(key);if(!e){const value=make();e={value,bytes:Math.max(0,weight(value)||0),refs:0};entries.set(key,e);total+=e.bytes;}else if(!e.refs){idleBytes-=e.bytes;idleCount--;}e.refs++;let released=false;return {value:e.value,release(){if(released)return;released=true;if(entries.get(key)!==e)return;if(--e.refs===0){idleBytes+=e.bytes;idleCount++;entries.delete(key);entries.set(key,e);trim();}}};},trim,clear(){for(const e of entries.values())dispose(e.value);entries.clear();total=idleBytes=idleCount=0;},diagnostics:()=>({entries:entries.size,estimatedBytes:total,idleBytes,idleEntries:idleCount,activeEntries:entries.size-idleCount})};
+}
+export function geometryBufferBytes(g){const buffers=new Set();for(const a of [...Object.values(g?.attributes||{}),g?.index]){const b=a?.array?.buffer||a?.data?.array?.buffer;if(b)buffers.add(b);}return [...buffers].reduce((n,b)=>n+b.byteLength,0);}

@@ -1,0 +1,47 @@
+import {updateCabinGlass} from './visual-weather.js';
+import {createL580Cockpit} from './assets/L580Cockpit.js?v=185-actor';
+export function createCabinRuntime(T,car,rig,options={}){
+ const settings={temp:22,fan:2,auto:true,defrost:false,heat:false,light:false,ambient:0,radio:false,volume:.5,locked:false,wipers:0,cruise:null,targets:{},poses:{}};
+ const cabin=createL580Cockpit(T,car,rig,{signalMats:options.signalMats,drawMap:options.drawMap,instrumentsHz:12,screenHz:2,mirrorHz:3,onCommand:e=>{if(e.phase==='press')dispatch(e.action)}});
+ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),toggle=n=>settings[n]=!settings[n],driver=()=>options.driver?.()===true;
+ const permitted=new Set(['interior_light','ambient_light','window_fl','window_fr','window_rl','window_rr','radio_power','volume_up','volume_down','climate_temp_up','climate_temp_down','climate_fan_up','climate_fan_down','defrost','seat_heating']);
+ function dispatch(action){
+ const local=action.endsWith('_local');action=action.replace(/_local$/,'');
+ if(!driver()&&!permitted.has(action))return false;
+ if(!driver()&&!options.shared&&action.startsWith('window_')&&options.windowAllowed?.(action,local)!==true)return false;
+ if(action.startsWith('window_')){const n='WINDOW_'+action.slice(7).toUpperCase();settings.targets[n]=settings.targets[n]>.5?0:1;return true}
+ switch(action){
+ case 'radio_power':toggle('radio');break;case 'volume_up':settings.volume=clamp(settings.volume+.1);break;case 'volume_down':settings.volume=clamp(settings.volume-.1);break;
+ case 'climate_temp_up':settings.temp=clamp(settings.temp+.5,16,30);break;case 'climate_temp_down':settings.temp=clamp(settings.temp-.5,16,30);break;
+ case 'climate_fan_up':settings.fan=clamp(settings.fan+1,0,7);settings.auto=false;break;case 'climate_fan_down':settings.fan=clamp(settings.fan-1,0,7);settings.auto=false;break;
+ case 'defrost':toggle('defrost');break;case 'seat_heating':toggle('heat');break;case 'interior_light':toggle('light');break;case 'ambient_light':settings.ambient=(settings.ambient+1)%4;break;
+ case 'door_lock':toggle('locked');break;case 'wiper_speed':settings.wipers=(settings.wipers+1)%4;break;
+ case 'cruise_control':if(options.cruiseToggle)return options.cruiseToggle();settings.cruise=settings.cruise!==null?null:options.cruiseSpeed?.()??null;break;
+ default:return options.command?.(action)!==false;
+ }options.notice?.(action,settings);return true
+ }
+ const accessoryNames=new Set(rig.animatable.filter(d=>['storage_lid','armrest','rear_armrest','folding_table','sun_visor','glovebox','folding_mirror','interior_mirror','seat_adjustment','door_handle','paddle','stalk','gear_selector'].includes(d.function)).map(d=>d.name));
+ function activate(name){if(cabin.controls.has(name)){cabin.activate(name,true);return ()=>cabin.activate(name,false)}
+ if(!accessoryNames.has(name))return null;
+ if(/Inner_Handle/.test(name)){const m=name.match(/_([LR])([12])$/);if(m)options.command?.('door_'+m[1]+(m[2]==='1'?'Front':'Rear'));cabin.pose(name,1);return ()=>cabin.pose(name,0)}
+ if(/^PADDLE_/.test(name)){if(driver())options.command?.(name==='PADDLE_L'?'shift_down':'shift_up');cabin.pose(name,1);return ()=>cabin.pose(name,0)}
+ if(name==='STALK_INDICATOR'){if(driver())options.command?.('indicator_cycle');return ()=>{}}
+ if(name==='STALK_WIPER'){dispatch('wiper_speed');return ()=>{}}
+ if(name==='SELECTOR_GEAR'){if(driver())options.command?.('gear_next');return ()=>{}}
+ if((name==='SEAT_DRIVER'||name.startsWith('MIRROR_'))&&!driver())return null;
+ settings.targets[name]=settings.targets[name]>.5?0:1;return ()=>{}
+ }
+ const accessoryObjects=[...accessoryNames].filter(n=>n!=='SEAT_DRIVER').map(n=>cabin.nodes.get(n)).filter(Boolean);
+ function pick(ray){const control=cabin.pick(ray);const hits=ray.intersectObjects(accessoryObjects,true);let a=null;for(const h of hits){for(let o=h.object;o&&o!==car;o=o.parent){const n=o.userData.asset_node_name||o.name;if(accessoryNames.has(n)){a={name:n,hit:h};break}}if(a)break}const best=control&&(!a||control.hit.distance<=a.hit.distance+.025)?control:a;if(!best)return null;const visible=o=>{for(let p=o;p&&p!==car;p=p.parent)if(!p.visible||/^(SeatedOccupants|StaticSeatedPassengers)$/.test(p.name))return false;return true};if(!visible(best.hit.object))return null;const blocking=ray.intersectObject(car,true).find(h=>{const m=Array.isArray(h.object.material)?h.object.material[h.face?.materialIndex||0]:h.object.material;return visible(h.object)&&!m?.userData?.roadGlass&&!(m?.transparent&&m.opacity<.15)});if(blocking&&blocking.distance<best.hit.distance-.035)return null;return best}
+ let lastTelemetry=-Infinity,lastNav=-Infinity,nav={},cabinTemp=22;
+ let lastElectricalPower,lastDisplayPower;function update(now,dt,s){const powered=s.powered===true;updateCabinGlass(car,dt,{powered,wipers:settings.wipers,defrost:settings.defrost,temperature:cabinTemp,outside:s.outsideTempC??22});
+ const blend=1-Math.exp(-Math.min(.1,dt)*5);for(const n in settings.targets){const t=settings.targets[n],v=settings.poses[n]||0;if(settings.poses[n]===t)continue;const next=v+(t-v)*blend;settings.poses[n]=Math.abs(t-next)<.002?t:next;cabin.pose(n,settings.poses[n])}
+ cabin.pose('PEDAL_ACCELERATOR',s.throttle||0);cabin.pose('PEDAL_BRAKE',s.brake||0);cabin.pose('STALK_INDICATOR',s.signal===2?0:s.signal||0);cabin.pose('SELECTOR_GEAR',s.gear==='R'?-1:s.gear==='D'?1:0);
+ const speed=settings.wipers,cycle=speed===1?4.5:speed===2?1.2:.65,t=now/1000%cycle,sweep=powered&&speed?(t<Math.min(.85,cycle)?Math.sin(Math.PI*t/Math.min(.85,cycle)):0):0;cabin.pose('WIPER_L',sweep);cabin.pose('WIPER_R',sweep);cabin.pose('STALK_WIPER',speed/3);
+ if(now-lastNav>700){lastNav=now;nav=options.navigation?.()||{}}
+ if(now-lastTelemetry>=80||s.electricalPower!==lastElectricalPower||powered!==lastDisplayPower){lastElectricalPower=s.electricalPower;lastDisplayPower=powered;lastTelemetry=now;const target=powered&&settings.fan>0?settings.temp:s.outsideTempC??22;cabinTemp+=(target-cabinTemp)*.012*(powered?Math.max(1,settings.fan):1);cabin.setState({...s,headlights:s.electricalPower!==false&&s.headlights,indicatorL:s.electricalPower!==false&&s.indicatorL,indicatorR:s.electricalPower!==false&&s.indicatorR,hazard:s.electricalPower!==false&&s.hazard,blinkOn:s.electricalPower!==false&&s.blinkOn,interiorLight:s.electricalPower!==false&&(settings.light||s.doorOpen),footwell:s.electricalPower!==false&&s.night?settings.ambient*.035:0,ambientBrightness:s.electricalPower!==false&&s.night?settings.ambient/12:0,ambientColor:0xe0a86d,climateTempC:settings.temp,climateFan:settings.fan,climateAuto:settings.auto,navigation:nav,media:{title:settings.radio?'Radio · aucune source':'Radio éteinte',station:Math.round(settings.volume*100)+' %'}})}
+ if(s.interior)cabin.tick(now/1000);
+ }
+ function cruise(s,manualGas,manualBrake){if(settings.cruise===null)return null;if(!driver()||!s.engineOn||s.gear<=0||s.parking||manualBrake>.03||manualGas>.05){settings.cruise=null;return null}const e=settings.cruise-Math.abs(s.u);return {gas:clamp(e*.16,0,.65),brake:clamp(-e*.12,0,.45)}}
+ return {cabin,settings,dispatch,activate,pick,update,cruise,driverOffset:()=>-.12*(settings.poses.SEAT_DRIVER||0),dispose:()=>{cabin.dispose()}}
+}

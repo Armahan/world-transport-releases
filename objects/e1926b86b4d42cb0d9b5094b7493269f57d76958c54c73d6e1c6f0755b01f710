@@ -1,0 +1,124 @@
+import {attackProfile,individualAggression} from './wildlife-threat.js';
+import {ACTOR_SCALE} from './actor-scale.js';
+import {chooseSpecies,species,aggressiveSpecies,herdSpecies} from './exploration-fauna.js';
+import {region,coverBiome} from './world-nature.js';
+import {createArticulatedRagdoll,stepPlayerRagdoll} from './player-ragdoll.js';
+import {WILDLIFE_LIMIT,wildlifeMass,wildlifeContact,cleanWildlifeSnapshot} from './wildlife-network.js';
+const hash=(x,z,s=0)=>{let n=Math.imul(x|0,374761393)+Math.imul(z|0,668265263)+Math.imul(s,1274126177);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967296;};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+// Per-individual temperament and stimulus integration; decision work is independent of render FPS.
+const shy=new Set(['gazelle','impala','wildebeest','reindeer','tapir','capybara','wallaby','koala','marmot','ibex','vicuna','arcticFox','fennec','sloth','redPanda','deer','hare','antelope','zebra','squirrel','fox','kangaroo','ostrich','emu','monkey']);
+const domestic=new Set(['horse','cow','sheep','goat','dog','cat']);
+const territorial=new Set(['buffalo','moose','muskOx','tiger','leopard','jaguar','hyena','blackBear','puma','warthog','gorilla','crocodile','alligator','komodo','cassowary','elephant','rhino','hippo','bison','boar','bear','polarBear','lion','wolf']);
+const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const approach=(a,b,t)=>a+(b-a)*t;
+export function wildlifeTemperament(kind,phase=0){
+ const variation=.78+.44*(.5+.5*Math.sin(phase*3.713+1.23));
+ return {sensitivity:(shy.has(kind)?1.35:domestic.has(kind)?.66:territorial.has(kind)?.85:1)*variation,personal:(shy.has(kind)?5.5:domestic.has(kind)?1.45:territorial.has(kind)?5:3)*variation,curiosity:(domestic.has(kind)?.82:kind==='fox'||kind==='monkey'?.48:.12)*variation,territorial:territorial.has(kind),herd:herdSpecies.has(kind)};
+}
+export function wildlifeIntent(a,now,dt,stimuli,leader=null,herdAlarm=0,night=0){
+ const p=species[a.kind],trait=a.trait||(a.trait=wildlifeTemperament(a.kind,a.phase||0)),phase=a.phase||0;
+ let danger=0,source=null,nearest=null,nd=Infinity,chargeTarget=null,chargeDistance=Infinity,pedTarget=null,pedDistance=Infinity;
+ for(const q of stimuli){if(!Number.isFinite(q.x+q.z))continue;const dx=q.x-a.x,dz=q.z-a.z;if(Math.abs(dx)>75||Math.abs(dz)>75)continue;const d=Math.hypot(dx,dz);if(d>75)continue;if(d<nd){nd=d;nearest=q;}
+  const speed=Math.max(0,q.speed||0),closing=d>.01?Math.max(0,-((q.vx||0)*dx+(q.vz||0)*dz)/d):speed;
+  const noisy=(q.horn?1.5:0)+(q.vehicle?Math.min(.85,speed*.08):Math.min(.65,speed*.13))+(q.headlights&&night>.5?.14:0),near=1/(1+(d/(trait.personal*2.7+3))**2),intrusion=Math.max(0,1-d/trait.personal),approachThreat=Math.min(1,closing/(q.vehicle?8:3.2))*near;
+  const quiet=q.vehicle?1:Math.max(.25,1-.34*(q.crouch||0)-.66*(q.prone||0)),value=trait.sensitivity*(near*(.15+noisy)*quiet+intrusion*.85+approachThreat*.65*quiet+(trait.territorial&&q.vehicle?intrusion*.65:0));
+  if(value>danger){danger=value;source=q;}
+  if(!q.vehicle&&!q.protected&&attackProfile(a.kind)&&Math.abs((q.y??a.y)-a.y)<1.8&&d<pedDistance){pedTarget=q;pedDistance=d;}
+  if(trait.territorial&&q.vehicle&&!q.protected&&speed<4&&d<chargeDistance){chargeTarget=q;chargeDistance=d;}
+ }
+ a.stress=clamp(approach(a.stress||0,clamp(Math.max(danger,herdAlarm*.68),0,1.5),1-Math.exp(-dt*(danger>(a.stress||0)?3.0:.42))),0,1.5);
+ const stress=a.stress,marked=a.markAlarmUntil>now,prev=a.mode,away=source||nearest;
+ let mode=prev||'graze',speed=0,yaw=a.desiredYaw??a.yaw,look=0;
+ const toward=q=>Math.atan2(q.x-a.x,q.z-a.z),from=q=>Math.atan2(a.x-q.x,a.z-q.z);
+ if(away)look=clamp(angleDelta(a.yaw,toward(away)),-.8,.8);
+ const chargeAllowed=trait.territorial&&chargeTarget&&chargeDistance<trait.personal*2.3&&chargeDistance>0&&stress>.48&&stress<1.17&&!chargeTarget.horn&&(a.chargeCooldown||0)<now;
+ const aggression=individualAggression(a.kind,phase),pedRisk=pedTarget&&Math.max(0,1-pedDistance/(trait.personal*2.7+2));
+ const pedCharge=pedTarget&&!marked&&aggression>.10&&pedDistance<Math.max(3,trait.personal*2.2)&&stress<1.38&&(a.chargeCooldown||0)<now&&(prev==='attack'||prev==='alert'&&now-(a.modeAt||now)>500)&&pedRisk*aggression> .16;
+ if(pedCharge){mode='attack';yaw=toward(pedTarget);speed=pedDistance<Math.max(.45,attackProfile(a.kind)[3]*.72)?0:Math.min(p[8]*.95,8.5);a.attackUntil??=now+3800;if(now>a.attackUntil){a.chargeCooldown=now+6500;a.attackUntil=null;mode='alert';speed=0;}}
+ else if(marked||stress>.92||prev==='flee'&&stress>.37&&now<(a.escapeUntil||0)){
+  if(prev!=='flee'||marked)a.escapeUntil=now+3500+1000*Math.sin(phase);
+  mode='flee';speed=p[8]*clamp(.45+stress*.52,.48,1);if(away)yaw=from(away)+Math.sin(phase+now*.00035)*.30;
+ }else if(chargeAllowed&&(prev==='alert'&&now-(a.modeAt||now)>650||prev==='attack')){
+  const q=chargeTarget;mode='attack';yaw=toward(q);const delta=yaw-(q.yaw||0),radius=Math.min((q.l||4)*.5/Math.max(.001,Math.abs(Math.cos(delta))),(q.w||2)*.5/Math.max(.001,Math.abs(Math.sin(delta))));speed=chargeDistance<radius+Math.min(1,p[1]*.45)?0:Math.min(p[8]*.78,4.7);a.attackUntil??=now+3800;if(now>a.attackUntil){a.chargeCooldown=now+14000;a.attackUntil=null;mode='alert';speed=0;}
+ }else if(stress>.32||pedTarget&&pedDistance<trait.personal*1.6&&aggression>.20||prev==='alert'&&stress>.18){mode='alert';speed=stress>.57?Math.min(p[8]*.25,1.5):0;if(away&&speed>0)yaw=from(away)+Math.sin(phase)*.45;}
+ else if(nearest&&!nearest.vehicle&&!nearest.horn&&nd<12&&nd>trait.personal*.65&&trait.curiosity>.45&&stress<.24&&(nearest.speed||0)<1.8){mode='social';yaw=toward(nearest);speed=nd>trait.personal+1?Math.min(1.05,p[8]*.24):0;}
+ else{
+  // Individual activities hold for seconds, not a synchronized modulo clock.
+  if(!a.activityUntil||now>a.activityUntil||!['rest','graze','walk','groom','sniff'].includes(prev)){
+   const r=.5+.5*Math.sin(phase*7.19+Math.floor(now/1700)*2.39996);mode=a.restUntil>now?'rest':r<.20?'rest':r<.49?'graze':r<.66?'groom':r<.78?'sniff':'walk';a.activityUntil=now+3000+9000*(.5+.5*Math.sin(phase+now*.00073));a.wanderYaw=a.yaw+Math.sin(phase+now*.00042)*1.25;
+  }else mode=prev;
+  if(mode==='walk'){yaw=a.wanderYaw??a.yaw;speed=Math.min(1.45,p[8]*.22);}
+  if(leader){const dx=leader.x-a.x,dz=leader.z-a.z,d=Math.hypot(dx,dz);if(d>Math.max(5,p[3]*3)){yaw=toward(leader);speed=Math.min(p[8]*.38,.55+d*.10);mode='walk';}else if(d<Math.max(1,p[1]*1.3)&&mode==='walk'){yaw=from(leader);speed*=.5;}}
+  if(a.origin&&Math.hypot(a.x-a.origin.x,a.z-a.origin.z)>45){yaw=toward(a.origin);speed=Math.max(speed,.65);mode='walk';}
+ }
+ if(a.targetSpeed===undefined||mode!==prev){a.modeAt=now;if(mode!=='attack')a.attackUntil=null;}
+ a.mode=mode;a.desiredYaw=yaw;a.targetSpeed=speed;a.look=look;return a;
+}
+
+export function createWildlifeSimulation(env){
+ const animals=new Map(),hits=new Map(),alarms=new Map();let lastScan=-Infinity,lastTick=0,sequence=0,remoteAt=-Infinity,world=null,lastPublish=-Infinity,snapshot=null,scanCursor=0,scanAnchor=null,stimulusAt=-Infinity,stimuli=[],history=new Map();
+ function clear(){animals.clear();hits.clear();snapshot=null;lastScan=remoteAt=lastPublish=-Infinity;lastTick=0;world=null;scanCursor=0;scanAnchor=null;stimulusAt=-Infinity;stimuli=[];history.clear();}
+ function spawn(now,eye,o){
+  const geo=env.geo(eye.x,eye.z),cx=Math.floor(geo.lon*1800),cz=Math.floor(geo.lat*1800),targets=[],limit=o.network?.connected?WILDLIFE_LIMIT:40;
+  if(animals.size>=limit)return;
+  const anchor=cx+':'+cz;if(scanAnchor!==anchor){scanAnchor=anchor;scanCursor=0;}
+  // Deterministic permutation, bounded work per update rather than 121 candidates in one frame.
+  for(let n=0;n<16;n++){const q=(scanCursor++*37)%121,i=q%11-5,j=Math.floor(q/11)-5,gx=cx+i,gz=cz+j,seed=hash(gx,gz,190);if(seed>.42)continue;
+   const lat=(gz+hash(gx,gz,192))/1800,lon=(gx+hash(gx,gz,193))/1800,p=env.project(lat,lon),d=Math.hypot(p.x-eye.x,p.z-eye.z),id='fauna:'+gx+':'+gz;
+   if(d<Math.min(180,Math.max(24,(o.speed||0)*2.5+12))||d>270||animals.has(id)||!env.ready(p.x,p.z)||env.blocked(p.x,p.z)||env.water(p.x,p.z))continue;
+   const alt=env.ground(p.x,p.z),cover=env.cover(p.x,p.z);if(!Number.isFinite(alt)||![0,1,2,3,4,5,6,7,10,11,12,13].includes(cover))continue;
+   const road=env.road(p.x,p.z);if(road<(cover===5?2.8:cover===0?9:5))continue;
+   const bio=coverBiome(region(lat,lon,alt),cover),water=Math.abs(lat)>55&&alt<450?env.nearWater?.(p.x,p.z,150):null;bio.coast=cover===12||water?.kind==='coast';
+   const kind=chooseSpecies(bio,cover,hash(gx,gz,194),o.night>.5);if(!kind)continue;
+   const savanna=bio.key==='savanna'||['zebra','antelope','giraffe','elephant','rhino','ostrich','lion','hippo'].includes(kind),prob=kind==='penguin'?.90:savanna?.90:cover===5?.20:cover===0?.34:bio.key==='desert'?.26:.65;
+   if(hash(gx,gz,198)>prob)continue;
+   targets.push({id,kind,x:p.x,z:p.z,y:alt,lat,lon,yaw:seed*Math.PI*2,speed:0,scale:.86+hash(gx,gz,195)*.26,phase:hash(gx,gz,196)*30,mode:'graze',origin:{x:p.x,z:p.z},d});
+  }
+  targets.sort((a,b)=>a.d-b.d);for(const a of targets){if(animals.size>=limit)break;animals.set(a.id,a);
+   if(!herdSpecies.has(a.kind))continue;const count=a.kind==='penguin'?6:['zebra','antelope','elephant','giraffe','bison','sheep','cow','buffalo','wildebeest','gazelle','impala','reindeer','muskOx'].includes(a.kind)?3+Math.floor(hash(Math.floor(a.lat*1800),Math.floor(a.lon*1800),201)*3):hash(Math.floor(a.lat*1800),Math.floor(a.lon*1800),197)>.40?2:1;
+   for(let i=1;i<count&&animals.size<limit;i++){const angle=i*2.39996,r=(a.kind==='penguin'?1.3:Math.max(2,species[a.kind][3]*1.3))*Math.sqrt(i),x=a.x+Math.sin(angle)*r,z=a.z+Math.cos(angle)*r,y=env.ground(x,z);if(!env.ready(x,z)||env.blocked(x,z)||env.water(x,z)||env.road(x,z)<4||!Number.isFinite(y)||Math.abs(y-a.y)>2)continue;const id=a.id+':'+i;if(!animals.has(id))animals.set(id,{...a,id,leader:a.id,x,z,y,scale:a.scale*(.82+.14*(i%3)),phase:a.phase+i*.7,origin:{x,z}});}
+  }
+ }
+ function impact(id,v){const a=animals.get(id);if(!a||a.ragdoll)return;const p=species[a.kind],cs=Math.cos(a.yaw),sn=Math.sin(a.yaw),points=[],scale=a.scale*ACTOR_SCALE;
+  const add=(x,y,z,rad=.045)=>points.push({x:a.x+(x*cs+z*sn)*scale,y:a.y+y*scale,z:a.z+(z*cs-x*sn)*scale,vx:clamp(v.vx||0,-25,25),vy:clamp(v.vy||0,0,8),vz:clamp(v.vz||0,-25,25),rad:rad*scale,invMass:1/(wildlifeMass[a.kind]*([.25,.25,.10][points.length]??.0333))});
+  add(0,p[5]+p[2]*.35,-p[3]*.28,.13);add(0,p[5]+p[2]*.35,p[3]*.28,.13);add(0,p[4],p[3]*.55,.09);
+  for(let i=0;i<4;i++){const side=i%2?1:-1,z=i<2?p[3]*.32:-p[3]*.32;add(side*p[1]*.35,p[5],z);add(side*p[1]*.38,p[5]*.5,z+.05);add(side*p[1]*.4,.05,z+.1);}
+  const links=[[0,1],[1,2],[3,6],[9,12],[3,9],[6,12]];for(let i=0;i<4;i++){const j=3+i*3;links.push([i<2?1:0,j],[j,j+1],[j+1,j+2]);}a.ragdoll=createArticulatedRagdoll(points,links);a.mode='impact';a.speed=0;
+ }
+ function mark(id,now=performance.now()){const a=animals.get(id);if(!a||a.ragdoll||a.rag)return false;a.markUntil=now+30000;a.markAlarmUntil=now+5000;a.marked=true;return true;}
+ function ingest(data,now){const clean=cleanWildlifeSnapshot(data);if(!clean||snapshot&&clean.seq<=snapshot.seq)return;remoteAt=now;snapshot=clean;const keep=new Set();for(const q of clean.animals){keep.add(q.id);const p=clean.test?{x:q.x,z:q.z}:env.project(q.lat,q.lon);if(!Number.isFinite(p.x+p.z))continue;let a=animals.get(q.id);if(!a){a={...q,x:p.x,z:p.z,y:q.alt,phase:hash(q.id.length,Math.floor(q.lat*1800),4)*30};animals.set(q.id,a);}a.target={x:p.x,z:p.z,y:q.alt,yaw:q.yaw};Object.assign(a,{kind:q.kind,speed:q.speed,scale:q.scale,mode:q.mode,rag:q.rag,look:q.look,marked:q.marked});}for(const id of animals.keys())if(!keep.has(id))animals.delete(id);}
+ function pack(test){return {seq:++sequence,test,animals:[...animals.values()].slice(0,WILDLIFE_LIMIT).map(a=>{const g=env.geo(a.x,a.z),p=a.ragdoll?.points;return{id:a.id,kind:a.kind,lat:Math.round(g.lat*1e7)/1e7,lon:Math.round(g.lon*1e7)/1e7,alt:Math.round(a.y*100)/100,yaw:Math.round(a.yaw*1000)/1000,speed:Math.round(a.speed*100)/100,scale:Math.round(a.scale*1000)/1000,marked:a.markUntil>lastTick,mode:a.mode,look:Math.round((a.look||0)*100)/100,rag:p?p.flatMap(q=>[clamp(q.x-a.x,-5,5),clamp(q.y-a.y,-5,5),clamp(q.z-a.z,-5,5)]):null,...(test?{x:a.x,z:a.z}:{})};})};}
+ function update(now,eye,o={}){
+  if(world!==o.worldKey){clear();world=o.worldKey;}const dt=lastTick?clamp((now-lastTick)/1000,0,.1):0;lastTick=now;
+  const authority=!o.network?.connected||o.network.host,shared=!o.network?.connected||o.network.supported;
+  if(!shared){animals.clear();return [];}
+  if(o.network?.connected&&authority&&animals.size>WILDLIFE_LIMIT){for(const id of [...animals.keys()].slice(WILDLIFE_LIMIT))animals.delete(id);}
+  if(!authority){if(now-remoteAt>1800){animals.clear();return [];}for(const a of animals.values())if(a.target){const t=1-Math.exp(-dt*12);a.x+=(a.target.x-a.x)*t;a.y+=(a.target.y-a.y)*t;a.z+=(a.target.z-a.z)*t;a.yaw+=Math.atan2(Math.sin(a.target.yaw-a.yaw),Math.cos(a.target.yaw-a.yaw))*t;}return [...animals.values()];}
+  for(const [id,a] of animals)if(Math.hypot(a.x-eye.x,a.z-eye.z)>330)animals.delete(id);
+  if(now-lastScan>140){lastScan=now;spawn(now,eye,o);}
+  let ragContact=null;for(const a of animals.values())if(a.ragdoll){ragContact=env.ragdollContact?.();break;}const veh=env.vehicle?.();
+  if(now-stimulusAt>=125){stimulusAt=now;const next=[],seen=new Set();const add=(id,q,vehicle=false)=>{if(!q||!Number.isFinite(q.x+q.z)||seen.has(id))return;seen.add(id);const old=history.get(id),elapsed=old?Math.max(.125,(now-old.at)/1000):1,vx=vehicle&&Number.isFinite(q.vx)?q.vx:old?clamp((q.x-old.x)/elapsed,-12,12):0,vz=vehicle&&Number.isFinite(q.vz)?q.vz:old?clamp((q.z-old.z)/elapsed,-12,12):0;history.set(id,{x:q.x,z:q.z,at:now});next.push({...q,vx,vz,speed:Math.hypot(vx,vz),vehicle});};if(o.foot&&o.actor)add('local',{...o.actor,protected:!!o.protected});else if(veh?.active&&!veh.vehicleAbsent)add('local',{...veh,protected:!!o.protected,horn:o.horn,headlights:o.headlights},true);for(const q of o.peers||[])if(q.walking&&!q.interior)add(q.id||'peer:'+next.length,q);for(const v of o.vehicles||[])if(!v.walking&&!v.vehicleAbsent)add(v.id||'vehicle:'+next.length,v,true);for(const id of history.keys())if(!seen.has(id))history.delete(id);stimuli=next;}
+  alarms.clear();for(const a of animals.values())if(a.leader||herdSpecies.has(a.kind)){const key=a.leader||a.id;alarms.set(key,Math.max(alarms.get(key)||0,a.stress||0));}
+  for(const a of animals.values()){
+   if(a.ragdoll){for(let left=dt;left>.0001;left-=.02)stepPlayerRagdoll(a.ragdoll,Math.min(.02,left),(x,z,y)=>({h:env.ready(x,z)?(env.ragdollGround?.(x,z,y)??env.ground(x,z)):a.y}),ragContact);const root=a.ragdoll.points[0];a.x=root.x;a.y=env.ground(root.x,root.z);a.z=root.z;if(a.ragdoll.age>12){a.ragdoll=null;a.mode='rest';a.restUntil=now+12000;}continue;}
+   const d=Math.hypot(a.x-eye.x,a.z-eye.z),cadence=d<45?.12:d<120?.23:.42;
+   a.decisionElapsed=(a.decisionElapsed||0)+dt;
+   if(a.decisionElapsed>=cadence||a.targetSpeed===undefined||a.markAlarmUntil>now&&a.mode!=='flee'){
+    const elapsed=Math.max(.12,a.decisionElapsed);a.decisionElapsed=0;wildlifeIntent(a,now,elapsed,stimuli,animals.get(a.leader),alarms.get(a.leader||a.id)||0,o.night||0);
+   }
+   const turnRate=a.mode==='flee'?3.1:a.mode==='attack'?2.4:1.55;a.yaw+=clamp(angleDelta(a.yaw,a.desiredYaw??a.yaw),-dt*turnRate,dt*turnRate);
+   a.speed=approach(a.speed||0,a.targetSpeed||0,1-Math.exp(-dt*(a.mode==='flee'?5:2.6)));
+   if(a.speed<=.025){a.speed=0;a.moveElapsed=0;continue;}const elapsed=clamp((a.moveElapsed||0)+dt,0,.12);a.moveElapsed=elapsed;const interval=d<35?.033:d<100?.066:.10;if(elapsed<interval)continue;a.moveElapsed=0;const x=a.x+Math.sin(a.yaw)*a.speed*elapsed,z=a.z+Math.cos(a.yaw)*a.speed*elapsed;if(!env.ready(x,z)){a.speed=0;continue;}const y=env.ground(x,z),road=env.road(x,z);
+   // A fleeing animal may cross an ordinary road. Never traverse a bridge, wall or unloaded cell.
+   if(!env.blocked(x,z)&&!env.water(x,z)&&Number.isFinite(y)&&Math.abs(y-a.y)<.65&&(road>1.5||['flee','attack','alert','social'].includes(a.mode)&&env.crossable?.(x,z))){a.x=x;a.z=z;a.y=y;}else{a.desiredYaw=a.yaw+(Math.sin(a.phase||0)>0?1:-1)*1.2;a.wanderYaw=a.desiredYaw;a.speed*=.3;}
+  }
+  if(o.network?.connected&&now-lastPublish>200){lastPublish=now;o.network.publish(pack(o.test));}
+  return [...animals.values()];
+ }
+ function contacts(now,vehicle,network){for(const a of animals.values()){
+  if(now-(hits.get(a.id)??-Infinity)<(network?.connected?450:2500)||Math.hypot(a.x-vehicle.x,a.z-vehicle.z)>Math.max(vehicle.w,vehicle.l)*.75+5)continue;const geo=env.geo(a.x,a.z),hit=wildlifeContact(vehicle,{...a,...geo,alt:a.y},!!vehicle.test);if(!hit)continue;
+  if(hits.size>64)hits.clear();if(network?.connected){if(network.supported&&network.hit(a.id)!==false)hits.set(a.id,now);}else{hits.set(a.id,now);env.collision?.({...hit,material:'animal'});if(!hit.attack)impact(a.id,{vx:vehicle.vx*.6,vy:1.2,vz:vehicle.vz*.6});}
+ }}
+ return {update,ingest,impact,mark,contacts,clear,pack,animals,diagnostics:()=>({animals:animals.size,ragdolls:[...animals.values()].filter(a=>a.ragdoll||a.rag).length,remoteAge:remoteAt<0?null:lastTick-remoteAt})};
+}
