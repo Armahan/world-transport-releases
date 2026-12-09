@@ -1,0 +1,39 @@
+// The deadline is physical travel, not the camera frustum or the tile enqueue time.
+const finite=(v,f=0)=>Number.isFinite(v)?v:f;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function travelBounds(p,nw,se){
+ const d=(x,z)=>Math.hypot(Math.max(nw.x-x,0,x-se.x),Math.max(nw.z-z,0,z-se.z));
+ const near=d(p.x,p.z),speed=Math.max(0,finite(p.speed)),len=Math.hypot(finite(p.dx),finite(p.dz));
+ const dx=len>.05?p.dx/len:0,dz=len>.05?p.dz/len:0,lead=Math.min(p.air?6500:2400,Math.max(180,speed*(p.air?24:32)+180));
+ let corridor=near,eta=near/Math.max(3,speed);
+ if(len>.05&&speed>1){const steps=Math.max(1,Math.ceil(lead/100));for(let i=1;i<=steps;i++){const s=lead*i/steps,dist=d(p.x+dx*s,p.z+dz*s);if(dist<corridor)corridor=dist;if(dist<Math.max(75,Math.min(180,speed*2)))eta=Math.min(eta,s/Math.max(3,speed));}}
+ return {near,corridor,eta,lead};
+}
+export function localWorkRank(p,nw,se,{phase='decor',level=14,physical=false,inView=false}={}){
+ const q=travelBounds(p,nw,se),radius=p.localRadius??180,physicalPhase=['terrain','roads','airfield','buildings','seams','roadPreview'].includes(phase),detail=['cover','extra','architecture','vegetation','decor','roadPreview'].includes(phase);
+ const critical=level===14&&physicalPhase&&(physical||q.near<35||q.corridor<95&&q.eta<3);
+ let lane;
+ if(critical)lane=0;
+ else if(level===14&&(physicalPhase&&q.near<radius||detail&&q.near<=Math.min(radius,100)))lane=1;
+ else if(level===14&&(detail&&q.near<=radius||physicalPhase&&q.corridor<140&&q.eta<8))lane=2;
+ else if(level===14&&physicalPhase&&q.corridor<180)lane=3;
+ else if(level===14&&detail&&q.corridor<radius&&q.eta<5)lane=3;
+ else if(phase==='terrain'&&level<14)lane=4;
+ else if(level===14&&physicalPhase)lane=5;
+ else lane=6;
+ const distance=physicalPhase&&(lane===2||lane===3)?Math.min(q.near,q.eta*12+q.corridor):q.near,band=Math.floor(distance/24),tie=({terrain:0,seams:1,roadPreview:1,roads:2,airfield:2,buildings:3,cover:0,extra:2,architecture:3,vegetation:4,decor:4})[phase]??8;
+ return {...q,critical,lane,band,inView,score:lane*1e8+Math.min(1e6,band)*64+Math.min(23,distance%24)+tie+(inView?0:2)};
+}
+export function localSlice(base,rank,{blocked=false,mobile=false,impact=false}={}){
+ if(!rank||impact)return base;
+ if(rank.lane===0)return Math.max(base,blocked?(mobile?4:9):(mobile?3:6));
+ if(rank.lane<=2)return Math.max(base,mobile?2:4.5);
+ if(rank.lane===3)return Math.max(base,mobile?1.5:3);
+ return base;
+}
+export function localAdmission({level=14,rank,pending=0,terrainPending=0,totalCap=6,terrainCap=4,urgent=false,air=false}){
+ // At least two desktop / one mobile slot reserved for immediate/corridor data.
+ const reserve=totalCap<=4?1:2,important=level===14&&rank?.lane<=3,extra=urgent?1:0;
+ if(pending>=totalCap+extra||terrainPending>=terrainCap+extra)return false;
+ return important||air&&level<14&&pending<totalCap-reserve||pending<totalCap-reserve&&terrainPending<Math.max(1,terrainCap-1);
+}
