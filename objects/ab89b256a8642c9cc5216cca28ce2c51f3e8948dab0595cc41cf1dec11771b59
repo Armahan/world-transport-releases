@@ -1,0 +1,23 @@
+// Opportunistic raw tile cache. Separate database from explicit offline regions and saves.
+const NAME='wt-recent-geography-v1',MIB=1048576;
+export const CACHE_LIMITS=Object.freeze({bytes:128*MIB,entries:1024,item:8*MIB,concurrentWrites:4,vectorAge:86400000,demAge:7*86400000});
+export function geographyAge(url){if(typeof url!=='string')return 0;if(/^https:\/\/tiles\.openfreemap\.org\/planet\/latest\/\d+\/\d+\/\d+\.pbf$/.test(url))return CACHE_LIMITS.vectorAge;if(/^https:\/\/s3\.amazonaws\.com\/elevation-tiles-prod\/terrarium\/\d+\/\d+\/\d+\.png$/.test(url))return CACHE_LIMITS.demAge;return 0;}
+export function freshGeography(row,url,now=Date.now()){const age=geographyAge(url);return !!(age&&row?.blob?.size>0&&row.blob.size<=CACHE_LIMITS.item&&Number.isFinite(row.saved)&&row.saved<=now&&now-row.saved<age);}
+export function createRecentGeography({idb=globalThis.indexedDB,clock=()=>Date.now()}={}){
+ let opening=null,writes=0,disabled=false,hits=0,misses=0,stored=0,evicted=0,skipped=0;
+ function db(){if(disabled||!idb)return Promise.resolve(null);if(!opening)opening=new Promise(resolve=>{let r;try{r=idb.open(NAME,1)}catch{disabled=true;resolve(null);return;}r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('tiles',{keyPath:'url'}).createIndex('saved','saved');d.createObjectStore('meta')};r.onsuccess=()=>{const d=r.result;d.onversionchange=()=>{d.close();opening=null};if(disabled){d.close();resolve(null)}else resolve(d)};r.onerror=r.onblocked=()=>{disabled=true;resolve(null)}});return opening;}
+ async function lookup(url){const d=await db();if(!d)return null;return new Promise(resolve=>{try{const tx=d.transaction('tiles','readonly'),r=tx.objectStore('tiles').get(url);r.onsuccess=()=>resolve(r.result||null);r.onerror=tx.onabort=()=>resolve(null)}catch{resolve(null)}});}
+ async function read(url){if(!geographyAge(url))return null;let timer;try{const row=await Promise.race([lookup(url),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),180)})]);if(freshGeography(row,url,clock())){hits++;return row.blob;}misses++;return null;}catch{misses++;return null}finally{clearTimeout(timer)}}
+ async function write(url,blob){const d=await db();if(!d)return false;return new Promise(resolve=>{try{const tx=d.transaction(['tiles','meta'],'readwrite'),tiles=tx.objectStore('tiles'),meta=tx.objectStore('meta');let finished=false,removed=0;const done=ok=>{if(finished)return;finished=true;if(ok){stored++;evicted+=removed;}resolve(ok)};tx.oncomplete=()=>done(true);tx.onerror=tx.onabort=()=>done(false);
+  const old=tiles.get(url),totals=meta.get('totals');let waiting=2;
+  const apply=()=>{if(--waiting)return;const previous=old.result,t=totals.result||{bytes:0,entries:0};let bytes=Math.max(0,t.bytes-(previous?.size||0))+blob.size,entries=t.entries+(previous?0:1);
+   tiles.put({url,blob,size:blob.size,saved:clock()});
+   if(bytes<=CACHE_LIMITS.bytes&&entries<=CACHE_LIMITS.entries){meta.put({bytes,entries},'totals');return;}
+   const req=tiles.index('saved').openCursor();req.onsuccess=()=>{const c=req.result;if(!c||bytes<=CACHE_LIMITS.bytes&&entries<=CACHE_LIMITS.entries){meta.put({bytes,entries},'totals');return;}if(c.primaryKey!==url){bytes=Math.max(0,bytes-c.value.size);entries--;removed++;c.delete();}c.continue();};
+  };old.onsuccess=totals.onsuccess=apply;
+ }catch{resolve(false)}});}
+ function remember(url,blob){if(disabled||!idb||!geographyAge(url)||!blob?.size||blob.size>CACHE_LIMITS.item||writes>=CACHE_LIMITS.concurrentWrites){skipped++;return false;}writes++;let timer;Promise.race([db(),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),2000)})]).then(d=>d?write(url,blob):undefined).catch(()=>{}).finally(()=>{clearTimeout(timer);writes--});return true;}
+ async function persist(url,blob){if(disabled||!idb||!geographyAge(url)||!blob?.size||blob.size>CACHE_LIMITS.item)return false;let timer;try{return await Promise.race([write(url,blob),new Promise(resolve=>{timer=setTimeout(()=>resolve(false),5000)})]);}catch{return false;}finally{clearTimeout(timer);}}
+ return {read,remember,persist,diagnostics:()=>({hits,misses,stored,evicted,skipped,writes,disabled,limitBytes:CACHE_LIMITS.bytes})};
+}
+export const recentGeography=createRecentGeography();

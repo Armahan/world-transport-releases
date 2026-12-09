@@ -1,0 +1,69 @@
+// Mission-local geographic plan, metres, independent of current world origin.
+export const APPROACH=Object.freeze({1:[500,1000],2:[1000,3000],3:[3000,5000]});
+const LAT=110574,LON=111320,wrap=x=>((x+180)%360+360)%360-180,d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z),abort=s=>{if(s?.aborted)throw new DOMException('Préparation annulée','AbortError');};
+export function ghostProjection(o){const lngM=LON*Math.cos(o.lat*Math.PI/180);return {lngM,latM:LAT,geo:p=>({lat:o.lat-p.z/LAT,lon:wrap(o.lon+p.x/lngM)})};}
+export function ghostTile(lat,lon,z){const n=2**z,rad=Math.max(-85,Math.min(85,lat))*Math.PI/180;return {z,x:Math.floor((wrap(lon)+180)/360*n),y:Math.max(0,Math.min(n-1,Math.floor((1-Math.asinh(Math.tan(rad))/Math.PI)/2*n)))};}
+export const tileKey=t=>t.z+'/'+t.x+'/'+t.y;
+export function ghostSearchTiles(o,range){const p=ghostProjection(o),a=p.geo({x:-range,z:-range}),b=p.geo({x:range,z:range}),lo=ghostTile(a.lat,a.lon,14),hi=ghostTile(b.lat,b.lon,14),n=2**14,dx=(hi.x-lo.x+n)%n,out=[];for(let i=0;i<=dx;i++)for(let y=lo.y;y<=hi.y;y++){out.push({z:14,x:(lo.x+i)%n,y});if(out.length>100)throw Error('Zone de compilation trop étendue.');}return out;}
+const allowed=r=>!['path','footway','cycleway','pedestrian','steps','motorway','trunk'].includes(r.kind)&&!['private','no','customers'].includes(String(r.access||'').toLowerCase())&&!/parking_aisle|driveway/.test(r.service||'');
+export function ghostRoadGraph(roads,limit=6200){const nodes=[],keys=new Map(),edges=new Set();function node(p,layer){const k=Math.round(p.x/2)+','+Math.round(p.z/2)+','+layer;let i=keys.get(k);if(i!==undefined)return nodes[i];if(nodes.length>=180000)throw Error('Réseau trop dense.');i=nodes.length;const q={id:i,x:p.x,z:p.z,reverse:[],surface:false};keys.set(k,i);nodes.push(q);return q;}function link(a,b){if(a===b)return;const k=a.id+':'+b.id,metres=d(a,b);if(edges.has(k)||metres<.1)return;edges.add(k);b.reverse.push({id:a.id,metres});}
+ for(const r of roads){if(!allowed(r)||!Array.isArray(r.points))continue;const layer=Number(r.layer)||(r.bridge?1:r.tunnel?-1:0),surface=!r.bridge&&!r.tunnel&&!layer;for(let i=1;i<r.points.length;i++){const a=r.points[i-1],b=r.points[i];if(!finite(a)||!finite(b))continue;const len=d(a,b);if(len<.1||len>20000)continue;const count=Math.ceil(len/40);let prev=null;for(let j=0;j<=count;j++){const t=j/count,p={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};if(Math.abs(p.x)>limit||Math.abs(p.z)>limit){prev=null;continue;}const q=node(p,layer);q.surface||=surface;if(prev){if(r.oneway!==-1)link(prev,q);if(r.oneway===-1||r.oneway!==1&&!r.roundabout)link(q,prev);}prev=q;}}}return nodes;}
+class Heap{constructor(){this.a=[];}push(v){const a=this.a;let i=a.length;a.push(v);while(i){const p=(i-1)>>1;if(a[p][0]<=v[0])break;a[i]=a[p];i=p;}a[i]=v;}pop(){const a=this.a;if(!a.length)return null;const top=a[0],v=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let c=i*2+1;if(c+1<a.length&&a[c+1][0]<a[c][0])c++;if(a[c][0]>=v[0])break;a[i]=a[c];i=c;}a[i]=v;}return top;}}
+export function ghostApproachRoute(roads,approach,radius=150,sites=null){const band=APPROACH[approach];if(!band)throw Error('Distance d’approche invalide.');const [min,max]=band,nodes=ghostRoadGraph(roads,max+Math.max(800,radius+350)),preferred=(min+max)/2,siteDistance=n=>sites?.length?sites.reduce((best,p)=>Math.min(best,d(n,p)),Infinity):Math.hypot(n.x,n.z);const targets=nodes.filter(n=>n.surface&&n.reverse.length&&Math.hypot(n.x,n.z)<=Math.min(800,Math.max(250,radius+320))).filter(n=>siteDistance(n)<=Math.max(350,radius+320)).map(n=>({n,offset:siteDistance(n)})).sort((a,b)=>a.offset-b.offset||a.n.x-b.n.x||a.n.z-b.n.z).map(q=>q.n);
+ if(!targets.length)throw Error('Aucun accès routier réel près du territoire sélectionné.');
+ for(const target of targets.slice(0,8)){const dist=new Float64Array(nodes.length).fill(Infinity),next=new Int32Array(nodes.length).fill(-1),heap=new Heap();dist[target.id]=0;heap.push([0,target.id]);let best=null;while(heap.a.length){const [cost,id]=heap.pop();if(cost!==dist[id]||cost>max)continue;const n=nodes[id];if(cost>=min&&n.surface&&d(n,target)>=min*.4){const score=Math.abs(cost-preferred)+Math.max(0,min*.7-d(n,target))*.4;if(!best||score<best.score)best={id,score,cost};}for(const e of n.reverse){const c=cost+e.metres;if(c<=max&&c<dist[e.id]){dist[e.id]=c;next[e.id]=id;heap.push([c,e.id]);}}}
+ if(best){const points=[];let id=best.id;for(let i=0;i<=nodes.length&&id>=0;i++){const n=nodes[id];points.push({x:n.x,z:n.z});if(id===target.id)break;id=next[id];}if(points.length>1&&id===target.id)return {points,metres:best.cost,arrivalOffset:Math.hypot(target.x,target.z),heading:Math.atan2(points[1].x-points[0].x,points[1].z-points[0].z)};}}
+ throw Error('Aucun itinéraire routier continu dans cette plage. Essayez une autre distance ou mission.');}
+export function ghostCoverage(o,route,radius=150){
+ const p=ghostProjection(o),map=new Map(),n=2**14;
+ function cover(q,buffer){const a=p.geo({x:q.x-buffer,z:q.z-buffer}),b=p.geo({x:q.x+buffer,z:q.z+buffer}),lo=ghostTile(a.lat,a.lon,14),hi=ghostTile(b.lat,b.lon,14),dx=(hi.x-lo.x+n)%n;for(let i=0;i<=dx;i++)for(let y=lo.y;y<=hi.y;y++){const t={z:14,x:(lo.x+i)%n,y};map.set(tileKey(t),t);if(map.size>60)throw Error('Couverture de mission trop étendue.');}}
+ for(const q of route.points)cover(q,350);cover({x:0,z:0},Math.max(350,radius+160));
+ for(const t of [...map.values()])for(const z of [12,10]){const n=2**(t.z-z),q={z,x:Math.floor(t.x/n),y:Math.floor(t.y/n)};map.set(tileKey(q),q);}
+ if(map.size>60)throw Error('Couverture LOD trop étendue.');return [...map.values()].sort((a,b)=>b.z-a.z||a.x-b.x||a.y-b.y);
+}
+export const vectorURL=t=>'https://tiles.openfreemap.org/planet/latest/'+tileKey(t)+'.pbf',demURL=t=>'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/'+tileKey(t)+'.png';
+export async function boundedMap(items,limit,fn,signal){let cursor=0,failed=false;const out=new Array(items.length);await Promise.all(Array.from({length:Math.min(limit,items.length)},async()=>{try{while(!failed&&cursor<items.length){abort(signal);const i=cursor++;out[i]=await fn(items[i],i);}}catch(e){failed=true;throw e;}}));abort(signal);return out;}
+
+const segmentDistance=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p.x-a.x-t*dx,p.z-a.z-t*dz);};
+function lineDistance(p,rows){let min=Infinity;for(const row of rows)for(let i=1;i<(row.points||[]).length;i++)min=Math.min(min,segmentDistance(p,row.points[i-1],row.points[i]));return min;}
+function insideRing(p,ring){let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a.z>p.z)!==(b.z>p.z)&&p.x<(b.x-a.x)*(p.z-a.z)/(b.z-a.z)+a.x)inside=!inside;}return inside;}
+function inside(p,shape){return (shape.rings||[]).reduce((v,r)=>v!==insideRing(p,r),false);}
+function polygonDistance(p,rows){let min=Infinity;for(const row of rows){if(inside(p,row))return 0;for(const ring of row.rings||[])for(let i=0;i<ring.length;i++)min=Math.min(min,segmentDistance(p,ring[i],ring[(i+1)%ring.length]));}return min;}
+const tagsOf=q=>[q.kind,q.category,q.tags?.natural,q.tags?.landuse].join(' ').toLowerCase();
+export function ghostHabitatCandidates(mission,radius,rows,height=()=>NaN){
+ const habitat=mission.habitat;if(!habitat)return [{x:0,z:0}];
+ const gather=k=>rows.flatMap(r=>r[k]||[]);
+ const roads=gather('roads').filter(q=>allowed(q)&&!q.bridge&&!q.tunnel&&!Number(q.layer)),rail=gather('railways').filter(q=>!q.bridge&&!q.tunnel&&!Number(q.layer)),water=gather('water'),streams=gather('waterways'),buildings=gather('buildings'),land=gather('land'),forest=land.filter(q=>/\b(wood|forest|trees)\b/.test(tagsOf(q))),desert=land.filter(q=>/\b(sand|desert|bare_rock|scree|scrub|shingle)\b/.test(tagsOf(q))),urban=land.filter(q=>/\b(residential|commercial|industrial|retail)\b/.test(tagsOf(q)));
+ const candidates=[{x:0,z:0}],step=Math.max(12,radius/8);for(let r=step;r<=radius+.01;r+=step)for(let i=0;i<24;i++){const a=i*Math.PI/12;candidates.push({x:Math.cos(a)*r,z:Math.sin(a)*r});}
+ // Include actual mapped road/rail points: a grid alone may miss narrow rights of way.
+ for(const row of habitat==='street'?roads:habitat==='rail'?rail:[]){for(let i=1;i<row.points.length;i++){const a=row.points[i-1],b=row.points[i],dx=b.x-a.x,dz=b.z-a.z;if(segmentDistance({x:0,z:0},a,b)>radius)continue;const t=Math.max(0,Math.min(1,-(a.x*dx+a.z*dz)/(dx*dx+dz*dz||1)));candidates.push({x:a.x+t*dx,z:a.z+t*dz});}}
+ const valid=[];for(const p of candidates){if(Math.hypot(p.x,p.z)>radius+.01||buildings.some(q=>inside(p,q)))continue;const wet=water.some(q=>inside(p,q)),road=lineDistance(p,roads);if(wet)continue;
+ if(urban.some(q=>inside(p,q))&&buildings.filter(q=>polygonDistance(p,[q])<110).length>=8)continue;
+ let ok=false;switch(habitat){case 'street':ok=road< (mission.id==='hasshaku'?9:5);break;case 'rail':ok=lineDistance(p,rail)<2.4;break;case 'forest':ok=road>2&&forest.some(q=>inside(p,q));break;case 'bank':ok=Math.min(polygonDistance(p,water),lineDistance(p,streams))<=35;break;case 'desert':ok=road>3&&desert.some(q=>inside(p,q));break;case 'mountain':ok=height(p)>400;break;}
+ if(ok)valid.push(p);
+ }return valid.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z)||a.x-b.x||a.z-b.z);
+}
+export function ghostTerrainHeight(origin,tiles,p){const g=ghostProjection(origin).geo(p),n=2**14,tx=(wrap(g.lon)+180)/360*n,ty=(1-Math.asinh(Math.tan(g.lat*Math.PI/180))/Math.PI)/2*n,t=ghostTile(g.lat,g.lon,14),v=tiles.get(tileKey(t));if(!v?.n||!v.h)return NaN;const x=Math.max(0,Math.min(v.n-1,Math.floor((tx-t.x)*v.n))),y=Math.max(0,Math.min(v.n-1,Math.floor((ty-t.y)*v.n)));return v.h[y*v.n+x];}
+
+export async function compileGhostMap(mission,approach,{decode,decodeDEM,fetchTile,cache,signal,prepared,progress=()=>{}}){
+ const band=APPROACH[approach];if(!band||!mission||!Number.isFinite(mission.lat)||!Number.isFinite(mission.lon)||Math.abs(mission.lat)>84)throw Error('Mission géographique invalide.');
+ const origin={lat:mission.lat,lon:mission.lon},radius=Math.max(50,Math.min(1500,mission.radius||150)),key=[2,mission.id,origin.lat,origin.lon,radius,approach].join(':'),verified=new Set(),target=ghostSearchTiles(origin,radius+120),targetKeys=new Set(target.map(tileKey)),local=[],elevation=new Map();
+ async function fetchVerified(url,kind){abort(signal);const data=await fetchTile(url,signal,kind);abort(signal);if(!(data?.size||data?.byteLength))throw Error('Tuile vide : '+url);verified.add(url);return data;}
+ async function readVector(t){return decode(await fetchVerified(vectorURL(t),'buffer'),t,origin,signal);}
+ let done=0;progress('Validation du territoire réel',0,target.length);
+ await boundedMap(target,3,async(t,i)=>{local[i]=await readVector(t);progress('Validation du territoire réel',++done,target.length);},signal);
+ if(mission.habitat==='mountain'){if(!decodeDEM)throw Error('Décodeur de relief indisponible.');await boundedMap(target,3,async t=>{elevation.set(tileKey(t),await decodeDEM(await fetchVerified(demURL(t),'blob'),signal));},signal);}
+ const sites=ghostHabitatCandidates(mission,radius,local,p=>ghostTerrainHeight(origin,elevation,p));
+ if(!sites.length)throw Error('Aucun habitat '+mission.habitat+' cartographié compatible dans la zone. Choisissez une autre mission.');
+ let m=prepared?{schema:2,key,mission:mission.id,approach,origin,radius,route:prepared.route,saved:Date.now()}:await cache?.read(key);abort(signal);
+ if(!m||m.schema!==2||m.key!==key||!Array.isArray(m.route?.points)||m.route.points.length<2||!m.route.points.every(finite)||!Number.isFinite(m.route.metres)||m.route.metres<band[0]-(prepared?1:0)||m.route.metres>band[1]+(prepared?1:0)){
+ if(prepared)throw Error('Itinéraire partagé invalide.');
+ const tiles=ghostSearchTiles(origin,band[1]+Math.max(800,radius+350)).filter(t=>!targetKeys.has(tileKey(t)));done=0;progress('Analyse du réseau routier réel',0,tiles.length);
+ const rows=await boundedMap(tiles,3,async t=>{const data=await readVector(t);progress('Analyse du réseau routier réel',++done,tiles.length);return data.roads||[];},signal);
+ m={schema:2,key,mission:mission.id,approach,origin,radius,route:ghostApproachRoute([...local.flatMap(r=>r.roads||[]),...rows.flat()],approach,radius,sites),saved:Date.now()};}
+ const arrival=m.route.points.at(-1),site=sites.reduce((best,p)=>d(arrival,p)<d(arrival,best)?p:best,sites[0]);
+ if(d(arrival,site)>Math.max(350,radius+320))throw Error('Le trajet ne dessert pas suffisamment l’habitat compatible.');
+ const coverage=ghostCoverage(origin,m.route,radius),resources=coverage.flatMap(t=>[{url:vectorURL(t),kind:'buffer'},{url:demURL(t),kind:'blob'}]),remaining=resources.filter(q=>!verified.has(q.url));done=resources.length-remaining.length;progress('Préchargement des tuiles et reliefs LOD',done,resources.length);
+ await boundedMap(remaining,3,async q=>{await fetchVerified(q.url,q.kind);progress('Préchargement des tuiles et reliefs LOD',++done,resources.length);},signal);
+ abort(signal);m.coverage=coverage;m.resources=resources.length;m.habitat={kind:mission.habitat||'unspecified',site,candidates:sites.length,source:'vector-dem'};if(!prepared)await cache?.write(key,m);progress('Carte préparée',1,1);return m;
+}
