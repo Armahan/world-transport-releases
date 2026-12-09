@@ -1,0 +1,37 @@
+// Local fictional radio network. Detection range is independent of communication range.
+export const FIELD_LINK_RANGE=650,FIELD_RELAY_RANGE=1100,FIELD_MAX_HOPS=23;
+const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
+export function linkDistance(a,b){return finite(a)&&finite(b)?Math.hypot(a.x-b.x,a.z-b.z):Infinity;}
+export function fieldLink(hub,target,relays=[],distance=linkDistance,blocked=()=>false){
+ if(!hub||!target)return {connected:false,hops:0,via:[],distance:null};
+ const nodes=relays.filter(r=>r&&r.id!==target.id&&r.on!==false&&(r.battery??100)>0).slice(0,24),seen=new Set(),queue=[{node:hub,via:[],distance:0}];
+ while(queue.length){const q=queue.shift(),range=q.via.length?FIELD_RELAY_RANGE:FIELD_LINK_RANGE;
+ const can=(b)=>{const d=distance(q.node,b);return Number.isFinite(d)&&d<=range*(blocked(q.node,b)?.55:1)?d:null;};
+ const d=can(target);if(d!==null)return {connected:true,hops:q.via.length,via:q.via,distance:q.distance+d,latencyMs:Math.round((q.distance+d)*.35+q.via.length*240)};
+ if(q.via.length>=FIELD_MAX_HOPS)continue;
+ for(const r of nodes){if(seen.has(r.id))continue;const d=can(r);if(d===null)continue;seen.add(r.id);queue.push({node:r,via:[...q.via,r.id],distance:q.distance+d});}
+ }return {connected:false,hops:0,via:[],distance:null};
+}
+export function createFieldTelemetry(limit=240,maxDevices=24){
+ const rows=new Map();
+ function append(id,row,connected){if(typeof id!=='string'||!Number.isFinite(row?.at))return;let a=rows.get(id);if(!a){if(rows.size>=maxDevices)rows.delete(rows.keys().next().value);rows.set(id,a=[]);}if(a.some(q=>q.id===row.id))return;a.push({...row,received:connected?(Number.isFinite(row.received)?row.received:row.at):null});if(a.length>limit)a.shift();}
+ function sync(id,at,latency=0){const a=rows.get(id)||[];let n=0;for(const r of a)if(r.received===null&&at-r.at>=latency){r.received=at;n++;}return n;}
+ return {append,sync,visible:id=>(rows.get(id)||[]).filter(r=>r.received!==null),pending:id=>(rows.get(id)||[]).filter(r=>r.received===null).length,entries:()=>[...rows],clear:()=>rows.clear(),restore(entries){rows.clear();for(const [id,a] of (Array.isArray(entries)?entries:[]).slice(-maxDevices))if(typeof id==='string'&&Array.isArray(a))rows.set(id,a.filter(r=>Number.isFinite(r?.at)).slice(-limit).map(r=>({...r,received:r.received===null?null:Number.isFinite(r.received)?r.received:r.at})));}};
+}
+export const channelFamily=c=>({emf:'electrical',magnetic:'electrical',radio:'radio',temperature:'thermal',pressure:'environment',vibration:'mechanical',motion:'mechanical',proximity:'mechanical',audio:'acoustic',video:'visual',optical:'visual',spectral:'spectral'}[c]||c);
+function observationDistance(a,b){if(a.test===true&&b.test===true)return linkDistance(a,b);if(a.geo&&b.geo&&[a.geo.lat,a.geo.lon,b.geo.lat,b.geo.lon].every(Number.isFinite))return Math.hypot((a.geo.lat-b.geo.lat)*110574,((a.geo.lon-b.geo.lon+540)%360-180)*111320*Math.cos((a.geo.lat+b.geo.lat)*Math.PI/360));return linkDistance(a,b);}
+export function correlateObservations(rows,selected,window=5000){
+ if(!selected||!Number.isFinite(selected.at))return [];
+ const candidates=rows.filter(r=>r.id!==selected.id&&r.source&&r.source!==selected.source&&Math.abs(r.at-selected.at)<=window&&observationDistance(r,selected)<=Math.min(90,(r.range||20)+(selected.range||20))&&channelFamily(r.channel)!==channelFamily(selected.channel));
+ return candidates.sort((a,b)=>Math.abs(a.at-selected.at)-Math.abs(b.at-selected.at)).slice(0,12);
+}
+
+// Team telemetry is observational data only. It never authenticates a mission proof.
+export function cleanFieldObservation(raw,device,at,now){
+ if(!raw||!device||!at||typeof raw.id!=='string'||raw.id.length>160||!raw.id.startsWith(device.id+':')||!Number.isFinite(raw.at)||raw.at<now-180000||raw.at>now+10000||!Number.isFinite(raw.strength)||raw.strength<0||raw.strength>1||typeof raw.value!=='string'||raw.value.length>96)return null;
+ return {id:raw.id,source:device.id,at:raw.at,received:now,label:device.label,channel:device.channel,range:device.range,value:raw.value.replace(/[\u0000-\u001f]/g,''),strength:raw.strength,active:raw.active===true,geo:{lat:at.lat,lon:at.lon},test:at.test===true,...(Number.isFinite(at.x+at.z)?{x:at.x,z:at.z}:{})};
+}
+
+// Display physical units where the instrument produces a numeric value; binary/symbolic readings remain relative.
+export function physicalHistory(rows){const rx=/^\s*(-?\d+(?:\.\d+)?)\s*(mG|µT|°C|hPa|mm\/s)(?:\s|$)/,samples=[];let unit=null;for(const row of rows){const match=String(row.value||'').match(rx);if(!match||!Number.isFinite(row.at))continue;if(unit!==null&&unit!==match[2])return null;unit=match[2];samples.push({at:row.at,value:Number(match[1])});}if(samples.length<2)return null;let min=Math.min(...samples.map(x=>x.value)),max=Math.max(...samples.map(x=>x.value));if(max-min<.01){min-=.5;max+=.5;}return {unit,min,max,samples};}
+export function summarizeActiveObservations(rows){const groups=new Map(),out=[];for(const row of rows.slice().sort((a,b)=>a.at-b.at)){if(!row.active||!row.source)continue;const last=groups.get(row.source);if(last&&row.at-last.end<=1600&&Math.abs(row.strength-last.strength)<.22){last.end=row.at;if(row.strength>last.strength){last.strength=row.strength;last.value=row.value;}continue;}const e={...row,end:row.at};groups.set(row.source,e);out.push(e);}return out.sort((a,b)=>b.at-a.at).slice(0,180);}
