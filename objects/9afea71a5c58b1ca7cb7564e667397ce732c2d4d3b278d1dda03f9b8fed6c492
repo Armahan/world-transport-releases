@@ -1,0 +1,44 @@
+// Opt-in active-work budget, not an OS power meter. No physics or saved graphics mutation.
+const modes=new Set(['standard','eco','vlog']);
+export const normalizeEnergyMode=value=>modes.has(value)?value:'standard';
+export const effectiveFrameCap=(mode,saved)=>normalizeEnergyMode(mode)==='standard'?(Number(saved)||0):Math.min(30,Number(saved)>0?Number(saved):30);
+export const ENERGY_GOALS=Object.freeze({cpuMs:15,gpuMs:18,frameP95Ms:35,frameP99Ms:45,drawCalls:500,triangles:1500000});
+const percentile=(a,p)=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.ceil(b.length*p)-1)]};
+const valid=(v,min=0)=>Number.isFinite(v)&&v>=min;
+export function createFramePacer(){
+ let cap=null,due=-Infinity,last=-Infinity,skipped=0,accepted=0;
+ return {accept(now,fps){if(!Number.isFinite(now))return false;fps=Math.max(0,Number(fps)||0);if(cap!==fps||now<last){cap=fps;due=now;last=-Infinity;}const interval=fps?1000/fps:0;if(fps&&(now+.8<due||now-last<interval*.5-.1))return false;if(interval){const missed=Math.max(0,Math.floor((now-due+.8)/interval));skipped+=missed;due+=interval*(missed+1);if(due<=now)due=now+interval;}else due=now;last=now;accepted++;return true;},reset(){cap=null;due=last=-Infinity;skipped=accepted=0;},snapshot:()=>({cap,accepted,missedSlots:skipped})};
+}
+export function createEnergyBudget({windowMs=4000,minFrames=45,maxSamples=480}={}){
+ let mode='standard',level=0,over=0,calm=0,start=null,lastGpu=-Infinity,stats=null,decisions=0,reason='inactive',samples=[],lastTime=-Infinity,activeMs=0,sessionStart=null,lastSampleAt=null,sampling=false;
+ function reset(next=mode){mode=normalizeEnergyMode(next);level=mode==='vlog'?2:mode==='eco'?1:0;over=calm=decisions=0;start=sessionStart=lastSampleAt=null;lastGpu=lastTime=-Infinity;sampling=false;activeMs=0;stats=null;samples=[];reason=mode==='standard'?'inactive':'initial';}
+ function suspend(){samples=[];start=null;lastGpu=-Infinity;lastTime=-Infinity;over=calm=0;sampling=false;}
+ function policy(){const active=mode!=='standard';return {mode,active,level,cpuTarget:15,gpuTarget:18,auxiliaryMs:active?[null,3,2,1.35,.9][level]:null,visualErrorPx:active?[.85,.95,1.05,1.2,1.35][level]:.85,secondaryScale:active?[1,1.12,1.28,1.5,1.75][level]:1,staticShadowMs:active?[150,170,190,220,250][level]:150,reason};}
+ return {configure(next){next=normalizeEnergyMode(next);if(next!==mode)reset(next);return policy()},reset(){reset()},suspend,observe(now,{cpuMs,gpuMs,frameMs,externalMs=0,targetFPS=30}={}){
+  if(mode==='standard'||!valid(now)||!valid(cpuMs)||!valid(frameMs,.001)||frameMs>2500)return policy();
+  if(now<lastTime||now-lastTime>3000)suspend();if(Number.isFinite(lastTime))activeMs+=Math.min(250,now-lastTime);lastTime=lastSampleAt=now;sampling=true;sessionStart??=now;start??=now;
+  const gpu=valid(gpuMs,.001)?gpuMs:null;if(gpu!==null)lastGpu=now;
+  samples.push({cpu:cpuMs,work:cpuMs+(valid(externalMs)?externalMs:0),gpu,frame:frameMs});if(samples.length>maxSamples)samples.shift();
+  if(now-start<windowMs||samples.length<minFrames)return policy();
+  const cpu=samples.map(v=>v.cpu),work=samples.map(v=>v.work),gpus=samples.map(v=>v.gpu).filter(v=>v!==null),frames=samples.map(v=>v.frame),mean=a=>a.length?a.reduce((n,v)=>n+v,0)/a.length:null;
+  const gpuKnown=gpus.length>=4&&now-lastGpu<=2000;
+  stats={count:samples.length,windowMs:now-start,cpuMean:mean(cpu),cpuP95:percentile(cpu,.95),workMean:mean(work),workP95:percentile(work,.95),gpuMean:gpuKnown?mean(gpus):null,gpuP95:gpuKnown?percentile(gpus,.95):null,gpuSamples:gpus.length,frameP95:percentile(frames,.95),frameP99:percentile(frames,.99),over50:frames.filter(v=>v>50).length,over100:frames.filter(v=>v>100).length};
+  const cpuHigh=stats.workMean>15.5||stats.workP95>19,gpuHigh=gpuKnown&&(stats.gpuMean>18.5||stats.gpuP95>22),interval=1000/Math.max(1,Math.min(30,Number(targetFPS)||30)),frameHigh=stats.frameP95>Math.max(38,interval*1.14)||stats.frameP99>Math.max(50,interval*1.5);
+  if(cpuHigh||gpuHigh||frameHigh){over++;calm=0;reason=[cpuHigh?'CPU':'',gpuHigh?'GPU':'',frameHigh?'cadence':''].filter(Boolean).join('+');if(over>=2&&level<4){level++;decisions++;over=0;}}
+  else if(stats.workMean<13.5&&stats.workP95<16&&(!gpuKnown||stats.gpuMean<16&&stats.gpuP95<19)&&stats.frameP95<=Math.max(35,interval*1.05)&&stats.frameP99<=Math.max(42,interval*1.26)){calm++;over=0;reason=gpuKnown?'headroom':'headroom-gpu-unknown';}
+  else {over=0;calm=0;reason='deadband';}
+  // A quiet window never raises quality or optional workload. Only explicit reset/mode switch restores it.
+  samples=[];start=now;return policy();
+ },policy,snapshot:()=>({...policy(),goals:{...ENERGY_GOALS},windows:{over,calm,decisions},latest:stats?{...stats}:null,activeMs,sampling,wallMs:sessionStart===null||lastSampleAt===null?null:lastSampleAt-sessionStart,gpuAvailable:!!stats&&stats.gpuMean!==null})};
+}
+// Keep optically enlarged objects and all near geometry at their original policy.
+export function energyVisualThresholds(row,policy,{depth,pixels,protectedView=false}={}){
+ if(!policy?.active||protectedView||!Number.isFinite(depth)||depth<65||!Number.isFinite(pixels)||pixels>100)return {hide:row.hide,medium:row.medium,low:row.low,error:.85,material:8};
+ const factor=1+(policy.visualErrorPx-.85)*.65;
+ return {hide:row.hide,medium:row.medium*factor,low:row.low*factor,error:policy.visualErrorPx,material:8};
+}
+
+// Aircraft/boat foreground and safety lanes override the extra energy reserve.
+const protectedPhases=new Set(['terrain','roads','airfield','cover','coverFinish','buildings']);
+export function protectEnergyStream(position,job){return !!(position.energyReserve&&(position.air||position.marine)&&(protectedPhases.has(job.phase)||job.proximity?.critical||job.proximity?.inView||job.proximity?.lane<=3));}
+export function optionalOffscreenStream(ready){return ready.length>0&&ready.every(j=>j.proximity?.lane===4&&!j.proximity?.inView);}

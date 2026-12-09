@@ -1,0 +1,25 @@
+// Optional work only. Simulation, collisions, network and direct input never use admission.
+export function createAuxiliaryScheduler({clock=()=>performance.now(),maxTasks=24}={}){
+ const tasks=new Map();let start=0,target=33.33,pressure=false,frameCPU=0,externalMs=0,frames=0,optionalMs=null;
+ return {
+  begin(ms,impact=false,activeBudget=null){optionalMs=Number.isFinite(activeBudget)&&activeBudget>0?activeBudget:null;start=clock();target=Math.max(8,Math.min(50,ms||33.33));pressure=impact;externalMs=0;frames++;},
+  finish(){frameCPU=Math.max(0,clock()-start);},
+  externalRoom(max){if(!frames||clock()-start>100)return max;return Math.max(.18,Math.min(max,target*.88-frameCPU-externalMs,optionalMs===null?Infinity:Math.max(.18,optionalMs-externalMs)));},
+  recordExternal(ms){if(Number.isFinite(ms)&&ms>0)externalMs+=ms;},
+  workSnapshot(){return {frameCPU,externalMs,target,pressure,optionalMs};},
+  admit(key,now,{interval=0,maxDelay=interval*2,urgent=false,signature=null}={}){
+   let t=tasks.get(key);if(!t){if(tasks.size>=maxTasks)return true;t={at:-Infinity,signature:null,run:0,skip:0};tasks.set(key,t);}
+   const age=now-t.at,changed=signature!==t.signature;
+   if(urgent||changed||age<0||age>=Math.max(interval,maxDelay)||age>=interval&&!pressure&&clock()-start<Math.min(target*.72,optionalMs===null?Infinity:12+optionalMs)){t.at=now;t.signature=signature;t.run++;return true;}
+   t.skip++;return false;
+  },
+  room(max=1.5){if(!frames||clock()-start>100)return max;return Math.max(.18,Math.min(max,(target*.75-(clock()-start))*.25,optionalMs===null?Infinity:optionalMs*.4));},
+  reset(){tasks.clear();frameCPU=externalMs=frames=0;optionalMs=null;},snapshot(){return Object.fromEntries([...tasks].map(([k,v])=>[k,{run:v.run,skip:v.skip}]));}
+ };
+}
+export function nearestWithin(rows,x,z,radius,point=v=>v){let best=null,d2=radius*radius;for(const row of rows||[]){const p=point(row);if(!p)continue;const q=(p.x-x)**2+(p.z-z)**2;if(q<d2){d2=q;best=row;}}return best===null?null:{row:best,d:Math.sqrt(d2)};}
+// Immutable seat coordinates only. Occupation and pose remain live at selection.
+export function createSeatGrid(cell=2){const caches=new WeakMap();return {near(rows,x,z,radius,inclusive=false){if(!Array.isArray(rows))return [];let grid=caches.get(rows);if(!grid||grid.length!==rows.length){const bins=new Map();for(let i=0;i<rows.length;i++){const p=rows[i];if(!p)continue;const key=Math.floor(p[0]/cell)+','+Math.floor(p[2]/cell);let bin=bins.get(key);if(!bin)bins.set(key,bin=[]);bin.push(i);}grid={length:rows.length,bins};caches.set(rows,grid);}const found=[],r2=radius*radius;for(let i=Math.floor((x-radius)/cell);i<=Math.floor((x+radius)/cell);i++)for(let j=Math.floor((z-radius)/cell);j<=Math.floor((z+radius)/cell);j++)for(const id of grid.bins.get(i+','+j)||[]){const p=rows[id];const d2=(p[0]-x)**2+(p[2]-z)**2;if(d2<r2||inclusive&&d2===r2)found.push(id);}return found.sort((a,b)=>a-b);},invalidate(rows){caches.delete(rows);}};}
+
+// Shared by the render frame and streaming's independent RAF. Physical lanes retain their reserved budget.
+export const auxiliaryWork=createAuxiliaryScheduler();
