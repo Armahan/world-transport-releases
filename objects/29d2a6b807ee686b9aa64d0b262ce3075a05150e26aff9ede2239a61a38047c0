@@ -1,0 +1,11 @@
+import {MeshoptSimplifier} from './meshopt-simplifier-v025.js';
+self.onmessage=async({data:d})=>{try{
+ if(!MeshoptSimplifier.supported)throw Error('WASM indisponible');await MeshoptSimplifier.ready;
+ const {positions,indices,attributes,weights}=d,stride=weights.length,rows=[];
+ for(const [ratio,error] of [[.5,.025],[.2,.06],[.1,.12]]){
+  const target=Math.max(3,Math.floor(indices.length/3*ratio)*3);
+  const [ix,err]=stride?MeshoptSimplifier.simplifyWithAttributes(indices,positions,3,attributes,stride,weights,null,target,error,['LockBorder','ErrorAbsolute']):MeshoptSimplifier.simplify(indices,positions,3,target,error,['LockBorder','ErrorAbsolute']);
+  rows.push(ix.length>=3&&ix.length<indices.length*.85&&Number.isFinite(err)?{indices:ix,error:err}:null);
+ }
+ self.postMessage({id:d.id,rows},rows.filter(Boolean).map(r=>r.indices.buffer));
+ }catch(e){self.postMessage({id:d.id,error:String(e?.message||e)});}};

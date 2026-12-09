@@ -1,0 +1,26 @@
+// WebGL2 bounded PBO readbacks. Called while the source target is bound.
+// No renderer state changes apart from PIXEL_PACK_BUFFER binding, restored in finally.
+const readers=new Set();
+export function readbackDiagnostics(){let queued=0,completed=0,fallback=0,dropped=0;for(const r of readers){const s=r.snapshot();queued+=s.pending;completed+=s.completed;fallback+=s.fallback;dropped+=s.dropped;}return {queued,completed,fallback,dropped};}
+export function createPixelReadback(renderer,{capacity=2,maxAge=1000,clock=()=>performance.now()}={}){
+ const gl=renderer.getContext(),jobs=[];let disposed=false,failed=false,completed=0,fallback=0,dropped=0;
+ const capable=renderer.capabilities?.isWebGL2&&typeof gl.fenceSync==='function'&&typeof gl.getBufferSubData==='function';
+ const release=j=>{if(j.sync)gl.deleteSync(j.sync);if(j.pbo)gl.deleteBuffer(j.pbo);};
+ function cancel(){for(const j of jobs.splice(0)){release(j);dropped++;}}
+ function poll(){if(disposed)return;while(jobs.length){const j=jobs[0];if(gl.isContextLost()||clock()-j.at>maxAge){jobs.shift();release(j);dropped++;j.fail?.();continue;}
+  let status;try{status=gl.clientWaitSync(j.sync,0,0);}catch{status=gl.WAIT_FAILED;}
+  if(status===gl.TIMEOUT_EXPIRED)break;
+  jobs.shift();let ok=false;
+  try{if(status!==gl.WAIT_FAILED){const prior=gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);try{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,j.pbo);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,j.pixels);ok=true;}finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,prior);}}}catch{failed=true;}finally{release(j);}
+  if(ok){completed++;j.done(j.pixels);}else{dropped++;failed=true;j.fail?.();}
+ }}
+ const api={get pending(){return jobs.length;},get full(){return jobs.length>=capacity;},poll,cancel,submit(target,w,h,pixels,done,fail){
+  if(disposed||jobs.length>=capacity)return false;
+  if(!capable||failed){renderer.readRenderTargetPixels(target,0,0,w,h,pixels);fallback++;done(pixels);return true;}
+  let pbo=null,sync=null;
+  try{if(renderer.getRenderTarget()!==target)throw Error('Target not bound');const prior=gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);try{pbo=gl.createBuffer();if(!pbo)throw Error('PBO');gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pbo);gl.bufferData(gl.PIXEL_PACK_BUFFER,pixels.byteLength,gl.STREAM_READ);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,0);sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);if(!sync)throw Error('Fence');gl.flush();}finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,prior);}
+   jobs.push({pbo,sync,pixels,done,fail,at:clock()});return true;
+  }catch{if(sync)gl.deleteSync(sync);if(pbo)gl.deleteBuffer(pbo);failed=true;renderer.readRenderTargetPixels(target,0,0,w,h,pixels);fallback++;done(pixels);return true;}
+ },dispose(){if(disposed)return;disposed=true;cancel();readers.delete(api);},snapshot(){return {pending:jobs.length,completed,fallback,dropped};}};
+ readers.add(api);return api;
+}
