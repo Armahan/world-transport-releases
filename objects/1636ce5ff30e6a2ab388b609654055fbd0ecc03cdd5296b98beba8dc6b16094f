@@ -1,0 +1,73 @@
+// Per-camera visual LOD for explicitly enrolled, non-gameplay scenery.
+// No mutation of instance indices, collisions, source geometries or saved graphics.
+const registry=new Set(),variants=new WeakMap();
+export function projectedPixels(worldSize,depth,projectionY,height,orthographic=false){
+ if(![worldSize,depth,projectionY,height].every(Number.isFinite)||worldSize<0||height<=0)return Infinity;
+ return worldSize*Math.abs(projectionY)*height*.5/(orthographic?1:Math.max(.01,depth));
+}
+export function selectVisualTier(pixels,previous=0,{hide=.65,medium=14,low=5}={}){
+ if(!Number.isFinite(pixels))return 0;
+ const edges=[medium,low,hide];let tier=0;
+ for(let i=0;i<edges.length;i++){if(edges[i]>0&&pixels<edges[i]*(previous>i?1.18:.82))tier=i+1;else break;}
+ return tier;
+}
+export function registerVisualBatch(mesh,{size,hide=.65,medium=14,low=5,geometries=null}={}){
+ if(!mesh?.isInstancedMesh||!Number.isFinite(size)||size<=0)return;
+ const e={mesh,size,hide,medium,low,geometries,tiers:new WeakMap()};registry.add(e);
+ const remove=()=>{registry.delete(e);mesh.removeEventListener('dispose',remove);};
+ mesh.addEventListener('dispose',remove);
+}
+// For procedural geometry made of repeated contiguous independent components.
+// A variant retains complete components and their original attributes; no arbitrary
+// triangle deletion, no UV seam welding, no geometry change on the original.
+export function componentVariant(T,source,components,keep){
+ if(!source||components<2||keep>=components||keep<1||source.groups.length||source.morphAttributes.position?.length)return null;
+ const n=source.index?.count??source.attributes.position.count;
+ if(n%components||n/components%3)return null;
+ const stride=n/components,indices=[];
+ for(let j=0;j<keep;j++){const k=Math.floor(j*components/keep);for(let i=k*stride;i<(k+1)*stride;i++)indices.push(source.index?source.index.getX(i):i);}
+ // Share vertex attributes; own only index. Never dispose shared buffers independently:
+ // copy compact attributes instead, keeping the lifetime isolated.
+ const out=new T.BufferGeometry(),remap=new Map(),vertices=[];
+ const mapped=indices.map(i=>{if(!remap.has(i)){remap.set(i,vertices.length);vertices.push(i);}return remap.get(i);});
+ for(const [key,a] of Object.entries(source.attributes)){
+  if(a.isInterleavedBufferAttribute){out.dispose();return null;}
+  const values=new a.array.constructor(vertices.length*a.itemSize);
+  for(let j=0;j<vertices.length;j++)for(let k=0;k<a.itemSize;k++)values[j*a.itemSize+k]=a.array[vertices[j]*a.itemSize+k];
+  out.setAttribute(key,new T.BufferAttribute(values,a.itemSize,a.normalized));
+ }
+ out.setIndex(mapped);out.computeBoundingSphere();out.computeBoundingBox();return out;
+}
+export function componentLODs(T,geometry,components){
+ if(variants.has(geometry))return variants.get(geometry);
+ const list=[geometry,componentVariant(T,geometry,components,Math.ceil(components*.6)),componentVariant(T,geometry,components,Math.max(1,Math.floor(components*.3)))];
+ variants.set(geometry,list);geometry.addEventListener('dispose',()=>{for(const g of list.slice(1))g?.dispose();variants.delete(geometry);});return list;
+}
+// Only registered batches are inspected, and only for the actual world render.
+// Shadow casters are not hidden by camera visibility; their separate policy is
+// independent. Secondary cameras use their actual projection and target size.
+export function installVisualBudget(T,renderer,world){
+ const original=renderer.render,center=new T.Vector3(),eye=new T.Vector3(),sphere=new T.Sphere(),frustum=new T.Frustum(),matrix=new T.Matrix4(),buf=new T.Vector2();
+ let totals={passes:0,batches:0,hidden:0,simplified:0,estimatedTrianglesAvoided:0},last={...totals};
+ const triangles=g=>(g?.index?.count??g?.attributes.position?.count??0)/3;
+ function render(scene,camera,...args){
+  if(scene!==world||!camera?.projectionMatrix||(!camera.isPerspectiveCamera&&!camera.isOrthographicCamera)||!registry.size)return original.call(this,scene,camera,...args);
+  const target=this.getRenderTarget(),height=target?.height??this.getDrawingBufferSize(buf).y;
+  camera.updateWorldMatrix(true,false);camera.matrixWorldInverse.copy(camera.matrixWorld).invert();eye.setFromMatrixPosition(camera.matrixWorld);
+  matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(matrix);
+  const restore=[];totals.passes++;
+  try{for(const e of registry){const m=e.mesh;if(!m.parent||!m.visible||m.count<=0||!m.layers.test(camera.layers)||m.castShadow)continue;
+   if(!m.boundingSphere)continue;let visible=true;for(let p=m.parent;p;p=p.parent){if(!p.visible){visible=false;break;}}if(!visible)continue;
+   m.updateWorldMatrix(true,false);sphere.copy(m.boundingSphere).applyMatrix4(m.matrixWorld);
+   if(!frustum.intersectsSphere(sphere))continue; // Three already rejects the batch.
+   center.copy(sphere.center).applyMatrix4(camera.matrixWorldInverse);
+   const depth=Math.max(.01,-center.z-sphere.radius),pixels=projectedPixels(e.size*m.matrixWorld.getMaxScaleOnAxis(),depth,camera.projectionMatrix.elements[5],height,camera.isOrthographicCamera);
+   const tier=selectVisualTier(pixels,e.tiers.get(camera)??0,e);e.tiers.set(camera,tier);totals.batches++;
+   if(tier===3){restore.push([m,m.visible,m.geometry]);m.visible=false;totals.hidden++;totals.estimatedTrianglesAvoided+=triangles(m.geometry)*m.count;}
+   else if(tier>0&&e.geometries?.[tier]&&m.geometry!==e.geometries[tier]){restore.push([m,m.visible,m.geometry]);totals.simplified++;totals.estimatedTrianglesAvoided+=Math.max(0,triangles(m.geometry)-triangles(e.geometries[tier]))*m.count;m.geometry=e.geometries[tier];}
+  }return original.call(this,scene,camera,...args);
+  }finally{for(let i=restore.length-1;i>=0;i--){const [m,v,g]=restore[i];m.visible=v;m.geometry=g;}}
+ }
+ renderer.render=render;
+ return {begin(){totals={passes:0,batches:0,hidden:0,simplified:0,estimatedTrianglesAvoided:0};},end(){last={...totals};},snapshot(){return {...last,registered:registry.size};}};
+}
