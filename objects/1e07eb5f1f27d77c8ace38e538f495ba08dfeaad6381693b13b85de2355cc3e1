@@ -1,0 +1,98 @@
+// Horreur VII: host-only contextual deliberation. No authority over physical contact, spawn or protection.
+const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+export function cleanDeliberationMemory(v,f=1){
+ const scale=unit(f),out={};
+ for(const k of ['indifference','response','routine','returns','changes'])out[k]=unit(v?.[k])*scale;
+ return out;
+}
+
+export function createSessionEntropy(random=Math.random){
+ const a=new Uint32Array(2);
+ try{if(globalThis.crypto?.getRandomValues){globalThis.crypto.getRandomValues(a);return a[0].toString(36)+a[1].toString(36);}}catch{}
+ return Math.floor(random()*4294967296).toString(36)+Math.floor(random()*4294967296).toString(36);
+}
+
+export function createDeliberation(seed,roll){
+ return {seed,serial:0,nextRevision:0,lastRevision:null,witnesses:new Map(),mood:{curiosity:.25+.5*roll('curiosity'),irritation:.12+.24*roll('irritation'),patience:.25+.5*roll('patience'),caution:.25+.5*roll('caution')},last:null};
+}
+
+export function observeDeliberation(s,t,record,age,{clear=false,signal=null,responded=false,roll=.5}={}){
+ if(!s||!t||!record||!clear||t.protected||t.incapacitated||!Number.isFinite(t.x+t.z+age))return null;
+ let w=s.witnesses.get(t.id);
+ if(!w)w={last:null,cue:null,velocity:null,confidence:0,lastCue:null,lastHeading:null,ignored:0,responses:0};
+ const m=record.deliberation??(record.deliberation=cleanDeliberationMemory(null)),prev=w.last,dt=prev?age-prev.at:0;
+ const continuous=dt>.05&&dt<1.8&&Math.hypot(t.x-prev.x,t.z-prev.z)<Math.min(32,dt*14+1);
+ if(continuous){
+  const vx=(t.x-prev.x)/dt,vz=(t.z-prev.z)/dt,speed=Math.hypot(vx,vz),prior=w.velocity;
+  const consistency=prior&&speed>.4&&Math.hypot(prior.x,prior.z)>.4?unit((vx*prior.x+vz*prior.z)/(Math.max(.01,speed*Math.hypot(prior.x,prior.z)))*.5+.5):0;
+  w.confidence=unit(w.confidence*.78+consistency*.22);
+  w.velocity={x:prior?prior.x*.4+vx*.6:vx,z:prior?prior.z*.4+vz*.6:vz};
+  m.routine=unit(m.routine*.97+consistency*.03);
+  m.changes=unit(m.changes*.97+(1-consistency)*.03);
+  const refuge=t.body?.refuge;
+  if(Number.isFinite(refuge)&&Number.isFinite(prev.refuge))m.returns=unit(m.returns*.97+(refuge<prev.refuge-.2?1:0)*.03);
+ }else{w.velocity=null;w.confidence=0;if(w.cue&&dt>1.8)w.cue=null;}
+ if(signal&&signal!==w.lastCue){
+  w.lastCue=signal;w.cue={key:signal,at:age,reacted:!!responded};
+ }else if(w.cue&&responded)w.cue.reacted=true;
+ if(w.cue&&age-w.cue.at>=2.8){
+  if(w.cue.reacted){w.responses++;m.response=unit(m.response+.10);m.indifference=unit(m.indifference-.035);s.mood.irritation=unit(s.mood.irritation-.045);}
+  else{w.ignored++;m.indifference=unit(m.indifference+.14);m.response=unit(m.response-.035);s.mood.irritation=unit(s.mood.irritation+.10+.10*m.indifference);}
+  w.cue=null;
+ }
+ if(continuous){
+  const mood=s.mood,weight=Math.min(.025,dt*.025);
+  mood.curiosity=unit(mood.curiosity+(unit(.35+m.indifference*.35+m.changes*.25)-mood.curiosity)*weight);
+  mood.patience=unit(mood.patience+(.25+.55*roll-mood.patience)*weight);
+  mood.caution=unit(mood.caution+(unit(.35+.4*(t.attention||0))-mood.caution)*weight);
+  // No response is not a permanent amnesty. Irritation persists, but can cool gradually.
+  mood.irritation=unit(mood.irritation+(.15+.65*m.indifference-mood.irritation)*weight*.4);
+ }
+ w.last={x:t.x,z:t.z,at:age,refuge:t.body?.refuge};
+ s.witnesses.delete(t.id);s.witnesses.set(t.id,w);while(s.witnesses.size>12)s.witnesses.delete(s.witnesses.keys().next().value);
+ return {indifference:m.indifference,irritation:s.mood.irritation,confidence:w.confidence};
+}
+
+export function deliberationWeight(action,s,t){
+ if(!s)return 1;
+ const m=s.mood,r=t?.record?.deliberation||{},f=unit(Math.max(m.irritation,r.indifference||0)),routine=unit(r.routine),changes=unit(r.changes);
+ switch(action){
+ case 'hidden':return Math.max(.28,1+m.patience*.35+m.caution*.25-f*.85);
+ case 'stare':return 1+m.curiosity*.5+f*.9;
+ case 'stalk':return 1+m.curiosity*.35+f*1.35+routine*.6;
+ case 'lure':return 1+f*.9+routine*.55+unit(r.returns)*.45;
+ case 'feint':return 1+f*1.25+routine*.8+changes*.25;
+ case 'strike':case 'ambush':return 1+f*1.5+routine*.35;
+ case 'optical':return 1+m.curiosity*.4+changes*.3;
+ default:return 1;
+ }
+}
+
+export function selectDeliberated(choices,s,t,random){
+ const pool=choices.filter(c=>Number.isFinite(c[1])&&c[1]>0).map(([action,w])=>[action,Math.pow(w*deliberationWeight(action,s,t),1.25)]);
+ if(!pool.length)return 'hidden';
+ const total=pool.reduce((a,c)=>a+c[1],0),r=Math.min(.999999999,unit(random))*total;
+ let v=r,result=pool[pool.length-1][0];for(const [action,w] of pool){v-=w;if(v<0){result=action;break;}}
+ s.last={chosen:result,alternatives:pool.map(([action,w])=>({action,weight:w/total})).sort((a,b)=>b.weight-a.weight).slice(0,8)};
+ return result;
+}
+
+export function anticipatedWitness(s,t,age,random){
+ if(!s||!t||t.protected||t.incapacitated)return null;
+ const w=s.witnesses.get(t.id);
+ if(!w?.last||!w.velocity||age-w.last.at<0||age-w.last.at>1.6||w.confidence<.28)return null;
+ const speed=Math.hypot(w.velocity.x,w.velocity.z);if(speed<.45||speed>12)return null;
+ const time=.6+unit(random)*2.1,scale=Math.min(time,9/speed),confidence=w.confidence;
+ if(unit(random)>.25+.65*confidence)return null;
+ return {...t,x:w.last.x+w.velocity.x*scale,z:w.last.z+w.velocity.z*scale,predicted:true,predictionConfidence:confidence};
+}
+
+export function reviseIntention(s,t,action,age,since,random){
+ if(!s||action==='hidden'||!t||!Number.isFinite(age)||age-since<.65||age<s.nextRevision)return null;
+ s.nextRevision=age+.7+unit(random)*1.6;
+ const w=s.witnesses.get(t.id),m=s.mood,changed=unit(t.turn||0),away=unit(-(t.toward||0)),frustration=unit(m.irritation);
+ // Only a cancellation/hesitation, never an unsolicited attack or a new contact entitlement.
+ const pressure=.05+m.caution*.13+changed*.16+away*.08+(1-(w?.confidence||0))*.06-frustration*.035;
+ if(unit(random)<pressure){s.lastRevision={at:age,from:action,reason:changed>.35?'Hypothèse remise en cause':away>.3?'Trajectoire modifiée':'Intention abandonnée'};return 'hidden';}
+ return null;
+}
