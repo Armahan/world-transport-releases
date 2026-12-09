@@ -1,0 +1,39 @@
+import {cleanBodyMemory} from './anomaly-body-language.js';
+// Bounded host-local haunting memory. Never persist peer identifiers or precise coordinates.
+const KEY='world-transport:haunts:v1',LIMIT=128,TTL=30*86400000,HALF=7*86400000,FLUSH=15000;
+const actions=new Set(['hidden','stare','stalk','lure','feint','optical','strike','ambush','withdraw']);
+const scenes=new Set(['split','misdirect','steps','rush','lure','echo','silence','accent','physical']);
+const effects=new Set(['streetlamp','headlights','torch','radio','door','object','behind','cabin','shadow','window','cameraOnly','camera','bodywork']);
+const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+const count=(v,max)=>Number.isFinite(v)?Math.max(0,Math.min(max,Math.floor(v))):0;
+export function hauntingSite(kind,geo,worldKey){
+ if(!/^[a-zA-Z0-9]{1,48}$/.test(kind||'')||!Number.isFinite(geo?.lat)||!Number.isFinite(geo?.lon)||Math.abs(geo.lat)>85)return null;
+ const lon=((geo.lon+180)%360+360)%360-180;
+ return (String(worldKey).startsWith('test:')?'test':'earth')+':'+kind+':'+Math.floor((geo.lat+90)*50)+':'+Math.floor((lon+180)*50);
+}
+export function emptyHauntRecord(){return {samples:0,approach:0,withdraw:0,attention:0,turn:0,patterns:{},lastAction:null,repeat:0};}
+function cleanRecord(v,f=1){
+ const r=emptyHauntRecord();if(!v||typeof v!=='object')return r;
+ r.bodyTraits=cleanBodyMemory(v.bodyTraits,f);r.samples=count(v.samples*f,10000);for(const k of ['approach','withdraw','attention','turn'])r[k]=unit(v[k])*f;
+ for(const k of actions){const p=v.patterns?.[k];if(p&&count(p.n*f,1000)>0)r.patterns[k]={n:count(p.n*f,1000),approach:unit(p.approach)*f,withdraw:unit(p.withdraw)*f};}
+ r.repeat=count(v.repeat*f,8);r.lastAction=r.repeat&&actions.has(v.lastAction)?v.lastAction:null;return r;
+}
+function cleanSite(v,now){
+ if(!v||!Number.isFinite(v.at)||v.at<0||v.at>now||now-v.at>TTL)return null;
+ const last=Number.isFinite(v.decayAt)?Math.max(v.at,Math.min(now,v.decayAt)):v.at,elapsed=Math.floor((now-last)/3600000)*3600000,f=Math.pow(.5,elapsed/HALF),fresh=Math.pow(.5,(now-v.at)/HALF)>.15;
+ return {at:v.at,decayAt:last+elapsed,local:cleanRecord(v.local,f),recent:Array.isArray(v.recent)&&fresh?v.recent.filter(x=>scenes.has(x)).slice(0,4):[],lastPhysical:fresh&&effects.has(v.lastPhysical)?v.lastPhysical:null};
+}
+export function createHauntArchive(storage,clock=Date.now){
+ const sites=new Map();let loaded=false,dirty=false,next=0,available=true;
+ function load(now){if(loaded)return;loaded=true;try{const raw=storage.getItem(KEY);if(!raw)return;if(raw.length>750000)throw Error('archive too large');const rows=JSON.parse(raw);if(!Array.isArray(rows))throw Error('archive malformed');for(const row of rows.slice(0,LIMIT)){if(!Array.isArray(row)||!/^(earth|test):[a-zA-Z0-9]{1,48}:\d{1,5}:\d{1,5}$/.test(row[0]))continue;const v=cleanSite(row[1],now);if(v)sites.set(row[0],v);}}catch{available=false;}}
+ function get(key){if(!key)return null;const now=clock();load(now);let v=sites.get(key);if(v){v=cleanSite(v,now);sites.delete(key);}if(!v)v={at:now,decayAt:now,local:emptyHauntRecord(),recent:[],lastPhysical:null};sites.set(key,v);while(sites.size>LIMIT){sites.delete(sites.keys().next().value);dirty=true;}return v;}
+ function touch(v){if(v){v.at=v.decayAt=clock();dirty=true;}}
+ function remember(v,kind,effect){if(!v||!scenes.has(kind))return;v.recent.unshift(kind);v.recent.length=Math.min(4,v.recent.length);if(effects.has(effect))v.lastPhysical=effect;touch(v);}
+ function flush(force=false){if(!dirty||!available)return false;const now=clock();if(!force&&now<next)return false;next=now+FLUSH;try{const rows=[];for(const [k,v] of sites){if(now-v.at>TTL)continue;rows.push([k,{at:v.at,decayAt:v.decayAt,local:cleanRecord(v.local),recent:v.recent.slice(0,4),lastPhysical:v.lastPhysical}]);}storage.setItem(KEY,JSON.stringify(rows));dirty=false;return true;}catch{return false;}}
+ return {get,touch,remember,flush,size:()=>sites.size,available:()=>available};
+}
+export function hauntingSceneKind(kind,site,ctx,r){
+ if(!kind||!site?.recent.length||!ctx?.hidden)return kind;
+ if(kind===site.recent[0]&&site.recent.slice(0,3).filter(k=>k===kind).length>=2&&r<.28)return null;
+ return kind;
+}

@@ -1,0 +1,29 @@
+// Host-authored acoustic paths: actual emissions, not additional attackers.
+const beats={approach:[0,.67,1.31,1.83],rush:[0,.34,.62,.86,1.08],recede:[0,.31,.76,1.45],knock:[0,.23,1.13]};
+export function cleanSceneRhythm(v,sound,effect){
+ if(!v||!Object.hasOwn(beats,v.kind)||![v.dx,v.dy,v.dz].every(Number.isFinite)||Math.hypot(v.dx,v.dz)>12||Math.abs(v.dy)>3)return null;
+ if(v.kind==='knock'){if(!['knock','window-tap','scratch','door-hit'].includes(sound)||!['door','window','bodywork'].includes(effect)||Math.hypot(v.dx,v.dy,v.dz)>.01)return null;}
+ else if(effect||!['step-hard','step-gravel','step-leaves','phantom-steps','footsteps-alt','scratch','chains','gust','whoosh'].includes(sound))return null;
+ return {kind:v.kind,dx:v.dx,dy:v.dy,dz:v.dz,...(Number.isFinite(v.cadence)&&v.cadence>=.82&&v.cadence<=1.24?{cadence:v.cadence}:{}),...(Number.isFinite(v.variation)&&Math.abs(v.variation)<=.08?{variation:v.variation}:{})};
+}
+export function sceneRhythm(kind,point,t,env,sound,effect,roll=null){
+ if(!point||!t||![point.x,point.y,point.z,t.x,t.y,t.z].every(Number.isFinite))return null;
+ if(effect&&['door','window','bodywork'].includes(effect))return cleanSceneRhythm({kind:'knock',dx:0,dy:0,dz:0},sound,effect);
+ if(!['steps','rush','echo'].includes(kind))return null;
+ const dx=t.x-point.x,dz=t.z-point.z,len=Math.hypot(dx,dz);if(len<3)return null;
+ const dist=Math.min(kind==='rush'?9:5,Math.max(1,len-2.8))*(kind==='echo'?-1:1),ex=dx/len*dist,ez=dz/len*dist;
+ let y=point.y;for(let i=1;i<=5;i++){const x=point.x+ex*i/5,z=point.z+ez*i/5,g=env.ground(x,z);if(!Number.isFinite(g)||Math.abs(g+.55-y)>1.15||env.blocked(x,z,g)||env.water(x,z))return null;y=g+.55;}
+ return cleanSceneRhythm({kind:kind==='rush'?'rush':kind==='echo'?'recede':'approach',dx:ex,dy:y-point.y,dz:ez,...(Number.isFinite(roll)?{cadence:.82+roll*.42,variation:(roll-.5)*.16}:{})},sound,effect);
+}
+const beatTimes=r=>beats[r.kind].map((t,i)=>t*(r.cadence??1)+(i%2?(r.variation??0):0));
+export function scenePulse(e,age){
+ if(!e||age<e.at||age>=e.until)return null;
+ const elapsed=age-e.at,r=cleanSceneRhythm(e.rhythm,e.sound,e.effect);
+ if(!r)return elapsed<=.72?{index:0,x:e.x,y:e.y,z:e.z,gain:1}:null;
+ const list=beatTimes(r);let i=list.length-1;while(i>=0&&elapsed<list[i])i--;if(i<0||elapsed-list[i]>.25)return null;
+ const u=i/Math.max(1,list.length-1),f=r.kind==='rush'?u*u:u,gain=r.kind==='rush'?.62+.48*u:r.kind==='recede'?1-.45*u:r.kind==='knock'?[.75,1,.48][i]:.55+.28*u;
+ return {index:i,x:e.x+r.dx*f,y:e.y+r.dy*f,z:e.z+r.dz*f,gain};
+}
+
+// Positions of emissions already reached by the host clock; never predict future evidence.
+export function sceneEmissionHistory(e,age){const r=cleanSceneRhythm(e?.rhythm,e?.sound,e?.effect);if(!r||!Number.isFinite(age))return [];return beatTimes(r).filter(t=>e.at+t<=age&&e.at+t<e.until).map(t=>scenePulse({...e,at:0,until:e.until-e.at},t)).filter(Boolean);}

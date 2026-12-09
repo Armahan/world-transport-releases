@@ -1,0 +1,63 @@
+// Host-side interpretation of observable gameplay, never a measurement of real emotions.
+const unit=n=>Number.isFinite(n)?Math.max(0,Math.min(1,n)):0;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const angle=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+export const BODY_KEYS=['curiosity','intrusion','vulnerability','vigilance','confidence','predictability','persistence','habituation'];
+const labels={explore:'Exploration',intrude:'Intrusion volontaire',refuge:'Recherche de refuge',shelter:'Attente dans un refuge',investigate:'Investigation',watch:'Vigilance',challenge:'Défi possible',retreat:'Retrait possible',return:'Retour volontaire',habituate:'Habituation possible',wait:'Écoute ou attente',unknown:'Intention indéterminée'};
+export function cleanBodySignal(v){
+ if(!v||typeof v!=='object')return null;
+ const n=(x,max)=>Number.isFinite(x)?Math.max(0,Math.min(max,x)):null;
+ return {speed:n(v.speed,85),refuge:n(v.refuge,1000),road:n(v.road,1000),gear:n(v.gear,64),held:['instrument','camera','computer','phone','other'].includes(v.held)?v.held:null,grounded:typeof v.grounded==='boolean'?v.grounded:null,crouch:n(v.crouch,1),prone:n(v.prone,1),torch:typeof v.torch==='boolean'?v.torch:null,documenting:['photo','video','optics'].includes(v.documenting)?v.documenting:null,view:Array.isArray(v.view)&&v.view.length===3&&v.view.every(Number.isFinite)&&Math.hypot(...v.view)>.5&&Math.hypot(...v.view)<1.5?v.view.map(x=>Math.max(-1,Math.min(1,x))):null};
+}
+export function cleanBodyMemory(v,f=1){const out={};for(const k of BODY_KEYS)out[k]=unit(v?.[k])*unit(f);return out;}
+export function createBodyLanguage(){return {witnesses:new Map()};}
+export function bodySample(state,id,t,ctx,at,record){
+ if(!t||!Number.isFinite(t.x+t.z+at)||t.protected)return null;
+ let w=state.witnesses.get(id);if(!w)w={traits:cleanBodyMemory(record?.bodyTraits),events:[],samples:0,last:null,still:0,turns:0,manifestAt:-Infinity,manifestKey:null,retreatAt:-Infinity,returnAt:-Infinity,gearAt:-Infinity,ignored:0,responded:0,exposures:0,jumps:0,visits:1};
+ const b=cleanBodySignal(t.body)||{},p=w.last,dt=p?at-p.at:0,continuous=p&&dt>.05&&dt<2&&dist(t,p)<Math.max(15,dt*85),measured=continuous?dist(t,p)/dt:null,speed=measured!==null&&t.kind==='foot'?Math.max(measured,b.speed??0):b.speed??measured??0;
+ if(!continuous){w.still=0;w.turns=0;if(p&&dt>12)w.visits++;}
+ const foot=t.kind==='foot',road=t.kind==='road',run=foot&&speed>3.2,moving=speed>(road?.7:.45),refuge=b.refuge??(t.nearRefuge?8:null),roadDistance=b.road??null,isolated=ctx.isolated===true,near=road||refuge!==null&&refuge<12;
+ const deltaRefuge=continuous&&refuge!==null&&p.refuge!==null?refuge-p.refuge:0,deltaRoad=continuous&&roadDistance!==null&&p.road!==null?roadDistance-p.road:0;
+ const turn=continuous&&Number.isFinite(t.heading)&&Number.isFinite(p.heading)?angle(t.heading,p.heading):0,viewTurn=continuous&&b.view&&p.view?Math.acos(Math.max(-1,Math.min(1,b.view.reduce((s,x,i)=>s+x*p.view[i],0)/(Math.hypot(...b.view)*Math.hypot(...p.view))))):0;
+ w.turns=w.turns*.75+Math.max(turn,viewTurn);w.still=moving?0:w.still+Math.max(0,Math.min(1,dt));
+ const event=k=>{if(w.events.at(-1)?.kind===k&&at-w.events.at(-1).at<1.6)return;w.events.push({kind:k,at});if(w.events.length>18)w.events.shift();};
+ if(continuous&&moving&&!p.moving)event('reprise du déplacement');
+ if(continuous&&!moving&&p.moving)event('arrêt');
+ if(run&&(!p?.run||!continuous))event('course');
+ if(Math.max(turn,viewTurn)>.65)event('rotation brusque');
+ if(foot&&continuous&&p.grounded===true&&b.grounded===false){w.jumps++;event('saut ou chute');}
+ if(continuous&&p.kind!==t.kind){event(road?'entrée véhicule':'sortie véhicule');if(foot&&at-w.retreatAt<120)w.returnAt=at;}
+ if(continuous&&Number.isFinite(b.gear)&&Number.isFinite(p.gear)&&b.gear!==p.gear){event(b.gear>p.gear?'matériel déployé à proximité':'matériel retiré ou quitté');w.gearAt=at;}
+ if(continuous&&typeof p.torch==='boolean'&&typeof b.torch==='boolean'&&p.torch!==b.torch)event(b.torch?'lampe allumée':'lampe éteinte');
+ if(continuous&&b.documenting!==p.documenting&&b.documenting)event('observation optique');
+ if(continuous&&b.crouch>.5&&!(p.crouch>.5))event('accroupissement');
+ if(continuous&&b.prone>.5&&!(p.prone>.5))event('position allongée');
+ const manifestation=ctx.manifestation;
+ if(manifestation!=null&&manifestation!==w.manifestKey){if(w.manifestKey!=null){if(!w.reacted)w.ignored++;else w.responded++;}w.manifestKey=manifestation;w.manifestAt=at;w.reacted=false;w.exposures++;event('manifestation perceptible');}
+ const recent=at-w.manifestAt<10,escape=foot&&run&&deltaRefuge<-.35,withdraw=continuous&&(ctx.toward<-.25||deltaRefuge<-.35),advance=continuous&&(ctx.toward>.25||deltaRefuge>.35||deltaRoad>.35);
+ if(recent&&(run||turn>.7||viewTurn>.7||withdraw))w.reacted=true;
+ if(escape||recent&&run&&withdraw){w.retreatAt=at;event('retrait rapide');}
+ if(foot&&advance&&at-w.retreatAt>3&&at-w.retreatAt<100&&at-w.returnAt>10){w.returnAt=at;event('retour après retrait');}
+ const investigating=!!b.documenting||['instrument','camera','computer'].includes(b.held)||at-w.gearAt<14;
+ const deep=foot&&isolated&&((refuge!==null&&refuge>28)||(roadDistance!==null&&roadDistance>20));
+ const signals={curiosity:unit((investigating?.65:0)+(advance?.22:0)),intrusion:unit((deep?.64:0)+(deltaRoad>.4?.23:0)+(advance?.15:0)),vulnerability:unit((isolated?.40:0)+(escape?.4:0)+(recent&&withdraw?.26:0)),vigilance:unit(w.turns*.25+(recent&&w.still>1?.25:0)+(investigating?.18:0)),confidence:unit((advance?.32:0)+(recent&&advance?.42:0)+(w.still>5&&!recent?.2:0)),predictability:unit((w.events.filter(e=>e.kind===w.events.at(-1)?.kind).length-1)*.18),persistence:unit((w.visits-1)*.15+(at-w.returnAt<45?.65:0)+(investigating?.3:0)),habituation:unit(w.ignored/Math.max(3,w.exposures))};
+ for(const k of BODY_KEYS)w.traits[k]=unit(w.traits[k]*.93+signals[k]*.07);
+ const scores={unknown:.22,explore:foot&&moving?.35:0,intrude:deep?.6+(advance?.15:0):0,refuge:escape?.78+(recent?.16:0):0,shelter:road&&!moving?.68:0,investigate:investigating?.72:0,watch:unit(w.turns*.25+(recent&&!moving?.24:0)),challenge:recent&&advance&&ctx.toward>.25?.81:0,retreat:recent&&withdraw?.65:0,return:at-w.returnAt<12?.83:0,habituate:w.exposures>=3&&w.ignored>=2?.65:0,wait:w.still>2?.38+Math.min(.2,w.still*.01):0};
+ const ordered=Object.entries(scores).sort((a,b)=>b[1]-a[1]),[key,score]=ordered[0];
+ w.last={x:t.x,z:t.z,at,heading:t.heading,view:b.view,speed,moving,run,kind:t.kind,refuge,road:roadDistance,gear:b.gear,grounded:b.grounded,torch:b.torch,documenting:b.documenting,crouch:b.crouch,prone:b.prone};w.samples++;
+ w.reading={at,key,label:labels[key],confidence:unit(score*(.55+.45*Math.min(1,w.samples/6))+(score-ordered[1][1])*.08),traits:{...w.traits},events:w.events.slice(-6).map(e=>e.kind),speed,refuge,road:roadDistance,gear:b.gear,isolated,near,still:w.still,observations:w.samples};
+ if(record)record.bodyTraits={...w.traits};
+ state.witnesses.delete(id);state.witnesses.set(id,w);while(state.witnesses.size>12)state.witnesses.delete(state.witnesses.keys().next().value);
+ return w.reading;
+}
+const styles={whiteLady:[.1,1.25,.4],teketeke:[1.45,.65,1.3],dullahan:[1.4,.7,1.35],pontianak:[1.2,1.15,1.6],forestMimic:[.85,1.65,1.15],forestWatcher:[.45,1.25,.75],hasshaku:[.7,1.25,.9],kuchisake:[.85,1.25,1.05],banshee:[.25,.9,.55],roadEcho:[.25,1.1,.7],kodama:[.15,.75,.45],feuFollet:[.1,1.2,.35],yukionna:[.65,1.2,.9],nopperabo:[.15,1.3,.6],llorona:[.65,1.55,1],drowned:[.7,1.05,1],rokurokubi:[.7,1.35,.8],yamauba:[1,1.35,1.1],nokken:[.8,1.65,.85],mirrorWalker:[1.05,1.35,1],redRain:[.8,1.25,1.1]};
+export function bodyActionWeight(p,action,reading){if(!reading)return 1;const [rush,manipulate,isolation]=styles[p.id]||[.95,1.1,1],{key,confidence:c,traits:t}=reading;
+ let m=1;if(action==='hidden')m+=key==='habituate'?.65:key==='watch'?.3:key==='shelter'?.2:0;
+ if(action==='stare')m+=(key==='investigate'||key==='wait'||key==='watch'?.65:.15)*manipulate;
+ if(action==='lure')m+=(key==='shelter'||key==='refuge'||key==='investigate'?.85:.12)*manipulate;
+ if(action==='stalk'||action==='feint')m+=(key==='intrude'||key==='retreat'||key==='return'||key==='challenge'?.7:.12)*rush+t.predictability*.35*manipulate;
+ if(action==='strike'||action==='ambush')m+=(key==='challenge'||key==='intrude'||key==='refuge'||key==='retreat'?.55:.05)*rush+(reading.isolated?.30:0)*isolation+t.vulnerability*.35;
+ return 1+(Math.min(2.5,m)-1)*unit(c);
+}
+export function bodySceneHint(reading){if(!reading||reading.confidence<.45)return null;switch(reading.key){case 'refuge':case 'retreat':return 'echo';case 'shelter':case 'investigate':return 'lure';case 'watch':return 'misdirect';case 'wait':return 'steps';case 'habituate':return 'silence';case 'return':case 'intrude':return 'split';default:return null;}}
+export function bodyDebugAllowed(connected,host){return !connected||host===true;}
