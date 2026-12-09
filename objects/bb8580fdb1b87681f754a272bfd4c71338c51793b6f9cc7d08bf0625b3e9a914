@@ -1,0 +1,8 @@
+// Detach immediately; GPU destruction is amortized, including while paused.
+export function createDisposalQueue({budgetMs=2,budget=()=>budgetMs,onWork=()=>{},now=()=>performance.now(),schedule=fn=>setTimeout(fn,16),onError=e=>console.error('World resource disposal',e)}={}){
+ const jobs=[];let head=0,scheduled=false,draining=false;const pending=()=>jobs.length-head;
+ function request(){if(!scheduled&&!draining&&pending()){scheduled=true;schedule(drain);}}
+ function advance(){jobs[head++]=null;}
+ function drain(){scheduled=false;draining=true;const start=now(),limit=Math.max(.18,budget());let steps=0;try{while(pending()&&steps++<128&&(steps===1||now()-start<limit)){try{if(jobs[head].next().done)advance();}catch(e){advance();onError(e);}}}finally{draining=false;if(head===jobs.length){jobs.length=0;head=0;}else if(head>=128&&head*2>=jobs.length){jobs.splice(0,head);head=0;}onWork(Math.max(0,now()-start));request();}}
+ return {add(iterator){jobs.push(iterator);request();},get pending(){return pending();}};
+}
