@@ -1,0 +1,15 @@
+// QG metrics in world units. Actor/vehicle scales stay unchanged.
+export const HQ=Object.freeze({width:8.4,depth:10.4,split:.55,ceiling:2.16,bayCeiling:3.25,minX:-4,maxX:4,minZ:-5,maxZ:5});
+export const GHOST_CAR=Object.freeze({x:2.35,z:0});
+// Short vehicles park closer to the loading door, long ones retain central clearance.
+export const hqVehiclePosition=kind=>kind==='coach'?GHOST_CAR:{x:2.58,z:kind==='truck'?.32:1.04};
+export const GHOST_BOUNDS=Object.freeze({minX:HQ.minX,maxX:HQ.maxX,minZ:HQ.minZ,maxZ:HQ.maxZ});
+export const ghostSpawn=()=>({x:-1.52,z:3.75,yaw:Math.PI,y:0,heading:Math.PI,grounded:true,speed:0});
+export const HQ_STATIONS=Object.freeze([{id:'board',label:'Tableau des missions',x:-1.60,z:-3.98,r:1.04},{id:'pc',label:'Ordinateur logistique',x:-2.68,z:-2.73,r:.88},{id:'exit',label:'Quitter le QG',x:-2.98,z:4.63,r:.75}]);
+export const ceilingAt=x=>x<HQ.split?HQ.ceiling:HQ.bayCeiling;
+export const nearCargo=p=>{const c=hqVehiclePosition(p?.vehicle);return Number.isFinite(p?.x+p?.z)&&Math.abs(p.x-c.x)<1.9&&Math.abs(p.z-c.z)<(p.vehicle==='coach'?4.85:p.vehicle==='truck'?3.2:2.75);};
+export const screenPixels=(w,h)=>({width:1024,height:Math.max(64,Math.round(1024*h/w))});
+export function closestShelfHit(hits,blocked=Infinity,maxReach=1.85){return hits.filter(h=>Number.isFinite(h.distance)&&h.reach<=maxReach&&h.distance<=blocked+.045).sort((a,b)=>a.distance-b.distance)[0]||null;}
+export function stationAt(p){let best=null,d=Infinity;for(const q of HQ_STATIONS){const n=Math.hypot(p.x-q.x,p.z-q.z);if(n<q.r&&n<d){best=q;d=n;}}return best;}
+export function intersects(q,x,z,y,height,margin=.19){return y<q.top&&y+height>q.y&&Math.abs(x-q.x)<q.w/2+margin&&Math.abs(z-q.z)<q.d/2+margin;}
+export function insideHQ(x,z,y,height,margin=0){return x>=HQ.minX+margin&&x<=HQ.maxX-margin&&z>=HQ.minZ+margin&&z<=HQ.maxZ-margin&&y+height<=ceilingAt(x-margin)-.02;}
