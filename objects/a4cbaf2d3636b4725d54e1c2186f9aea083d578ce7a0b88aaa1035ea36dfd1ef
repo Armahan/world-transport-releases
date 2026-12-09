@@ -1,0 +1,2 @@
+// Presentation models own independent materials; never call on the live car.
+export function neutralizePreviewLighting(root,kind){if(kind!=='luxury'||!root)return root;const lights=[],mats=new Set();root.traverse(o=>{if(o.isLight)lights.push(o);if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(m)mats.add(m);});for(const l of lights){l.intensity=0;l.visible=false;l.removeFromParent();}for(const m of mats)if('emissiveIntensity'in m)m.emissiveIntensity=0;return root;}
