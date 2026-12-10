@@ -1,0 +1,6 @@
+import {STUDIO_EQUIPMENT_ROWS} from './studio-equipment-catalog.js';
+import {validateModel} from './studio-character-core.js';
+import {validateEquipmentContract,studioEquipmentDefinition} from './studio-equipment-schema.js';
+const models=new Map();
+export function studioEquipment(kind){return models.get(kind)||null;}
+export function installEquipmentRows(base,rows=STUDIO_EQUIPMENT_ROWS){const result={...base};for(const raw of rows.slice(0,100)){try{const m=validateEquipmentContract(validateModel(raw)),id=m.equipment.kind;if(Object.hasOwn(base,id)&&m.equipment.baseKind!==id||!Object.hasOwn(base,id)&&m.equipment.baseKind)throw Error('Collision ou remplacement inconnu : '+id);if(models.has(id))throw Error('Équipement dupliqué : '+id);const d=studioEquipmentDefinition(m,base[id]);models.set(id,m);result[id]=d;}catch(e){console.warn('Studio équipement ignoré :',e.message);}}return result;}
