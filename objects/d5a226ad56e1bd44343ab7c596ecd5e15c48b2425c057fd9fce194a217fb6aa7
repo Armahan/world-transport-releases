@@ -1,0 +1,543 @@
+import {identityScene} from './anomaly-identity.js';
+// Authored fictional identities for terrestrial spirits. No hidden attack flags in presentation.
+export const ghostProfiles=Object.freeze({
+ "kuchisake": {
+  "pose": "mask",
+  "shape": [
+   0.92,
+   1.04,
+   1.07
+  ],
+  "speed": 10,
+  "lure": 1.55,
+  "rest": 0.85,
+  "turn": 7,
+  "style": "hesitate",
+  "effects": [
+   "behind",
+   "window",
+   "cabin",
+   "cameraOnly"
+  ],
+  "clues": [
+   "whisper-close",
+   "step-hard",
+   "scratch"
+  ],
+  "bias": "approach",
+  "note": "Femme masquée au manteau étroit, ciseaux et gestes retenus; masque parfois déplacé sans relation nécessaire avec l'hostilité. Exploite la curiosité et la proximité."
+ },
+ "teketeke": {
+  "pose": "crawl",
+  "shape": [
+   0.86,
+   0.94,
+   1.3
+  ],
+  "speed": 13.6,
+  "lure": 3.2,
+  "rest": 0.65,
+  "turn": 11,
+  "style": "burst",
+  "effects": [
+   "behind",
+   "shadow",
+   "object"
+  ],
+  "clues": [
+   "scratch",
+   "step-hard",
+   "chains"
+  ],
+  "bias": "turn",
+  "note": "Torse rampant, avant-bras allongés, traction alternée saccadée. Accélérations par à-coups, grattements et ombres basses."
+ },
+ "hasshaku": {
+  "pose": "bend",
+  "shape": [
+   0.7,
+   0.96,
+   1.28
+  ],
+  "speed": 8.2,
+  "lure": 1.8,
+  "rest": 1.32,
+  "turn": 3.4,
+  "style": "glide",
+  "effects": [
+   "window",
+   "cameraOnly",
+   "shadow",
+   "behind"
+  ],
+  "clues": [
+   "whisper",
+   "phantom-steps",
+   "breath"
+  ],
+  "bias": "attention",
+  "note": "Silhouette très haute, robe et chapeau clair, bras longs; immobilité, inclinaison tardive et approche glissée."
+ },
+ "nopperabo": {
+  "pose": "blank",
+  "shape": [
+   1,
+   1.08,
+   0.96
+  ],
+  "speed": 6,
+  "lure": 1.25,
+  "rest": 1.2,
+  "turn": 4,
+  "style": "glide",
+  "effects": [
+   "cameraOnly",
+   "window",
+   "cabin"
+  ],
+  "clues": [
+   "step-hard",
+   "whisper",
+   "gust"
+  ],
+  "bias": "attention",
+  "note": "Visage lisse sans traits, vêtements sobres; rotations lentes et apparitions optiques. Aucun dommage volontaire."
+ },
+ "yukionna": {
+  "pose": "float",
+  "shape": [
+   0.76,
+   0.91,
+   1.05
+  ],
+  "speed": 7.8,
+  "lure": 1.4,
+  "rest": 1.34,
+  "turn": 4,
+  "style": "glide",
+  "effects": [
+   "silence",
+   "cameraOnly",
+   "window",
+   "torch",
+   "shadow"
+  ],
+  "clues": [
+   "gust",
+   "breath",
+   "whisper"
+  ],
+  "bias": "approach",
+  "note": "Kimono clair, cheveux foncés, posture flottante; vent et souffle, longues pauses, approche silencieuse."
+ },
+ "banshee": {
+  "pose": "lament",
+  "shape": [
+   0.83,
+   1.05,
+   0.95
+  ],
+  "speed": 5.8,
+  "lure": 1.2,
+  "rest": 1.6,
+  "turn": 3.5,
+  "style": "glide",
+  "effects": [
+   "cameraOnly",
+   "shadow",
+   "window"
+  ],
+  "clues": [
+   "wail",
+   "cry",
+   "whisper"
+  ],
+  "bias": "isolation",
+  "note": "Visage émacié, cheveux gris, châle et inclinaison de lamentation; cris sans présence et retrait prolongé. Inoffensive physiquement."
+ },
+ "llorona": {
+  "pose": "weep",
+  "shape": [
+   0.91,
+   1.01,
+   1.04
+  ],
+  "speed": 8.4,
+  "lure": 1.8,
+  "rest": 1.25,
+  "turn": 5,
+  "style": "hesitate",
+  "effects": [
+   "shadow",
+   "behind",
+   "cameraOnly"
+  ],
+  "clues": [
+   "cry",
+   "wail",
+   "waves"
+  ],
+  "bias": "approach",
+  "note": "Voile humide, épaules affaissées, mains proches du visage; pleurs provenant d'ailleurs et leurres vers les berges."
+ },
+ "pontianak": {
+  "pose": "hang",
+  "shape": [
+   0.84,
+   0.99,
+   1.12
+  ],
+  "speed": 12.5,
+  "lure": 2.1,
+  "rest": 0.9,
+  "turn": 9,
+  "style": "burst",
+  "effects": [
+   "behind",
+   "shadow",
+   "window",
+   "torch"
+  ],
+  "clues": [
+   "giggle",
+   "cry",
+   "scream"
+  ],
+  "bias": "isolation",
+  "note": "Longs cheveux noirs, robe pâle, bras relâchés et inclinaisons brusques; alternance entre pleurs et rire, déplacements explosifs."
+ },
+ "forestWatcher": {
+  "pose": "sentinel",
+  "shape": [
+   0.68,
+   0.78,
+   1.32
+  ],
+  "speed": 8,
+  "lure": 1.15,
+  "rest": 1.65,
+  "turn": 2.8,
+  "style": "glide",
+  "effects": [
+   "shadow",
+   "cameraOnly",
+   "behind"
+  ],
+  "clues": [
+   "step-leaves",
+   "breath",
+   "owl"
+  ],
+  "bias": "attention",
+  "note": "Corps de guetteur filiforme, ramures, silhouette presque immobile; observation prolongée, rares changements d'angle."
+ },
+ "roadEcho": {
+  "pose": "hitch",
+  "shape": [
+   1.04,
+   0.98,
+   1.02
+  ],
+  "speed": 6,
+  "lure": 1.5,
+  "rest": 1.18,
+  "turn": 5,
+  "style": "hesitate",
+  "effects": [
+   "cabin",
+   "window",
+   "radio",
+   "headlights",
+   "cameraOnly"
+  ],
+  "clues": [
+   "static",
+   "step-hard",
+   "knock"
+  ],
+  "bias": "withdraw",
+  "note": "Auto-stoppeur sans visage en manteau, main levée de façon ambiguë; privilégie les véhicules et leurs perturbations. Inoffensif."
+ },
+ "forestMimic": {
+  "pose": "copy",
+  "shape": [
+   0.78,
+   0.93,
+   1.24
+  ],
+  "speed": 11.2,
+  "lure": 2.7,
+  "rest": 0.94,
+  "turn": 8,
+  "style": "reverse",
+  "effects": [
+   "behind",
+   "shadow",
+   "object",
+   "cameraOnly"
+  ],
+  "clues": [
+   "phantom-steps",
+   "step-leaves",
+   "breath",
+   "whisper-close"
+  ],
+  "bias": "learn",
+  "note": "Corps asymétrique, faux gestes humains et pas trompeurs; imite des rythmes et exploite les habitudes apprises, sans reconnaissance vocale."
+ },
+ "drowned": {
+  "pose": "drag",
+  "shape": [
+   0.94,
+   0.97,
+   1.12
+  ],
+  "speed": 7.4,
+  "lure": 1.4,
+  "rest": 1.2,
+  "turn": 4.2,
+  "style": "drag",
+  "effects": [
+   "shadow",
+   "behind",
+   "cameraOnly"
+  ],
+  "clues": [
+   "waves",
+   "gasp-2",
+   "phantom-steps"
+  ],
+  "bias": "withdraw",
+  "note": "Vêtements sombres détrempés, cheveux plaqués et membres traînants; souffle humide et retours lents près de l'eau."
+ },
+ "rokurokubi": {
+  "pose": "neck",
+  "shape": [
+   0.92,
+   0.88,
+   1
+  ],
+  "speed": 8.7,
+  "lure": 1.6,
+  "rest": 1.1,
+  "turn": 5.2,
+  "style": "hesitate",
+  "effects": [
+   "window",
+   "cameraOnly",
+   "behind"
+  ],
+  "clues": [
+   "whisper-close",
+   "choke",
+   "breath"
+  ],
+  "bias": "attention",
+  "note": "Femme au cou extensible, mouvements indépendants de la tête; extension parfois au repos, sans signal d'attaque."
+ },
+ "kodama": {
+  "pose": "perch",
+  "shape": [
+   0.78,
+   1.28,
+   0.78
+  ],
+  "speed": 4,
+  "lure": 0.8,
+  "rest": 1.7,
+  "turn": 7,
+  "style": "hesitate",
+  "effects": [
+   "cameraOnly",
+   "shadow"
+  ],
+  "clues": [
+   "step-leaves",
+   "whisper-close",
+   "whoosh"
+  ],
+  "bias": "withdraw",
+  "note": "Petit esprit des arbres, grosse tête pâle, posture penchée et déplacements courts. Jamais de contact hostile."
+ },
+ "yamauba": {
+  "pose": "hunch",
+  "shape": [
+   0.84,
+   1.06,
+   1.12
+  ],
+  "speed": 8.6,
+  "lure": 1.3,
+  "rest": 1.17,
+  "turn": 5,
+  "style": "drag",
+  "effects": [
+   "behind",
+   "object",
+   "shadow"
+  ],
+  "clues": [
+   "step-gravel",
+   "whisper-close",
+   "wail"
+  ],
+  "bias": "approach",
+  "note": "Vieille silhouette voûtée, cheveux gris et étoffes rugueuses, mains hésitantes; attire par des bruits de sentier."
+ },
+ "dullahan": {
+  "pose": "headless",
+  "shape": [
+   1.14,
+   1,
+   1.07
+  ],
+  "speed": 12.8,
+  "lure": 2,
+  "rest": 0.76,
+  "turn": 8.4,
+  "style": "burst",
+  "effects": [
+   "headlights",
+   "shadow",
+   "window",
+   "door"
+  ],
+  "clues": [
+   "chains",
+   "step-hard",
+   "whoosh"
+  ],
+  "bias": "withdraw",
+  "note": "Cavalier sans tête représenté à pied, manteau sombre et tête portée; départs soudains, cliquetis de chaînes, perturbations routières."
+ },
+ "nokken": {
+  "pose": "water",
+  "shape": [
+   0.88,
+   0.96,
+   1.1
+  ],
+  "speed": 9.6,
+  "lure": 2.2,
+  "rest": 1.22,
+  "turn": 5.8,
+  "style": "reverse",
+  "effects": [
+   "shadow",
+   "cameraOnly",
+   "behind"
+  ],
+  "clues": [
+   "waves",
+   "choir",
+   "whisper-close"
+  ],
+  "bias": "approach",
+  "note": "Esprit de berge au visage dissimulé par des mèches; feintes de retrait et indices sonores attirant vers l'eau, sans immersion forcée."
+ },
+ "feuFollet": {
+  "pose": "flame",
+  "shape": [
+   1,
+   1,
+   1
+  ],
+  "speed": 3.4,
+  "lure": 1.6,
+  "rest": 1.8,
+  "turn": 4,
+  "style": "glide",
+  "effects": [
+   "cameraOnly"
+  ],
+  "clues": [],
+  "bias": "approach",
+  "note": "Lueur sans corps et sans bruit, oscillations lentes et déplacements incertains; ne provoque ni attaque ni perturbation mécanique."
+ },
+ "mirrorWalker": {
+  "pose": "reverse",
+  "shape": [
+   0.95,
+   1.04,
+   1.14
+  ],
+  "speed": 9.9,
+  "lure": 2,
+  "rest": 0.98,
+  "turn": 7,
+  "style": "reverse",
+  "effects": [
+   "cameraOnly",
+   "behind",
+   "window",
+   "shadow"
+  ],
+  "clues": [
+   "footsteps-alt",
+   "whisper-close",
+   "static"
+  ],
+  "bias": "turn",
+  "note": "Visage neutre et articulations semblant inversées; marche à contretemps et silhouette tournée à rebours. Aucun miroir réintroduit."
+ },
+ "redRain": {
+  "pose": "hood",
+  "shape": [
+   0.88,
+   0.91,
+   1.2
+  ],
+  "speed": 10.3,
+  "lure": 1.8,
+  "rest": 1.45,
+  "turn": 3.8,
+  "style": "hesitate",
+  "effects": [
+   "torch",
+   "streetlamp",
+   "shadow",
+   "cameraOnly"
+  ],
+  "clues": [
+   "breath",
+   "gust",
+   "whisper-close"
+  ],
+  "bias": "attention",
+  "note": "Capuche sombre, coutures et lueurs rouges discrètes; guette longtemps et exploite les éclairages, surtout lorsque le contexte météo le permet."
+ },
+ "whiteLady": {
+  "pose": "road",
+  "shape": [
+   0.87,
+   0.96,
+   1.01
+  ],
+  "speed": 0,
+  "lure": 0,
+  "rest": 1,
+  "turn": 0,
+  "style": "glide",
+  "effects": [],
+  "clues": [],
+  "bias": "none",
+  "note": "Robe blanche à plis longs, voile et tête à peine mobile; route réelle, phares et habitacle à l’arrêt selon contexte; collision routière inchangée."
+ }
+});
+export function ghostProfile(id){return ghostProfiles[id]||null;}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function ghostContextWeight(p,action,t,r,trust){const q=ghostProfile(p.id);if(!q)return 1;const attention=Math.max(0,t.attention||0),toward=t.toward||0,turn=t.turn||0;
+ let interest=0;switch(q.bias){case 'attention':interest=attention;break;case 'approach':interest=Math.max(0,toward)+Math.max(0,r.approach||0);break;case 'withdraw':interest=Math.max(0,-toward)+Math.max(0,r.withdraw||0);break;case 'turn':interest=turn+Math.max(0,r.turn||0);break;case 'isolation':interest=t.isolated?1:.12;break;case 'learn':interest=Math.min(1,(r.samples||0)/18)+trust;break;}
+ interest=clamp(interest,0,1.5);
+ if(action==='hidden')return q.rest*(1+(q.bias==='withdraw'&&toward<-.25?.65:0));
+ if(action==='stare')return 1+interest*(q.bias==='attention'?1.4:.22);
+ if(action==='lure')return 1+interest*(['approach','learn','withdraw'].includes(q.bias)?1.5:.35);
+ if(action==='optical')return 1+(q.effects.includes('cameraOnly')?.55:0)+interest*.25;
+ if(action==='feint')return 1+interest*(['turn','learn','withdraw'].includes(q.bias)?1.7:.5);
+ if(action==='strike'||action==='ambush')return 1+interest*(['isolation','approach','learn'].includes(q.bias)?1.1:.35);
+ return 1;}
+export function ghostMoveProfile(p,age,elapsed,action){const q=ghostProfile(p.id);if(!q)return {rush:Math.min(14,8+p.size),lure:2.4,turn:9};const t=Math.max(0,elapsed||0),wave=.5+.5*Math.sin(t*7.2),rushScale=q.style==='burst'?.50+.50*Math.pow(wave,3):q.style==='hesitate'?.72+.28*Math.pow(wave,6):q.style==='drag'?.61+.39*wave:1;return {rush:q.speed*rushScale,lure:q.lure*(q.style==='reverse'?.7+.3*Math.sin(t*2.7):1),turn:q.turn};}
+export function ghostRestFactor(p){return ghostProfile(p.id)?.rest||1;}
+export function pickGhostPhysical(p,candidates,r,last){const q=ghostProfile(p.id);if(!q)return null;const pool=(candidates||[]).filter(v=>(q.effects.includes(v.effect)||v.effect==='vehicleForce'||typeof v.id==='string'&&['torch','device','object','camera'].includes(v.effect)||v.effect==='bodywork'&&(q.effects.includes('door')||q.effects.includes('window')||q.effects.includes('object'))||v.effect==='camera'&&(q.effects.includes('radio')||q.effects.includes('object')||q.effects.includes('cameraOnly')))&&v.effect!==last&&[v.x,v.y,v.z].every(Number.isFinite));if(!pool.length)return null;const weights=pool.map(v=>1+(q.effects.length-q.effects.indexOf(v.effect))*.45);let draw=clamp(r,0,.999999)*weights.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){draw-=weights[i];if(draw<0)return pool[i];}return pool[pool.length-1];}
+export function ghostCue(p,kind,r,allowed){const q=ghostProfile(p.id);if(!q)return undefined;if(kind==='silence')return 'silence';if(!q.clues.length)return null;const signature=identityScene(p.id,kind,allowed);if(signature&&q.clues.includes(signature))return signature;const matching={steps:['step-hard','step-gravel','step-leaves','phantom-steps','footsteps-alt','floor-creaks'],misdirect:['whisper-close','whisper','phantom-steps','footsteps-alt','scratch'],echo:['gust','phantom-steps','footsteps-alt','step-hard','step-gravel','step-leaves'],split:['whisper-close','whisper','footsteps-alt','phantom-steps']}[kind];const pool=q.clues.filter(x=>allowed.includes(x)&&(!matching||matching.includes(x)));if(!pool.length)return undefined;return pool[Math.floor(clamp(r,0,.999999)*pool.length)];}
+export function ghostRelocationOffsets(p){const q=ghostProfile(p.id);return q?.style==='reverse'?[Math.PI,1.7,-1.7,.7,-.7]:q?.bias==='attention'?[.55,-.55,1.35,-1.35,Math.PI]:q?.style==='burst'?[1.65,-1.65,Math.PI,.55,-.55]:[1.35,-1.35,.55,-.55,Math.PI];}
