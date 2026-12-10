@@ -1,0 +1,5 @@
+export const navigationKeys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','ShiftLeft','ShiftRight','AltLeft','AltRight'];
+export const movementKeys=navigationKeys.slice(0,6);
+export function cameraMotion(keys,orthographic=false){const has=k=>keys.has(k),alt=has('AltLeft')||has('AltRight'),shift=has('ShiftLeft')||has('ShiftRight'),x=Number(has('ArrowRight'))-Number(has('ArrowLeft')),z=Number(has('ArrowUp'))-Number(has('ArrowDown')),y=Number(has('PageUp'))-Number(has('PageDown'));const screenUp=orthographic?!alt:alt,v=[x,y+(screenUp?z:0),screenUp?0:z],n=Math.max(1,Math.hypot(...v));return {right:v[0]/n,up:v[1]/n,forward:v[2]/n,multiplier:shift?3:1};}
+export function cameraTravelSpeed(visibleHeight,slider=1){return Math.max(.015,Math.min(20,visibleHeight*.85))*Math.max(.1,Math.min(5,slider));}
+export function clampFov(v){return v!==null&&v!==''&&Number.isFinite(Number(v))?Math.max(20,Math.min(110,Number(v))):42;}
