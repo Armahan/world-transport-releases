@@ -1,0 +1,472 @@
+// Data-only visual scripting. No eval, external API, arbitrary JavaScript or unbounded queue.
+import {STUDIO_CUES} from './studio-effects-cues.js';
+export const GRAPH_NODES={
+  "start": {
+    "title": "Au démarrage",
+    "category": "event",
+    "inputs": {},
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {}
+  },
+  "tick": {
+    "title": "À intervalle régulier",
+    "category": "event",
+    "inputs": {},
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {
+      "interval": {
+        "type": "number",
+        "min": 0.2,
+        "max": 60,
+        "default": 3
+      }
+    }
+  },
+  "manifest": {
+    "title": "Début de manifestation",
+    "category": "event",
+    "inputs": {},
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {
+      "manifestation": {
+        "type": "text",
+        "default": ""
+      }
+    }
+  },
+  "visible": {
+    "title": "Devient visible",
+    "category": "event",
+    "inputs": {},
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {}
+  },
+  "hidden": {
+    "title": "Devient invisible",
+    "category": "event",
+    "inputs": {},
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {}
+  },
+  "hunt": {
+    "title": "Début de chasse",
+    "category": "event",
+    "inputs": {},
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {}
+  },
+  "branch": {
+    "title": "Si / sinon",
+    "category": "flow",
+    "inputs": {
+      "run": "exec",
+      "condition": "bool"
+    },
+    "outputs": {
+      "yes": "exec",
+      "no": "exec"
+    },
+    "fields": {}
+  },
+  "sequence": {
+    "title": "Séquence",
+    "category": "flow",
+    "inputs": {
+      "run": "exec"
+    },
+    "outputs": {
+      "first": "exec",
+      "second": "exec"
+    },
+    "fields": {}
+  },
+  "delay": {
+    "title": "Attendre",
+    "category": "flow",
+    "inputs": {
+      "run": "exec"
+    },
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {
+      "seconds": {
+        "type": "number",
+        "min": 0.05,
+        "max": 30,
+        "default": 1
+      },
+      "jitter": {
+        "type": "number",
+        "min": 0,
+        "max": 10,
+        "default": 0
+      }
+    }
+  },
+  "number": {
+    "title": "Nombre",
+    "category": "data",
+    "inputs": {},
+    "outputs": {
+      "value": "number"
+    },
+    "fields": {
+      "value": {
+        "type": "number",
+        "min": -10000,
+        "max": 10000,
+        "default": 0
+      }
+    }
+  },
+  "boolean": {
+    "title": "Booléen",
+    "category": "data",
+    "inputs": {},
+    "outputs": {
+      "value": "bool"
+    },
+    "fields": {
+      "value": {
+        "type": "bool",
+        "default": true
+      }
+    }
+  },
+  "text": {
+    "title": "Texte",
+    "category": "data",
+    "inputs": {},
+    "outputs": {
+      "value": "text"
+    },
+    "fields": {
+      "value": {
+        "type": "text",
+        "default": ""
+      }
+    }
+  },
+  "readNumber": {
+    "title": "Valeur du monde",
+    "category": "data",
+    "inputs": {},
+    "outputs": {
+      "value": "number"
+    },
+    "fields": {
+      "property": {
+        "type": "select",
+        "options": [
+          "distance",
+          "time",
+          "speed"
+        ],
+        "default": "distance"
+      }
+    }
+  },
+  "readBool": {
+    "title": "État de l’entité",
+    "category": "data",
+    "inputs": {},
+    "outputs": {
+      "value": "bool"
+    },
+    "fields": {
+      "property": {
+        "type": "select",
+        "options": [
+          "visible",
+          "hunting",
+          "manifesting"
+        ],
+        "default": "visible"
+      }
+    }
+  },
+  "readText": {
+    "title": "État textuel",
+    "category": "data",
+    "inputs": {},
+    "outputs": {
+      "value": "text"
+    },
+    "fields": {
+      "property": {
+        "type": "select",
+        "options": [
+          "manifestation",
+          "phase"
+        ],
+        "default": "manifestation"
+      }
+    }
+  },
+  "chance": {
+    "title": "Probabilité",
+    "category": "data",
+    "inputs": {},
+    "outputs": {
+      "value": "bool"
+    },
+    "fields": {
+      "percent": {
+        "type": "number",
+        "min": 0,
+        "max": 100,
+        "default": 50
+      }
+    }
+  },
+  "compare": {
+    "title": "Comparer des nombres",
+    "category": "data",
+    "inputs": {
+      "a": "number",
+      "b": "number"
+    },
+    "outputs": {
+      "value": "bool"
+    },
+    "fields": {
+      "op": {
+        "type": "select",
+        "options": [
+          "<",
+          "<=",
+          ">",
+          ">=",
+          "==",
+          "!="
+        ],
+        "default": "<"
+      },
+      "a": {
+        "type": "number",
+        "min": -10000,
+        "max": 10000,
+        "default": 0
+      },
+      "b": {
+        "type": "number",
+        "min": -10000,
+        "max": 10000,
+        "default": 8
+      }
+    }
+  },
+  "compareText": {
+    "title": "Comparer des textes",
+    "category": "data",
+    "inputs": {
+      "a": "text",
+      "b": "text"
+    },
+    "outputs": {
+      "value": "bool"
+    },
+    "fields": {
+      "a": {
+        "type": "text",
+        "default": ""
+      },
+      "b": {
+        "type": "text",
+        "default": ""
+      }
+    }
+  },
+  "logic": {
+    "title": "Et / ou / non",
+    "category": "data",
+    "inputs": {
+      "a": "bool",
+      "b": "bool"
+    },
+    "outputs": {
+      "value": "bool"
+    },
+    "fields": {
+      "op": {
+        "type": "select",
+        "options": [
+          "and",
+          "or",
+          "not"
+        ],
+        "default": "and"
+      }
+    }
+  },
+  "math": {
+    "title": "Calcul",
+    "category": "data",
+    "inputs": {
+      "a": "number",
+      "b": "number"
+    },
+    "outputs": {
+      "value": "number"
+    },
+    "fields": {
+      "op": {
+        "type": "select",
+        "options": [
+          "+",
+          "-",
+          "*",
+          "/"
+        ],
+        "default": "+"
+      },
+      "a": {
+        "type": "number",
+        "min": -10000,
+        "max": 10000,
+        "default": 0
+      },
+      "b": {
+        "type": "number",
+        "min": -10000,
+        "max": 10000,
+        "default": 0
+      }
+    }
+  },
+  "variable": {
+    "title": "Lire variable",
+    "category": "data",
+    "inputs": {},
+    "outputs": {
+      "value": "number"
+    },
+    "fields": {
+      "name": {
+        "type": "text",
+        "default": "compteur"
+      }
+    }
+  },
+  "setVariable": {
+    "title": "Écrire variable",
+    "category": "action",
+    "inputs": {
+      "run": "exec",
+      "value": "number"
+    },
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {
+      "name": {
+        "type": "text",
+        "default": "compteur"
+      },
+      "value": {
+        "type": "number",
+        "min": -10000,
+        "max": 10000,
+        "default": 1
+      }
+    }
+  },
+  "component": {
+    "title": "Activer / désactiver composant",
+    "category": "action",
+    "inputs": {
+      "run": "exec"
+    },
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {
+      "target": {
+        "type": "component",
+        "default": ""
+      },
+      "mode": {
+        "type": "select",
+        "options": [
+          "on",
+          "off",
+          "default"
+        ],
+        "default": "on"
+      }
+    }
+  },
+  "sound": {
+    "title": "Jouer un son",
+    "category": "action",
+    "inputs": {
+      "run": "exec"
+    },
+    "outputs": {
+      "then": "exec"
+    },
+    "fields": {
+      "target": {
+        "type": "part",
+        "default": ""
+      },
+      "cue": {
+        "type": "cue",
+        "default": "whisper"
+      },
+      "gain": {
+        "type": "number",
+        "min": 0.05,
+        "max": 1,
+        "default": 0.5
+      }
+    }
+  }
+};
+function graphHash(s){let n=2166136261;for(let i=0;i<s.length;i++)n=Math.imul(n^s.charCodeAt(i),16777619);return (n>>>0)/4294967296;}
+export function cleanWorldScript(raw,parts=[]){
+ if(raw==null)return {nodes:[],edges:[]};
+ if(!Array.isArray(raw.nodes)||!Array.isArray(raw.edges)||raw.nodes.length>80||raw.edges.length>180)throw Error('World Script : graphe trop volumineux.');
+ const ids=new Map(),components=new Set(parts.flatMap(p=>(p.components||[]).map(c=>p.id+':'+c.id))),partIds=new Set(parts.map(p=>p.id)),key=/^[a-zA-Z0-9_-]{1,64}$/;
+ const nodes=raw.nodes.map(n=>{if(!n||!key.test(n.id||'')||ids.has(n.id)||!Object.hasOwn(GRAPH_NODES,n.type))throw Error('World Script : nœud invalide.');const def=GRAPH_NODES[n.type],params={};for(const [k,f] of Object.entries(def.fields)){const v=n.params?.[k];if(f.type==='number')params[k]=typeof v==='number'&&Number.isFinite(v)?Math.max(f.min,Math.min(f.max,v)):f.default;else if(f.type==='bool')params[k]=typeof v==='boolean'?v:f.default;else if(f.type==='select')params[k]=f.options.includes(v)?v:f.default;else if(f.type==='part')params[k]=partIds.has(v)?v:'';else if(f.type==='component')params[k]=components.has(v)?v:'';else if(f.type==='cue')params[k]=STUDIO_CUES.includes(v)?v:f.default;else params[k]=String(v??f.default).slice(0,80);}const pos=k=>Number.isFinite(n[k])?Math.round(Math.max(0,Math.min(k==='x'?2160:1360,n[k]))):50;const row={id:n.id,type:n.type,x:pos('x'),y:pos('y'),params};ids.set(row.id,row);return row;});
+ const seen=new Set(),inputs=new Set(),edges=raw.edges.map(e=>{const a=ids.get(e?.from),b=ids.get(e?.to),out=GRAPH_NODES[a?.type]?.outputs[e?.out],input=GRAPH_NODES[b?.type]?.inputs[e?.in];if(!a||!b||typeof out!=='string'||out!==input||!Object.hasOwn(GRAPH_NODES[a.type].outputs,e.out)||!Object.hasOwn(GRAPH_NODES[b.type].inputs,e.in))throw Error('World Script : ports incompatibles.');const sig=[e.from,e.out,e.to,e.in].join(':');if(seen.has(sig)||input!=='exec'&&inputs.has(e.to+':'+e.in))throw Error('World Script : connexion en double.');seen.add(sig);if(input!=='exec')inputs.add(e.to+':'+e.in);return {from:e.from,out:e.out,to:e.to,in:e.in};});
+ return {nodes,edges};
+}
+export function createWorldScript(graph){
+ const by=new Map(graph.nodes.map(n=>[n.id,n])),outgoing=new Map(),incoming=new Map();for(const e of graph.edges){const key=e.from+':'+e.out;let list=outgoing.get(key);if(!list)outgoing.set(key,list=[]);list.push(e);if(GRAPH_NODES[by.get(e.to).type].inputs[e.in]!=='exec')incoming.set(e.to+':'+e.in,e);}
+ let previous=null,queue=[],overrides=new Map(),vars=new Map(),trace=[],warning='',buckets=new Map(),counter=0;
+ function reset(){previous=null;queue=[];overrides.clear();vars.clear();trace=[];warning='';buckets.clear();counter=0;}
+ function record(n,time){trace.push({id:n.id,type:n.type,time});if(trace.length>64)trace.shift();}
+ function tick(context={}){
+  const cues=[];if(context.enabled===false){reset();return {overrides:new Map(),cues,trace:[],warning:''};}
+  const now=Number.isFinite(context.time)?context.time:0;if(previous&&now<previous.time-.01)reset();warning='';let dataSteps=0;const seed=String(context.actorId||'studio');
+  function send(n,port,due,key){for(const e of outgoing.get(n.id+':'+port)||[]){if(queue.length>=48){warning='File d’exécution saturée.';break;}queue.push({id:e.to,due,key});}}
+  function event(n,key){record(n,now);send(n,'then',now,n.id+':'+key);}
+  const manifest=String(context.manifestation||''),serial=String(context.manifestationSerial??manifest),vis=context.visible===true,hunt=context.phase==='hunt';
+  for(const n of graph.nodes){const p=n.params;if(n.type==='start'&&!previous)event(n,'start');else if(n.type==='tick'){const b=Math.floor(now/p.interval);if(b!==buckets.get(n.id)){buckets.set(n.id,b);event(n,b);}}else if(n.type==='manifest'&&manifest&&(!p.manifestation||manifest===p.manifestation)&&(!previous||serial!==previous.serial||manifest!==previous.manifest))event(n,serial);else if(n.type==='visible'&&vis&&!previous?.vis)event(n,'v'+Math.floor(now*10));else if(n.type==='hidden'&&!vis&&previous?.vis)event(n,'h'+Math.floor(now*10));else if(n.type==='hunt'&&hunt&&!previous?.hunt)event(n,'hunt'+Math.floor(now*10));}
+  previous={time:now,vis,hunt,manifest,serial};
+  const bounded=x=>Number.isFinite(x)?Math.max(-10000,Math.min(10000,x)):0;
+  function value(n,key,job,stack){const edge=incoming.get(n.id+':'+key);return edge?read(by.get(edge.from),job,stack):n.params[key]??(GRAPH_NODES[n.type].inputs[key]==='bool'?false:GRAPH_NODES[n.type].inputs[key]==='text'?'':0);}
+  function read(n,job,stack=new Set()){if(++dataSteps>512){warning='Budget de lecture des données atteint.';return 0;}if(!n||stack.has(n.id)||stack.size>=24){warning='Cycle ou profondeur excessive dans les données.';return 0;}const next=new Set(stack);next.add(n.id);const p=n.params,v=k=>value(n,k,job,next);switch(n.type){case 'number':case 'boolean':case 'text':return p.value;case 'readNumber':return bounded(p.property==='distance'&&!Number.isFinite(context.distance)?10000:Number(context[p.property]??0));case 'readBool':return p.property==='hunting'?hunt:p.property==='manifesting'?!!manifest:vis;case 'readText':return String(context[p.property]||'');case 'chance':return graphHash(seed+':'+job.key+':'+n.id)<p.percent/100;case 'compare':{const a=Number(v('a')),b=Number(v('b'));return p.op==='<'?a<b:p.op==='<='?a<=b:p.op==='>'?a>b:p.op==='>='?a>=b:p.op==='=='?a===b:a!==b;}case 'compareText':return String(v('a'))===String(v('b'));case 'logic':return p.op==='not'?!v('a'):p.op==='or'?!!v('a')||!!v('b'):!!v('a')&&!!v('b');case 'math':{const a=Number(v('a')),b=Number(v('b'));return bounded(p.op==='+'?a+b:p.op==='-'?a-b:p.op==='*'?a*b:b!==0?a/b:0);}case 'variable':return vars.get(p.name)||0;default:return 0;}}
+  let steps=0;while(steps<96){const i=queue.findIndex(q=>q.due<=now+1e-8);if(i<0)break;const job=queue.splice(i,1)[0],n=by.get(job.id);if(!n)continue;steps++;record(n,now);const p=n.params;switch(n.type){case 'branch':send(n,value(n,'condition',job,new Set())?'yes':'no',now,job.key);break;case 'sequence':send(n,'first',now,job.key);send(n,'second',now,job.key);break;case 'delay':send(n,'then',now+p.seconds+p.jitter*graphHash(seed+':'+job.key+':'+n.id),job.key);break;case 'setVariable':if(vars.size<32||vars.has(p.name))vars.set(p.name,bounded(Number(value(n,'value',job,new Set()))));send(n,'then',now,job.key);break;case 'component':if(p.target){if(p.mode==='default')overrides.delete(p.target);else overrides.set(p.target,p.mode==='on');}send(n,'then',now,job.key);break;case 'sound':if(p.target&&cues.length<4)cues.push({target:p.target,cue:p.cue,gain:p.gain,key:n.id+':'+job.key+':'+counter++});send(n,'then',now,job.key);break;}}
+  if(steps>=96&&queue.some(q=>q.due<=now)){queue=queue.filter(q=>q.due>now);warning='Budget d’instructions atteint : boucle interrompue.';}
+  return {overrides:new Map(overrides),cues,trace:trace.slice(),warning,variables:Object.fromEntries(vars)};
+ }
+ return {tick,reset};
+}
+export const PERSONALITY_TRAITS=['aggression','curiosity','discretion','unpredictability','patience','observation','manipulation','territoriality'];
+export function cleanPersonality(raw){if(!raw||typeof raw!=='object')return null;return Object.fromEntries(PERSONALITY_TRAITS.map(k=>[k,typeof raw[k]==='number'&&Number.isFinite(raw[k])?Math.max(0,Math.min(100,raw[k])):50]));}
+export function personalityWeight(personality,action,state,t){if(!personality)return 1;const factor=k=>.45+1.1*(personality[k]??50)/100;let w=1;if(['strike','ambush','feint'].includes(action))w*=factor('aggression');if(['stare','stalk'].includes(action))w*=factor('curiosity');if(['hidden','optical'].includes(action))w*=factor('discretion');if(['hidden','stare'].includes(action))w*=factor('patience');if(action==='stare')w*=factor('observation');if(['lure','feint'].includes(action))w*=factor('manipulation');if(['hidden','stare'].includes(action)&&state.resident)w*=factor('territoriality');if(state.recent?.includes(action))w/=factor('unpredictability');else w*=factor('unpredictability');return Math.max(.25,Math.min(3,w));}

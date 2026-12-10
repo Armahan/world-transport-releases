@@ -1,0 +1,25 @@
+// Paint atlas: one independent UV triangle per rendered triangle. No executable asset data.
+import {validStudioPng} from './studio-asset-validation.js';
+export function atlasLayout(count,size=1024){
+ if(!Number.isInteger(count)||count<1||count>12000)throw Error('Peinture : nombre de triangles hors budget.');
+ const grid=Math.ceil(Math.sqrt(count)),cell=Math.floor(size/grid);if(cell<8)throw Error('Atlas trop dense.');return {count,size,grid,cell};
+}
+export function atlasTriangle(layout,i){
+ const {cell,grid}=layout,x=(i%grid)*cell,y=Math.floor(i/grid)*cell,pad=Math.min(2,cell*.15);return [[x+pad,y+pad],[x+cell-pad,y+pad],[x+pad,y+cell-pad]];
+}
+export function brushTriangle(a,b,c,center,radius,target){
+ const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>a.map(x=>x/Math.hypot(...a));
+ for(let j=0;j<3;j++)if(center[j]<Math.min(a[j],b[j],c[j])-radius||center[j]>Math.max(a[j],b[j],c[j])+radius)return null;
+ const ab=sub(b,a),ac=sub(c,a),normal=cross(ab,ac),len=Math.hypot(...normal),length=Math.hypot(...ab);if(len<1e-12||length<1e-9)return null;
+ const n=unit(normal),u=unit(ab),v=cross(n,u),p=sub(center,a),d=dot(p,n);if(Math.abs(d)>=radius)return null;
+ const bx=length,cx=dot(ac,u),cy=dot(ac,v);if(Math.abs(cy)<1e-10)return null;
+ const [q0,q1,q2]=target,xx=(q1[0]-q0[0])/bx,yx=(q1[1]-q0[1])/bx,xy=(q2[0]-q0[0]-xx*cx)/cy,yy=(q2[1]-q0[1]-yx*cx)/cy;
+ return {matrix:[xx,yx,xy,yy,q0[0],q0[1]],center:[dot(p,u),dot(p,v)],radius:Math.sqrt(radius*radius-d*d)};
+}
+
+export function paintData(raw){if(!raw)return null;const p=raw.png,n=raw.triangles;if(!validStudioPng(p,1800000,1024,1024,true)||!Number.isInteger(n)||n<1||n>12000)throw Error('Texture de peinture invalide ou trop lourde.');return {png:p,triangles:n};}
+export function setPaintUV(T,g){const count=g.attributes.position.count/3,l=atlasLayout(count),uv=[];for(let i=0;i<count;i++)for(const p of atlasTriangle(l,i))uv.push(p[0]/l.size,1-p[1]/l.size);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));return l;}
+export function createPaintCanvas(color){if(typeof document==='undefined')throw Error('Peinture disponible dans le Studio graphique.');const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;const ctx=canvas.getContext('2d');ctx.fillStyle=color;ctx.fillRect(0,0,1024,1024);return canvas;}
+export function paintTexture(T,canvas){const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.minFilter=T.NearestFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=false;return t;}
+export function attachPaint(T,g,mat,p){if(!p.paint||typeof Image==='undefined'||p.paint.triangles!==g.attributes.position.count/3)return null;setPaintUV(T,g);const canvas=createPaintCanvas(p.color),texture=paintTexture(T,canvas),img=new Image();mat.map=texture;mat.color.set(0xffffff);mat.needsUpdate=true;let done=false,loaded=false;const ready=new Promise(resolve=>{img.onload=()=>{if(!done){if(img.width===1024&&img.height===1024){canvas.getContext('2d').drawImage(img,0,0);texture.needsUpdate=true;loaded=true;}else console.warn('Studio : dimensions peinture invalides');}resolve();};img.onerror=()=>resolve();img.src=p.paint.png;});return {texture,canvas,ready,get loaded(){return loaded;},dispose(){done=true;texture.dispose();}};}
+export function brushPaint(canvas,geometry,layout,center,radius,color,opacity=1){const ctx=canvas.getContext('2d'),a=geometry.attributes.position;let painted=0;for(let i=0;i<layout.count;i++){const pts=Array.from({length:3},(_,j)=>{const k=i*3+j;return [a.getX(k),a.getY(k),a.getZ(k)];}),uv=atlasTriangle(layout,i),hit=brushTriangle(...pts,center,radius,uv);if(!hit)continue;ctx.save();ctx.beginPath();ctx.moveTo(...uv[0]);ctx.lineTo(...uv[1]);ctx.lineTo(...uv[2]);ctx.closePath();ctx.clip();ctx.setTransform(...hit.matrix);ctx.globalAlpha=opacity;ctx.fillStyle=color;ctx.beginPath();ctx.arc(...hit.center,hit.radius,0,Math.PI*2);ctx.fill();ctx.restore();painted++;}return painted;}

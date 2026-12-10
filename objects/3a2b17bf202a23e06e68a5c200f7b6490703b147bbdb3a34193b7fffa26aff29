@@ -1,0 +1,6 @@
+// Read bounded PNG IHDR before giving compressed assets to a decoder.
+export function validStudioPng(uri,maxBytes,maxWidth,maxHeight,exact=false){
+ if(typeof uri!=='string'||uri.length>maxBytes||!/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/=]+$/.test(uri))return false;
+ try{const h=atob(uri.slice(22,54));if(h.length<24||h.slice(12,16)!=='IHDR'||h.charCodeAt(8)!==0||h.charCodeAt(9)!==0||h.charCodeAt(10)!==0||h.charCodeAt(11)!==13)return false;
+ const read=i=>h.charCodeAt(i)*16777216+h.charCodeAt(i+1)*65536+h.charCodeAt(i+2)*256+h.charCodeAt(i+3),w=read(16),v=read(20);return exact?w===maxWidth&&v===maxHeight:w>0&&v>0&&w<=maxWidth&&v<=maxHeight;}catch{return false;}
+}
