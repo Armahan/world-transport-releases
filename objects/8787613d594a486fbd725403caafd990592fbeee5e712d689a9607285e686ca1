@@ -1,0 +1,56 @@
+import {topologyInfo,conformMesh} from './studio-topology.js';
+// Bounded BSP polygon booleans. Input: outward-oriented closed triangle soups. Output triangulated, not topology-welded.
+export function solidBoolean(left,right,operation='subtract',maxDepth=300){
+ maxDepth=Math.max(300,Math.min(1200,Number(maxDepth)||300));
+ const EPS=1e-6,LIMIT=60000;let work=0;
+ const sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ const polygon=v=>{for(let i=1;i<v.length-1;i++){const n=cross(sub(v[i],v[0]),sub(v[i+1],v[0])),l=Math.hypot(...n);if(l>1e-12){const normal=n.map(x=>x/l);return {v,n:normal,w:dot(normal,v[0])};}}return null;};
+ const flip=p=>({v:p.v.slice().reverse(),n:p.n.map(x=>-x),w:-p.w});
+ function split(plane,p,cf,cb,f,b){
+  if(++work>2500000)throw Error('Opération trop complexe : réduisez les subdivisions.');
+  const ds=p.v.map(v=>dot(plane.n,v)-plane.w),types=ds.map(d=>d>EPS?1:d< -EPS?2:0),t=types.reduce((a,x)=>a|x,0);
+  if(t===0){(dot(plane.n,p.n)>0?cf:cb).push(p);return;}if(t===1){f.push(p);return;}if(t===2){b.push(p);return;}
+  const front=[],back=[];
+  for(let i=0;i<p.v.length;i++){const j=(i+1)%p.v.length,a=p.v[i],z=p.v[j],ti=types[i],tj=types[j];if(ti!==2)front.push(a);if(ti!==1)back.push(a);if((ti|tj)===3){const k=ds[i]/(ds[i]-ds[j]),v=a.map((x,m)=>x+(z[m]-x)*k);front.push(v);back.push(v);}}
+  const pf=polygon(front),pb=polygon(back);if(pf)f.push(pf);if(pb)b.push(pb);
+ }
+ class Node{
+  constructor(p=[],depth=0){this.p=[];this.plane=null;this.f=null;this.b=null;this.depth=depth;if(p.length)this.build(p);}
+  invert(){this.p=this.p.map(flip);if(this.plane)this.plane=flip(this.plane);this.f?.invert();this.b?.invert();[this.f,this.b]=[this.b,this.f];}
+  clip(p){if(!this.plane)return p.slice();let f=[],b=[];for(const x of p)split(this.plane,x,f,b,f,b);if(this.f)f=this.f.clip(f);b=this.b?this.b.clip(b):[];return f.concat(b);}
+  clipTo(n){this.p=n.clip(this.p);this.f?.clipTo(n);this.b?.clipTo(n);}
+  all(){return this.p.concat(this.f?.all()||[],this.b?.all()||[]);}
+  build(p){if(!p.length)return;if(this.depth>maxDepth)throw Error('Maillage trop complexe pour cette opération.');if(!this.plane)this.plane=p[0];const f=[],b=[];for(const x of p)split(this.plane,x,this.p,this.p,f,b);if(f.length){this.f??=new Node([],this.depth+1);this.f.build(f);}if(b.length){this.b??=new Node([],this.depth+1);this.b.build(b);}}
+ }
+ function input(v){if(!Array.isArray(v)||v.length%9||v.length>LIMIT*9||v.some(x=>!Number.isFinite(x)))throw Error('Maillage invalide ou trop volumineux.');const p=[];for(let i=0;i<v.length;i+=9){const q=polygon([v.slice(i,i+3),v.slice(i+3,i+6),v.slice(i+6,i+9)]);if(q)p.push(q);}if(!p.length)throw Error('Volume vide.');return p;}
+ const closed=v=>{if(topologyInfo(v).closed)return v;const repaired=conformMesh(v);if(!topologyInfo(repaired).closed)throw Error('Volume ouvert ou non-manifold : réparez le maillage avant la CSG.');return repaired;};const a=new Node(input(closed(left))),b=new Node(input(closed(right)));
+ if(operation==='subtract'){a.invert();a.clipTo(b);b.clipTo(a);b.invert();b.clipTo(a);b.invert();a.build(b.all());a.invert();}
+ else if(operation==='union'){a.clipTo(b);b.clipTo(a);b.invert();b.clipTo(a);b.invert();a.build(b.all());}
+ else if(operation==='intersect'){a.invert();b.clipTo(a);b.invert();a.clipTo(b);b.clipTo(a);a.build(b.all());a.invert();}
+ else throw Error('Opération inconnue.');
+ const out=[];for(const p of a.all())for(let j=1;j+1<p.v.length;j++){const v=[p.v[0],p.v[j],p.v[j+1]];if(polygon(v))out.push(...v.flat());if(out.length>LIMIT*9)throw Error('Budget de triangles dépassé.');}if(!out.length)return out;return closed(out);
+}
+
+export function solidBox(lo,hi){const p=[[lo[0],lo[1],lo[2]],[hi[0],lo[1],lo[2]],[hi[0],hi[1],lo[2]],[lo[0],hi[1],lo[2]],[lo[0],lo[1],hi[2]],[hi[0],lo[1],hi[2]],[hi[0],hi[1],hi[2]],[lo[0],hi[1],hi[2]]];return [[0,3,2,1],[4,5,6,7],[0,4,7,3],[1,2,6,5],[0,1,5,4],[3,7,6,2]].flatMap(([a,b,c,d])=>[...p[a],...p[b],...p[c],...p[a],...p[c],...p[d]]);}
+
+export function solidBounds(v){const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<v.length;i++){const j=i%3;lo[j]=Math.min(lo[j],v[i]);hi[j]=Math.max(hi[j],v[i]);}return {lo,hi};}
+
+export function solidPlaneCut(v,axis,k,keep){const {lo,hi}=solidBounds(v);if(![0,1,2].includes(axis)||!Number.isFinite(k))throw Error('Plan invalide.');if(k<=lo[axis]+1e-6||k>=hi[axis]-1e-6)throw Error('Le plan doit traverser le volume.');const pad=Math.max(1,...hi.map((x,i)=>x-lo[i]));const l=lo.map(x=>x-pad),h=hi.map(x=>x+pad);if(keep>0)l[axis]=k;else h[axis]=k;return solidBoolean(v,solidBox(l,h),'intersect');}
+
+export function polygonSimple(p){
+ const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]),within=(a,b,c)=>Math.min(a[0],b[0])-1e-8<=c[0]&&c[0]<=Math.max(a[0],b[0])+1e-8&&Math.min(a[1],b[1])-1e-8<=c[1]&&c[1]<=Math.max(a[1],b[1])+1e-8;
+ if(p.length<3||p.length>160||p.some(x=>x.length!==2||x.some(y=>!Number.isFinite(y))))return false;
+ let area=0;for(let i=0;i<p.length;i++){const j=(i+1)%p.length;area+=p[i][0]*p[j][1]-p[j][0]*p[i][1];if(Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1])<1e-7)return false;}
+ if(Math.abs(area)<1e-8)return false;
+ for(let i=0;i<p.length;i++)for(let j=i+2;j<p.length;j++){if(i===0&&j===p.length-1)continue;const a=p[i],b=p[(i+1)%p.length],c=p[j],d=p[(j+1)%p.length],u=cross(a,b,c),v=cross(a,b,d),w=cross(c,d,a),z=cross(c,d,b);if((u*v<0&&w*z<0)||(Math.abs(u)<1e-9&&within(a,b,c))||(Math.abs(v)<1e-9&&within(a,b,d))||(Math.abs(w)<1e-9&&within(c,d,a))||(Math.abs(z)<1e-9&&within(c,d,b)))return false;}return true;
+}
+export function polygonPrism(points,triangles,low,high){
+ if(!polygonSimple(points)||!Number.isFinite(low)||!Number.isFinite(high)||high-low<1e-6||triangles.length!==points.length-2)throw Error('Contour fermé simple requis.');
+ let area=0;for(let i=0;i<points.length;i++){const p=points[i],q=points[(i+1)%points.length];area+=p[0]*q[1]-q[0]*p[1];}
+ const at=(i,z)=>[...points[i],z],out=[];
+ for(const ids of triangles){if(ids.length!==3||ids.some(i=>!Number.isInteger(i)||i<0||i>=points.length))throw Error('Triangulation invalide.');let [a,b,c]=ids;const p=points[a],q=points[b],r=points[c];if((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])<0)[b,c]=[c,b];out.push(...at(a,high),...at(b,high),...at(c,high),...at(c,low),...at(b,low),...at(a,low));}
+ for(let i=0;i<points.length;i++){let a=i,b=(i+1)%points.length;if(area<0)[a,b]=[b,a];out.push(...at(a,low),...at(b,low),...at(b,high),...at(a,low),...at(b,high),...at(a,high));}return out;
+}
+
+export function solidOrientedCut(v,normal,k,keep){const l=Math.hypot(...normal);if(l<1e-8||!Number.isFinite(k))throw Error('Plan invalide.');const n=normal.map(x=>x/l),axis=Math.abs(n[1])<.9?[0,1,0]:[1,0,0],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],u=cross(axis,n),ul=Math.hypot(...u),x=u.map(v=>v/ul),y=cross(n,x),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),local=[];for(let i=0;i<v.length;i+=3){const p=v.slice(i,i+3);local.push(dot(p,x),dot(p,y),dot(p,n));}const r=solidPlaneCut(local,2,k/l,keep),out=[];for(let i=0;i<r.length;i+=3)out.push(...x.map((a,j)=>a*r[i]+y[j]*r[i+1]+n[j]*r[i+2]));return out;}
+export function bevelEdge(v,points,amount){if(points.length!==2)throw Error('Sélectionnez une seule arête.');const [a,b]=points,near=(x,y)=>Math.hypot(...x.map((z,j)=>z-y[j]))<1e-5,ns=[];for(let i=0;i<v.length;i+=9){const f=[v.slice(i,i+3),v.slice(i+3,i+6),v.slice(i+6,i+9)];if(!f.some(x=>near(x,a))||!f.some(x=>near(x,b)))continue;const u=f[1].map((x,j)=>x-f[0][j]),w=f[2].map((x,j)=>x-f[0][j]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n);if(l>1e-10)ns.push(n.map(x=>x/l));}if(ns.length!==2)throw Error('Arête de solide à deux faces requise.');const d=ns[0].reduce((s,x,i)=>s+x*ns[1][i],0);if(d>.999||d<-.999)throw Error('Arête coplanaire ou repliée.');const n=ns[0].map((x,i)=>x+ns[1][i]),l=Math.hypot(...n),normal=n.map(x=>x/l),k=normal.reduce((s,x,i)=>s+x*a[i],0)-Math.max(.0001,Math.abs(amount));return solidOrientedCut(v,normal,k,-1);}
