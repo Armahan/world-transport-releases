@@ -1,0 +1,46 @@
+'use strict';
+const api=window.worldTransportDesktop,$=id=>document.getElementById(id);
+const phases={
+ initializing:['DÉPART IMMINENT','Initialisation'],verifying:['CONTRÔLE TECHNIQUE','Vérification des fichiers'],checking:['CONNEXION','Recherche de mises à jour'],available:['NOUVELLE VERSION','Mise à jour disponible'],downloading:['TÉLÉCHARGEMENT','Téléchargement'],installing:['INSTALLATION','Installation'],loading:['DÉPART','Chargement du monde'],ready:['PRÊT','Prêt à jouer'],current:['À JOUR','Le jeu est à jour'],installed:['PRÊT','Votre nouvelle version est prête.'],error:['INTERRUPTION','Reprenons la route.'],offline:['HORS CONNEXION','La route reste ouverte.'],recovered:['RESTAURATION','Retour en terrain connu.'],incompatible:['NOUVEAU LANCEUR','Une étape supplémentaire.'],deferred:['REPORTÉ','À votre rythme.']
+};
+let latest=null,pending=null;
+const client=new window.WTContentUpdateClient({api,onState:render});
+window.addEventListener('pagehide',()=>client.stop(),{once:true});
+const number=n=>Number.isFinite(n)?Math.max(0,n):0;
+const mb=n=>(number(n)/1048576).toFixed(1)+' Mo';
+const set=(id,value)=>{const el=$(id);if(el.textContent!==value)el.textContent=value;};
+function render(s){
+ if(!s||!s.phase)return;if(s.phase==='checking'&&latest&&!pending)return;latest=s;const phase=s.phase;
+ document.body.dataset.phase=phase;
+ const [label,title]=phases[phase]||['PRÉPARATION',s.message||'Préparation du jeu'];
+ set('status-label',label);set('title',title);
+ const available=phase==='available',incompatible=phase==='incompatible',downloading=phase==='downloading',failure=['error','offline','recovered','deferred'].includes(phase);
+ const busy=['initializing','checking','verifying','installing','loading','downloading','installed'].includes(phase);
+ const hasLocal=!!s.gameVersion;
+ set('message',available?'Installez la nouvelle version ou utilisez les fichiers déjà présents.':s.message||'');
+ set('versions','Lanceur '+(s.launcherVersion||'—')+' · Jeu '+(s.gameVersion||'embarqué'));
+ $('version-card').hidden=!(s.newVersion&&(available||incompatible||downloading||phase==='installing'));
+ set('local-version',s.gameVersion||'Embarquée');set('target-version',s.newVersion||'—');
+ const showProgress=busy&&!available; $('progress-area').hidden=!showProgress&&!available;
+ $('progress').parentElement.hidden=!showProgress;
+ const determinate=downloading&&Number.isFinite(s.percent);
+ if(determinate)$('progress').value=Math.min(100,number(s.percent));else $('progress').removeAttribute('value');
+ set('percent',determinate?Math.min(100,number(s.percent)).toFixed(0)+' %':'');
+ set('metrics',downloading?mb(s.transferred)+' / '+mb(s.total)+' · '+(number(s.bytesPerSecond)/1048576).toFixed(2)+' Mo/s · '+number(s.filesDone)+'/'+number(s.files)+' fichiers'+(s.etaSeconds>0?' · ~'+Math.ceil(s.etaSeconds)+' s':''):available?number(s.files)+' fichier(s) · '+mb(s.total)+' à télécharger':'');
+ $('release-details').hidden=!(available&&s.releaseNotes);set('notes',s.releaseNotes||'');
+ $('error').hidden=!s.error||!failure;set('error',failure?s.error||'':'');
+ const visible={download:available,play:hasLocal&&!busy&&(available||incompatible||failure||phase==='ready'||phase==='current'),installer:incompatible||!!s.nativeUpdate?.available,cancel:downloading,check:hasLocal&&!busy,retry:failure,repair:failure&&hasLocal};
+ for(const [id,show] of Object.entries(visible)){$(id).hidden=!show;$(id).disabled=(!!pending&&id!=='cancel')||(id==='play'&&(!!s.launchBlocked||busy||!hasLocal));}
+ $('cancel').disabled=pending==='cancel';
+}
+api.content('status').then(s=>{if(!latest)render(s);}).catch(e=>{set('error',e.message);$('error').hidden=false;});
+for(const [id,action] of [['play','play'],['download','update'],['cancel','cancel'],['check','check'],['retry','retry'],['repair','repair'],['installer','installer']]){
+ $(id).onclick=async()=>{if(pending&&id!=='cancel')return;if(id==='cancel'){try{await client.cancel();$('cancel').disabled=true;}catch(e){set('error',e.message);$('error').hidden=false;}return;}
+ pending=action;if(latest)render(latest);
+ try{if(action==='play')client.defer();const s=action==='check'?await client.checkNow():action==='update'?await client.install():await api.content(action);render(s);}catch(e){set('error',e.message);$('error').hidden=false;}finally{pending=null;if(latest)render(latest);}
+ };
+}
+
+window.addEventListener('error',()=>api.launcherFailed?.()?.catch(()=>{}),true);
+window.addEventListener('unhandledrejection',()=>api.launcherFailed?.()?.catch(()=>{}));
+Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map(link=>link.sheet?Promise.resolve():new Promise((resolve,reject)=>{link.addEventListener('load',resolve,{once:true});link.addEventListener('error',reject,{once:true});}))).then(()=>api.content('status')).then(s=>{render(s);return api.launcherReady?.();}).then(()=>client.start()).catch(()=>api.launcherFailed?.()?.catch(()=>{}));
