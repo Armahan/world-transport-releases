@@ -1,0 +1,14 @@
+// Physical scene effects share the existing host-owned scene event.
+export const physicalEffects=Object.freeze(['streetlamp','headlights','torch','radio','door','object','cabin','behind','shadow','window','cameraOnly','camera','bodywork','vehicleForce']);
+const valid=new Set(physicalEffects),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+export function physicalEffectAllowed(v){return valid.has(v);}
+export function pickPhysicalScene(candidates,r,last){const list=(candidates||[]).filter(q=>valid.has(q.effect)&&[q.x,q.y,q.z].every(Number.isFinite)&&q.effect!==last);return list.length?list[Math.floor(clamp(r,0,.999999)*list.length)]:null;}
+export function physicalDuration(effect,r){return effect==='shadow'?1.5+clamp(r)*1.7:effect==='window'?.65+clamp(r)*.85:effect==='cameraOnly'?1.2+clamp(r)*2.1:['cabin','behind'].includes(effect)?.65+clamp(r)*.95:['door','object','bodywork'].includes(effect)?3:4+5*clamp(r);}
+export function physicalSound(effect){return effect==='bodywork'?'scratch':effect==='door'?'knock':effect==='object'?'floor-creaks':(effect==='radio'||effect==='camera')?'static':effect==='window'?'window-tap':effect==='cabin'?'whisper-close':effect==='behind'?'breath':'none';}
+export function physicalGain(e,age,point,radius){
+ if(!e||!point||!Number.isFinite(age)||age<e.at||age>=e.until||!Number.isFinite(radius)||radius<=0||![point.x,point.y,point.z].every(Number.isFinite))return 1;
+ const d=Math.hypot(e.x-point.x,e.z-point.z);if(d>radius||Math.abs(e.y-point.y)>7)return 1;
+ const t=age-e.at,n=Math.floor(t/.85),seed=((e.serial*73+n*37)%101)/101;
+ const edge=clamp(Math.min(t/.25,(e.until-age)/.40)),v=seed<.52?.07:seed<.78?.46:1;
+ return 1-(1-v)*edge;
+}

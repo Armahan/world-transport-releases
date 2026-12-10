@@ -1,0 +1,55 @@
+// Horreur VII: physical presence, observed spatial habits and optional reactions.
+// All positions are session-local; only coarse geographic cells can be archived.
+const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+const finite=p=>p&&Number.isFinite(p.x+p.z);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const kinds=new Set(['path','refuge','gear']);
+export function normalizeAnomalyDebug(v){return v===true?2:[0,1,2].includes(Number(v))?Number(v):0;}
+export function createPresence(){return {cells:new Map(),witnesses:new Map(),next:0,serial:0,quietUntil:0,holdUntil:0,voiceAt:0,events:0,last:null,nextAway:0};}
+export function cleanSpatialMemory(rows,f=1){
+ if(!Array.isArray(rows))return [];const result=[];
+ for(const r of rows.slice(0,32)){if(!r||!kinds.has(r.kind)||!Number.isInteger(r.lat)||!Number.isInteger(r.lon)||Math.abs(r.lat)>85000||Math.abs(r.lon)>180000)continue;const weight=unit(r.weight)*unit(f);if(weight>.025)result.push({kind:r.kind,lat:r.lat,lon:r.lon,weight});}return result;
+}
+export function rememberPresence(s,kind,p,age,archive=null,geo=null){
+ if(!s||!kinds.has(kind)||!finite(p)||!Number.isFinite(age))return;
+ const key=kind+':'+Math.floor(p.x/12)+':'+Math.floor(p.z/12),old=s.cells.get(key);
+ s.cells.delete(key);s.cells.set(key,{kind,x:p.x,z:p.z,y:Number.isFinite(p.y)?p.y:0,at:age,weight:Math.min(1,(old?.weight||0)+.16)});
+ while(s.cells.size>48)s.cells.delete(s.cells.keys().next().value);
+ if(archive&&Number.isFinite(geo?.lat)&&Number.isFinite(geo?.lon)){
+  const lat=Math.round(geo.lat*1000),lon=Math.round(((geo.lon+540)%360-180)*1000),rows=cleanSpatialMemory(archive.spatial),i=rows.findIndex(r=>r.kind===kind&&r.lat===lat&&r.lon===lon),old=i<0?0:rows.splice(i,1)[0].weight;
+  rows.unshift({kind,lat,lon,weight:Math.min(1,old+.08)});archive.spatial=rows.slice(0,32);
+ }
+}
+export function observePresence(s,t,age,roll){
+ if(!s||!finite(t)||t.protected||t.incapacitated)return null;
+ const old=s.witnesses.get(t.id),speed=Number(t.body?.speed),moving=Number.isFinite(speed)?speed>.45:!!old&&age-old.at>.05&&dist(t,old)/(age-old.at)>.45;
+ const torch=t.body?.torch,gear=t.body?.gear,valid=old&&age-old.at>0&&age-old.at<2&&dist(t,old)<25;
+ let event=null;if(valid){if(old.moving!==moving)event=moving?'reprise':'arrêt';else if(typeof torch==='boolean'&&typeof old.torch==='boolean'&&torch!==old.torch)event=torch?'lampe allumée':'lampe éteinte';else if(Number.isFinite(gear)&&Number.isFinite(old.gear)&&gear!==old.gear)event='matériel modifié';else if((t.turn||0)>.28)event='regard modifié';}
+ s.witnesses.delete(t.id);s.witnesses.set(t.id,{x:t.x,z:t.z,at:age,moving,torch,gear});while(s.witnesses.size>12)s.witnesses.delete(s.witnesses.keys().next().value);
+ if(event&&age>=s.next){s.serial++;s.next=age+3+unit(roll)*7;
+  // Same response can be chosen in unrelated circumstances; not a stimulus-action table.
+  if(roll<.22){s.quietUntil=age+2+unit(roll)*14;s.holdUntil=event==='arrêt'?age+1+unit(roll)*9:0;s.last={event,response:'silence choisi',at:age};}
+  else if(roll<.44){s.quietUntil=age;s.holdUntil=0;s.last={event,response:'continuer / écouter',at:age};}
+  else if(roll<.65){s.voiceAt=age+.5+unit(roll)*2;s.last={event,response:'vocalisation envisagée',at:age};}
+  else s.last={event,response:'aucune réaction',at:age};
+ }
+ return event;
+}
+export function presenceVoice(s,age,roll){
+ if(!s)return false;
+ if(s.voiceAt>0&&age>=s.voiceAt){s.voiceAt=0;return roll<.72;}
+ return false;
+}
+export function rememberedGoal(s,a,age,roll,valid,archive=null,project=null){
+ if(!s||roll>.48)return null;const rows=[];
+ for(const p of s.cells.values())if(age-p.at<360&&dist(p,a)>5&&dist(p,a)<90&&valid(p))rows.push({...p,score:p.weight*(1-Math.max(0,age-p.at)/450)});
+ if(!rows.length&&project)for(const p of cleanSpatialMemory(archive?.spatial)){const q=project(p.lat/1000,p.lon/1000);if(finite(q)&&dist(q,a)>8&&dist(q,a)<90&&valid(q))rows.push({...q,kind:p.kind,score:p.weight*.4});}
+ rows.sort((a,b)=>b.score-a.score);return rows.length?rows[Math.min(rows.length-1,Math.floor(unit(roll)*Math.min(6,rows.length)*2))]:null;
+}
+export function awayPhysical(s,a,witnesses,candidates,age,roll,valid){
+ if(!s||age<s.nextAway||roll>.55)return null;
+ s.nextAway=age+18+unit(roll)*30;
+ const rows=(candidates||[]).filter(q=>['door','object','camera','vehicleForce'].includes(q.effect)&&finite(q)&&Number.isFinite(q.y)&&dist(q,a)<=4.5&&Math.abs(q.y-a.y)<3&&valid(q)&&!(witnesses||[]).some(w=>finite(w)&&dist(w,q)<26));
+ return rows.length?rows[Math.min(rows.length-1,Math.floor(unit(roll)*rows.length))]:null;
+}
+export function technicalPresence(d){if(!d)return null;return {enabled:!!d.enabled,scan:!!d.scan,active:d.actors.length>0,blocked:d.actors.length>0&&d.actors.every(a=>a.blocked)};}
