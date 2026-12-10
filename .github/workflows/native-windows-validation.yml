@@ -1,5 +1,9 @@
 name: Validate Windows native installer
 on:
+  push:
+    branches: [main]
+    paths: ['native-validation-request.json']
+  workflow_dispatch:
   repository_dispatch:
     types: [validate-native-windows]
 permissions:
