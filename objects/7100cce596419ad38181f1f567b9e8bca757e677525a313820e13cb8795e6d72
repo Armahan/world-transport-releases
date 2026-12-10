@@ -1,0 +1,59 @@
+// Continuous, host-owned spectral presence. Never create an appearance from a camera or a clock.
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const finite=p=>p&&Number.isFinite(p.x+p.z);
+export function createResident(){return {goal:null,serial:0,walked:0,mode:'wander',last:null,arrived:false,holdUntil:0,tracked:null};}
+export function residentGoal(r,a,target,age,profile,roll,valid){
+ if(r.goal&&dist(a,r.goal)>.85&&!r.blocked)return r.goal;if(r.blocked&&age<(r.retryAt??0))return null;
+ if(r.goal&&!r.blocked&&!r.arrived){r.arrived=true;r.holdUntil=age+3+roll('hold:'+r.serial)*10;}
+ if(r.arrived&&age<r.holdUntil&&!r.blocked)return null;
+ const n=++r.serial,home=a.relocation?a:a.origin||a,near=finite(target)&&!target.protected&&dist(a,target)<90;
+ const watch=near&&(!r.last||dist(a,r.last)>7)&&((profile?.bias==='attention'||profile?.bias==='isolation')||n%3!==0);
+ const center=watch?target:home,heading=watch?Math.atan2(a.x-target.x,a.z-target.z):roll('bearing:'+n)*Math.PI*2;
+ const radius=watch?18+roll('range:'+n)*13:12+roll('range:'+n)*32;
+ r.progressAt??=performance.now();r.mode=watch?'observe':'wander';r.observingId=watch?target.id:null;r.arrived=false;r.blocked=false;r.goal=null;
+ for(const off of [0,.8,-.8,1.6,-1.6,Math.PI]){
+   const angle=heading+off+(watch?(roll('side:'+n)-.5)*1.8:0),point={x:center.x+Math.sin(angle)*radius,z:center.z+Math.cos(angle)*radius};
+   if(dist(a,point)>4&&dist(home,point)<110&&valid(point)){r.goal=point;r.retryAt=0;break;}
+ }
+ if(!r.goal){r.holdUntil=age+2;r.arrived=true;r.mode='wander';r.blocked=true;r.retryAt=age+1.5;r.blockedSince??=performance.now();}
+ return r.goal;
+}
+export function residentTravel(r,before,after,blocked=false,now=performance.now()){
+ const d=dist(before,after);if(Number.isFinite(d)&&d<5){r.walked+=d;if(d>.025){r.progressAt=now;if(!blocked)r.blockedSince=null;}}
+ if(blocked){r.blocked=true;r.arrived=false;r.blockedSince??=now;}else if(d>.025)r.blockedSince=null;
+}
+export function residentOpportunity(r,a,target){
+ if(!finite(target)||target.protected||target.distance>45){r.tracked=null;return false;}
+ const d=dist(a,target),old=r.tracked;
+ if(!old||old.id!==target.id)r.tracked={id:target.id,x:target.x,z:target.z,d,approach:false};
+ else if(Math.hypot(target.x-old.x,target.z-old.z)>2.5&&old.d-d>2.5&&(target.toward||0)>.25)r.tracked.approach=true;
+ const moved=!r.last||dist(a,r.last)>9&&r.walked-r.last.walked>12;
+ return r.mode==='observe'&&r.observingId===target.id&&r.arrived&&moved&&r.walked>7||r.tracked.approach&&(!r.last||dist(target,r.last.witness)>6||moved);
+}
+export function residentExpress(r,a,t){r.last={x:a.x,z:a.z,walked:r.walked,witness:{x:t.x,z:t.z}};r.tracked={id:t.id,x:t.x,z:t.z,d:dist(a,t),approach:false};}
+export function residentPhysical(candidates,a,limit=9){return (candidates||[]).filter(v=>finite(v)&&Number.isFinite(v.y)&&dist(v,a)<=limit&&!['cameraOnly','behind','cabin','window','shadow'].includes(v.effect));}
+export function residentFootsteps(action,phase,profile){return phase==='hunt'||action==='feint'||['stalk','lure'].includes(action)&&['burst','drag','hesitate','reverse'].includes(profile?.style)||phase==='flee'&&['drag','burst'].includes(profile?.style);}
+export function residentArchive(limit=32){const records=new Map();return {put(key,value){if(!key||!value)return;records.delete(key);records.set(key,value);while(records.size>limit)records.delete(records.keys().next().value);},take(key){const v=records.get(key);if(v)records.delete(key);return v;},get:key=>records.get(key),find(prefix,score){let best=null;for(const [key,value] of records){if(!key.startsWith(prefix))continue;const d=score(value);if(Number.isFinite(d)&&(!best||d<best.score))best={key,value,score:d};}return best;},clear:()=>records.clear(),size:()=>records.size};}
+
+// White Lady is a resident too, but a road manifestation may only occur on a safe,
+// actually occupied road point, not at a point conjured in front of a driver.
+export function roadResidentOpportunity(state,a,driver,clear=true){
+ if(!finite(driver)||driver.protected||!Number.isFinite(driver.heading+driver.speed)){state.pass=null;return false;}
+ const dx=a.x-driver.x,dz=a.z-driver.z,d=Math.hypot(dx,dz),front=dx*Math.sin(driver.heading)+dz*Math.cos(driver.heading),side=Math.abs(dx*Math.cos(driver.heading)-dz*Math.sin(driver.heading)),speed=Math.abs(driver.speed),brake=Math.max(22,speed*1.6+speed*speed/15);
+ if(!state.pass||state.pass.id!==driver.id||d>110||front< -4){state.pass={id:driver.id,d,revealed:false};return false;}
+ const pass=state.pass,closing=pass.d-d>2;
+ if(closing||d>pass.d+2)pass.d=d;
+ if(!clear||pass.revealed||speed<=2||d<brake||d>100||front<d*.65||side>9||!closing)return false;
+ pass.revealed=true;return true;
+}
+export function residentRoadGoal(r,a,age,roll,project,valid){
+ if(r.goal&&dist(a,r.goal)>.85&&!r.blocked)return r.goal;
+ if(r.goal&&!r.blocked&&!r.arrived){r.arrived=true;r.holdUntil=age+4+roll('hold:'+r.serial)*9;}
+ if(r.arrived&&age<r.holdUntil&&!r.blocked)return null;
+ const n=++r.serial,home=a.relocation?a:a.origin||a,angle=Number.isFinite(a.yaw)?a.yaw:0; r.arrived=false;r.blocked=false;r.goal=null;r.mode='wander';
+ for(const off of [0,Math.PI,.8,-.8,1.6,-1.6]){
+  const d=12+roll('road:'+n)*23,q=project(a.x+Math.sin(angle+off)*d,a.z+Math.cos(angle+off)*d,n);
+  if(finite(q)&&dist(q,a)>4&&dist(q,home)<110&&valid(q)){r.goal={x:q.x,z:q.z};break;}
+ }
+ if(!r.goal){r.holdUntil=age+3;r.arrived=true;}return r.goal;
+}
