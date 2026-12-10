@@ -1,0 +1,29 @@
+// Shared signed renderer code. The native engine alone verifies signatures and activates files.
+(function(scope){
+ 'use strict';
+ const idle=new Set(['available','current','ready','offline','recovered','incompatible','error','deferred']);
+ class ContentUpdateClient{
+  constructor({api,document=scope.document,events=scope,onState=()=>{},interval=4000,clock=()=>performance.now(),schedule=(fn,ms)=>setTimeout(fn,ms),unschedule=id=>clearTimeout(id)}){
+   Object.assign(this,{api,document,events,onState,interval,clock,schedule,unschedule});this.state=null;this.metrics={};this.running=false;this.pending=null;this.deferred=null;this.attempted=null;
+   this.unsubscribe=api.onContent(s=>this.receive(s));this.wake=()=>{if(!this.document?.hidden)void this.checkNow({manual:false});};
+  }
+  receive(s){if(!s?.phase)return;this.state=s;this.onState({...s,clientMetrics:{...this.metrics}});if(this.running&&s.phase==='available')this.queueAutomatic();}
+  async start(){if(this.running)return;this.running=true;this.events?.addEventListener?.('focus',this.wake);this.events?.addEventListener?.('online',this.wake);this.document?.addEventListener?.('visibilitychange',this.wake);this.receive(await this.api.content('status'));this.tick();}
+  tick(){if(!this.running)return;this.timer=this.schedule(async()=>{try{await this.checkNow({manual:false});}finally{this.tick();}},this.interval);}
+  async checkNow({manual=true}={}){
+   if(this.pending)return this.pending;
+   if(!manual&&(this.document?.hidden||!idle.has(this.state?.phase)))return this.state;
+   if(manual){this.deferred=null;this.attempted=null;}
+   const start=this.clock();
+   this.pending=(async()=>{try{const s=await this.api.content('check');this.metrics.checkedAt=new Date().toISOString();this.metrics.checkMs=Math.round(this.clock()-start);this.receive(s);return s;}catch(e){this.receive({...this.state,phase:'offline',error:e.message,message:'Vérification distante impossible. Réessayez ou jouez hors ligne.'});return this.state;}finally{this.pending=null;if(this.state?.phase==='available')this.queueAutomatic();}})();
+   return this.pending;
+  }
+  queueAutomatic(){this.unschedule(this.autoTimer);this.autoTimer=this.schedule(()=>void this.automatic(),100);}
+  async automatic(){const s=this.state;if(!this.running||this.pending||this.document?.hidden||s?.phase!=='available'||s.sessionActive||s.launchBlocked||s.preferences?.automatic!==true||!Number.isFinite(s.total)||s.total>s.preferences.largeLimitBytes||!s.newVersion||this.deferred===s.newVersion||this.attempted===s.newVersion)return;this.attempted=s.newVersion;return this.install();}
+  async install(){if(this.pending)return this.pending;const start=this.clock();this.pending=(async()=>{try{const s=await this.api.content('update');this.metrics.updateMs=Math.round(this.clock()-start);this.receive(s);return s;}catch(e){this.receive({...this.state,phase:'error',error:e.message,message:'Installation interrompue. La version locale est conservée.'});return this.state;}finally{this.pending=null;}})();return this.pending;}
+  defer(){this.deferred=this.state?.newVersion;this.unschedule(this.autoTimer);}
+  async cancel(){this.defer();const s=await this.api.content('cancel');this.receive(s);return s;}
+  stop(){this.running=false;this.unschedule(this.timer);this.unschedule(this.autoTimer);this.unsubscribe?.();this.events?.removeEventListener?.('focus',this.wake);this.events?.removeEventListener?.('online',this.wake);this.document?.removeEventListener?.('visibilitychange',this.wake);}
+ }
+ scope.WTContentUpdateClient=ContentUpdateClient;
+})(globalThis);
