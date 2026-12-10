@@ -1,0 +1,44 @@
+import './content-update-client.js';
+// Optional bridge: web/Android clients keep the shared game without native privileges.
+const api=window.worldTransportDesktop;
+if(api?.content&&!window.WTAndroidUnavailable){
+ const updateClient=new window.WTContentUpdateClient({api,onState:s=>{displayVersion(s);renderNotice(s);}});
+ const contentAction=(action,payload)=>action==='check'?updateClient.checkNow():action==='update'?updateClient.install():action==='cancel'?updateClient.cancel():api.content(action,payload);
+ window.addEventListener('pagehide',()=>updateClient.stop(),{once:true});
+ let installed;const displayVersion=s=>{if(!s?.gameVersion)return;const changed=!installed||installed.gameVersion!==s.gameVersion||installed.launcherVersion!==s.launcherVersion;if(changed)window.WTDiagnostics?.setVersion(s.gameVersion,s.launcherVersion);installed=s;const version=s.gameVersion.split('+')[0];for(const label of document.querySelectorAll('#mdBoot footer, #head > .muted:first-child, .mdTag, .mdFooter, #mhNews .mdEyebrow, [data-game-version]')){const value='BÊTA · JEU '+version+' · LAUNCHER '+s.launcherVersion;if(label.dataset.contentVersion!==version)label.dataset.contentVersion=version;if(label.textContent!==value)label.textContent=value;if(label.title!==s.gameVersion)label.title=s.gameVersion;}};
+ new MutationObserver(records=>{if(installed&&records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.mdTag,.mdFooter,[data-game-version]')||n.querySelector?.('.mdTag,.mdFooter,[data-game-version]')))))displayVersion(installed);}).observe(document.body,{subtree:true,childList:true});
+ api.content('status').then(displayVersion).catch(()=>{});api.onContent(displayVersion);
+ // Confirm both explicitly and via the DOM fallback. Never acknowledge before the real boot is complete.
+ let acknowledged=false,inFlight=false,retryTimer=0,attempts=0;
+ const boot=new MutationObserver(()=>checkBoot());
+ function checkBoot(){
+  if(acknowledged||inFlight)return;
+  const loading=document.getElementById('mdBoot'),error=document.getElementById('mdBootError');
+  if(!loading)return;
+  const failure=error?.hidden===false;
+  if(!failure&&!loading.hidden)return;
+  inFlight=true;clearTimeout(retryTimer);attempts++;
+  Promise.resolve().then(()=>failure?api.content('failed',{reason:error.textContent?.slice(0,350)||'Initialisation interrompue'}):api.content('ready')).then(()=>{
+   acknowledged=true;boot.disconnect();void updateClient.start();
+  }).catch(err=>{
+   console.warn('Confirmation native du démarrage',err);if(attempts<5)retryTimer=setTimeout(checkBoot,Math.min(2000,250*attempts));
+  }).finally(()=>{inFlight=false;});
+ }
+ window.WTConfirmNativeBoot=checkBoot;
+ boot.observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+ checkBoot();
+
+ function renderNotice(s){
+  let notice=document.getElementById('wtContentNotice');
+  const visible=['available','downloading','error','offline','incompatible'].includes(s.phase);
+  if(!notice&&visible){notice=document.createElement('aside');notice.id='wtContentNotice';notice.setAttribute('role','status');notice.style.cssText='position:fixed;right:18px;top:80px;z-index:25000;max-width:min(420px,80vw);padding:12px 16px;border:1px solid #F29B4288;border-radius:12px;background:#20252bef;color:#FFF0D6;font:14px system-ui;box-shadow:0 6px 24px #0004';const label=document.createElement('span');label.id='wtContentNoticeText';notice.append(label);const button=document.createElement('button');button.textContent='Mises à jour';button.style.cssText='margin-left:10px';button.onclick=()=>document.getElementById('wtUpdateOpen')?.click();notice.append(button);const later=document.createElement('button');later.textContent='Plus tard';later.style.cssText='margin-left:8px';later.onclick=()=>{updateClient.defer();notice.hidden=true;notice.dataset.dismissed=updateClient.state?.newVersion||updateClient.state?.phase;};notice.append(later);document.body.append(notice);}
+  if(!notice)return;const key=s.newVersion||s.phase;
+  notice.hidden=!visible||notice.dataset.dismissed===key;
+  document.getElementById('wtContentNoticeText').textContent=s.phase==='downloading'?'Mise à jour : '+Math.round(s.percent||0)+' %':s.phase==='available'?'Jeu '+s.newVersion+' disponible'+(s.sessionActive?' · Installation après la partie.':''):s.error||s.message||'';
+ }
+ const setup=()=>{const panel=document.querySelector('#wtUpdates section');if(!panel||document.getElementById('wtContentSection'))return;const section=document.createElement('section');section.id='wtContentSection';section.style.cssText='margin-top:22px;border-top:1px solid #759b9055;padding-top:20px';section.innerHTML='<h3>Contenu du jeu</h3><p id="wtContentVersions"></p><p id="wtContentState" role="status"></p><progress id="wtContentProgress" max="100"></progress><p id="wtContentRate"></p><pre id="wtContentNotes"></pre><label><input type="checkbox" id="wtContentAuto"> Télécharger et installer automatiquement hors partie (jusqu’à 100 Mo)</label><p><button data-content="check">Vérifier maintenant</button><button data-content="update">Quitter la partie et mettre à jour</button><button data-content="repair">Vérifier et réparer</button><button data-content="storage">Stockage utilisé</button><button data-content="cleanup">Nettoyer</button><button data-content="cancel">Reporter</button><button data-content="installer" id="wtContentInstaller" hidden>Nouveau launcher</button></p>';panel.append(section);
+ const $=id=>document.getElementById(id);function render(s){$('wtContentVersions').textContent=`Launcher ${s.launcherVersion} · Jeu ${s.gameVersion||'—'} · Protocole ${s.protocol||'—'}`+(s.newVersion?` → ${s.newVersion}`:'');$('wtContentState').textContent=(s.error?s.error+' · ':'')+(s.message||'')+(updateClient.metrics.checkMs!=null?' · Vérification distante '+updateClient.metrics.checkMs+' ms':'')+(s.storageBytes!=null?` · ${(s.storageBytes/1048576).toFixed(1)} Mo (${s.storageObjects} ressources)`:'');if(Number.isFinite(s.percent))$('wtContentProgress').value=s.percent;else $('wtContentProgress').removeAttribute('value');$('wtContentNotes').textContent=s.releaseNotes||'';$('wtContentAuto').checked=!!s.preferences?.automatic;$('wtContentInstaller').hidden=!(s.requiredLauncher||s.nativeUpdate?.available);$('wtContentRate').textContent=s.phase==='downloading'?`${(s.percent||0).toFixed(1)} % · ${(s.transferred/1048576).toFixed(1)} / ${(s.total/1048576).toFixed(1)} Mo · ${(s.bytesPerSecond/1048576).toFixed(2)} Mo/s · ${s.filesDone}/${s.files} fichiers`+(s.etaSeconds?` · ~${Math.ceil(s.etaSeconds)} s`:''):'';}
+ api.onContent(render);api.content('status').then(render);$('wtContentAuto').onchange=()=>api.content('preferences',{automatic:$('wtContentAuto').checked});section.querySelectorAll('[data-content]').forEach(b=>b.onclick=async()=>{try{if(['update','repair'].includes(b.dataset.content)){window.dispatchEvent(new Event('wt-exit-session'));await new Promise(r=>setTimeout(r,100));}render(await contentAction(b.dataset.content));}catch(e){$('wtContentState').textContent=e.message;}});
+ const settings=document.getElementById('gameSettings');if(settings){const button=document.createElement('button');button.textContent='Mises à jour et réparation du jeu';button.onclick=()=>document.getElementById('wtUpdateOpen')?.click();settings.append(button);}observer.disconnect();};
+ const observer=new MutationObserver(setup);observer.observe(document.body,{subtree:true,childList:true});setup();
+}

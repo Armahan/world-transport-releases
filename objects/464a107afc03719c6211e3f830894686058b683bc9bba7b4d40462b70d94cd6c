@@ -1,0 +1,10 @@
+// Android distribution is paused by the owner. Desktop game code is unchanged.
+(function(){
+ if(!window.worldTransportAndroid&&!/WorldTransportAndroid\//i.test(navigator.userAgent))return;
+ window.WTAndroidUnavailable=true;
+ const show=()=>{const boot=document.getElementById('mdBoot');if(!boot)return;boot.hidden=false;document.body.classList.add('md-booting');const content=boot.querySelector('.mdBootContent');content.replaceChildren();const title=document.createElement('h1');title.textContent='WORLD : TRANSPORT';title.className='mdBootBrand';const message=document.createElement('div');message.style.cssText='position:absolute;top:48%;left:10%;width:80%;text-align:center;line-height:1.6;color:#fff0d6';message.innerHTML='<h2>Le jeu n’est plus disponible sur Android</h2><p>Le développement mobile est suspendu pour le moment.<br>World : Transport continue sur Windows et macOS.</p><p>Vos sauvegardes et paramètres restent conservés sur cet appareil.</p>';content.append(title,message);
+  // Confirm this signed availability notice, so the Android updater does not roll back to the game.
+  window.worldTransportDesktop?.content('ready').catch(()=>{});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});else show();
+})();

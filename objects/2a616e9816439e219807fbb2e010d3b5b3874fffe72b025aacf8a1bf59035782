@@ -1,0 +1,6 @@
+// Presentation only. The same signed component styles native download and game preparation.
+(function(){
+ if(!new URLSearchParams(location.search).has('wtNativeBoot')||!window.worldTransportDesktop)return;
+ const attach=()=>{const bar=document.getElementById('mdBootProgress');if(!bar)return;document.body.classList.add('wt-native-boot');let fill=bar.querySelector('b');if(!fill){fill=document.createElement('b');bar.append(fill);}const update=()=>{const value=Math.max(0,Math.min(100,parseFloat(bar.style.width)||0));fill.style.width=(70+value*.3)+'%';};new MutationObserver(update).observe(bar,{attributes:true,attributeFilter:['style']});update();};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
+})();
