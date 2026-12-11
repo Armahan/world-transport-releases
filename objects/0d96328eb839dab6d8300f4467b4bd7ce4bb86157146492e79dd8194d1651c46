@@ -1,0 +1,73 @@
+// Roadside safety geometry, distinct from property fences. Procedural, not certified road engineering.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const BARRIER_TYPES=Object.freeze({
+ wbeam:{w:.32,h:.78,metal:true,spacing:3.6,threshold:24000,color:0xaeb9bb},
+ thrie:{w:.38,h:.99,metal:true,spacing:2.8,threshold:38000,color:0xa0aaad},
+ timber:{w:.34,h:.80,metal:true,spacing:2.8,threshold:28000,color:0x88755e},
+ double:{w:.48,h:.96,metal:true,spacing:3,threshold:43000,color:0xa7b0b2},
+ bridge:{w:.36,h:1.04,metal:true,spacing:2.6,threshold:46000,color:0x8e9b9f},
+ jersey:{w:.60,h:.94,threshold:135000,color:0xb1b1a9},
+ fshape:{w:.54,h:1.03,threshold:145000,color:0xa9aba8},
+ parapet:{w:.38,h:1.05,threshold:170000,color:0xb0afa5},
+ masonry:{w:.54,h:.88,threshold:90000,color:0x9b9586},
+ retainingStone:{w:.65,h:1.45,threshold:Infinity,color:0x89857a},
+ retainingConcrete:{w:.54,h:1.45,threshold:Infinity,color:0xa7a8a0},
+ retainingGabion:{w:.82,h:1.45,threshold:Infinity,color:0x8e8a7e}
+});
+export function barrierSeed(meta={},geo={},side=1){
+ const tag=String(meta.name||meta.ref||meta.kind||'road')+':'+Math.floor((geo.lat||0)*2)+':'+Math.floor((geo.lon||0)*2)+':'+side;let n=2166136261;for(let i=0;i<tag.length;i++)n=Math.imul(n^tag.charCodeAt(i),16777619);return (n>>>0)/4294967296;
+}
+export function barrierStyle(meta={},geo={},context={}){
+ const k=meta.kind||'street',r=context.seed??barrierSeed(meta,geo,context.side),drop=context.drop||0,rise=context.rise||0,urban=!!context.urban;
+ if(meta.tunnel||context.tunnel)return null;
+ if(context.bridge)return ['motorway','trunk'].includes(k)?(r<.6?'fshape':'parapet'):r<.44?'bridge':r<.77?'parapet':'masonry';
+ if(context.median)return r<.52?'jersey':r<.76?'fshape':'double';
+ if(context.highway)return r<.7?'wbeam':'thrie';
+ if(meta.ramp||meta.roundabout||meta.profile?.unsealed||['track','path','footway','cycleway','service'].includes(k))return null;
+ if(rise>=1.15&&rise>drop){return r<.42?'retainingStone':r<.77?'retainingConcrete':'retainingGabion';}
+ if(drop>=1.25){if(urban||drop>4.5)return r<.55?'thrie':r<.82?'parapet':'wbeam';return r<.65?'wbeam':r<.84?'timber':'masonry';}
+ return null;
+}
+// Ghost mountain-road safety: assess the exposed side, never just the centreline grade.
+export function ghostEdgeBarrier({nearDrop,farDrop,width,kind,blocked=false}){if(blocked||!Number.isFinite(width)||width<2.6||['path','footway','cycleway','pedestrian','steps','bridleway'].includes(kind))return null;if(!Number.isFinite(nearDrop)||!Number.isFinite(farDrop))return null;if(nearDrop>=1.15||farDrop>=2.2&&nearDrop>=.45)return farDrop>=4.5||nearDrop>=2.5?'thrie':'wbeam';return null;}
+export function barrierSections(A,B,style,{side=1,height,roadMeta,station=null}={}){
+ const p=BARRIER_TYPES[style];if(!p||![A.x,A.y,A.z,B.x,B.y,B.z].every(Number.isFinite))return [];
+ const horizontal=Math.hypot(B.x-A.x,B.z-A.z),dy=B.y-A.y;if(horizontal<.10)return [];
+ const count=Math.ceil(horizontal/4.5),out=[],h=height==null?p.h:clamp(height,.65,3.8);
+ for(let i=0;i<count;i++){const t=i/count,u=(i+1)/count,lerp=f=>({x:A.x+(B.x-A.x)*f,y:A.y+dy*f,z:A.z+(B.z-A.z)*f}),a=lerp(t),b=lerp(u),l=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);
+ const posts=[];if(p.metal){const len=horizontal/count;if(Number.isFinite(station)){const from=station+t*horizontal,to=station+u*horizontal;for(let n=Math.ceil((from-1e-7)/p.spacing)*p.spacing;n<to-1e-7;n+=p.spacing)posts.push(clamp((n-from)/len,.04,.96));}else if(len>=.45)posts.push(.5);}
+ out.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2+h/2,z:(a.z+b.z)/2,w:p.w,h,l:l+.025,a:Math.atan2(b.x-a.x,b.z-a.z),rx:-Math.atan2(b.y-a.y,Math.hypot(b.x-a.x,b.z-a.z)),start:a,end:b,style,side,posts,roadMeta,threshold:Number.isFinite(p.threshold)?Math.max(p.threshold,l*p.threshold*.65):Infinity});}
+ return out;
+}
+// Closed cross-section polygons in normalized width/height, extruded along the road.
+// Beam faces are corrugated rather than a rectangular plank.
+const box=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+function corrugation(thrie=false){const ys=thrie?[.5,.41,.30,.18,.06,-.06,-.18]:[.5,.38,.26,.14,.02],xs=thrie?[.16,.47,.12,.47,.12,.47,.16]:[.16,.47,.10,.47,.16];const front=ys.map((y,i)=>[xs[i],y]);return [...front,...front.slice().reverse().map(([x,y])=>[x-.055,y])];}
+export function barrierCrossSections(style,side=1){
+ const p=BARRIER_TYPES[style];if(!p)return [];const col=p.color,parts=[],add=(points,color=col)=>parts.push({points,color}),mirror=q=>q.map(([x,y])=>[x*side,y]);
+ if(style==='wbeam'||style==='thrie'||style==='double'){const q=corrugation(style!=='wbeam');add(mirror(q));if(style==='double')add(q.map(([x,y])=>[-x*side,y]));}
+ else if(style==='timber'){add(mirror(box(.06,.04,.46,.49)));add(mirror(box(-.02,.08,.07,.45)),0x727d7e);add(mirror(box(.46,.19,.49,.22)),0x5d5145);}
+ else if(style==='bridge'){for(const y of [.12,.42]){add(box(-.46,y-.075,.46,y+.075));add(box(-.46,y+.045,.46,y+.075),0xb9c2c2);}add(box(-.38,-.22,.38,-.11),0x6d797e);}
+ else if(style==='jersey'||style==='fshape'){const knee=style==='jersey'?- .05:-.16;add([[-.5,-.5],[.5,-.5],[.5,-.36],[.24,knee],[.17,.5],[-.17,.5],[-.24,knee],[-.5,-.36]]);}
+ else if(style==='parapet'){add([[-.5,-.5],[.5,-.5],[.42,.43],[-.42,.43]]);add(box(-.5,.43,.5,.5),0xc0c0b7);}
+ else {add([[-.5,-.5],[.5,-.5],[.40,.43],[-.40,.43]]);add(box(-.5,.43,.5,.5),style==='retainingGabion'?0x777b76:0xb2ad9e);
+ if(style==='retainingStone'||style==='masonry'||style==='retainingGabion'){for(let y=-.30;y<.40;y+=style==='masonry'?.25:.19){add(box(-.445,y,.445,y+.018),style==='retainingGabion'?0x646b68:0x6e6b62);}}else if(style==='retainingConcrete')add(box(-.43,-.23,.43,-.21),0x91948e);}
+ return parts;
+}
+function profileGeometry(T,style,side){const pos=[],normal=[],colors=[],col=new T.Color();for(const {points,color} of barrierCrossSections(style,side)){const shape=new T.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();let g=new T.ExtrudeGeometry(shape,{depth:1,bevelEnabled:false,curveSegments:1});g.translate(0,0,-.5);if(g.index){const old=g;g=g.toNonIndexed();old.dispose();}col.setHex(color);const p=g.attributes.position.array,n=g.attributes.normal.array;for(let i=0;i<p.length;i+=3){pos.push(p[i],p[i+1],p[i+2]);normal.push(n[i],n[i+1],n[i+2]);colors.push(col.r,col.g,col.b);}g.dispose();}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(normal,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeBoundingSphere();return g;
+}
+export function* buildRoadBarriers(T,group,rows,{snowMaterial}={}){
+ const batches=new Map(),obj=new T.Object3D(),color=new T.Color();for(const q of rows){q.refs=[];const key=q.style+':'+(q.side<0?-1:1);if(!batches.has(key))batches.set(key,[]);batches.get(key).push(q);}
+ const add=(rows,geo,mat,apply)=>{if(!rows.length){geo.dispose();mat.dispose();return;}const mesh=new T.InstancedMesh(geo,mat,rows.length);for(let i=0;i<rows.length;i++){const q=rows[i];apply(q,obj);obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix);(q.owner||q).refs.push({mesh,index:i});}mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);};
+ const partRows=[],reflectors=[],bolts=[],joints=[];
+ for(const list of batches.values()){yield;const first=list[0],spec=BARRIER_TYPES[first.style],material=new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:spec.metal?.64:.92,metalness:spec.metal?.42:.02});snowMaterial?.(material,.65);add(list,profileGeometry(T,first.style,first.side),material,(q,o)=>{o.position.set(q.x,q.y,q.z);o.rotation.set(q.rx,q.a,0,'YXZ');o.scale.set(q.w,q.h,q.l);});
+ for(const q of list){const along=t=>({x:q.start.x+(q.end.x-q.start.x)*t,y:q.start.y+(q.end.y-q.start.y)*t,z:q.start.z+(q.end.z-q.start.z)*t});for(const t of q.posts){const p=along(t),side=q.side<0?-1:1,dx=Math.cos(q.a),dz=-Math.sin(q.a),postOffset=q.style==='double'||q.style==='bridge'?0:-side*q.w*.26;
+ const x=p.x+dx*postOffset,z=p.z+dz*postOffset;partRows.push({owner:q,x,z,y:p.y+q.h*.46,w:.115,h:q.h*.94,l:.14,a:q.a});if(q.style!=='bridge'){partRows.push({owner:q,x:p.x,z:p.z,y:p.y+q.h*.73,w:q.w*.64,h:.13,l:.14,a:q.a});}
+ const fx=p.x+dx*q.w*.50*side,fz=p.z+dz*q.w*.50*side;bolts.push({owner:q,x:fx,z:fz,y:p.y+q.h*.76,w:.035,h:.035,l:.06,a:q.a});if(q.style!=='bridge')reflectors.push({owner:q,x:fx,z:fz,y:p.y+q.h*.96,w:.045,h:.075,l:.12,a:q.a});}
+ if(!spec.metal&&Number.isFinite(q.threshold)&&q.l>1.6){const p=along(.98);joints.push({owner:q,x:p.x,z:p.z,y:p.y+q.h*.48,w:q.w*.84,h:q.h*.90,l:.022,a:q.a,rx:q.rx});}
+ }}
+ const boxBatch=(items,hex,metalness,roughness)=>{const mat=new T.MeshStandardMaterial({color:hex,metalness,roughness});snowMaterial?.(mat,.5);add(items,new T.BoxGeometry(1,1,1),mat,(p,o)=>{o.position.set(p.x,p.y,p.z);o.rotation.set(p.rx||0,p.a,0,'YXZ');o.scale.set(p.w,p.h,p.l);});};
+ yield;boxBatch(partRows,0x778387,.4,.7);boxBatch(bolts,0x505c60,.55,.55);boxBatch(joints,0x787970,0,.92);boxBatch(reflectors,0xe6d6a5,.05,.38);
+ return rows;
+}
