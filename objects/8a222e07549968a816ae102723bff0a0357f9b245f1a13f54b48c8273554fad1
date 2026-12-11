@@ -1,0 +1,17 @@
+// Bounded corroboration of delayed R1 evidence. A witness is NOT a captured sound.
+export const RECORDER_EVIDENCE_TTL=8100000;
+export const RECORDER_WITNESS_LIMIT=8192;
+export function rememberRecorderWitness(rows,receivers,event,actor,kind,point,audience,now,distance){
+ for(const r of receivers){if(!r.id||!r.owner||audience&&audience!==r.owner||distance(r.geo,point)>60)continue;
+ const bucket=Math.floor(now/5000),key=[r.id,r.owner,event,bucket,Math.round(point.lat*20000),Math.round(point.lon*20000)].join('|');
+ if(rows.has(key))continue;
+ rows.set(key,{device:r.id,owner:r.owner,event,actor,kind,at:now,placed:r.placed,geo:{lat:r.geo.lat,lon:r.geo.lon},subject:{lat:point.lat,lon:point.lon}});
+ }
+ while(rows.size>RECORDER_WITNESS_LIMIT)rows.delete(rows.keys().next().value);
+}
+export function pruneRecorderWitness(rows,now){for(const [key,row] of rows){if(now-row.at<=RECORDER_EVIDENCE_TTL)break;rows.delete(key);}}
+export function recorderWitnessMatches(rows,p,actor,exact,owner,item,now,distance){
+ if(!rows||item?.kind!=='paraEVP'||p.type!=='audio'||p.duration<400||p.at>now+2000||now-p.at>RECORDER_EVIDENCE_TTL||distance(p.geo,p.subject)>60||!(p.event===actor||p.event.startsWith(actor+':')))return false;
+ for(const r of rows.values()){if(r.device!==p.source||r.owner!==owner||r.kind!==p.kind||r.actor!==actor||r.event!==(exact||actor)||Math.abs(r.at-p.at)>20000||distance(r.geo,p.geo)>8||distance(r.subject,p.subject)>(exact?8:45))continue;if(r.placed&&!(Number.isFinite(item.r1RecoveredAt)&&item.r1RecoveredAt>=p.at))continue;return true;}
+ return false;
+}

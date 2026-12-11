@@ -1,0 +1,42 @@
+// WORLD original: +Z acoustic front, +Y LCD face, metres.
+export function recorderModel(){
+ const pi=Math.PI,parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}];
+ const add=(id,name,shape,position,size,color,extra={})=>parts.push({id,name,shape,position,size,color,parent:'root',segments:8,...extra});
+ const box=(id,name,p,s,c,e={})=>add(id,name,'box',p,s,c,{round:.14,...e});
+ const cyl=(id,name,p,s,c,e={})=>add(id,name,'cylinder',p,s,c,{segments:20,shadeMode:'smooth',...e});
+ const joint=(id,name,role,p,e={})=>add(id,name,'joint',p,[.005,.005,.005],'#829c9a',{role,...e});
+ const black='#202226',edge='#383c41',dark='#111416',metal='#969b9e';
+ box('shell','Châssis ABS arrondi',[0,0,-.015],[.061,.026,.124],black,{round:.46,segments:16,shadeMode:'smooth'});
+ box('rear-shell','Coque inférieure',[0,-.009,-.015],[.059,.010,.12],'#292c30',{round:.4,segments:12});
+ box('face','Façade graphite',[0,.012,-.015],[.057,.006,.117],'#36393e',{round:.30,segments:12});
+ box('front','Pont supérieur',[0,.001,.051],[.064,.026,.029],black,{round:.36,segments:12});
+ for(const s of [-1,1]){
+ const key=s<0?'l':'r';
+ box('shoulder-'+key,'Épaulement capsule '+key,[s*.025,0,.052],[.023,.025,.033],edge,{round:.5,rotation:[0,s*.25,0],segments:12});
+ box('grip-'+key,'Grip latéral '+key,[s*.030,-.002,-.027],[.003,.016,.075],'#242629',{round:.4});
+ for(let i=0;i<5;i++)box('rib-'+key+i,'Strie antidérapante',[s*.0315,-.001,-.051+i*.006],[.0015,.013,.0022],'#414449',{round:0,segments:4});
+ joint('mic-'+key,'Pivot micro '+key,'hinge',[s*.020,.002,.064],{rotation:[0,s*.61,0],travel:[0,-s*1.22,0]});
+ const parent='mic-'+key;
+ for(const [id,z,w,d,c] of [['swivel',.002,.017,.010,metal],['capsule',.013,.020,.023,metal],['band',.021,.0206,.0023,'#a93d42'],['rim',.024,.021,.003,'#c1c3c0'],['mesh',.026,.0168,.002,'#26292b']])cyl(id+'-'+key,id,[0,0,z],[w,d,w],c,{parent,rotation:[pi/2,0,0],metalness:id==='mesh'?.1:.7,roughness:.36});
+ for(let i=-3;i<=3;i++){const y=i*.0021,w=2*Math.sqrt(.008*.008-y*y);box('mesh-h-'+key+(i+3),'Fil de grille',[0,y,.0272],[w,.00038,.00045],'#9c9e9d',{parent,round:0,segments:4});box('mesh-v-'+key+(i+3),'Fil de grille',[y,0,.0273],[.00038,w,.00045],'#9c9e9d',{parent,round:0,segments:4});}
+ }
+ box('lcd-frame','Cadre écran brillant',[0,.016,.019],[.049,.003,.040],dark,{round:.18});
+ box('lcd-backing','Dalle LCD',[0,.018,.019],[.045,.0015,.030],'#a8c9cd',{round:.05});
+ joint('display','LCD rétroéclairé','screen',[0,.019,.019],{rotation:[-pi/2,0,0],size:[.044,.029,.005]});
+ for(const [id,x,c] of [['peak',-.013,'#e0a15b'],['tally',.013,'#d62936']])box(id,id==='peak'?'PEAK':'REC',[x,.0175,.044],[.009,.005,.005],c,{role:'indicator',round:.4});
+ cyl('wheel','Anneau navigation',[0,.016,-.048],[.047,.005,.047],'#14171a',{segments:28});
+ cyl('wheel-inset','Disque navigation',[0,.0185,-.048],[.042,.005,.042],'#34373c',{segments:28});
+ for(const [id,label,x,z,w,d,c] of [['stop','STOP',-.015,-.008,.015,.012,'#24272a'],['record','REC',.015,-.008,.017,.012,'#a72b34'],['play','▶',0,-.048,.013,.013,'#272b30'],['gain-up','+',0,-.031,.013,.010,'#24282c'],['gain-down','−',0,-.065,.013,.010,'#24282c'],['mode','AB/XY',-.016,-.048,.012,.013,'#24282c'],['filter','LC',.016,-.048,.012,.013,'#24282c']])box(id,label,[x,.020,z],[w,.005,d],c,{role:'button',round:.42,segments:12});
+ box('power','PWR',[-.031,.003,-.012],[.004,.008,.012],'#25292b',{role:'button',round:.3});
+ box('battery-door','Trappe piles',[0,-.014,-.038],[.049,.005,.058],'#1b1e22',{round:.18});
+ box('battery-latch','Verrou piles',[0,-.015,-.063],[.014,.005,.005],edge);
+ box('sd-door','Trappe mémoire',[-.031,0,.017],[.005,.013,.022],dark);
+ box('usb','Connecteur USB-C',[.031,0,.018],[.005,.005,.009],metal);
+ box('usb-hole','Ouverture USB-C',[.034,0,.018],[.005,.005,.006],dark);
+ for(let i=0;i<6;i++)box('speaker-'+i,'Évent haut-parleur',[-.017+i*.006,-.017,-.010],[.005,.005,.013],dark,{round:.15});
+ for(const x of [-.023,.023])for(const z of [-.069,.033])cyl('screw-'+(x<0?'l':'r')+(z<0?'b':'f'),'Vis arrière',[x,-.017,z],[.005,.005,.005],metal,{segments:8});
+ joint('grip-right','Prise main droite','grip.right',[.026,-.008,-.041]);
+ joint('floor','Contact au sol','ground',[0,-.020,0]);
+ joint('acoustic','Axe acoustique','lens',[0,.004,.070]);
+ return {schema:1,id:'world_acoustic_r1',category:'equipment',name:'WORLD Acoustic R1',equipment:{kind:'paraEVP',baseKind:'paraEVP',mass:.19,litres:.38,size:[.082,.041,.18],deployedSize:[.082,.041,.18],origin:[.17,-.35,.39],rotation:[-.15,0,0],aim:true,twoHand:false,ghost:true,screenText:'STBY'},parts};
+}

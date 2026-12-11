@@ -1,0 +1,12 @@
+import {cleanDeviceState} from './paranormal-equipment-physics.js';
+import {fieldLink} from './equipment-field-network.js';
+// Shared, bounded paranormal controls. Only the equipment owner may change these.
+export function cleanParanormalSettings(raw={}){
+ raw=raw&&typeof raw==='object'?raw:{};const clamp=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):d;
+ return {...cleanDeviceState(raw),night:raw.night===true&&raw.thermal!==true,thermal:raw.thermal===true,flash:raw.flash===true,live:raw.live===true,mono:raw.mono===true,recXY:raw.recXY===true,recGain:clamp(raw.recGain,.25,2,1),recFilter:raw.recFilter===true,screenOpen:raw.screenOpen!==false,faceHold:raw.on!==false&&raw.faceHold===true,pan:clamp(raw.pan,-Math.PI,Math.PI,0),tilt:clamp(raw.tilt,-.8,.8,0),zoom:clamp(raw.zoom,1,20,1),...(Number.isFinite(raw.battery)?{battery:Math.round(clamp(raw.battery,0,100,100)*100)/100}:{}),...(raw.charging===true?{charging:true}:{})};
+}
+export function sameParanormalSettings(a,b){return !!a&&!!b&&a.on===b.on&&a.night===b.night&&a.thermal===b.thermal&&a.flash===b.flash&&a.live===b.live&&a.mono===b.mono&&!!a.recXY===!!b.recXY&&(a.recGain??1)===(b.recGain??1)&&!!a.recFilter===!!b.recFilter&&a.screenOpen===b.screenOpen&&!!a.faceHold===!!b.faceHold&&a.pan===b.pan&&a.tilt===b.tilt&&a.zoom===b.zoom&&(a.battery??100)===(b.battery??100)&&a.temperature===b.temperature&&a.fault===b.fault&&!!a.charging===!!b.charging;}
+export function paranormalControlAllowed(item,owner,position,distance,test,relays=[]){
+ if(!item||item.owner!==owner||!position)return false;
+ return item.where==='hand'||item.where==='worn'&&['paraHeadCam','paraUV','paraIR'].includes(item.kind)||item.where==='world'&&item.at?.test===test&&(distance(item.at,position,test)<=85||fieldLink(position,{...item.at,id:item.id},relays.map(r=>({...r.at,id:r.id,on:r.settings?.on,battery:r.settings?.battery})),(a,b)=>distance(a,b,test)).connected);
+}
