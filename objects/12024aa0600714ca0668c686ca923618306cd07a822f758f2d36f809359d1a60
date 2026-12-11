@@ -1,0 +1,31 @@
+// Gameplay model of low-voltage supply interruptions, independent of graphics and frame rate.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function freshElectricalFault(seed=0x6d2b79f5){return {remaining:0,boot:0,cooldown:0,seed:seed>>>0||1,reason:'',severity:0}}
+function random(f){let n=f.seed>>>0||1;n^=n<<13;n^=n>>>17;n^=n<<5;f.seed=n>>>0;return f.seed/4294967296}
+function fault(s){return s.powerFault??(s.powerFault=freshElectricalFault())}
+export function roadPowerAvailable(s){return !!s&&s.ignitionStage!==0&&(s.battery??100)>.5&&(s.damage?.battery??1)>.055&&(s.damage?.electrics??1)>.075&&(s.powerFault?.remaining??0)<=0}
+export function roadElectronicsReady(s){return roadPowerAvailable(s)&&(s.powerFault?.boot??0)<=0}
+function trip(s,seconds,reason,notify){const f=fault(s),was=roadPowerAvailable(s);f.remaining=Math.max(f.remaining,seconds);f.boot=Math.max(f.boot,seconds>=.55?clamp(seconds*.32,.4,2.4):.10);f.reason=reason;s.batteryVoltage=0;if(seconds>=.55){s.engineOn=false;s.starting=false;s.stalled=true;s.throttle=0;}if(was)notify?.('Coupure électrique · '+reason)}
+export function ghostElectricalTrip(s,seconds){if(!s||!Number.isFinite(seconds)||seconds<=0)return false;trip(s,Math.min(6,seconds),'perturbation paranormale');return true;}
+export function electricalImpact(s,profile,{speed,energy,x=0,z=0},notify){
+ if(!Number.isFinite(speed)||!Number.isFinite(energy)||speed<4||energy<=0)return 0;
+ const mass=Math.max(500,s.loadedMass||profile.mass||1500),actor=profile.actorScale||1,heavy=!(profile.manual||profile.passengerCar),resistance=clamp((heavy?1.30:1)*(profile.electric?1.08:1)*(profile.batteryCrank||1)**.25,.8,1.8),specific=energy/mass/(actor*actor),f=fault(s),d=s.damage;
+ const weak=1-Math.min(d.electrics??1,d.battery??1),front=Math.abs(z)/(Math.max(.5,(profile.length||4)*.5)),side=Math.abs(x)/Math.max(.3,(profile.width||1.8)*.5);
+ const severity=clamp((specific-16)/(110*resistance)*(1+.6*weak)*(.85+.15*clamp(front+side,0,1)),0,2.5);
+ if(severity<=0)return 0;
+ f.severity=Math.max(f.severity,severity);const damage=clamp((severity-.25)*.21,0,.50);d.electrics=clamp((d.electrics??1)-damage,0,1);
+ if(severity>.9)d.battery=clamp((d.battery??1)-(severity-.9)*.055,0,1);
+ if(severity>=.18&&(severity>.65||random(f)<clamp(severity*1.25,0,.9))){const duration=severity<.62?.10+random(f)*.38:Math.min(16,.65+severity*severity*(.9+random(f)*1.6));trip(s,duration,'impact',notify);f.cooldown=Math.max(f.cooldown,duration+2+random(f)*5)}
+ if(!roadPowerAvailable(s)&&f.remaining<=0){s.engineOn=false;s.starting=false;s.throttle=0;s.batteryVoltage=0}
+ return severity;
+}
+export function stepElectrical(s,dt,notify){
+ const f=fault(s);if(!(dt>0&&Number.isFinite(dt)))return;
+ if(f.remaining>0){f.remaining=Math.max(0,f.remaining-dt);if(f.remaining>0){s.batteryVoltage=0;return}if(roadPowerAvailable(s))notify?.('Alimentation rétablie');}
+ else f.boot=Math.max(0,f.boot-dt);
+ const d=s.damage||{},health=Math.min(d.electrics??1,d.battery??1);
+ if(!roadPowerAvailable(s)){s.engineOn=false;s.starting=false;s.throttle=0;s.batteryVoltage=0;return}
+ const risk=clamp((.76-health)/.68,0,1);if(risk<=0){f.cooldown=0;return}
+ if(f.cooldown<=0){f.cooldown=(4+random(f)*20)/(risk*risk+.12);return}
+ f.cooldown-=dt;if(f.cooldown<=0){const duration=.16+Math.pow(random(f),1.6)*(.65+risk*12);trip(s,duration,'faux contact',notify);f.cooldown=duration+(4+random(f)*20)/(risk*risk+.12)}
+}
