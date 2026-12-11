@@ -1,0 +1,43 @@
+// Fictional alternating-field instrument. All sources are actual world activity; no ghost-position oracle.
+export const EMF_RANGE=36,EMF_FLOOR=.2;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+export const emfLevel=mg=>mg>=20?5:mg>=10?4:mg>=2.5?3:mg>=1.5?2:1;
+export const emfFalloff=(d,range=EMF_RANGE)=>Math.pow(clamp(1-Math.max(0,d)/range),3);
+const electrical=new Set(['streetlamp','headlights','torch','radio','camera','device','electric','electricity','deviceFlicker']);
+const physical=new Set(['object','door','bodywork','vehicleForce','window','behind','cabin','shadow']);
+const strong=new Set(['forestWatcher','dullahan','mirrorWalker','kuchisake','roadEcho']);
+const weak=new Set(['yukionna','llorona','drowned','nokken','whiteLady']);
+const factor=p=>strong.has(p.kind)?1.15:weak.has(p.kind)?.50:p.kind==='hasshaku'?.88:.75;
+const point=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
+export function emfSource(p,signature){
+ if(!point(p)||p.marine||p.residue==='uv'||p.resident||p.screenOnly)return 0;
+ const sig=clamp(signature?.emf||0),f=factor(p);
+ if(p.objectEvidence)return 30*f;
+ if(p.traceOnly){if(electrical.has(p.effect)||p.deviceId)return 38*f*clamp(p.traceStrength??1,.25,1);if(physical.has(p.effect))return 26*f*clamp(p.traceStrength??1,.25,1);if(p.misdirection||p.sound==='static')return 22*f*clamp(p.traceStrength??1,.25,1);return sig>0?sig*12*f:0;}
+ // A visible manifestation can carry a field; an invisible dormant actor cannot.
+ if(!(p.opacity>.12))return 0;
+ const energy=p.phase==='hunt'||p.phase==='strike'?34:p.effect?26:7;
+ return f*energy*clamp(p.opacity,.15,1)*(.65+.35*sig);
+}
+export function createEmfResidues({limit=96,ttl=90000}={}){
+ const rows=new Map();
+ return {observe(subjects,now,signature){for(const [id,r] of rows)if(now-r.at>=ttl)rows.delete(id);
+ for(const p of subjects||[]){const peak=emfSource(p,signature(p));if(peak<8||!p.id)continue;
+ // Freeze a spatial location at the actual event. A moving source does not carry its old residue with it.
+ const key=[p.id,Math.round(p.x/4),Math.round(p.z/4)].join(':');if(rows.has(key))continue;
+ rows.set(key,{id:key,x:p.x,y:p.y,z:p.z,at:now,peak:Math.min(40,peak*.82)});
+ while(rows.size>limit)rows.delete(rows.keys().next().value);}
+ },values(now){return [...rows.values()].filter(r=>now-r.at<ttl).map(r=>({...r,peak:r.peak*Math.pow(clamp(1-(now-r.at)/ttl),1.6)}));},clear(){rows.clear();},size:()=>rows.size};
+}
+export function measureEmf(origin,subjects,ordinary=[],residues=[],seconds=0,signature=()=>({})){
+ if(!point(origin))return {strength:0,value:'Veille',mg:0,level:0,active:false,eventId:null,recording:null};
+ const dist=p=>Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);let signal=0,background=0;
+ for(const p of subjects||[]){const peak=emfSource(p,signature(p));if(peak<=0)continue;const d=dist(p);if(d>=EMF_RANGE)continue;signal=Math.max(signal,peak*emfFalloff(d));}
+ for(const p of residues){if(point(p))signal=Math.max(signal,p.peak*emfFalloff(dist(p)));}
+ for(const a of ordinary){if(!point(a)||a.type!=='vehicle'||a.engineOn===false)continue;const d=dist(a);if(d>9)continue;background=Math.max(background,(a.engineOn===true?12:5)*emfFalloff(d,9));}
+ // Tiny continuous ripple, never an invented supernatural source or random jump.
+ const mg=Math.max(0,EMF_FLOOR+signal*(.98+.02*Math.sin(seconds*4.2))+background),level=emfLevel(mg);
+ return {mg,level,strength:clamp(mg/25),value:mg.toFixed(2)+' mG · N'+level,active:level>=2,eventId:null,recording:null,background:clamp(background/25)};
+}
+export function emfTone(mg){const level=emfLevel(mg),t=clamp((mg-1.5)/22);return {level,hz:420+1850*Math.pow(t,.68),gain:level<2?0:.035+.15*Math.pow(t,.55)};}
+export function emfTacticWeight(action,t){const n=t?.body?.emfDistraction||0;if(n<4||t.clear===false||t.attention>.5||t.protected||t.incapacitated)return 1;return ({stalk:1.55,feint:1.35,ambush:1.45,lure:1.20})[action]||1;}

@@ -1,0 +1,34 @@
+// Player-facing instrument instructions. Never reveals a hidden entity's position or identity.
+const rows={
+ paraRelay:['Réseau local','Déposer entre le poste et les instruments éloignés ; laisser allumé.','650 m depuis le poste, 1,1 km par relais ; chaîne automatique, latence cumulée. Aucune preuve.','auditorLaptop_proStudio','Ne charge pas le terrain à distance.'],
+ paraEMF:['Électromagnétisme','Allumer avec X ou clic ; observer les cinq LED et écouter la tonalité continue, aiguë quand le champ augmente. Déposer avec G pour surveiller un lieu.','Relevé électromagnétique en mG.','paraGauss','Un pic isolé ne démontre pas une présence.'],
+ paraGauss:['Magnétisme','Comparer le champ local à sa valeur au repos.','Mesure magnétique en µT.','paraCompass','Les deux appareils mesurent la même famille de phénomènes.'],
+ paraThermo:['Mesure thermique','Viser une surface et comparer à la température ambiante.','Relevé thermique ponctuel.','paraTempLogger','La mesure ne révèle pas une position cachée.'],
+ paraTempLogger:['Surveillance thermique','Poser la station et observer son historique depuis le moniteur.','Évolution de température dans le temps.','paraCam','Un refroidissement seul ne suffit pas.'],
+ paraSpiritBox:['Radio','Allumer le récepteur et écouter les perturbations.','Relevé radio ; bruit ou voix à corroborer.','paraEVP','Pas de réponse garantie ni dialogue automatique.'],
+ paraEVP:['Enregistrement sonore','Allumer avec X, cliquer REC / STOP, puis déposer avec G. Récupérer physiquement le R1 pour importer sa prise dans les archives audio.','Enregistrement du champ sonore réel du jeu.','paraCam','Un relevé sonore n’est pas un enregistrement.'],
+ paraMic:['Écoute directionnelle','Orienter en main ou déposer vers le secteur ; clic REC / STOP ou Laboratoire > Audio.','Clip sonore et analyse spectrale audio.','paraMotion','La portée et les obstacles limitent la réception.'],
+ paraMotion:['Mouvement','Déposer et orienter vers un passage à surveiller.','Relevé de mouvement dans le champ.','paraCam','Ne révèle pas l’identité du mouvement.'],
+ paraTrip:['Proximité','Placer près d’un passage à surveiller.','Relevé de proximité.','paraCamWide','Ne détermine pas une identité.'],
+ paraREM:['Champ local','Déposer dans le secteur à surveiller et observer les variations.','Perturbation du champ électrique.','paraCam','Ne constitue pas une preuve indépendante de l’EMF.'],
+ paraCompass:['Orientation magnétique','Comparer la déviation au champ de référence.','Relevé magnétique.','paraGauss','Une variation seule ne suffit pas.'],
+ paraUV:['Inspection UV','Éclairer les surfaces proches, puis photographier les traces visibles.','Photographie de trace réelle.','camera','Ne révèle pas les traces derrière les obstacles.'],
+ paraIR:['Éclairage infrarouge','Orienter vers le champ d’une caméra en vision nocturne.','Aide à la capture vidéo ; pas une preuve seule.','paraCam','Ne détecte pas automatiquement un esprit.'],
+ paraVibration:['Vibrations','Déposer au sol, puis consulter les variations enregistrées.','Relevé en mm/s.','paraMic','Les vibrations et les sons peuvent appartenir à un même événement.'],
+ paraSpectral:['Analyse spectrale','Comparer le signal à d’autres relevés du même secteur.','Signature instrumentale fictive.','paraEMF','Aucune identification automatique.'],
+ paraLaser:['Grille optique','Déposer face à un passage et observer la grille, notamment en vidéo.','Occlusion de la grille ou séquence filmée.','paraCamWide','Le projecteur seul ne prouve rien.'],
+ paraPressure:['Pression','Déposer et comparer les variations en hPa au fond ambiant.','Historique de pression.','paraTempLogger','Les variations doivent être corroborées.'],
+ paraCamcorder:['Vidéo mobile','Tenir en main ; utiliser la vue portable et lancer un enregistrement.','Séquence vidéo réelle.','paraMic','L’apparition doit réellement être dans le champ.'],
+ paraHeadCam:['Vidéo portée','Porter sur la tête pour filmer sans monopoliser les mains.','Séquence de l’enquête.','paraEVP','Le champ suit la tête du personnage.'],
+ paraCam:['Surveillance IR','Déposer le trépied, orienter puis ouvrir Laboratoire > Multicam.','Vidéo et clichés du flux réel.','paraMotion','La caméra ne voit pas derrière les obstacles.'],
+ paraCamWide:['Surveillance grand-angle','Déposer face à une zone large puis ajouter le flux au Laboratoire.','Vidéo d’un secteur large.','paraTrip','Le détail distant est plus limité.'],
+ paraCamTrail:['Surveillance nocturne','Déposer face à un passage et contrôler le flux depuis le Laboratoire.','Vidéo nocturne réelle.','paraTempLogger','Déclenche un enregistrement sur mouvement réel ; vérifier la vidéo et les causes ordinaires.'],
+ paraThermal:['Imagerie thermique','Orienter la caméra vers une scène ; consulter le flux thermique.','Capture thermique réelle du moteur.','paraThermo','Ne traverse pas les murs.'],
+ camera:['Photographie universelle','Équiper, viser, prendre un cliché ; consulter la galerie.','Photo de manifestation ou trace UV.','paraUV','La qualité dépend de la capture réelle.'],
+ flashlight:['Éclairage universel','Équiper pour éclairer le terrain.','Aide à l’observation.','camera','Aucune preuve par elle-même.'],
+ auditorLaptop_proStudio:['Centre de contrôle','Utiliser depuis le sac ou regarder le PC déposé et appuyer sur X.','Laboratoire : vidéo, audio, capteurs, plan et archives.','paraCam','Le PC n’est pas un détecteur ; il exploite les appareils réels.']
+};
+export const instrumentGuide=Object.freeze(Object.fromEntries(Object.entries(rows).map(([id,[role,use,evidence,pair,limit]])=>[id,Object.freeze({role,use,evidence,pair,limit})])));
+export const equipmentGuide=id=>instrumentGuide[id]||null;
+export const universalEquipment=Object.freeze(['camera','flashlight','auditorLaptop_proStudio','table','fieldTable']);
+export function inEquipmentCategory(def,category){return !!def&&!def.foraged&&(category==='all'||def.module===category||universalEquipment.includes(def.id));}

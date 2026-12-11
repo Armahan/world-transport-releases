@@ -1,0 +1,33 @@
+// Native unified WORLD E1, original geometry.
+export function emfModel(){
+ const parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}],add=(id,name,shape,position,size,color,extra={})=>parts.push({id,name,shape,position,size,color,parent:'root',segments:8,...extra});
+ const box=(id,name,p,s,c,e={})=>add(id,name,'box',p,s,c,{round:.12,...e});
+ const cyl=(id,name,p,s,c,e={})=>add(id,name,'cylinder',p,s,c,{segments:16,shadeMode:'smooth',...e});
+ const joint=(id,name,role,p,e={})=>add(id,name,'joint',p,[.005,.005,.005],'#829c9a',{role,...e});
+ // Single beveled, tapered continuous chassis mesh, upper +Y face, acoustic/front +Z.
+ function shell(id,name,y0,y1,scale,color){
+ const outline=[[-.016,-.075],[.016,-.075],[.019,-.070],[.030,-.018],[.030,.061],[.027,.070],[.018,.074],[-.018,.074],[-.027,.070],[-.030,.061],[-.030,-.018],[-.019,-.070]];
+ const rings=[[y0,.88],[y0+.003,1],[y1-.003,1],[y1,.88]].map(([y,s])=>outline.map(([x,z])=>[x*s*scale,y,z*s*scale]));
+ const v=[],tri=(a,b,c)=>v.push(...a,...b,...c);for(let r=0;r<rings.length-1;r++)for(let i=0;i<outline.length;i++){let j=(i+1)%outline.length;tri(rings[r][i],rings[r+1][i],rings[r][j]);tri(rings[r][j],rings[r+1][i],rings[r+1][j]);}for(let i=1;i<outline.length-1;i++){tri(rings[0][0],rings[0][i],rings[0][i+1]);tri(rings[3][0],rings[3][i+1],rings[3][i]);}
+ add(id,name,'mesh',[0,0,0],[1,1,1],color,{vertices:v,shadeMode:'angle',shadeAngle:30,roughness:.72});
+ }
+ shell('chassis','Coque monobloc biseautée',-.013,.012,1,'#24262a');
+ shell('back','Coque arrière',-.015,-.009,.96,'#17191b');
+ box('panel','Encadrement de la graduation',[0,.012,.042],[.054,.004,.046],'#101214',{round:.16});
+ joint('scale','Échelle imprimée mG','screen',[0,.015,.039],{rotation:[-Math.PI/2,0,0],size:[.049,.035,.005]});
+ const colors=['#25d65b','#81dd30','#ffe33c','#ff841e','#f12838'];
+ for(let i=0;i<5;i++){const x=(i-2)*.0102,z=.064-Math.abs(i-2)*.0009;cyl('bezel-'+i,'Cerclage LED '+(i+1),[x,.014,z],[.0095,.004,.0095],'#111315');add('led-'+i,'LED '+(i+1),'sphere',[x,.0165,z],[.0074,.0055,.0074],colors[i],{role:'indicator',segments:16,roughness:.24,shadeMode:'smooth'});}
+ box('button-frame','Logement bouton',[0,.012,-.004],[.035,.004,.035],'#0e1012',{round:.15});
+ box('power','Marche / arrêt',[0,.016,-.004],[.030,.005,.030],'#303236',{role:'button',round:.22});
+ for(let i=0;i<3;i++){const z=.005-i*.008,w=.010-i*.002;for(const s of [-1,1])box('chevron-'+i+'-'+(s<0?'l':'r'),'Chevron en relief',[s*w*.3,.019,z],[w,.0018,.0018],'#151719',{rotation:[0,s*.60,0],round:.15,segments:4});}
+ box('speaker-bed','Grille piézo',[0,.012,-.033],[.022,.003,.012],'#17191b');
+ for(let i=0;i<5;i++)box('speaker-'+i,'Ouverture piézo',[-.008+i*.004,.014,-.033],[.0015,.001,.008],'#090a0b',{round:.25,segments:4});
+ box('battery-door','Trappe pile 9 V',[0,-.015,-.029],[.032,.003,.065],'#202226',{round:.15});
+ box('latch','Verrou de trappe',[0,-.017,-.057],[.012,.003,.005],'#414449',{round:.1});
+ for(const z of [-.066,.057]){cyl('screw-'+(z<0?'rear':'front'),'Vis cruciforme',[0,-.017,z],[.004,.002,.004],'#9da0a1',{metalness:.65});for(const a of [0,Math.PI/2])box('slot-'+(z<0?'r':'f')+'-'+(a?1:0),'Empreinte vis',[0,-.0182,z],[.003,.001,.0008],'#3e4144',{rotation:[0,a,0],segments:4});}
+ for(const s of [-1,1])for(let i=0;i<4;i++)box('grip-'+(s<0?'l':'r')+i,'Strie latérale',[s*(.026-i*.0015),-.002,-.027-i*.006],[.002,.010,.002],'#35373a',{segments:4});
+ joint('grip-right','Prise main droite','grip.right',[.017,-.006,-.047]);
+ joint('ground','Contact au sol','ground',[0,-.018,0]);
+ joint('sensor','Centre de mesure','lens',[0,.006,.060]);
+ return {schema:1,id:'world_emf_e1',category:'equipment',name:'WORLD EMF E1',equipment:{kind:'paraEMF',baseKind:'paraEMF',mass:.12,litres:.225,size:[.060,.035,.15],deployedSize:[.060,.035,.15],origin:[.17,-.33,.36],rotation:[-.22,0,0],aim:true,twoHand:false,ghost:true,screenText:'mG'},parts};
+}
