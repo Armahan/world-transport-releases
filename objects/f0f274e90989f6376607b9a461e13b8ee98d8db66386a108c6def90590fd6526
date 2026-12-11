@@ -1,0 +1,8 @@
+import {FIELD_LAPTOP_KIND} from './auditor-laptop-contract.js';
+// One allowlist for HQ, solo departure and authoritative relay.
+import {TRIPOD_KIND} from './studio-tripod-model.js';
+export const ghostGear=Object.freeze(['flashlight','paraCamcorder',FIELD_LAPTOP_KIND,TRIPOD_KIND,'paraMic','paraEVP','paraEMF','paraThermal']);
+export {FIELD_LAPTOP_KIND};
+// Personal standard issue, independent of the adjustable common stock.
+export function ensureGhostLaptops(plan){const players=Object.values(plan.players||{});plan.kit??={};plan.kit[FIELD_LAPTOP_KIND]=players.length;for(const p of players){p.bag??={};p.bag[FIELD_LAPTOP_KIND]=1;}return plan;}
+export function ghostLaptopPlan(plan){return ensureGhostLaptops({...plan,kit:{...plan.kit},players:Object.fromEntries(Object.entries(plan.players||{}).map(([id,p])=>[id,{...p,bag:{...p.bag}}]))});}

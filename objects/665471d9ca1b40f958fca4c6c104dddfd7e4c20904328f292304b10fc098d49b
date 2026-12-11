@@ -1,0 +1,32 @@
+// Original native WORLD T1: rear LCD (-Z), thermal sensor (+Z), pistol grip (-Y).
+export function thermalModel(){
+ const parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}];
+ const add=(id,name,shape,position,size,color,extra={})=>parts.push({id,name,shape,position,size,color,parent:'root',segments:16,roughness:.7,...extra});
+ const box=(id,name,p,s,c,e={})=>add(id,name,'box',p,s,c,{round:.22,...e});
+ const cyl=(id,name,p,s,c,e={})=>add(id,name,'cylinder',p,s,c,{shadeMode:'smooth',segments:24,...e});
+ const joint=(id,name,role,p,e={})=>add(id,name,'joint',p,[.005,.005,.005],'#829c9a',{role,...e});
+ box('housing','Coque optique arrondie',[0,.045,0],[.112,.105,.105],'#272b30',{round:.38});
+ box('rear-rubber','Protection arrière',[0,.046,-.052],[.117,.110,.021],'#15191e',{round:.35});
+ box('faceplate','Façade arrière',[0,.046,-.065],[.100,.093,.008],'#43484e',{round:.24});
+ box('lcd-bezel','Encadrement LCD',[0,.061,-.070],[.089,.061,.008],'#101317',{round:.15});
+ joint('lcd','LCD thermique','screen',[0,.061,-.075],{rotation:[0,Math.PI,0],size:[.081,.046,.005]});
+ box('brow','Pare-reflet',[0,.098,-.075],[.095,.008,.024],'#1b1e22');
+ box('neck','Raccord moulé',[0,-.013,.008],[.056,.045,.066],'#22262b',{round:.34});
+ box('handle','Poignée ergonomique',[0,-.068,.022],[.044,.112,.049],'#23272c',{rotation:[-.17,0,0],round:.37});
+ for(let i=0;i<8;i++)box('rib'+i,'Strie antidérapante',[0,-.031-i*.009,.046+i*.0015],[.039,.003,.006],'#14171a',{round:.3});
+ box('trigger','Gâchette photo',[0,-.020,.046],[.022,.025,.014],'#15191d',{role:'button',round:.3});
+ box('battery-band','Bague argentée',[0,-.117,.031],[.049,.009,.054],'#777c81',{metalness:.45,round:.3});
+ box('battery','Capot batterie',[0,-.132,.033],[.048,.025,.054],'#171b20',{round:.32});
+ for(const s of [-1,1]){box('side-'+s,'Insert latéral',[s*.056,.045,.003],[.004,.064,.071],'#353b40',{round:.24});for(let i=0;i<4;i++)box('vent-'+s+'-'+i,'Aération',[s*.058,.023+i*.006,.023],[.0018,.003,.019],'#121518',{round:.2});}
+ for(const [id,name,x] of [['palette','Palette',-.030],['freeze','Pause',0],['power','Marche / arrêt',.030]])box(id,name,[x,.020,-.075],[.021,.015,.006],'#20252a',{role:'button',round:.22});
+ box('nav','Navigation',[0,.003,-.069],[.026,.017,.007],'#50565c',{round:.25});
+ cyl('lens-base','Barillet',[0,.050,.058],[.082,.021,.082],'#171b1f',{rotation:[Math.PI/2,0,0]});
+ cyl('lens-ring','Bague optique',[0,.050,.071],[.067,.012,.067],'#5b6268',{rotation:[Math.PI/2,0,0],metalness:.5});
+ cyl('lens-black','Logement optique',[0,.050,.080],[.054,.010,.054],'#10151a',{rotation:[Math.PI/2,0,0]});
+ cyl('lens-glass','Lentille germanium',[0,.050,.087],[.041,.006,.041],'#28383c',{rotation:[Math.PI/2,0,0],roughness:.18,metalness:.55});
+ let n=0;for(const x of [-.04,.04])for(const y of [.006,.090])cyl('screw-'+n++,'Vis coque',[x,y,.054],[.004,.003,.004],'#60666c',{rotation:[Math.PI/2,0,0]});
+ joint('grip-right','Prise droite','grip.right',[.005,-.065,.024]);
+ joint('ground','Contact au sol','ground',[0,-.146,.033]);
+ joint('sensor','Axe optique','lens',[0,.050,.092]);
+ return {schema:1,id:'world_thermal_t1',name:'WORLD Thermal T1',category:'equipment',equipment:{kind:'paraThermal',baseKind:'paraThermal',mass:.58,litres:1.15,size:[.117,.25,.17],deployedSize:[.117,.25,.17],origin:[.18,-.39,.31],rotation:[0,0,0],aim:true,twoHand:false,ghost:true,screenText:'THERMAL'},parts};
+}
