@@ -1,0 +1,74 @@
+// Editable review assets. Signed models take priority over drafts.
+import {makeCharacter} from './studio-character-core.js';
+const pi=Math.PI;
+export function camcorderDraft(){
+ const parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}];
+ const add=(id,name,shape,position,size,color,extra={})=>parts.push({id,name,shape,position,size,color,parent:'root',segments:12,...extra});
+ const box=(id,name,p,s,c,e={})=>add(id,name,'box',p,s,c,{round:.12,...e});
+ const cyl=(id,name,p,s,c,e={})=>add(id,name,'cylinder',p,s,c,{rotation:[pi/2,0,0],segments:24,shadeMode:'smooth',...e});
+ const joint=(id,name,role,p,extra={})=>add(id,name,'joint',p,[.01,.01,.01],'#80d9cb',{role,...extra});
+ box('body','Châssis magnésium',[0,0,-.015],[.119,.097,.171],'#303338',{round:.65,segments:24,shadeMode:'smooth',roughness:.72});
+ box('top','Capot supérieur',[0,.042,-.025],[.112,.022,.153],'#303338',{round:.28});
+ box('right','Poignée latérale ergonomique',[.059,-.003,-.014],[.028,.076,.124],'#202227',{round:.65});
+ box('battery','Batterie amovible',[0,-.012,-.13],[.088,.08,.035],'#1b1d21',{round:.22});
+ box('eyepiece','Viseur arrière',[.012,.045,-.145],[.059,.045,.055],'#25262a',{round:.45});
+ cyl('viewglass','Oculaire',[.012,.045,-.175],[.036,.014,.028],'#101820');
+ cyl('lensbody','Fût de l’objectif',[0,-.005,.09],[.11,.085,.11],'#191c20');
+ cyl('focusring','Bague de mise au point',[0,-.005,.117],[.119,.022,.119],'#24272b');
+ for(let i=0;i<24;i++){let a=i*2*pi/24;box('rib'+i,'Strie de bague',[.059*Math.cos(a),-.005+.059*Math.sin(a),.117],[.004,.007,.021],'#383b3e',{rotation:[0,0,a-pi/2],segments:4,round:0});}
+ cyl('inner','Anneau optique',[0,-.005,.137],[.097,.013,.097],'#101215');
+ cyl('glass','Lentille traitée',[0,-.005,.145],[.071,.009,.071],'#314b50',{roughness:.12,metalness:.45});
+ cyl('glass2','Reflet optique',[0,-.005,.150],[.048,.002,.048],'#405f65',{roughness:.08,metalness:.3});
+ // Hollow flared rectangular hood, genuine wall surfaces rather than a solid box.
+ const ring=(w,h,z)=>{const a=w/2,b=h/2,r=Math.min(.012,w*.12,h*.12),out=[];for(let i=0;i<4;i++){const angle=i*Math.PI/2,xx=(i===0||i===3?1:-1)*(a-r),yy=(i<2?1:-1)*(b-r);for(let j=0;j<=4;j++){const t=angle+j*Math.PI/8;out.push([xx+r*Math.cos(t),yy+r*Math.sin(t),z]);}}return out;},out0=ring(.113,.104,.125),out1=ring(.146,.119,.182),in0=ring(.101,.092,.125),in1=ring(.135,.108,.182),v=[];
+ const quad=(a,b,c,d)=>v.push(...a,...b,...c,...a,...c,...d);
+ for(let i=0;i<out0.length;i++){let j=(i+1)%out0.length;quad(out0[i],out0[j],out1[j],out1[i]);quad(in0[j],in0[i],in1[i],in1[j]);quad(out1[i],out1[j],in1[j],in1[i]);quad(out0[j],out0[i],in0[i],in0[j]);}
+ add('hood','Pare-soleil ouvert','mesh',[0,-.005,0],[1,1,1],'#17191c',{vertices:v,roughness:.95});
+ box('handlefront','Pied avant poignée',[0,.091,.042],[.054,.077,.043],'#25282c',{round:.28});
+ box('handlerear','Pied arrière poignée',[0,.087,-.092],[.047,.082,.041],'#25282c',{rotation:[-.27,0,0],round:.28});
+ box('handle','Poignée supérieure',[0,.128,-.023],[.039,.028,.171],'#303338',{round:.75,segments:20,shadeMode:'smooth'});
+ box('audiohousing','Bloc audio XLR',[0,.091,.078],[.081,.051,.07],'#34373b',{round:.7,segments:20,shadeMode:'smooth'});
+ for(let i=0;i<2;i++){cyl('xlr'+i,'Connecteur audio '+(i+1),[-.047,.094+i*.023,.072],[.017,.009,.017],'#777b80',{rotation:[0,0,pi/2]});cyl('dial'+i,'Molette audio '+(i+1),[.047,.087+i*.023,.073],[.018,.01,.018],'#42464a',{rotation:[0,0,pi/2]});}
+ box('micmount','Support de microphone',[-.023,.15,.046],[.034,.035,.038],'#303337',{round:.25});
+ cyl('microphone','Microphone canon',[-.023,.181,.094],[.028,.137,.028],'#17191b');
+ add('windscreen','Bonnette anti-vent','capsule',[-.023,.181,.145],[.038,.106,.038],'#28292a',{rotation:[pi/2,0,0],roughness:1,segments:16,shadeMode:'smooth'});
+ joint('displayhinge','Charnière écran','hinge',[-.063,.002,.057],{rotation:[0,0,0],travel:[0,pi/2,0]});
+ box('displayback','Capot écran orientable',[0,0,-.051],[.014,.077,.11],'#25282d',{parent:'displayhinge',round:.22});
+ box('displaybezel','Cadre écran',[.008,0,-.051],[.004,.069,.101],'#111518',{parent:'displayhinge',round:.12});
+ joint('display','Écran OLED','screen',[.011,0,-.051],{parent:'displayhinge',rotation:[0,pi/2,0],size:[.080,.045,.003]});
+ box('screenedge','Rebord écran',[.009,-.032,-.051],[.006,.005,.098],'#3e4246',{parent:'displayhinge'});
+ box('power','POWER',[.019,.067,.039],[.021,.008,.015],'#555b60',{role:'button'});
+ box('record','REC',[.045,.019,-.126],[.021,.022,.008],'#a83239',{role:'button',round:.7});
+ box('night','NIGHT / IR',[-.055,.029,-.035],[.008,.013,.023],'#525b5d',{role:'button'});
+ box('zoom-in','Zoom +',[.031,.066,-.026],[.018,.009,.025],'#454a50',{role:'button'});
+ box('zoom-out','Zoom −',[.031,.066,-.052],[.018,.009,.025],'#454a50',{role:'button'});
+ box('live','LIVE',[-.055,.004,-.035],[.008,.013,.023],'#407e75',{role:'button'});
+ add('tally','Témoin REC','sphere',[.035,.07,.092],[.011,.008,.011],'#a83239',{role:'indicator'});
+ joint('right-grip','Prise main droite','grip.right',[.078,-.012,-.015]);
+ joint('left-grip','Appui main gauche','grip.left',[-.055,-.042,.074]);
+ joint('optic','Axe optique','lens',[0,-.005,.185]);
+ box('ir-emitter','Émetteur infrarouge',[0,.079,.115],[.030,.015,.006],'#452a32',{round:.25,roughness:.25});
+ box('sd-door','Trappe double carte SD',[-.060,-.021,-.039],[.003,.045,.056],'#41454a',{round:.15});
+ box('sd-seam','Joint de trappe',[-.062,-.021,-.039],[.001,.040,.050],'#23272b');
+ box('strap','Sangle latérale',[.079,-.008,-.020],[.005,.055,.116],'#1b1c1e',{round:.55,segments:16});
+ for(let i=0;i<4;i++)box('audio-switch-'+i,'Sélecteur audio '+(i+1),[.042,.078+(i%2)*.018,.052+Math.floor(i/2)*.021],[.005,.008,.009],'#686b6b',{round:.1});
+ for(let i=0;i<6;i++)box('vent-'+i,'Fente de ventilation',[.058,-.031+i*.007,-.082],[.002,.003,.022],'#17191c',{segments:4});
+ box('mic-clamp','Anneau support micro',[-.023,.169,.045],[.039,.030,.023],'#41454a',{round:.55,segments:16});
+ box('access','Témoin accès mémoire',[-.061,.026,-.058],[.003,.006,.008],'#8a9b88');
+ joint('floor','Contact de rangement','ground',[0,-.057,0]);
+ return {schema:1,id:'draft_camcorder',category:'equipment',name:'Caméscope de terrain · XA',equipment:{kind:'paraCamcorder',baseKind:'paraCamcorder',mass:.82,litres:2.4,size:[.25,.27,.38],deployedSize:[.25,.27,.38],origin:[.075,-.33,.39],rotation:[0,0,0],aim:true,twoHand:true,control:'power',screenText:'STBY'},parts};
+}
+export function draftEquipment(id){return id==='paraCamcorder'?camcorderDraft():null;}
+export function studioItemRows(equipment,installed){const ids=new Set(['paraCamcorder',...Object.keys(equipment).filter(id=>installed(id))]);return [...ids].map(id=>{const model=installed(id)||draftEquipment(id);return model?{id,name:model.name,model,installed:!!installed(id)}:null;}).filter(Boolean);}
+export function drawStudioThumbnail(T,model,canvas){
+ const built=makeCharacter(T,model),ctx=canvas.getContext('2d');if(!ctx){built.dispose();return;}
+ try{const meshes=built.meshes.filter(m=>m.visible&&m.material?.opacity!==0);built.root.updateWorldMatrix(true,true);
+ const box=new T.Box3();for(const m of meshes)box.expandByObject(m);if(box.isEmpty())return;
+ const center=box.getCenter(new T.Vector3()),radius=box.getSize(new T.Vector3()).length()||1;
+ const front=new T.Vector3(-.85,.46,1.35).normalize(),right=new T.Vector3(0,1,0).cross(front).normalize(),up=front.clone().cross(right).normalize(),light=new T.Vector3(-.5,1,.75).normalize();
+ canvas.width=360;canvas.height=220;const scale=195/radius,rows=[],project=p=>[180+p.dot(right)*scale,110-p.dot(up)*scale,p.dot(front)];
+ for(const m of meshes){const attr=m.geometry.attributes.position,index=m.geometry.index,mat=Array.isArray(m.material)?m.material[0]:m.material;if(!attr||!mat||mat.opacity<.05)continue;const count=index?.count||attr.count;
+ for(let i=0;i<count;i+=3){const p=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(attr,index?index.getX(i+j):i+j).applyMatrix4(m.matrixWorld).sub(center));const n=p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize();if(n.dot(front)<0&&mat.side!==T.DoubleSide)continue;const q=p.map(project);const c=(mat.color||new T.Color('#aab7bf')).clone().multiplyScalar(.62+.44*Math.max(0,n.dot(light)));rows.push({q,z:(q[0][2]+q[1][2]+q[2][2])/3,color:'#'+c.getHexString(),alpha:mat.opacity??1});}}
+ rows.sort((a,b)=>a.z-b.z);ctx.fillStyle='#192832';ctx.fillRect(0,0,360,220);ctx.strokeStyle='#344a57';ctx.beginPath();ctx.moveTo(40,191);ctx.lineTo(320,191);ctx.stroke();for(const r of rows){ctx.globalAlpha=r.alpha;ctx.fillStyle=r.color;ctx.beginPath();ctx.moveTo(...r.q[0].slice(0,2));ctx.lineTo(...r.q[1].slice(0,2));ctx.lineTo(...r.q[2].slice(0,2));ctx.closePath();ctx.fill();}ctx.globalAlpha=1;
+ }finally{built.dispose();}
+}
