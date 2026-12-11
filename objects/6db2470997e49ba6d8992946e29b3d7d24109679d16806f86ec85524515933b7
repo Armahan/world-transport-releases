@@ -1,0 +1,21 @@
+// Explicit transfer of existing in-game media, never automatic streaming or mission proof creation.
+export const MEDIA_CAP=32*1024*1024,MEDIA_CHUNK=8192,MEDIA_TTL=1200000;
+const mime=/^(?:image\/jpeg|video\/(?:webm|mp4)(?:;\s*codecs=[a-z0-9., -]+)?|audio\/(?:webm|mp4)(?:;\s*codecs=[a-z0-9., -]+)?)$/i;
+const validId=s=>typeof s==='string'&&/^[a-zA-Z0-9:_-]{1,100}$/.test(s);
+export function cleanMediaOffer(v,now){
+ if(!v||!validId(v.transfer)||!Number.isInteger(v.size)||v.size<=0||v.size>MEDIA_CAP||!mime.test(v.mime||'')||!Number.isFinite(v.at)||v.at<0||v.at>now+10000)return null;
+ return {transfer:v.transfer,size:v.size,mime:v.mime,at:v.at,duration:Math.min(3600000,Math.max(0,Number.isFinite(v.duration)?v.duration:0)),label:String(v.label||'Archive de terrain').replace(/[\x00-\x1f]/g,'').slice(0,96),chunks:Math.ceil(v.size/MEDIA_CHUNK),...(v.mime==='image/jpeg'&&typeof v.photoId==='string'&&/^outdoor:[0-9]{10,15}(?::[a-zA-Z0-9_-]{1,70})?$/.test(v.photoId)?{photoId:v.photoId}:{})};
+}
+export function cleanMediaChunk(raw,offer,index){if(!raw||raw.index!==index||typeof raw.data!=='string'||raw.data.length>Math.ceil(MEDIA_CHUNK/3)*4||!/^[A-Za-z0-9+/]+={0,2}$/.test(raw.data))return null;const length=raw.data.length*3/4-(raw.data.endsWith('==')?2:raw.data.endsWith('=')?1:0),expected=Math.min(MEDIA_CHUNK,offer.size-index*MEDIA_CHUNK);return length===expected?raw.data:null;}
+export function createMediaInbox({clock=Date.now,onSaved,decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))}={}){
+ const incoming=new Map();
+ function expire(){for(const [id,r] of incoming)if(clock()-r.at>MEDIA_TTL)incoming.delete(id);}
+ return {clear:()=>incoming.clear(),async receive(msg){expire();const key=msg?.from+':'+msg?.transfer;if(msg?.op==='begin'){const offer=cleanMediaOffer(msg,clock());if(!offer||incoming.size>=2||incoming.has(key)||[...incoming.values()].reduce((sum,r)=>sum+r.offer.size,0)+offer.size>MEDIA_CAP)return false;incoming.set(key,{offer,parts:[],at:clock()});return true;}const row=incoming.get(key);if(!row)return false;if(msg.op==='cancel'){incoming.delete(key);return true;}if(msg.op!=='chunk')return false;const raw=cleanMediaChunk(msg,row.offer,row.parts.length);if(!raw){incoming.delete(key);return false;}try{row.parts.push(decode(raw));}catch{incoming.delete(key);return false;}if(row.parts.length===row.offer.chunks){incoming.delete(key);const blob=new Blob(row.parts,{type:row.offer.mime});if(blob.size!==row.offer.size)return false;return !!(await onSaved?.({...row.offer,from:msg.from,blob}));}return true;}};
+}
+export async function sendFieldMedia(row,target,request,{clock=Date.now,wait=ms=>new Promise(r=>setTimeout(r,ms)),valid=()=>true}={}){
+ if(!row?.blob||!target||!valid())return false;
+ const transfer='media:'+clock()+':'+Math.random().toString(36).slice(2,10),offer=cleanMediaOffer({transfer,size:row.blob.size,mime:row.blob.type,at:row.at,duration:row.duration,label:row.label,photoId:row.photoId},clock());if(!offer)return false;
+ const send=async payload=>valid()&&(await request({action:'fieldMedia',target,transfer,...payload}))?.ok===true;
+ if(!await send({op:'begin',...offer}))return false;
+ try{for(let index=0;index<offer.chunks;index++){if(!valid())throw Error('session');const data=new Uint8Array(await row.blob.slice(index*MEDIA_CHUNK,(index+1)*MEDIA_CHUNK).arrayBuffer());let str='';for(const n of data)str+=String.fromCharCode(n);if(!await send({op:'chunk',index,data:btoa(str)}))throw Error('transfer');if(index+1<offer.chunks)await wait(80);}return true;}catch{void send({op:'cancel'});return false;}
+}
