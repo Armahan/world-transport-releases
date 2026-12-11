@@ -1,0 +1,5 @@
+// Gaze is relative to the body, while neck placement follows the animated torso.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const wrapAngle=v=>Math.atan2(Math.sin(v),Math.cos(v));
+export function headLookTarget(p){const moving=!!p.moving,limit=p.playerGaze?1.55:moving?.94:1.18,hasView=Number.isFinite(p.lookYaw),relative=hasView?wrapAngle(p.lookYaw-(p.heading||0)):Number(p.headYaw)||0;return {yaw:clamp(relative,-limit,limit),pitch:clamp(Number.isFinite(p.lookPitch)?p.lookPitch:0,p.playerGaze?-1.48:-.52,p.playerGaze?1.48:.46)};}
+export function stepHeadLook(s,p,dt){const q=headLookTarget(p),a=1-Math.exp(-clamp(Number(dt)||1/60,.001,.1)*12);s.yaw+=(q.yaw-s.yaw)*(p.playerGaze?1:a);s.pitch+=(q.pitch-s.pitch)*(p.playerGaze?1:a);s.playerGaze=!!p.playerGaze;return s;}
