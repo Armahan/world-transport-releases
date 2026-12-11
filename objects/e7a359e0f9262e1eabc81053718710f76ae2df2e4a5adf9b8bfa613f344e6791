@@ -1,0 +1,7 @@
+// Restore only the local avatar parts masked for first person, only during external optics.
+export function withCaptureAvatar(rig,excludedHead,draw){
+ if(!rig?.root?.visible||rig.head===excludedHead)return draw();
+ const saved=[...new Set([rig.head,rig.neck].filter(Boolean))].map(n=>[n,n.visible]);
+ try{for(const [n] of saved)n.visible=true;return draw();}
+ finally{for(const [n,visible] of saved)n.visible=visible;}
+}
