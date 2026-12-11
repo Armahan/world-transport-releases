@@ -1,0 +1,27 @@
+// CPU linear blend skinning for a small native garment; edit geometry remains the canonical bind pose.
+// No vertex allocations per frame, no cloth simulation, shared by Studio and runtime.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u);};
+export function gownWeights(x,y){
+ if(y>=0){const t=ease(.03,.78,y);return [['pelvis',1-t],['torso',t]].filter(q=>q[1]>1e-5);}
+ const depth=-y,left=1-ease(-.16,.16,x),influence=.60*ease(.08,.65,depth),knee=ease(.38,1.02,depth),ankle=.30*ease(1.05,1.45,depth);
+ const w=[['pelvis',1-influence]];for(const [side,s] of [['L',left],['R',1-left]]){w.push(['hip.'+side,influence*s*(1-knee)],['knee.'+side,influence*s*knee*(1-ankle)],['foot.'+side,influence*s*knee*ankle]);}return w.filter(q=>q[1]>1e-5);
+}
+export function bindHasshakuGarment(T,built){
+ const nodes=new Map(built.model.parts.filter(p=>p.shape==='joint').map(p=>[p.role,built.nodes.get(p.id)])),pelvis=nodes.get('pelvis');
+ if(!pelvis)return null;built.root.updateWorldMatrix(true,true);
+ const garment=built.meshes.filter(m=>['gown','gown-bodice','gown-skirt'].includes(m.userData.studioId)),bindings=[];
+ for(const mesh of garment){const g=mesh.geometry,position=g.attributes.position,normal=g.attributes.normal,rest=Float32Array.from(position.array),restNormal=Float32Array.from(normal.array),bones=[],byRole=new Map();
+  for(const [role,bone] of nodes){if(!bone)continue;const index=bones.length;byRole.set(role,index);bones.push({bone,bind:bone.matrixWorld.clone().invert().multiply(mesh.matrixWorld),matrix:new T.Matrix4(),normal:new T.Matrix3()});}
+  const indices=new Uint8Array(position.count*7),weights=new Float32Array(position.count*7),count=new Uint8Array(position.count),local=new T.Vector3(),toPelvis=pelvis.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+  for(let i=0;i<position.count;i++){local.fromArray(rest,i*3).applyMatrix4(toPelvis);const row=gownWeights(local.x,local.y).filter(([role])=>byRole.has(role)),sum=row.reduce((a,q)=>a+q[1],0)||1;count[i]=row.length;for(let j=0;j<row.length;j++){indices[i*7+j]=byRole.get(row[j][0]);weights[i*7+j]=row[j][1]/sum;}}
+  mesh.frustumCulled=false;bindings.push({mesh,position,normal,rest,restNormal,bones,indices,weights,count,inverse:new T.Matrix4()});
+ }
+ const p=new T.Vector3(),n=new T.Vector3(),out=new T.Vector3(),norm=new T.Vector3();
+ function update(){built.root.updateWorldMatrix(true,true);for(const b of bindings){b.inverse.copy(b.mesh.matrixWorld).invert();for(const q of b.bones){q.matrix.copy(b.inverse).multiply(q.bone.matrixWorld).multiply(q.bind);q.normal.getNormalMatrix(q.matrix);}
+  for(let i=0;i<b.position.count;i++){out.set(0,0,0);norm.set(0,0,0);for(let j=0;j<b.count[i];j++){const k=i*7+j,q=b.bones[b.indices[k]],w=b.weights[k];p.fromArray(b.rest,i*3).applyMatrix4(q.matrix);n.fromArray(b.restNormal,i*3).applyMatrix3(q.normal);out.addScaledVector(p,w);norm.addScaledVector(n,w);}if(!b.count[i]){out.fromArray(b.rest,i*3);norm.fromArray(b.restNormal,i*3);}norm.normalize();b.position.setXYZ(i,out.x,out.y,out.z);b.normal.setXYZ(i,norm.x,norm.y,norm.z);}b.position.needsUpdate=true;b.normal.needsUpdate=true;b.mesh.geometry.computeBoundingBox();b.mesh.geometry.computeBoundingSphere();}}
+ function reset(){for(const b of bindings){b.position.array.set(b.rest);b.normal.array.set(b.restNormal);b.position.needsUpdate=true;b.normal.needsUpdate=true;b.mesh.geometry.computeBoundingBox();b.mesh.geometry.computeBoundingSphere();}}
+ return {update,reset,count:bindings.length};
+}
+// Small depth-tested emissive eyes illuminate only the immediate veil, not the landscape.
+export function attachHasshakuEyeLight(T,built){const h=built.nodes.get('head');if(!h||!built.nodes.has('ghost-eye-L')||!built.nodes.has('ghost-eye-R'))return null;const lamp=new T.PointLight(0xff160b,.055,.25,2);lamp.position.set(0,.022,.195);lamp.castShadow=false;h.add(lamp);return {update(alpha=1,phase='watch'){lamp.intensity=Math.max(0,alpha)*(phase==='hunt'?.095:.055);},dispose(){lamp.removeFromParent();lamp.dispose?.();}};}
