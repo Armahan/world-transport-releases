@@ -1,0 +1,61 @@
+// WORLD Photo C1 — original editable mirrorless camera inspired by owner references; forward +Z.
+export function photoModel(){
+ const parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}],pi=Math.PI;
+ const add=(id,name,shape,position,size,color,extra={})=>parts.push({id,name,shape,position,size,color,parent:'root',segments:8,roughness:.72,...extra});
+ const box=(id,name,p,s,c,e={})=>add(id,name,'box',p,s,c,{round:.25,...e});
+ const cyl=(id,name,x,y,z,d,len,c,e={})=>add(id,name,'cylinder',[x,y,z],[d,len,d],c,{rotation:[pi/2,0,0],segments:40,shadeMode:'smooth',...e});
+ const joint=(id,name,role,p)=>add(id,name,'joint',p,[.005,.005,.005],'#829c9a',{role});
+ const quad=(v,a,b,c,d)=>v.push(...a,...b,...c,...a,...c,...d);
+ const mesh=(id,name,v,c,e={})=>add(id,name,'mesh',[0,0,0],[1,1,1],c,{vertices:v,shadeMode:'angle',shadeAngle:42,...e});
+ // One continuous magnesium shell: asymmetric grip, shoulders and raised viewfinder.
+ const outline=[[.074,-.039],[.077,-.022],[.077,.025],[.071,.041],[.060,.047],[.035,.045],[.021,.044],[.015,.057],[.003,.064],[-.021,.064],[-.033,.056],[-.040,.041],[-.062,.039],[-.071,.030],[-.073,.010],[-.073,-.038],[-.066,-.047],[-.052,-.051],[.057,-.051],[.069,-.047]];
+ const body=[],sections=[[-.044,.88],[-.041,.97],[-.034,1],[.019,1],[.029,.97],[.034,.90]].map(([z,s])=>outline.map(([x,y])=>[x*s,y*s,z]));
+ for(let k=0;k<sections.length-1;k++)for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;quad(body,sections[k][i],sections[k][j],sections[k+1][j],sections[k+1][i]);}
+ for(let i=0;i<outline.length;i++){let j=(i+1)%outline.length;body.push(0,0,-.044,...sections[0][j],...sections[0][i],0,0,.034,...sections.at(-1)[i],...sections.at(-1)[j]);}
+ mesh('chassis','Châssis magnésium monobloc profilé',body,'#292b2e',{roughness:.78});
+ // The grip is a rounded rubber sleeve around the chassis rather than a separate floating handle.
+ box('grip','Poignée gainée ergonomique',[.060,-.006,.030],[.036,.092,.057],'#1b1c1e',{round:.75,segments:16,shadeMode:'smooth',roughness:1});
+ box('gripback','Appui du pouce',[.062,.026,-.041],[.024,.029,.012],'#202124',{round:.6,segments:12});
+ const grain=[];for(let i=0;i<9;i++)for(let j=0;j<5;j++){let y=-.034+i*.0077,x=.048+j*.005,z=.057-.006*Math.pow((x-.058)/.016,2);grain.push(x-.001,y,z,x+.001,y,z,x,y+.002,z+.0008);}
+ mesh('griptexture','Grain fin du revêtement',grain,'#353638',{roughness:1});
+ // Machined concentric mount, sealed barrel and a genuine recessed optical cavity.
+ const cx=-.013,cy=-.002;
+ cyl('mount','Monture métallique',cx,cy,.038,.086,.011,'#3b3e40',{metalness:.65});
+ cyl('gasket','Joint de monture',cx,cy,.045,.080,.006,'#17191b');
+ cyl('barrel','Fût de l’objectif',cx,cy,.072,.077,.052,'#25272a');
+ cyl('rear-ring','Bague arrière',cx,cy,.052,.082,.009,'#303236');
+ const annulus=(id,name,rings,color,segments=72)=>{const v=[],rows=rings.map(([z,r,knurl])=>Array.from({length:segments},(_,i)=>{const a=i*2*pi/segments,rr=r+(knurl&&i%2===0?knurl:0);return [cx+rr*Math.cos(a),cy+rr*Math.sin(a),z];}));for(let k=0;k<rows.length-1;k++)for(let i=0;i<segments;i++){const j=(i+1)%segments;quad(v,rows[k][i],rows[k][j],rows[k+1][j],rows[k+1][i]);}mesh(id,name,v,color,{roughness:.86});};
+ annulus('zoom-ring','Bague de zoom striée dans la masse',[[.057,.039],[.061,.042,.0015],[.099,.042,.0015],[.103,.039]],'#202225',144);
+ annulus('focus-ring','Bague de mise au point',[[.104,.038],[.106,.040,.0012],[.116,.040,.0012],[.118,.038]],'#35373a',96);
+ annulus('front-rim','Couronne optique ouverte et biseautée',[[.116,.038],[.121,.041],[.130,.041],[.134,.038],[.134,.034],[.129,.032],[.114,.032]],'#17191b',72);
+ annulus('inner-ring','Filetage interne',[[.113,.032],[.116,.030],[.122,.031],[.125,.030],[.127,.032]],'#303338',48);
+ cyl('glass-base','Fond optique sombre',cx,cy,.113,.063,.003,'#10191c',{roughness:.18});
+ add('front-glass','Lentille bombée traitée','sphere',[cx,cy,.117],[.059,.059,.009],'#244047',{shape:'sphere',segments:32,roughness:.10,metalness:.35,shadeMode:'smooth'});
+ add('inner-glass','Reflet central multicouche','sphere',[cx,cy,.121],[.034,.034,.004],'#263b3b',{segments:24,roughness:.12,metalness:.25,shadeMode:'smooth'});
+ // Rear LCD, rubber eyecup, diopter wheel and controls.
+ box('lcd-frame','Cadre de l’écran arrière',[-.019,-.012,-.044],[.091,.066,.007],'#151719',{round:.16});
+ box('lcd-glass','Écran arrière en verre',[-.020,-.012,-.048],[.081,.055,.002],'#1d292e',{round:.12,roughness:.22,metalness:.16});
+ box('lcd-hinge','Charnière latérale de l’écran',[-.067,-.012,-.044],[.009,.063,.012],'#292b2d',{round:.4});
+ box('evf','Oculaire caoutchouc',[-.009,.048,-.043],[.039,.026,.018],'#17191b',{round:.65,segments:12});
+ box('evf-glass','Viseur électronique',[-.009,.048,-.053],[.024,.014,.002],'#304347',{round:.30,roughness:.12});
+ const topDial=(id,n,x,y,z,d)=>{add(id,n,'cylinder',[x,y,z],[d,.009,d],'#303236',{segments:28,shadeMode:'smooth'});for(let i=0;i<20;i++){const a=i*pi/10;box(id+'-rib-'+i,'Strie molette',[x+d*.49*Math.cos(a),y,z+d*.49*Math.sin(a)],[.0018,.007,.003],'#151719',{rotation:[0,-a,0],round:0,segments:4});}};
+ topDial('mode','Molette de modes',.042,.049,-.015,.025);
+ topDial('command','Molette de commande',.060,.046,.039,.015);
+ add('shutter','Déclencheur','cylinder',[.065,.047,.021],[.014,.005,.014],'#151719',{segments:24,role:'button',rotation:[.20,0,-.10]});
+ box('power','Commutateur marche/arrêt',[.022,.045,-.025],[.008,.005,.014],'#151719');
+ box('hotshoe','Griffe porte-accessoires',[-.009,.065,-.010],[.025,.004,.022],'#17191b');
+ for(const x of [-.020,.002])box('rail-'+(x<0?'l':'r'),'Rail métallique',[x,.068,-.010],[.003,.003,.022],'#81878a',{metalness:.7});
+ box('flash','Diffuseur de flash intégré',[-.011,.052,.025],[.023,.008,.005],'#d2d3cc',{roughness:.38});
+ cyl('af-assist','Illuminateur autofocus',.034,.025,.037,.006,.003,'#853b35');
+ box('sd-door','Trappe carte mémoire',[.077,-.010,-.014],[.002,.045,.032],'#1c1e20',{round:.22});
+ box('ports','Cache des connecteurs',[-.073,-.002,-.006],[.003,.051,.030],'#1d1f20',{round:.28});
+ box('battery','Trappe batterie',[.047,-.052,-.004],[.045,.003,.035],'#1a1b1d',{round:.18});
+ box('tripod-thread','Insert de fixation',[-.014,-.052,.005],[.016,.002,.016],'#5b5e60',{metalness:.7});
+ for(let i=0;i<5;i++)cyl('rear-button-'+i,['MENU','INFO','AF','Lecture','Suppression'][i],i<2?-.057:.046,i<2?.030-i*.010:.029-(i-2)*.025,-.048,.008,.004,'#303236',{segments:16,role:'button'});
+ cyl('rear-wheel','Sélecteur arrière',.046,-.005,-.047,.023,.005,'#37393b',{segments:28});
+ cyl('rear-ok','Bouton SET',.046,-.005,-.050,.010,.003,'#191a1c',{segments:20});
+ box('brand-plate','Plaque frontale WORLD',[-.010,.041,.035],[.034,.009,.002],'#85898b',{round:.1});
+ for(const sign of [-1,1]){box('lug-'+sign,'Attache de courroie',[sign*.072,.030,-.019],[.008,.012,.014],'#4b4d50',{metalness:.45,round:.5});}
+ joint('grip-right','Prise main droite','grip.right',[.064,-.008,.021]);joint('grip-left','Soutien sous objectif','grip.left',[-.027,-.039,.082]);joint('lens','Axe optique','lens',[cx,cy,.136]);joint('ground','Contact au sol','ground',[0,-.054,0]);
+ return {schema:1,id:'world_photo_c1',name:'WORLD Photo C1',category:'equipment',equipment:{kind:'camera',baseKind:'camera',mass:.7,litres:1,size:[.159,.123,.19],deployedSize:[.159,.123,.19],origin:[0,-.17,.23],rotation:[0,0,0],aim:true,twoHand:true,ghost:true},parts};
+}
