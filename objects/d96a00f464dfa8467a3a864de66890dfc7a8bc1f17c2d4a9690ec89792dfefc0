@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "characters": [
+    {
+      "id": "hasshaku",
+      "generator": "meridian-hasshaku-v1"
+    }
+  ]
+}
