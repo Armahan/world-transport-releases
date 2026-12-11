@@ -1,0 +1,13 @@
+// Milliseconds, monotonic clock. No artificial manifestations or frames.
+export const TRAIL_MAX=6,TRAIL_SHOTS=3,TRAIL_ARM_MS=5000,TRAIL_DELAY_MS=250,TRAIL_GAP_MS=350,TRAIL_COOLDOWN_MS=8000;
+export function advanceTrail(old,now,motion,online,period=0){
+ const q=old||{armedAt:now+TRAIL_ARM_MS,next:Infinity,left:0,cooldown:0,periodAt:now+TRAIL_ARM_MS+period,count:0,seen:false,period};
+ if(!online){q.armedAt=now+TRAIL_ARM_MS;q.left=0;q.next=Infinity;q.seen=false;q.periodAt=q.armedAt+period;return q;}
+ if(q.period!==period){q.period=period;q.periodAt=now+period;}
+ if(now<q.armedAt||q.count>=150)return q;
+ const rising=motion&&!q.seen;q.seen=!!motion;
+ if(!q.left&&now>=q.cooldown&&(rising||period>0&&now>=q.periodAt)){q.left=Math.min(TRAIL_SHOTS,150-q.count);q.next=now+TRAIL_DELAY_MS;q.periodAt=now+period;}
+ return q;
+}
+export function trailDue(q,now){return !!q&&q.left>0&&now>=q.next&&q.count<150;}
+export function consumeTrail(q,now){if(!trailDue(q,now))return false;q.left--;q.count++;q.next=q.left?now+TRAIL_GAP_MS:Infinity;if(!q.left)q.cooldown=now+TRAIL_COOLDOWN_MS;return true;}
