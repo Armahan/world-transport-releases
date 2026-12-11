@@ -1,0 +1,29 @@
+// Finalize streaming MediaRecorder WebM (audio and video) with duration and seek cues.
+const join=parts=>{const out=new Uint8Array(parts.reduce((n,a)=>n+a.length,0));let at=0;for(const a of parts){out.set(a,at);at+=a.length;}return out;};
+function uint(n){const a=[];do{a.unshift(n%256);n=Math.floor(n/256);}while(n>0);return Uint8Array.from(a);}
+function size(n,min=1){let k=min;while(k<8&&n>=2**(7*k)-1)k++;const a=new Uint8Array(k);for(let i=k-1;i>=0;i--){a[i]=n%256;n=Math.floor(n/256);}a[0]|=1<<(8-k);return a;}
+const elem=(id,payload)=>join([uint(id),size(payload.length),payload]);
+export async function finalizeVideoDuration(blob,ms){
+ if(!blob?.type?.includes('webm')||!Number.isFinite(ms)||ms<=0)return blob;
+ try{
+ const a=new Uint8Array(await blob.arrayBuffer());
+ const vint=(p,id=false)=>{let mask=128,n=1;while(n<=8&&!(a[p]&mask)){mask>>=1;n++;}if(n>8||p+n>a.length)return null;let v=id?a[p]:a[p]&(mask-1),unknown=!id&&v===mask-1;for(let i=1;i<n;i++){v=v*256+a[p+i];unknown=unknown&&a[p+i]===255;}return {n,v,unknown};};
+ const element=(p,end)=>{const i=vint(p,true),s=i&&vint(p+i.n);if(!s)return null;const start=p+i.n+s.n,stop=s.unknown?end:start+s.v;if(stop>end||stop<start)return null;return {id:i.v,p,start,stop,s,ip:p+i.n};};
+ const elements=(start,end)=>{const out=[];for(let p=start;p<end;){const e=element(p,end);if(!e||e.stop<=p)break;out.push(e);p=e.stop;}return out;};
+ const number=e=>{let v=0;for(let j=e.start;j<e.stop;j++)v=v*256+a[j];return v;};
+ const seg=elements(0,a.length).find(e=>e.id===0x18538067);if(!seg)return blob;
+ // Chromium may write unknown-size clusters: next level-one ID ends that cluster.
+ const top=[];for(let p=seg.start;p<seg.stop;){const q=element(p,seg.stop);if(!q||q.stop<=p)break;if(q.id===0x1f43b675&&q.s.unknown){let k=q.start;while(k<seg.stop){const child=element(k,seg.stop);if(!child||[0x1f43b675,0x1c53bb6b,0x114d9b74,0x1549a966,0x1654ae6b].includes(child.id))break;if(child.stop<=k||child.s.unknown){k=seg.stop;break;}k=child.stop;}q.stop=k;}top.push(q);p=q.stop;}
+ const info=top.find(e=>e.id===0x1549a966);if(!info||info.s.unknown)return blob;const children=elements(info.start,info.stop),scale=children.find(e=>e.id===0x2ad7b1),timeScale=scale?number(scale):1000000,duration=children.find(e=>e.id===0x4489);if(!(timeScale>0))return blob;
+ const value=ms*1000000/timeScale,bytes=new Uint8Array(8);new DataView(bytes.buffer).setFloat64(0,value);
+ const indexed=top.some(e=>e.id===0x114d9b74||e.id===0x1c53bb6b);
+ if(indexed||!seg.s.unknown){if(duration){const len=duration.stop-duration.start;if(len===4||len===8){const v=new DataView(a.buffer),old=len===4?v.getFloat32(duration.start):v.getFloat64(duration.start);if(Number.isFinite(old)&&old>0)return blob;if(len===4)v.setFloat32(duration.start,value);else v.setFloat64(duration.start,value);return new Blob([a],{type:blob.type});}}return blob;}
+ const infopayload=join([...children.filter(e=>e.id!==0x4489).map(e=>a.subarray(e.p,e.stop)),elem(0x4489,bytes)]);
+ const newinfo=join([a.subarray(info.p,info.ip),size(infopayload.length,info.s.n),infopayload]);const delta=newinfo.length-(info.stop-info.p);
+ const tracks=top.find(e=>e.id===0x1654ae6b);let track=0,fallback=0;
+ if(tracks)for(const en of elements(tracks.start,tracks.stop).filter(e=>e.id===0xae)){const parts=elements(en.start,en.stop),n=parts.find(e=>e.id===0xd7),type=parts.find(e=>e.id===0x83);if(n&&type){if(number(type)===1)track=number(n);else if(number(type)===2)fallback=number(n);}}track ||= fallback;
+ const cues=[];if(track>0)for(const q of top.filter(e=>e.id===0x1f43b675)){const time=elements(q.start,q.stop).find(e=>e.id===0xe7);if(!time)continue;const pos=q.p-seg.start+(q.p>info.p?delta:0);if(pos<0)continue;const cue=elem(0xbb,join([elem(0xb3,uint(number(time))),elem(0xb7,join([elem(0xf7,uint(track)),elem(0xf1,uint(pos))]))]));cues.push(cue);if(cues.length>=10000)break;}
+ // Preserve every media byte; index positions are relative to the Segment payload.
+ return new Blob([a.subarray(0,info.p),newinfo,a.subarray(info.stop),...(cues.length?[elem(0x1c53bb6b,join(cues))]:[])],{type:blob.type});
+ }catch{return blob;}
+}
