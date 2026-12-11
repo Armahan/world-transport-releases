@@ -1,0 +1,60 @@
+// Original editable video support, based on the architecture of professional fluid-head tripods.
+// Reference: https://www.sachtler.com/en/products/ace-mk-ii/
+// All dimensions in authored metres. Runtime and relay use the same seat height.
+export const TRIPOD_KIND='studio_tripod',TRIPOD_SEAT=1.42;
+export function tripodModel(){
+ const parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}];
+ const dark='#25292c',black='#17191b',steel='#45494b',red='#9b3034',rubber='#111315';
+ const add=(id,name,shape,position,size,color,state='both',extra={})=>parts.push({id,name,shape,position,size,color,state,parent:'root',segments:12,roughness:.72,...extra});
+ const joint=(id,name,role,position,state='both',extra={})=>add(id,name,'joint',position,[.01,.01,.01],'#80d9cb',state,{role,...extra});
+ const box=(id,name,p,s,c,state,e={})=>add(id,name,'box',p,s,c,state,{round:.15,segments:4,...e});
+ const cyl=(id,name,p,s,c,state,e={})=>add(id,name,'cylinder',p,s,c,state,{shadeMode:'smooth',segments:12,metalness:.25,...e});
+ const rod=(id,name,a,b,w,c,state,extra={})=>{const d=b.map((v,i)=>v-a[i]),len=Math.hypot(...d);cyl(id,name,a.map((v,i)=>(v+b[i])/2),[w,len,w],c,state,{rotation:[Math.atan2(d[2],d[1]),0,Math.asin(-d[0]/len)],...extra});};
+ for(const deployed of [true,false]){
+  const state=deployed?'deployed':'packed',s=deployed?'d':'p',y=deployed?1.28:.30;
+  cyl(s+'bowl','Bol de nivellement',[0,y-.045,0],[.105,.065,.105],dark,state,{taper:.33});
+  cyl(s+'base','Couronne de rotation',[0,y+.004,0],[.106,.037,.106],black,state);
+  // A real pan assembly: separate head pivot, brake knobs, saddle and plate.
+  joint(s+'pan','Pivot panoramique','hinge',[0,y+.025,0],state);
+  const parent=s+'pan';
+  box(s+'head','Rotule fluide',[0,.045,0],[.101,.075,.105],dark,state,{parent,round:.42,segments:8});
+  cyl(s+'axis','Axe de bascule',[.055,.046,0],[.060,.022,.060],steel,state,{parent,rotation:[0,0,Math.PI/2]});
+  cyl(s+'brake','Molette de frein',[.07,.046,0],[.048,.020,.048],black,state,{parent,rotation:[0,0,Math.PI/2]});
+  box(s+'lock','Levier rouge de verrouillage',[-.057,.069,.021],[.020,.016,.034],red,state,{parent});
+  box(s+'plate','Plateau rapide',[0,.105,0],[.094,.018,.148],black,state,{parent,round:.10});
+  box(s+'rail1','Rail de fixation droit',[.039,.116,0],[.010,.012,.130],steel,state,{parent});
+  box(s+'rail2','Rail de fixation gauche',[-.039,.116,0],[.010,.012,.130],steel,state,{parent});
+  cyl(s+'screw','Vis de fixation',[0,.116,0],[.012,.013,.012],steel,state,{parent});
+  if(deployed){
+   rod(s+'handle','Manche panoramique',[.046,.045,-.035],[.15,-.215,-.30],.016,steel,state,{parent});
+   rod(s+'grip','Poignée caoutchouc',[.127,-.170,-.245],[.18,-.295,-.385],.029,rubber,state,{parent});
+  }else{
+   rod(s+'handle','Manche rabattu',[.045,y+.055,-.035],[.061,-.22,-.045],.016,steel,state);
+   rod(s+'grip','Poignée caoutchouc',[.061,-.105,-.045],[.061,-.27,-.045],.027,rubber,state);
+  }
+  for(let i=0;i<3;i++){
+   const a=i*Math.PI*2/3,ux=Math.cos(a),uz=Math.sin(a),p=(r,h,side=0)=>[ux*r-uz*side,h,uz*r+ux*side];
+   const top=p(.052,y-.075),mid=p(deployed?.21:.064,deployed?.69:.01),low=p(deployed?.39:.071,deployed?.19:-.25),foot=p(deployed?.46:.071,deployed?.027:-.34);
+   box(s+'socket'+i,'Charnière de jambe '+(i+1),top,[.051,.071,.047],dark,state,{rotation:[0,-a,0],round:.24});
+   for(const side of [-.018,.018])rod(s+'tube'+i+(side<0?'a':'b'),'Tube supérieur aluminium',p(.057,y-.105,side),p(deployed?.22:.066,deployed?.67:-.02,side),.023,dark,state);
+   rod(s+'inner'+i,'Section télescopique médiane',mid,low,.029,steel,state);
+   rod(s+'lower'+i,'Section télescopique inférieure',low,foot,.021,black,state);
+   for(const [j,q] of [mid,low].entries()){
+    box(s+'clamp'+i+j,'Collier de serrage',q,[.068,.048,.057],dark,state,{rotation:[0,-a,0]});
+    box(s+'lever'+i+j,'Levier de serrage',[q[0]+ux*.028,q[1],q[2]+uz*.028],[.017,.039,.025],black,state,{rotation:[0,-a,0]});
+   }
+   cyl(s+'foot'+i,'Pied caoutchouc',foot,[.049,.054,.049],rubber,state,{taper:.16});
+   cyl(s+'footring'+i,'Bague de pied',[foot[0],foot[1]+.029,foot[2]],[.039,.015,.039],red,state);
+   if(deployed){
+    rod(s+'spreader'+i,'Entretoise de stabilisation',p(.018,.58),p(.255,.58),.018,steel,state);
+    box(s+'spreaderlock'+i,'Verrou entretoise',p(.16,.58),[.048,.035,.038],black,state,{rotation:[0,-a,0]});
+   }
+  }
+  if(deployed)cyl(s+'hub','Moyeu entretoise',[0,.58,0],[.085,.040,.085],dark,state);
+ }
+ joint('ground','Contact des pieds','ground',[0,0,0],'deployed');
+ joint('ground-packed','Contact replié','ground',[0,-.367,0],'packed');
+ joint('mount','Assise du XA','mount',[0,TRIPOD_SEAT,0],'deployed');
+ joint('right-grip','Prise de transport','grip.right',[.055,.005,0],'packed');
+ return {schema:1,category:'equipment',id:'world_tripod',name:'Trépied vidéo · WORLD',equipment:{kind:TRIPOD_KIND,mass:2.8,litres:4.8,size:[.25,.78,.24],deployedSize:[1,TRIPOD_SEAT,1],origin:[.18,-.46,.25],rotation:[0,0,-.12],aim:false,twoHand:false,ghost:true,control:'none'},parts};
+}
