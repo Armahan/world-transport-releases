@@ -1,0 +1,25 @@
+// Local observations only: frozen coordinates at actual contact, step or manifestation.
+const cap=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const finite=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
+const physical=new Set(['door','window','bodywork','vehicleForce','object','behind','cabin','shadow']);
+const coldKinds=new Set(['hasshaku','yukionna','whiteLady','drowned','llorona','nokken','forestWatcher']);
+export function thermalTraceSpec(p){
+ if(!finite(p)||!p.id||p.resident||p.marine||p.screenOnly)return null;
+ if(p.misdirection)return p.effect?{shape:'zone',ttl:35000,delta:-11}:null;
+ if(p.residue==='uv')return {shape:p.contact?'hand':'foot',ttl:45000,delta:-14};
+ if(p.action==='footstep')return {shape:'foot',ttl:30000,delta:-10};
+ if(p.objectEvidence||physical.has(p.effect))return {shape:'zone',ttl:60000,delta:-15};
+ if(!p.traceOnly&&p.opacity>.35&&p.anomaly&&(p.effect||p.phase==='hunt'||p.phase==='strike')&&coldKinds.has(p.kind))return {shape:'zone',ttl:65000,delta:-18};
+ return null;
+}
+export function createThermalTraces({limit=96}={}){
+ const rows=new Map(),seen=new Map();
+ return {observe(subjects,now,ground){for(const [id,r] of rows)if(now>=r.end||r.shape==='hand'&&now-(r.lastSeen??r.at)>1500)rows.delete(id);for(const [id,end] of seen)if(now>=end)seen.delete(id);
+ for(const p of subjects||[]){const s=thermalTraceSpec(p);if(!s)continue;const id=p.id+(s.shape==='zone'?':'+Math.round(p.x/3)+':'+Math.round(p.z/3):'');const prior=rows.get(id);if(prior&&s.shape==='hand'){prior.x=p.x;prior.y=p.y;prior.z=p.z;prior.normal=p.normal?{x:p.normal.x,y:p.normal.y,z:p.normal.z}:prior.normal;prior.lastSeen=now;continue;}if(prior||seen.has(id))continue;
+ const y=s.shape==='hand'?p.y:ground?.(p.x,p.z);if(!Number.isFinite(y)||s.shape!=='hand'&&Math.abs(y-p.y)>3)continue;
+ // Short event lifetimes are not the duration of their thermal aftermath.
+ const born=p.residue==='uv'&&Number.isFinite(p.createdAt)?Math.min(now,p.createdAt):now,end=Math.min(born+s.ttl,s.shape==='hand'&&Number.isFinite(p.expires)?p.expires:Infinity);if(end-now<500)continue;
+ rows.set(id,{...s,id,eventId:p.eventId||p.id,kind:p.kind,actorId:p.actorId,x:p.x,y:y+(s.shape==='hand'?0:.026),z:p.z,normal:p.normal?{x:p.normal.x,y:p.normal.y,z:p.normal.z}:null,heading:p.heading||0,at:born,lastSeen:now,end});
+ seen.set(id,now+Math.max(s.ttl,90000));while(rows.size>limit)rows.delete(rows.keys().next().value);while(seen.size>256)seen.delete(seen.keys().next().value);
+ }},values(now){return [...rows.values()].filter(r=>now<r.end).map(r=>({...r,strength:Math.pow(cap((r.end-now)/(r.end-r.at)),.8)}));},clear(){rows.clear();seen.clear();}};
+}
