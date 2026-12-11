@@ -1,0 +1,79 @@
+// Hasshaku-sama: derived from the actual neutral Meridian avatar, not the legacy ghost mesh.
+// All coordinates are authored metres; the shared ACTOR_SCALE is applied by Studio and the world.
+export const HASSHAKU_PACK='meridian-hasshaku-v1';
+const skin='#d2ceca',cloth='#e3ded4',hair='#16171b';
+const coords={
+ root:[0,3.04,0],pelvis:[0,1.51,0],torso:[0,2.13,0],neck:[0,2.82,0],head:[0,3.04,0],
+ 'shoulder.L':[-.225,2.60,0],'elbow.L':[-.795,2.60,0],'hand.L':[-1.385,2.60,0],
+ 'shoulder.R':[.225,2.60,0],'elbow.R':[.795,2.60,0],'hand.R':[1.385,2.60,0],
+ 'hip.L':[-.115,1.51,0],'knee.L':[-.115,.81,0],'foot.L':[-.115,.11,0],
+ 'hip.R':[.115,1.51,0],'knee.R':[.115,.81,0],'foot.R':[.115,.11,0]
+};
+const round=x=>Math.round(x*1e5)/1e5;
+const trim=v=>v.map(round);
+// Closed ring loft; each ring [height, x radius, z radius, x centre, z centre, fold amplitude].
+export function hasshakuLoft(rings,n=20){const pts=rings.map(([y,rx,rz,cx=0,cz=0,fold=0],j)=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,k=1+fold*Math.cos(a*5+j*.23);return trim([cx+rx*Math.cos(a)*k,y,cz+rz*Math.sin(a)*k]);})),v=[];const tri=(a,b,c)=>v.push(...a,...b,...c);
+ for(let j=0;j<pts.length-1;j++)for(let i=0;i<n;i++){const k=(i+1)%n;tri(pts[j][i],pts[j+1][i],pts[j+1][k]);tri(pts[j][i],pts[j+1][k],pts[j][k]);}
+ for(const j of [0,pts.length-1]){const r=rings[j],c=trim([r[3]||0,r[0],r[4]||0]);for(let i=0;i<n;i++){const k=(i+1)%n;j===0?tri(c,pts[j][i],pts[j][k]):tri(c,pts[j][k],pts[j][i]);}}return v;
+}
+const isJoint=p=>p.shape==='joint';
+export function hasshakuFromAvatar(T,base){
+ const jointMap=new Map(base.parts.filter(isJoint).map(p=>[p.id,p])),world=new Map();
+ function worldQ(p){if(world.has(p.id))return world.get(p.id);const q=new T.Quaternion().setFromEuler(new T.Euler(...p.rotation));const parent=jointMap.get(p.parent);if(parent)q.premultiply(worldQ(parent));world.set(p.id,q);return q;}
+ const parts=[];
+ for(const p of base.parts.filter(isJoint)){const at=coords[p.role];if(!at)continue;const parent=jointMap.get(p.parent),pos=new T.Vector3(...at);if(parent){pos.sub(new T.Vector3(...coords[parent.role])).applyQuaternion(worldQ(parent).clone().invert());}parts.push({...p,position:trim(pos.toArray()),rotation:trim(p.rotation),name:({'root':'Origine','pelvis':'Bassin','torso':'Torse','neck':'Cou','head':'Tête'})[p.role]||p.name});}
+ for(const p of base.parts.filter(p=>!isJoint(p))){const parent=jointMap.get(p.parent),role=parent?.role;if(!role||!coords[role]||p.role.startsWith('eye.')||p.role.startsWith('pupil.'))continue;
+  const kind=role.split('.')[0],scale=({pelvis:[1.18,1.25,1.2],torso:[1.25,1.70,1.3],neck:[1.13,1.40,1.1],head:[1.20,1.32,1.15],shoulder:[1.23,.57/.31,1.23],elbow:[1.20,.59/.32,1.20],hand:[1.20,2.35,1.18],hip:[1.16,.70/.375,1.12],knee:[1.16,.70/.375,1.12],foot:[1.12,1.15,1.13]})[kind]||[1,1,1];
+  const vertices=p.vertices.map((v,i)=>round(v*scale[i%3]+(kind==='hand'&&i%3===1?.055:0)));
+  parts.push({...p,name:kind==='hand'?'Main allongée '+role.at(-1):p.name,vertices,color:['torso','pelvis'].includes(kind)?cloth:kind==='foot'?'#77736d':skin,shadeMode:'smooth',opacity:['torso','pelvis'].includes(kind)?0:p.opacity});
+ }
+ function mesh(id,name,parent,role,rings,n,color,extra={}){parts.push({id,name,parent,role,shape:'mesh',vertices:hasshakuLoft(rings,n),size:[1,1,1],position:[0,0,0],rotation:[0,0,0],color,shadeMode:'smooth',roughness:.92,...extra});}
+ // Continuous editable dress surface: upper/waist/thigh/knee/hem zones are bound at runtime to the articulated rig.
+ mesh('gown','Robe longue blanche','pelvis','accessory',[[-1.465,.40,.32,0,0,.065],[-1.38,.375,.31,0,0,.067],[-1.28,.35,.30,0,0,.07],[-1.08,.32,.285,0,0,.068],[-.85,.30,.275,0,0,.065],[-.65,.27,.25,0,0,.055],[-.38,.235,.20,0,0,.04],[-.19,.205,.165,0,0,.035],[.02,.185,.135,0,0,.025],[.15,.165,.115,0,0,.025],[.27,.155,.105,0,0,.025],[.46,.175,.115,0,0,.025],[.67,.20,.127,0,0,.025],[.83,.204,.123,0,0,.025],[.99,.205,.117,0,0,.02],[1.13,.14,.085,0,0,0]],28,cloth);
+ // Hair cap and overlapping front/back curtains. The front curtain lies in front of the entire face.
+ mesh('hair-cap','Chevelure · sommet','head','hair',[[-.13,.118,.112,0,-.015],[.035,.13,.127,0,-.01],[.155,.10,.10,0,-.01],[.18,.025,.025,0,-.01]],20,hair);
+ mesh('hair-front','Cheveux · voile du visage','head','hair',[[-1.0,.085,.018,.012,.123,.07],[-.81,.128,.024,0,.133,.07],[-.47,.143,.037,0,.142,.06],[-.13,.142,.035,0,.137,.04],[.065,.128,.039,0,.13,.04],[.145,.086,.055,0,.073]],24,hair);
+ mesh('hair-back','Cheveux · dos','head','hair',[[-1.38,.025,.013,-.012,-.15],[-1.16,.107,.033,0,-.155,.075],[-.72,.143,.058,0,-.15,.06],[-.29,.155,.065,0,-.13,.06],[.06,.132,.075,0,-.07],[.15,.08,.05,0,-.055]],24,hair);
+ for(const side of [-1,1]){const id=side<0?'L':'R';mesh('hair-side-'+id,'Cheveux · côté '+id,'head','hair',[[-1.17,.012,.015,side*.13,.035],[-.91,.039,.037,side*.14,.028],[-.48,.044,.055,side*.14,.01],[-.12,.048,.075,side*.12,0],[.105,.035,.065,side*.095,0]],12,hair);}
+ // Eyes are behind the opaque veil; if fully covered they must not be visible.
+ for(const side of [-1,1])parts.push({id:'ghost-eye-'+(side<0?'L':'R'),name:'Œil rouge '+(side<0?'G':'D'),parent:'head',role:'detail',shape:'sphere',position:[side*.049,.022,.105],size:[.026,.012,.020],segments:10,color:'#ff120d',emission:1.9,roughness:.65,shadeMode:'smooth'});
+ // One brim and one crown.
+ mesh('hat-brim','Chapeau · large bord','head','accessory',[[.134,.38,.35,0,0],[.151,.41,.38,0,0],[.18,.40,.37,0,0]],36,cloth);
+ mesh('hat-crown','Chapeau · calotte','head','accessory',[[.163,.165,.15],[.19,.166,.151],[.30,.137,.128],[.34,.105,.10]],28,cloth);
+ return {...base,id:'hasshaku-native-v1',name:'Hasshaku-sama',category:'character',profile:'humanoid',neutralRest:true,animationPack:HASSHAKU_PACK,bodyPhysics:.78,parts};
+}
+export function disposeAvatarSeed(root){const geo=new Set(),mats=new Set();root.traverse(o=>{if(o.geometry)geo.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);});for(const g of geo)g.dispose();for(const m of mats)m.dispose();root.clear();}
+// Deterministic poses: no random per-frame twitch, no human running arm swing.
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u);};
+export function hasshakuMotion(time,speed=0,phase='watch',move='walk',contact=''){
+ const t=Math.max(0,Number(time)||0),v=Math.max(0,Number(speed)||0),hunt=phase==='hunt',moving=v>.25,still=move==='shadowstep',float=move==='levitate',crawl=move==='crawl',rush=move==='rush'||hunt&&v>3.5,reach=hunt&&['reach','drag','hold','shove','lethal'].includes(contact);
+ const walk=moving&&!still&&!float&&!crawl&&!rush,cycle=t*(2.4+Math.min(v,4)*1.25),snap=Math.pow(.5+.5*Math.sin(t*.63+1.4),20);
+ const pulse=still?0:Math.sin(t*1.6),gait=walk?Math.min(.18,.065+v*.025):rush?.10:0;
+ return {still,float,crawl,rush,reach,walk,cycle,gait,torsoPitch:still?0:crawl?1.06:rush?.23:reach?.10:walk?.045:.018*pulse,
+  torsoRoll:still?0:(rush?.008:walk?.014:.027)*Math.sin(t*.87),headTilt:still?0:.10*Math.sin(t*.38)+.18*snap,headPitch:still?0:crawl?-.72:rush?-.12:.035*pulse,
+  armReach:still||float?0:crawl?1.05:reach?1.12:rush?.42:walk?.035:.035,armSwing:still||float?0:crawl?.30:rush?.12:walk?.035:.015};
+}
+export function poseHasshaku(T,built,body,head,limbs,time,speed=0,move='walk',phase='watch',contact=''){
+ const roles=new Map(built.model.parts.filter(isJoint).map(p=>[p.role,p]));
+ const node=r=>{const p=roles.get(r);return p&&built.nodes.get(p.id);};
+ for(const p of built.model.parts){const n=built.nodes.get(p.id);n.position.fromArray(p.position);n.rotation.set(...p.rotation);}
+ const m=hasshakuMotion(time,speed,phase,move,contact),pelvis=node('pelvis'),torso=node('torso'),face=node('head');
+ if(pelvis){pelvis.rotation.set(m.crawl?.50:m.torsoPitch*.35,body?.rotation?.y||0,m.torsoRoll*.35);}
+ if(torso)torso.rotation.set(m.crawl?.56:m.torsoPitch*.65,0,m.torsoRoll*.65);
+ // The existing look-at solver remains authoritative; bound the inherited twitch and remove double torso rotation.
+ if(face)face.rotation.set(clamp((head?.rotation?.x||0)*.62+m.headPitch,-1.15,1.15),clamp(head?.rotation?.y||0,-1.18,1.18),clamp((head?.rotation?.z||0)*.40+m.headTilt,-.48,.48),'YXZ');
+ const down=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI),inv=down.clone().invert();
+ for(const side of ['L','R']){const sign=side==='L'?-1:1,s=node('shoulder.'+side),e=node('elbow.'+side),hand=node('hand.'+side),k=Math.sin(m.cycle+sign*Math.PI*.5),driver=limbs?.find(l=>l.type==='arm'&&l.side===sign);
+  const primary=m.reach?(sign===1?1:.48):1,legacy=driver?clamp(driver.q.rotation.x,-1.3,1.3):0,reach=m.armReach*primary;
+  const pitch=m.still||m.float?0:m.crawl?-reach+k*m.armSwing:-reach+k*m.armSwing+(m.reach?legacy*.12:0);
+  const q=new T.Quaternion().setFromEuler(new T.Euler(pitch,0,sign*(m.crawl?.28:m.reach?.11:.055)));
+  if(s)s.quaternion.copy(q).multiply(down);
+  if(e){const bend=m.crawl?-.58+Math.max(0,k)*.26:m.reach?-.19:-.035-Math.max(0,k)*m.armSwing*.5;e.quaternion.copy(inv).multiply(new T.Quaternion().setFromEuler(new T.Euler(bend,0,0))).multiply(down);}
+  if(hand)hand.rotateX(m.reach?-.08:.025*k);
+  const hip=node('hip.'+side),knee=node('knee.'+side),foot=node('foot.'+side);
+  if(hip)hip.rotateX(m.crawl?.38-k*.16:k*m.gait);if(knee)knee.rotateX(m.crawl?-.54:-Math.max(0,-k)*m.gait*.55);if(foot)foot.rotateX(-k*m.gait*.25);
+ }
+ return m;
+}
+export function previewHasshaku(T,built,time,mode){const options={1:[0,'watch','walk'],2:[1.6,'watch','walk'],3:[4.2,'hunt','rush'],4:[7,'hunt','rush'],5:[1.5,'hunt','crawl'],6:[0,'hunt','levitate'],7:[0,'watch','shadowstep'],8:[0,'hunt','walk','hold'],9:[0,'hunt','walk','shove'],11:[0,'watch','levitate'],12:[0,'watch','walk']};const [speed,phase,move,contact]=options[mode]||options[1];const head={rotation:{x:.08*Math.sin(time*.4),y:mode===12?.95*Math.sin(time*.45):.08*Math.sin(time*.4),z:0}};return poseHasshaku(T,built,null,head,[],time,speed,move,phase,contact);}

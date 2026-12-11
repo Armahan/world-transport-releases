@@ -1,0 +1,76 @@
+// Shared post-animation active-body layer. Visual pose only; never moves the gameplay actor.
+// Critically damped-ish second-order response with bounded semi-implicit fixed substeps.
+import {solveStudioIK} from './studio-character-motion.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function bodyPhysicsFactor(value,fallback=.72){return typeof value==='number'&&Number.isFinite(value)?clamp(value,0,1):fallback;}
+export function stepBodySpring(x,v,target,dt,frequency=4,damping=.86){dt=clamp(Number.isFinite(dt)?dt:0,0,.10);const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps,w=frequency*2*Math.PI;for(let i=0;i<steps;i++){v+=(w*w*(target-x)-2*damping*w*v)*h;x+=v*h;}return [x,v];}
+// Life support is independent of the animation clip. Slow asymmetric weight transfer, chest rise and counterbalance.
+export function bodyLife(time,speed=0,move='walk',factor=.78){
+ const t=Number.isFinite(time)?time:0,v=Math.max(0,Number(speed)||0),f=bodyPhysicsFactor(factor),quiet=1/(1+v*.85),air=['levitate','shadowstep','swim','jump','crawl'].includes(move);
+ const breath=Math.sin(t*2*Math.PI/4.6+.12*Math.sin(t*.47)),shift=Math.sin(t*.74)+.24*Math.sin(t*1.17+.8);
+ const w=f*quiet*(move==='shadowstep'?0:1);
+ return {breath:breath*w,shift:air?0:shift*w,roll:air?0:shift*w*.015,effort:f*(1-quiet)};
+}
+const chains=[['shoulder.L','elbow.L','hand.L',-1,false],['shoulder.R','elbow.R','hand.R',1,false],['hip.L','knee.L','foot.L',-1,true],['hip.R','knee.R','foot.R',1,true]];
+export function createActiveBody(T,built){
+ const joints=new Map(built.model.parts.filter(p=>p.shape==='joint').map(p=>[p.role,{p,n:built.nodes.get(p.id)}]));
+ const links=chains.map(([a,b,c,side,leg])=>({a,b,c,side,leg,start:joints.get(a),mid:joints.get(b),end:joints.get(c),pos:new T.Vector3(),vel:new T.Vector3(),target:new T.Vector3(),pole:new T.Vector3()})).filter(q=>q.start&&q.mid&&q.end);
+ const states=[...joints].filter(([r])=>r!=='root').map(([r,{p,n}])=>({r,p,n,q:new T.Quaternion(),target:new T.Quaternion(),v:new T.Vector3()}));
+ const lifeEuler=new T.Euler(),lifeQ=new T.Quaternion(),limitEuler=new T.Euler(),limitQ=new T.Quaternion(),error=new T.Quaternion(),increment=new T.Quaternion(),axis=new T.Vector3(),world=new T.Vector3(),mid=new T.Vector3(),start=new T.Vector3(),delta=new T.Vector3(),basis=new T.Quaternion(),inv=new T.Quaternion(),goal=new T.Vector3(),beforeA=new T.Quaternion(),beforeB=new T.Quaternion(),correction=new T.Quaternion();
+ let last=null,initialized=false,wasVisible=false,lastMode='';
+ const rate=r=>r.startsWith('hand')?3.0:r.startsWith('elbow')?3.8:r.startsWith('shoulder')?4.7:r.startsWith('foot')?5.8:r.startsWith('knee')?5.0:r==='head'?5.5:r==='neck'?4.8:4.2;
+ function reset(){initialized=false;last=null;wasVisible=false;lastMode='';}
+ function boundCorrection(node,original,max,limits){const angle=original.angleTo(node.quaternion);if(angle>max){correction.copy(node.quaternion);node.quaternion.copy(original).slerp(correction,max/angle);}if(limits){limitQ.copy(original).invert().multiply(node.quaternion);limitEuler.setFromQuaternion(limitQ,'XYZ');for(const [i,k] of ['x','y','z'].entries()){const cap=limits[i]*Math.PI/180;limitEuler[k]=clamp(limitEuler[k],-cap,cap);}node.quaternion.copy(original).multiply(limitQ.setFromEuler(limitEuler));}}
+ function apply(time,{factor=.72,visible=true,move='walk',speed=0,dt:providedDt,seek=false,grounded=true}={}){
+  factor=bodyPhysicsFactor(factor);if(!factor||!visible){reset();return;}
+  const t=Number.isFinite(time)?time:0,dt=Number.isFinite(providedDt)?providedDt:last==null?0:t-last;
+  const jump=seek||!wasVisible||!initialized||dt<0||dt>.18||move==='shadowstep'&&lastMode!==move;
+  last=t;wasVisible=true;lastMode=move;
+  built.root.updateWorldMatrix(true,true);
+  // Capture commanded transforms BEFORE the spring modifies them. Targets are model-local, not world-space.
+  for(const l of links){l.end.n.getWorldPosition(world);built.root.worldToLocal(world);l.target.copy(world);}
+  const life=bodyLife(t,speed,move,factor);
+  const pelvis=joints.get('pelvis')?.n,torso=joints.get('torso')?.n,neck=joints.get('neck')?.n,head=joints.get('head')?.n;
+  const add=(n,x,y,z)=>{if(n)n.quaternion.multiply(lifeQ.setFromEuler(lifeEuler.set(x,y,z,'XYZ')));};
+  if(pelvis){pelvis.position.x+=life.shift*.012;pelvis.position.y+=life.breath*.003;add(pelvis,0,0,life.roll);}
+  if(torso){torso.position.y+=life.breath*.010;add(torso,-life.breath*.018,0,-life.roll*.65);}
+  add(neck,life.breath*.009,0,-life.roll*.20);add(head,life.breath*.005,0,-life.roll*.15);
+  for(const side of ['L','R'])add(joints.get('shoulder.'+side)?.n,life.breath*.008,0,(side==='L'?-1:1)*life.breath*.010);
+  for(const s of states)s.target.copy(s.n.quaternion);
+  if(jump){for(const s of states){s.q.copy(s.target);s.v.set(0,0,0);}for(const l of links){l.pos.copy(l.target);l.vel.set(0,0,0);}initialized=true;return;}
+  const step=clamp(dt,0,.10),sub=Math.max(1,Math.ceil(step*120)),h=step/sub;
+  for(const s of states){
+   const f=rate(s.r)*(1.15-.38*factor)/Math.sqrt(clamp(s.p.mass||1,.5,4)),w=2*Math.PI*f;
+   for(let i=0;i<sub;i++){error.copy(s.q).invert().multiply(s.target).normalize();if(error.w<0)error.set(-error.x,-error.y,-error.z,-error.w);const len=Math.hypot(error.x,error.y,error.z),angle=2*Math.atan2(len,error.w);axis.set(error.x,error.y,error.z).multiplyScalar(len>1e-8?angle/len:0);s.v.addScaledVector(axis,w*w*h).multiplyScalar(Math.exp(-2*.84*w*h));const mag=s.v.length();if(mag>0){axis.copy(s.v).multiplyScalar(1/mag);increment.setFromAxisAngle(axis,Math.min(.25,mag*h));s.q.multiply(increment).normalize();}}
+   // A bounded servo, not a floppy ragdoll. Preserve authored pose and user joint limits.
+   const jointCap=Math.max(...s.p.limit)*Math.PI/180,cap=Math.min(jointCap,(s.r==='head'?.28:s.r.startsWith('hand')?.45:.38)*factor),angle=s.target.angleTo(s.q);
+   if(angle>cap){s.q.copy(s.target).slerp(s.q.clone(),cap/angle);s.v.multiplyScalar(.5);}
+   s.n.quaternion.copy(s.target).slerp(s.q,factor);boundCorrection(s.n,s.target,cap,s.p.limit);
+  }
+  built.root.updateWorldMatrix(true,true);built.root.getWorldQuaternion(basis);inv.copy(basis).invert();
+  for(const l of links){
+   // Weight of relaxed arms; legs track the authored contact height, never force a spectral glide to walk.
+   const leg=l.leg,air=!grounded||['levitate','shadowstep','swim','jump'].includes(move),crawl=move==='crawl';
+   const f=leg?5.5:3.7,gravity=leg||crawl?0:.025*factor*(1+Math.min(1,speed*.08));
+   for(const k of ['x','y','z']){const target=l.target[k]-(k==='y'?gravity:0),r=stepBodySpring(l.pos[k],l.vel[k],target,step,f,.88);l.pos[k]=r[0];l.vel[k]=r[1];}
+   if(leg&&(air||crawl))continue;
+   delta.copy(l.pos).sub(l.target);const cap=leg?.075:.15;if(delta.length()>cap)delta.setLength(cap);goal.copy(l.target).addScaledVector(delta,factor);
+   if(leg&&grounded&&!air&&speed<.25)goal.y=l.target.y; // preserve the standing contact, not a simulated terrain sample
+   built.root.localToWorld(goal);l.start.n.getWorldPosition(start);l.mid.n.getWorldPosition(mid);l.end.n.getWorldPosition(world);
+   delta.copy(goal).sub(start);const lenA=mid.distanceTo(start),lenB=world.distanceTo(mid);if(lenA<1e-5||lenB<1e-5||delta.lengthSq()<1e-10)continue;
+   // A small bend reserve avoids locking elbows/knees or crossing the singularity at full extension.
+   const maxReach=Math.sqrt(lenA*lenA+lenB*lenB+2*lenA*lenB*Math.cos(leg?.10:.13));
+   if(delta.length()>maxReach)goal.copy(start).add(delta.setLength(maxReach));
+   // Use the animation's current bend plane, with an anatomical forward/backward pole if straight.
+   delta.copy(world).sub(start).normalize();l.pole.copy(mid).sub(start);l.pole.addScaledVector(delta,-l.pole.dot(delta));
+   if(l.pole.lengthSq()<1e-6)l.pole.set(leg?l.side*.07:l.side*.35,0,leg?1:-1).applyQuaternion(basis);
+   beforeA.copy(l.start.n.quaternion);beforeB.copy(l.mid.n.quaternion);
+   if(solveStudioIK(T,built,l.a,l.b,l.c,goal,l.pole)){
+    const max=(leg?.30:.40)*factor;
+    boundCorrection(l.start.n,beforeA,Math.min(max,Math.max(...l.start.p.limit)*Math.PI/180),l.start.p.limit);boundCorrection(l.mid.n,beforeB,Math.min(max,Math.max(...l.mid.p.limit)*Math.PI/180),l.mid.p.limit);
+    built.root.updateWorldMatrix(true,true);
+   }
+  }
+ }
+ return {apply,reset,get chains(){return links.length;}};
+}
