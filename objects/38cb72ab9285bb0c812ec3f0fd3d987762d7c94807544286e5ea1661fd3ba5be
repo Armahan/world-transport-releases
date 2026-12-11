@@ -1,0 +1,14 @@
+// Shared material ground traces are created exclusively by the Ghost simulation authority.
+export const GHOST_UV_LIMIT=96,GHOST_UV_TTL=360000;
+const classes=new Set(['foot','fiber','smear','scratch']);
+const id=v=>typeof v==='string'&&/^[a-zA-Z0-9:_-]{1,140}$/.test(v);
+const root=v=>typeof v==='string'&&/^[a-zA-Z0-9:_-]{1,90}$/.test(v);
+export function cleanGhostGroundTraces(rows){
+ if(!Array.isArray(rows))return undefined;const out=[],seen=new Set();
+ for(const p of rows.slice(-GHOST_UV_LIMIT)){if(!p||!id(p.id)||!root(p.actorId)||!p.id.startsWith(p.actorId+':')||!id(p.eventId)||!p.eventId.startsWith(p.actorId+':')||seen.has(p.id)||p.kind!=='hasshaku'||!classes.has(p.traceKind)||![p.lat,p.lon,p.alt,p.heading,p.age,p.ttl,p.traceStrength].every(Number.isFinite)||Math.abs(p.lat)>85||Math.abs(p.lon)>180||p.alt< -500||p.alt>10000||p.age<0||p.age>=p.ttl||p.ttl>GHOST_UV_TTL||p.ttl<=0||p.traceStrength<0||p.traceStrength>1)continue;
+ seen.add(p.id);out.push({id:p.id,eventId:p.eventId,actorId:p.actorId,kind:p.kind,lat:p.lat,lon:p.lon,alt:p.alt,heading:Math.atan2(Math.sin(p.heading),Math.cos(p.heading)),age:p.age,ttl:p.ttl,traceKind:p.traceKind,traceStrength:p.traceStrength,naturalVisible:p.traceKind==='fiber'&&p.naturalVisible===true});}return out;
+}
+export function encodeGhostGroundTraces(rows,now,geo){return cleanGhostGroundTraces([...rows].filter(p=>p.expires>now&&p.kind==='hasshaku').map(p=>{const q=geo(p.x,p.z);return {id:p.id,eventId:p.eventId||p.id,actorId:p.actorId,kind:p.kind,lat:q.lat,lon:((q.lon+540)%360+360)%360-180,alt:p.y,heading:p.heading||0,age:Math.max(0,now-p.createdAt),ttl:p.expires-p.createdAt,traceKind:p.traceKind||'foot',traceStrength:p.traceStrength??.85,naturalVisible:p.naturalVisible};}));}
+export function decodeGhostGroundTraces(rows,receivedAt,now,project){const out=[];for(const p of rows||[]){const age=p.age+Math.max(0,now-receivedAt);if(age>=p.ttl)continue;const q=project(p.lat,p.lon);if(!q||!Number.isFinite(q.x+q.z))continue;out.push({...p,x:q.x,y:p.alt,z:q.z,phase:'watch',size:.4,residue:'uv',traceOnly:true,adaptive:true,createdAt:receivedAt-p.age,expires:receivedAt-p.age+p.ttl});}return out;}
+export function observeGhostGroundTraces(ledger,rows,now,contains){for(const [id,p] of ledger)if(now>p.expires+150000)ledger.delete(id);for(const p of rows||[]){if(!contains(p))continue;const old=ledger.get(p.eventId),born=now-p.age,expires=born+p.ttl;if(old)continue;ledger.set(p.eventId,{actor:p.actorId,kind:p.kind,lat:p.lat,lon:p.lon,born,expires});}while(ledger.size>192)ledger.delete(ledger.keys().next().value);}
+export function ghostGroundProofMatches(row,p,actor,distance){return !!row&&row.actor===actor&&row.kind===p.kind&&p.at>=row.born-2000&&p.at<=row.expires+2000&&distance(row,p.subject)<=3;}
