@@ -1,0 +1,22 @@
+// MediaRecorder WebM often omits Duration. Add it without moving indexed clusters.
+// Only rewrite a streaming segment with no SeekHead or Cues; other containers stay intact.
+export async function finalizeVideoDuration(blob,ms){
+ if(!blob?.type?.includes('webm')||!Number.isFinite(ms)||ms<=0)return blob;
+ try{
+ const a=new Uint8Array(await blob.arrayBuffer());
+ const vint=(p,id=false)=>{let mask=128,n=1;while(n<=8&&!(a[p]&mask)){mask>>=1;n++;}if(n>8||p+n>a.length)return null;let v=id?a[p]:a[p]&mask-1,unknown=!id&&v===mask-1;for(let i=1;i<n;i++){v=v*256+a[p+i];unknown=unknown&&a[p+i]===255;}return {n,v,unknown};};
+ const element=(p,end)=>{const i=vint(p,true),s=i&&vint(p+i.n);if(!s)return null;const start=p+i.n+s.n,stop=s.unknown?end:start+s.v;if(stop>end||stop<start)return null;return {id:i.v,p,start,stop,s,ip:p+i.n};};
+ let seg=null;for(let p=0;p<a.length;){const e=element(p,a.length);if(!e)break;if(e.id===0x18538067){seg=e;break;}p=e.stop;}
+ if(!seg)return blob;let info=null,indexed=false;
+ for(let p=seg.start;p<seg.stop;){const e=element(p,seg.stop);if(!e)break;if(e.id===0x114d9b74||e.id===0x1c53bb6b)indexed=true;if(e.id===0x1549a966)info=e;if(e.s.unknown)break;p=e.stop;}
+ if(!info||info.s.unknown)return blob;let scale=1000000,duration=null;
+ for(let p=info.start;p<info.stop;){const e=element(p,info.stop);if(!e)return blob;if(e.id===0x2ad7b1){scale=0;for(let j=e.start;j<e.stop;j++)scale=scale*256+a[j];}if(e.id===0x4489)duration=e;p=e.stop;}
+ if(!(scale>0))return blob;const value=ms*1000000/scale;
+ if(duration){const len=duration.stop-duration.start;if(len!==4&&len!==8)return blob;const v=new DataView(a.buffer);const old=len===4?v.getFloat32(duration.start):v.getFloat64(duration.start);if(Number.isFinite(old)&&old>0)return blob;if(len===4)v.setFloat32(duration.start,value);else v.setFloat64(duration.start,value);return new Blob([a],{type:blob.type});}
+ if(indexed||!seg.s.unknown)return blob;
+ const payload=new Uint8Array(11);payload.set([0x44,0x89,0x88]);new DataView(payload.buffer).setFloat64(3,value);
+ const len=info.stop-info.start+payload.length,n=info.s.n;if(len>=2**(7*n)-1)return blob;
+ const encoded=new Uint8Array(n);let v=len;for(let j=n-1;j>=0;j--){encoded[j]=v%256;v=Math.floor(v/256);}encoded[0]|=1<<(8-n);
+ return new Blob([a.subarray(0,info.ip),encoded,a.subarray(info.start,info.stop),payload,a.subarray(info.stop)],{type:blob.type});
+ }catch{return blob;}
+}
