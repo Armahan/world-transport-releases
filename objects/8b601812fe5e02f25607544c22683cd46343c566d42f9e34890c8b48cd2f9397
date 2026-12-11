@@ -1,0 +1,63 @@
+import {makeGhostCluePlan,findGhostClue,discoverySummary} from './ghost-discovery.js';
+import {cleanInvestigationProof,mergeProof,assessInvestigation} from './investigation-proof.js';
+import {anomalyById,anomalyRegion} from './anomaly-catalog.js';
+import {focusDistance} from './anomaly-focus.js';
+// Public search territory, not an actor position. All distances in metres.
+const SIZE={street:3000,rail:3000,forest:1500,mountain:4000,bank:2000,desert:3000,lake:2500,ocean:7500,abyss:7500,air:5000,highair:7500};
+const valid=p=>!!p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=85&&Math.abs(p.lon)<=180;
+const copy=p=>p?{lat:p.lat,lon:p.lon}:null;
+export const missionGeo=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)?{lat:p.lat,lon:((p.lon+540)%360+360)%360-180}:null;
+const delta=(a,b)=>{const g=missionGeo(b);if(!valid(a)||!valid(g))return null;return {x:((g.lon-a.lon+540)%360-180)*111320*Math.cos((a.lat+g.lat)*Math.PI/360),y:(g.lat-a.lat)*111132};};
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const MAX=96, ARCHIVE=80;
+export function missionOffer(p,center){
+ if(!p||p.enabled===false)return null;
+ const c=valid(center)?center:Number.isFinite(p.lat)&&Number.isFinite(p.lon)?p:null;
+ if(!valid(c)||!anomalyRegion(p,c.lat,c.lon))return null;
+ const radius=SIZE[p.habitat]||2500;if(Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&focusDistance({lat:p.regionLat??p.lat,lon:p.regionLon??p.lon},c)+radius>p.radius*1000)return null;
+ const base=Math.round((35000+Math.min(160000,(p.damage||0)*3000+(p.size||0)*8000)+(radius>=5000?25000:0))/5000)*5000;
+ const angle=Number.isFinite(c.angle)&&['street','rail','bank'].includes(p.habitat)?((c.angle%360)+360)%360:null,minor=angle===null?radius:Math.round(radius*.62);
+ return {kind:p.id,center:copy(c),radius,minor,angle,base,bonuses:[{id:'close',label:'Cliché net à moins de 5 m',amount:30000},{id:'instrument',label:'Deux familles de relevés concordants',amount:12000},{id:'repeat',label:'Deux manifestations distinctes photographiées',amount:18000},{id:'video',label:'Filmer une manifestation',amount:25000},{id:'multi',label:'Deux angles concordants sur une manifestation',amount:40000},{id:'trace',label:'Photographier une trace matérielle',amount:5000},{id:'audio',label:'Enregistrer un phénomène acoustique',amount:8000},{id:'retrieve',label:'Récupérer le matériel déployé',amount:7500}]};
+}
+function signedDistance(m,g){const d=m&&delta(m.center,g);if(!d)return Infinity;const a=(m.angle||0)*Math.PI/180,along=d.x*Math.sin(a)+d.y*Math.cos(a),cross=d.x*Math.cos(a)-d.y*Math.sin(a),distance=Math.hypot(along,cross),scaled=Math.hypot(along/m.radius,cross/(m.minor||m.radius));return scaled>0?distance-distance/scaled:-m.radius;}
+export function ghostMissionOffer(ghost){const map=ghost?.map,p=anomalyById[map?.mission],offer=missionOffer(p,map?.origin);if(!offer||!valid(ghost.extraction)||!ghost.expedition)return null;const radius=Math.max(350,map.radius+320,map.route.arrivalOffset+100);return {...offer,radius,minor:radius,angle:null,extraction:copy(ghost.extraction),ghost:true,id:ghost.expedition,cluePlan:makeGhostCluePlan(ghost)};}
+export function ghostAtExtraction(m,g){return !!m?.ghost&&valid(g)&&focusDistance(m.extraction,g)<=65;}
+export function missionContains(m,g){return signedDistance(m,g)<=0&&!ghostAtExtraction(m,g);}
+export function missionStatus(m,g){if(!m)return 'none';if(!valid(missionGeo(g)))return 'unknown';if(m.ghost)return ghostAtExtraction(m,g)?'outside':missionContains(m,g)?'inside':'boundary';const d=signedDistance(m,g);return d<=0?'inside':d>100?'outside':'boundary';}
+export function missionDistance(m,g){return Math.max(0,signedDistance(m,g));}
+export function missionOutline(m){if(!m)return [];const out=[],a=(m.angle||0)*Math.PI/180;for(let i=0;i<64;i++){const t=i*Math.PI/32,u=Math.cos(t)*m.radius,v=Math.sin(t)*(m.minor||m.radius),lat=m.center.lat+(u*Math.cos(a)-v*Math.sin(a))/111132,lon=m.center.lon+(u*Math.sin(a)+v*Math.cos(a))/(111320*Math.cos((m.center.lat+lat)*Math.PI/360));out.push([lat,lon]);}return out;}
+const eventKey=v=>typeof v==='string'&&v.length>0&&v.length<=200?v:null;
+const cleanProof=cleanInvestigationProof;
+export const deathCount=n=>Math.max(0,Math.min(10000,Math.floor(Number(n)||0)));
+export const missionNetPay=(gross,deaths)=>Math.max(0,Math.floor(gross/(1+deathCount(deaths))));
+export function evaluateMission(m,proofs=m?.proofs||[],{retrieved=false}={}){const result=assessInvestigation(proofs),exploration=discoverySummary(m?.ghost?proofs:[]),bonusIds=[...result.bonusIds];if(retrieved&&m?.deployed?.length)bonusIds.push('retrieve');const gross=result.accepted?m.base+m.bonuses.filter(b=>bonusIds.includes(b.id)).reduce((a,b)=>a+b.amount,0):m?.ghost?Math.round(m.base*Math.min(.60,result.score/100)):0;return {...result,exploration,settle:result.accepted||!!m?.ghost&&(exploration.count>0||result.score>0),bonusIds,gross,amount:missionNetPay(gross,m?.deaths)};}
+export function createMissionStore(storage,scope='earth',clock=()=>Date.now(),makeId=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+'-'+Math.random().toString(36).slice(2)){
+ const key='wt-paranormal-missions-v1:'+scope;let data={active:null,archives:[]},available=true,submitting=false;
+ try{const raw=storage?.getItem(key);if(!storage||raw?.length>4000000)throw Error('storage');if(raw){const d=JSON.parse(raw);data.archives=Array.isArray(d.archives)?d.archives.slice(0,ARCHIVE):[];const m=d.active,p=m&&anomalyById[m.kind],offer=missionOffer(p,m?.center?{...m.center,angle:m.angle}:null);if(offer&&eventKey(m.id)&&Number.isFinite(m.started)){data.active={...offer,id:m.id,started:m.started,arrived:!!m.arrived,deaths:deathCount(m.deaths),proofs:(Array.isArray(m.proofs)?m.proofs:[]).map(cleanProof).filter(x=>x&&x.at>=m.started&&missionContains(offer,x.geo)).slice(0,MAX),deployed:Array.isArray(m.deployed)?m.deployed.filter(eventKey).slice(0,96):[],arrival:valid(m.arrival)&&missionDistance(offer,m.arrival)<=1500?copy(m.arrival):null,pending:null};const verified=evaluateMission(data.active,data.active.proofs,{retrieved:m.pending?.bonusIds?.includes('retrieve')===true});if(m.pending&&verified.accepted&&m.pending.amount===verified.amount)data.active.pending={amount:verified.amount,bonusIds:verified.bonusIds};}}}catch{available=false;}
+ function save(next){if(!available)return false;try{storage.setItem(key,JSON.stringify(next));data=next;return true;}catch{return false;}}
+ function archive(status,amount=0){const m=data.active;if(!m)return false;return save({active:null,archives:[{id:m.id,kind:m.kind,center:m.center,radius:m.radius,started:m.started,ended:clock(),status,amount,deaths:deathCount(m.deaths),bonusIds:m.pending?.bonusIds||[],...(m.ghost?{exploration:discoverySummary(m.proofs),confirmation:assessInvestigation(m.proofs).confirmation,confirmed:assessInvestigation(m.proofs).accepted}:{}),proofs:m.proofs.slice(0,MAX)},...data.archives.map((a,i)=>i<11?a:{...a,proofs:undefined})].slice(0,ARCHIVE)});}
+ return {get active(){return data.active;},get archives(){return data.archives.slice();},get available(){return available;},
+ acceptGhost(ghost){const offer=ghostMissionOffer(ghost);return !data.active&&!!offer&&save({...data,active:{...offer,started:clock(),arrived:false,arrival:offer.center,deaths:0,proofs:[],deployed:[],pending:null}});},
+ accept(kind,center){if(data.active)return false;const offer=missionOffer(anomalyById[kind],center);return !!offer&&save({...data,active:{...offer,id:makeId(),started:clock(),arrived:false,arrival:null,deaths:0,proofs:[],deployed:[],pending:null}});},
+ setArrival(g){const m=data.active;g=missionGeo(g);return !!m&&valid(g)&&missionDistance(m,g)<=1500&&save({...data,active:{...m,arrival:g}});},
+ visit(g){const m=data.active;if(!m||m.arrived||!missionContains(m,g))return false;return save({...data,active:{...m,arrived:true}});},
+ death(g){const m=data.active;if(!m||m.pending||!missionContains(m,g))return false;return save({...data,active:{...m,arrived:true,deaths:deathCount(deathCount(m.deaths)+1)}});},
+ record(kind,input){const m=data.active,p=cleanProof(input);if(!m||m.pending||m.kind!==kind||!p||p.at<m.started||!missionContains(m,p.geo)||p.subject&&!missionContains(m,p.subject))return false;
+ if(p.type==='discovery'){const clue=m.ghost&&findGhostClue(m.cluePlan,p);if(!clue)return false;p.clueState=clue.state;}
+ const proofs=mergeProof(m.proofs,p,MAX);if(!proofs)return false;return save({...data,active:{...m,arrived:true,proofs}});},
+ deploy(id,g){const m=data.active;if(!m||m.pending||!eventKey(id)||!missionContains(m,g)||m.deployed.includes(id)||m.deployed.length>=96)return false;return save({...data,active:{...m,deployed:[...m.deployed,id]}});},
+ cancel(){return !submitting&&!!data.active&&!data.active.pending&&archive('cancelled');},
+ async submit(g,verifyPhoto,pay,{retrieved=false}={}){if(submitting)return 'busy';submitting=true;const getPosition=typeof g==='function'?g:()=>g;try{const m=data.active;if(!m||!m.arrived||missionStatus(m,getPosition())!=='outside')return 'outside-required';if(!m.pending){
+ const proofs=[];for(const p of m.proofs){if(p.type==='signal'||await verifyPhoto(p))proofs.push(p);}
+ if(data.active!==m)return 'changed';if(missionStatus(m,getPosition())!=='outside')return 'outside-required';const result=evaluateMission(m,proofs,{retrieved});if(!result.settle)return 'insufficient';
+ if(!save({...data,active:{...m,proofs,pending:{amount:result.amount,bonusIds:result.bonusIds}}}))return 'storage';
+ }const a=data.active;if(missionStatus(a,getPosition())!=='outside')return 'outside-required';if(!await pay(a.id,a.pending.amount))return 'payment';return archive('paid',a.pending.amount)?'paid':'storage';}finally{submitting=false;}}
+ };
+}
+const stores=new Map(),teamMissions=new Map();let ghostStore=null;export function setGhostMissionStore(store){ghostStore=store;teamMissions.delete('earth');}
+export function setTeamMission(scope,mission,joined,online=false){if(mission||online)teamMissions.set(scope,{mission,joined});else teamMissions.delete(scope);}
+export function currentInvestigation(scope='earth'){return teamMissions.has(scope)?teamMissions.get(scope).mission:missionStore(scope).active;}
+export function participantInvestigation(scope='earth'){const t=teamMissions.get(scope);return t?t.joined?t.mission:null:missionStore(scope).active;}
+export function missionStore(scope='earth'){if(ghostStore&&scope!=='test')return ghostStore;scope=scope==='test'?'test':'earth';if(!stores.has(scope)){let storage;try{storage=globalThis.localStorage;}catch{}stores.set(scope,createMissionStore(storage,scope));}return stores.get(scope);}
+export function missionFor(scope,kind){const m=currentInvestigation(scope);return m?.kind===kind?m:null;}
+export function missionDefersReward(scope,kind,geo){const m=participantInvestigation(scope);return m?.kind===kind&&missionContains(m,geo);}
