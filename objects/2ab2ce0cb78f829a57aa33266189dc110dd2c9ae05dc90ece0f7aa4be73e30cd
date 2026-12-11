@@ -1,0 +1,142 @@
+// All coordinates match the common cabin head: center (0,-.012,-.008), radii .088/.1115/.095.
+// The root shell is continuous; directional relief is geometry and vertex colour, not disconnected rods.
+const PI=Math.PI,TAU=PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const smooth=(a,b,t)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u);};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const crownStyles={
+ buzz:[.0038,.0015,28,1.05],waves:[.0045,.0020,25,1.05],
+ crop:[.010,.018,22,1.03],side:[.010,.029,23,1.04],swept:[.010,.028,24,1.06],
+ curly:[.014,.027,25,1.10],afro:[.026,.041,28,1.17],
+ braids:[.005,.007,18,1.04],bob:[.012,.013,25,1.03],long:[.011,.016,30,1.04],
+ pony:[.006,.010,25,1.06],bun:[.007,.010,25,1.07],fade:[.004,.020,23,1.08],
+ highFade:[.003,.026,22,1.16],quiff:[.009,.045,22,1.05],undercut:[.003,.033,21,1.12],
+ fringe:[.010,.021,25,1.08],curtain:[.010,.023,25,1.04],cornrows:[.004,.002,19,1.06],
+ locs:[.010,.013,19,1.10],twists:[.012,.020,20,1.08],pixie:[.009,.022,25,1.08],
+ shag:[.012,.023,27,1.06],wavyLong:[.013,.018,28,1.04],braidedPony:[.006,.009,24,1.06],
+ doubleBun:[.006,.009,24,1.06],highPony:[.007,.010,24,1.06]
+};
+const longStyles=new Set(['bob','long','wavyLong','shag','curtain']);
+const faded=new Set(['fade','highFade','undercut']);
+const hats=new Set(['cap','beanie','bucket','fedora','beret','wide','trucker','flat','cowboy','panama','ushanka']);
+export const hairStyles=Object.freeze(Object.keys(crownStyles));
+export const hairHead=Object.freeze({x:0,y:-.012,z:-.008,rx:.088,ry:.1115,rz:.095});
+export function hairlineAngle(k,a){
+ const f=(Math.cos(a)+1)/2;
+ // Broad temples, rounded forehead, low nape. Do not copy a circular helmet rim.
+ const front=crownStyles[k]?.[3]??1.05,side=1.69,back=2.24;
+ return f>.5?lerp(side,front,smooth(.5,1,f)):lerp(back,side,smooth(0,.5,f));
+}
+function skull(a,b,offset){const s=Math.sin(b),c=Math.cos(b);return [Math.sin(a)*s*(hairHead.rx+offset),hairHead.y+c*(hairHead.ry+offset),hairHead.z+Math.cos(a)*s*(hairHead.rz+offset)];}
+function normAngle(a){return Math.atan2(Math.sin(a),Math.cos(a));}
+function groove(a,b,k,n){const part=k==='side'?.40:k==='curtain'?0:0,turn=k==='swept'||k==='quiff'?.70:k==='side'?1.10:k==='pixie'||k==='shag'?.44:.24;
+ return Math.cos(n*(a+turn*Math.sin(b*.9)+.055*Math.sin(a*3+b*7)-part));}
+export function hairCrownPoint(k,a,t,hat=false){
+ const style=crownStyles[k];if(!style)return null;const [base,volume,n]=style,b=hairlineAngle(k,a)*clamp(t),top=Math.max(0,Math.cos(b)),front=Math.max(0,Math.cos(a)),g=groove(a,b,k,n),pole=smooth(0,.18,b);
+ let o=base+volume*Math.pow(top,faded.has(k)?3.3:1.55);
+ if(faded.has(k))o=.0038+volume*Math.pow(top,k==='highFade'?5:k==='undercut'?3.1:2.1);
+ if(k==='quiff')o+=.022*front*Math.sin(b)*top;
+ if(k==='side')o+=.010*Math.max(0,Math.sin(a+.4))*top;
+ if(k==='curtain'||k==='side'){const part=k==='side'?.40:0;o-=.0022*Math.exp(-Math.pow(normAngle(a-part)/.055,2))*pole*front;}
+ if(k==='afro'||k==='curly'||k==='twists'){const ripple=Math.sin(a*13+b*15)*Math.cos(a*11-b*17);o+=pole*(k==='afro'?.006:.0038)*ripple;}
+ else o+=pole*(k==='buzz'||k==='waves'?.00065:.0018)*g;
+ if(hat)o=Math.min(o,.0055+.0035*(1-top)); // never move the root shell below the skin
+ o=Math.max(.0032,o);
+ const q=skull(a,b,o),tone=k==='buzz'||k==='waves'?.92+.065*g:.87+.13*(g+1)/2;
+ return [...q,tone];
+}
+const colour=(H,c,v)=>H.C(c,v);
+function closedLock(H,g,c,points,r,steps=14,flatten=.9,taper=.14){H.strand(g,c,points,r,steps,6,flatten,'hair',taper);}
+function braided(H,g,c,path,r,steps=21,turns=5){
+ // A filled tapered core and three woven lobes. No daylight through the braid.
+ closedLock(H,g,colour(H,c,.84),path,r*.78,steps,.96,.45);
+ for(let j=0;j<3;j++){const pts=[];for(let i=0;i<path.length;i++){const t=i/(path.length-1),a=t*TAU*turns+j*TAU/3,q=path[i],w=r*.62*(1-.50*t);pts.push([q[0]+Math.cos(a)*w,q[1]+Math.sin(a)*w*.15,q[2]+Math.sin(a)*w]);}closedLock(H,g,colour(H,c,.86+j*.075),pts,r*.60,steps,.94,.46);}
+}
+function resample(path,n){return Array.from({length:n+1},(_,i)=>{const t=i/n*(path.length-1),a=Math.min(path.length-2,Math.floor(t)),f=t-a;return path[a].map((x,j)=>lerp(x,path[a+1][j],f));});}
+function mantlePoint(k,a,t,hat=false,inner=false){
+ const long=k==='long'||k==='wavyLong',shag=k==='shag',bob=k==='bob',curtain=k==='curtain';
+ const start=hairCrownPoint(k,a,.76,hat),side=Math.sin(a),back=-Math.cos(a),edge=Math.abs(normAngle(a)),face=1-smooth(.70,1.35,edge);
+ // Length is continuous across the sides and nape, but with a real layered hem.
+ let end=long?-.292:shag?-.192:bob?-.124:-.095;
+ end+=curtain?-.015*back:shag?.029*face:.010*back;
+ const ridge=Math.cos(a*(long?32:26)+.45*Math.sin(t*7+a*3));
+ end+=.004*Math.sin(a*17)+.002*ridge;
+ const spread=(long?.118:shag?.120:bob?.110:.103)+.006*Math.sin(a*4+.4);
+ const wave=k==='wavyLong'?.011:shag?.006:0;
+ const x=lerp(start[0],side*spread,t)+side*(.014*Math.sin(t*PI)+wave*Math.sin(t*TAU*1.35+a*3)*smooth(.08,.30,t))+.0025*ridge*smooth(.05,.4,t);
+ // A forward swept side panel must remain outside the face, rather than crossing the eyes.
+ const targetZ=hairHead.z+Math.cos(a)*(long?.104:.100)-.018*back+.012*face;
+ let z=lerp(start[2],targetZ,t)+wave*Math.cos(t*TAU*1.35+a*3)*smooth(.10,.35,t)+.0025*ridge*Math.cos(a);
+ const y=lerp(start[1],end,t)+.007*Math.sin(t*PI)*Math.cos(a*2);
+ let xx=x;if(inner){const thick=.008*smooth(.1,.45,t);xx-=side*thick;z-=Math.cos(a)*thick;}
+ return [xx,y,z,.82+.16*(ridge+1)/2];
+}
+function buildMantle(H,g,c,k,hat){const open=k==='curtain'?.80:k==='bob'?.73:.66,A=open,B=TAU-open;
+ H.surface(g,c,22,70,(t,u)=>mantlePoint(k,lerp(A,B,u),t,hat),'hair');
+ H.surface(g,colour(H,c,.80),12,48,(t,u)=>mantlePoint(k,lerp(B,A,u),t,hat,true),'hair');
+ // Join the inner and outer layers along both face borders and the entire hem.
+ for(const a of [A,B])H.surface(g,colour(H,c,.91),20,2,(t,u)=>{const p=mantlePoint(k,a,t,hat),q=mantlePoint(k,a,t,hat,true);return [lerp(p[0],q[0],u),p[1],lerp(p[2],q[2],u),p[3]];},'hair');
+ H.surface(g,colour(H,c,.86),2,70,(t,u)=>{const a=lerp(A,B,u),p=mantlePoint(k,a,1,hat),q=mantlePoint(k,a,1,hat,true);return [lerp(p[0],q[0],t),p[1],lerp(p[2],q[2],t),p[3]];},'hair');
+ // Shallow sculpted locks sit within the continuous mass, never on a bald base.
+ const count=k==='long'||k==='wavyLong'?18:13;
+ for(let i=0;i<count;i++){const a=lerp(A+.08,B-.08,i/(count-1)),p=Array.from({length:7},(_,j)=>{const t=.15+j/6*.80,q=mantlePoint(k,a+.025*Math.sin(t*5+i),t,hat);return [q[0]+Math.sin(a)*.0015,q[1],q[2]+Math.cos(a)*.0015];});closedLock(H,g,colour(H,c,.90+(i%5)*.032),p,.0045,12,.45,.16);}
+}
+function forelocks(H,g,c,k,hat){
+ const side=k==='side',swept=k==='swept',quiff=k==='quiff',curtain=k==='curtain',pixie=k==='pixie';
+ if(hat)return;
+ const n=side?10:curtain?12:quiff?9:10;
+ for(let i=0;i<n;i++){const a=lerp(-1.25,1.25,i/(n-1)),x=Math.sin(a)*.072,s=curtain?(x<0?-1:1):side?1:pixie?(i%2?1:-1):0,root=hairCrownPoint(k,a,.28,false),mid=hairCrownPoint(k,a,.69,false),tip=hairCrownPoint(k,a,.98,false);
+ let end=[tip[0]+s*.012,tip[1]-.008,tip[2]+.006];
+ if(k==='fringe')end=[x,.032+.011*Math.abs(x/.073)+.004*Math.sin(i*2),.088+.013*Math.sqrt(Math.max(0,1-(x/.09)**2))];
+ if(curtain)end=[s*(.070+Math.abs(x)*.32),.004+.028*Math.abs(x/.073),.080];
+ if(k==='shag')end=[x*1.06,.040+.012*Math.sin(i*1.4),.088];
+ if(swept||quiff||k==='undercut'){const q=hairCrownPoint(k,a+PI*.72,.70,false);end=[q[0],q[1]+.006,q[2]];}
+ const lift=quiff?.009:side?.003:.002;
+ closedLock(H,g,colour(H,c,.90+(i%4)*.045),[[root[0],root[1]+.001,root[2]],[mid[0]+s*.009,mid[1]+lift,mid[2]+.004],[lerp(mid[0]+s*.01,end[0],.65),lerp(mid[1]+lift,end[1],.65)+.003,lerp(mid[2],end[2],.65)+.005],end],k==='fringe'||curtain?.008:.006,13,.64,.18);}
+}
+function coil(H,g,c,k,a,t,hat,i){
+ const q=hairCrownPoint(k,a,t,hat),radius=k==='afro'?.010:k==='twists'?.0065:.0085,n=[Math.sin(a)*Math.sin(t*hairlineAngle(k,a)),Math.cos(t*hairlineAngle(k,a)),Math.cos(a)*Math.sin(t*hairlineAngle(k,a))],u=[Math.cos(a),0,-Math.sin(a)],v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+ const len=k==='twists'?.039:k==='afro'?.012:.018,pts=[];
+ for(let j=0;j<=16;j++){const f=j/16,phase=f*TAU*(k==='twists'?2.4:1.35)+i*.8,rr=radius*(.75+.25*Math.sin(f*PI));pts.push(q.slice(0,3).map((x,z)=>x+n[z]*(len*f-.004)+u[z]*Math.cos(phase)*rr+v[z]*Math.sin(phase)*rr));}
+ closedLock(H,g,colour(H,c,.87+(i%6)*.035),pts,k==='afro'?.0058:.0047,16,.91,.35);
+}
+function rowBraids(H,g,c,k,hat){
+ const corn=k==='cornrows',loc=k==='locs',n=corn?9:loc?17:13;
+ for(let i=0;i<n;i++){const lane=lerp(-.82,.82,i/(n-1)),r=loc?.009:corn?.0045:.0075,pts=[];
+ // Arc starts on forehead, follows the skull and finishes at the nape.
+ for(let j=0;j<=18;j++){const t=j/18,b=lerp(-1.02,2.09,t),f=Math.sqrt(1-lane*lane),off=hat?.005:.009;pts.push([lane*(hairHead.rx+off),hairHead.y+Math.cos(b)*f*(hairHead.ry+off),hairHead.z-Math.sin(b)*f*(hairHead.rz+off)]);}
+ if(corn){closedLock(H,g,colour(H,c,.86),pts,r,18,.95,.8);for(let j=0;j<2;j++){const waves=pts.map((q,m)=>[q[0]+Math.sin(m*1.55+j*PI)*.003,q[1]+.002*Math.cos(m*1.55+j*PI),q[2]]);closedLock(H,g,colour(H,c,.97+j*.09),waves,.0027,20,.8,.75);}continue;}
+ // The hanging portion begins at the scalp perimeter, not floating above it.
+ const a=lerp(.83,TAU-.83,i/(n-1)),root=hairCrownPoint(k,a,.40,hat),edge=hairCrownPoint(k,a,.91,hat),s=Math.sin(a),co=Math.cos(a),L=loc?.18:.23;
+ const hanging=[root,edge,[s*.110,edge[1]-L*.34,-.008+co*.109],[s*.115+.008*Math.sin(i),edge[1]-L*.72,-.012+co*.11],[s*.103,edge[1]-L+.012*Math.cos(i*1.9),-.014+co*.105]].map(q=>q.slice(0,3));
+ if(loc){closedLock(H,g,colour(H,c,.91+(i%4)*.035),hanging,r,17,.90,.48);const q=resample(hanging,25).map((p,j)=>[p[0]+.0035*Math.sin(j*.9),p[1],p[2]+.0035*Math.cos(j*.9)]);closedLock(H,g,colour(H,c,.99),q,.0023,21,.85,.25);}
+ else braided(H,g,c,resample(hanging,32),r,25,5.2);
+ }
+}
+function knot(H,g,c,x,y,z,r,seed){H.surface(g,c,18,32,(t,u)=>{const a=u*TAU,b=t*PI,s=Math.sin(b),groove=Math.cos(a*9+b*10+seed),o=r*(1+.035*s*groove);return [x+Math.sin(a)*s*o,y+Math.cos(b)*o*.86,z+Math.cos(a)*s*o*.88,.86+.13*(groove+1)/2];},'hair');}
+function tiedHair(H,g,c,k,hat,p){
+ const double=k==='doubleBun',bun=k==='bun'||double,high=k==='highPony';
+ const yy=hat?-.035:high?.071:bun?.038:.009,zz=hat?-.103:high?-.103:-.115;
+ const targets=double?[[-.066,hat?-.026:.071,hat?-.082:-.080],[.066,hat?-.026:.071,hat?-.082:-.080]]:[[0,yy,zz]];
+ for(const [x,y,z] of targets){const r=bun?double?.042:.052:.024;
+ if(bun){knot(H,g,c,x,y,z,r,x*10);continue;}
+ const end=[x+.009,y-(high?.245:.235),z-.005],path=[[x,y,z],[x,y-.025,z-.042],[x-.013,y-.090,z-.047],[x+.013,y-.157,z-.024],end];
+ if(k==='braidedPony')braided(H,g,c,resample(path,45),.026,32,8);else{
+ closedLock(H,g,c,path,.037,22,.86,.12);
+ for(let j=0;j<13;j++){const a=j*TAU/13,pts=path.map((q,i)=>{const r=.030*(1-.87*(i/4)**2);return [q[0]+Math.cos(a)*r,q[1]+.008*Math.sin(a)*(1-i/4),q[2]+Math.sin(a)*r*.83];});closedLock(H,g,colour(H,c,.88+(j%5)*.04),pts,.006,19,.68,.15);}
+ }
+ // Elastic around the root, never covering the whole scalp.
+ H.tube(g,p.accentColor,x,y,z-.015,.023,.009,PI/2,0,0,'cloth');
+ }
+}
+export function buildDetailedHair(T,g,p,H){
+ const k=p.hair,c=p.hairColor,hat=hats.has(p.hat);if(!crownStyles[k])return;
+ // One connected crown extends past the exact ellipsoidal skin at all sampled points.
+ H.surface(g,c,24,72,(t,u)=>hairCrownPoint(k,u*TAU,t,hat),'hair');
+ if(k==='buzz')return;
+ if(k==='waves'){if(!hat)for(let i=1;i<=8;i++){const pts=Array.from({length:26},(_,j)=>{const a=lerp(-PI,PI,j/25),t=(i+.18*Math.sin(a*5+i*.4))/9,q=hairCrownPoint(k,a,t,false);return [q[0]*1.009,q[1]+.0007,q[2]+.001*Math.cos(a)];});closedLock(H,g,colour(H,c,1.03),pts,.0012,24,.76,.8);}return;}
+ if(longStyles.has(k)){buildMantle(H,g,c,k,hat);if(k==='curtain'||k==='shag')forelocks(H,g,c,k,hat);return;}
+ if(['curly','afro','twists'].includes(k)){if(!hat){const n=k==='afro'?68:k==='curly'?48:38;for(let i=0;i<n;i++)coil(H,g,c,k,i*2.39996323,.12+.78*Math.sqrt((i+.5)/n),false,i);}return;}
+ if(['braids','cornrows','locs'].includes(k)){rowBraids(H,g,c,k,hat);return;}
+ if(['pony','highPony','bun','doubleBun','braidedPony'].includes(k)){tiedHair(H,g,c,k,hat,p);return;}
+ if(!['crop','fade','highFade'].includes(k))forelocks(H,g,c,k,hat);
+}
