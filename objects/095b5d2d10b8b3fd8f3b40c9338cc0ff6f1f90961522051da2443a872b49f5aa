@@ -1,0 +1,290 @@
+import {measureEmf} from './emf-field.js';
+import {ordinaryReading} from './equipment-ordinary-signals.js';
+import {evidenceSignature,evidenceRecording} from './paranormal-evidence.js';
+// Fictional instrument responses; not claims of real paranormal detection.
+import {anomalyById,anomalyHash} from './anomaly-catalog.js';
+const rows=[
+ ['paraRelay','Relais radio d’investigation',.55,1.2,[.13,.22,.13],'paraBeacon','network',0],
+ ['paraThermal','WORLD Thermal T1',.58,1.15,[.120,.265,.275],'paraPistol','video',42],
+ ['paraCamcorder','Caméscope de terrain',.62,1.4,[.15,.12,.24],'paraCamera','video',85],
+ ['paraHeadCam','Caméra frontale grand-angle',.14,.28,[.075,.055,.045],'paraCamera','video',80],
+ [
+  "paraCam",
+  "Caméra infrarouge sur trépied",
+  1.3,
+  4,
+  [
+   0.24,
+   0.48,
+   0.22
+  ],
+  "paraCamera",
+  "video",
+  85
+ ],
+ [
+  "paraCamWide",
+  "Caméra grand-angle",
+  0.8,
+  2,
+  [
+   0.23,
+   0.2,
+   0.16
+  ],
+  "paraCamera",
+  "video",
+  75
+ ],
+ [
+  "paraCamTrail",
+  "Caméra de surveillance nocturne",
+  0.65,
+  1.2,
+  [
+   0.14,
+   0.2,
+   0.12
+  ],
+  "paraTrail",
+  "video",
+  65
+ ],
+ [
+  "paraEMF",
+  "WORLD EMF E1",
+  0.12,
+  0.225,
+  [0.060,0.035,0.15],
+  "paraMeter",
+  "emf",
+  36
+ ],
+ [
+  "paraGauss",
+  "Magnétomètre numérique",
+  0.32,
+  0.5,
+  [
+   0.085,
+   0.19,
+   0.055
+  ],
+  "paraMeter",
+  "magnetic",
+  48
+ ],
+ [
+  "paraThermo",
+  "Thermomètre infrarouge",
+  0.25,
+  0.5,
+  [
+   0.1,
+   0.17,
+   0.13
+  ],
+  "paraPistol",
+  "temperature",
+  27
+ ],
+ [
+  "paraTempLogger",
+  "Station thermique autonome",
+  0.45,
+  1,
+  [
+   0.14,
+   0.17,
+   0.11
+  ],
+  "paraStation",
+  "temperature",
+  40
+ ],
+ [
+  "paraSpiritBox",
+  "Spirit box · récepteur expérimental",
+  0.45,
+  0.65,
+  [
+   0.14,
+   0.1,
+   0.045
+  ],
+  "paraRadio",
+  "radio",
+  31
+ ],
+ [
+  "paraEVP",
+  "WORLD Acoustic R1",
+  0.19,
+  0.38,
+  [0.082,0.041,0.18],
+  "paraRecorder",
+  "audio",
+  45
+ ],
+ [
+  "paraMic",
+  "WORLD Acoustic P1",
+  0.55,
+  1.8,
+  [
+   0.2,
+   0.34,
+   0.15
+  ],
+  "paraDish",
+  "audio",
+  150
+ ],
+ [
+  "paraMotion",
+  "Capteur de mouvement PIR",
+  0.3,
+  0.6,
+  [
+   0.085,
+   0.14,
+   0.1
+  ],
+  "paraStation",
+  "motion",
+  24
+ ],
+ [
+  "paraTrip",
+  "Barrière de proximité",
+  0.42,
+  1,
+  [
+   0.16,
+   0.22,
+   0.12
+  ],
+  "paraStation",
+  "proximity",
+  18
+ ],
+ [
+  "paraREM",
+  "Balise REM",
+  0.5,
+  1.3,
+  [
+   0.15,
+   0.24,
+   0.15
+  ],
+  "paraBeacon",
+  "emf",
+  20
+ ],
+ [
+  "paraCompass",
+  "Boussole de terrain",
+  0.12,
+  0.15,
+  [
+   0.08,
+   0.035,
+   0.08
+  ],
+  "paraCompass",
+  "magnetic",
+  22
+ ],
+ ['paraUV','WORLD UV U1',.30,.45,[.068,.068,.24],'paraTorch','optical',15],
+ [
+  "paraIR",
+  "Illuminateur infrarouge",
+  0.45,
+  0.8,
+  [
+   0.12,
+   0.17,
+   0.12
+  ],
+  "paraTorch",
+  "optical",
+  35
+ ],
+ [
+  "paraVibration",
+  "Sismomètre de terrain",
+  0.85,
+  2,
+  [
+   0.18,
+   0.19,
+   0.18
+  ],
+  "paraStation",
+  "vibration",
+  34
+ ],
+ [
+  "paraSpectral",
+  "Analyseur spectral expérimental",
+  0.7,
+  1.4,
+  [
+   0.17,
+   0.23,
+   0.09
+  ],
+  "paraMeter",
+  "spectral",
+  45
+ ],
+ [
+  "paraLaser",
+  "Projecteur à grille laser",
+  0.5,
+  0.9,
+  [
+   0.12,
+   0.18,
+   0.12
+  ],
+  "paraStation",
+  "motion",
+  25
+ ],
+ [
+  "paraPressure",
+  "Baromètre d’anomalies",
+  0.34,
+  0.6,
+  [
+   0.1,
+   0.15,
+   0.07
+  ],
+  "paraMeter",
+  "pressure",
+  30
+ ]
+];
+export const paranormalRows=rows.map(([id,label,mass,litres,size,shape])=>[id,label,mass,litres,size,shape,'paranormal']);
+export const paranormalDevices=Object.freeze(Object.fromEntries(rows.map(([id,label,mass,litres,size,shape,channel,range])=>[id,Object.freeze({id,label,channel,range,shape,size:Object.freeze(size)})])));
+export const paranormalDevice=id=>Object.hasOwn(paranormalDevices,id)?paranormalDevices[id]:null;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const spiritModels=new Set(['specter','spirit','faceless','hood','headless','masked','light','umbrella']);
+export function sampleParanormal(kind,origin,subjects,weather={},seconds=0,occluded=()=>false,ordinary=[]){
+ const d=paranormalDevice(kind);if(!d||!origin||![origin.x,origin.y,origin.z].every(Number.isFinite))return null;
+ if(kind==='paraEMF')return measureEmf(origin,subjects,ordinary,[],seconds,evidenceSignature);
+ const channel=d.channel;if(channel==='network')return {strength:0,value:'Relais radio actif',active:false,eventId:null,recording:null};let best=null;
+ for(const p of subjects||[]){const profile=anomalyById[p.kind];if(!profile||profile.enabled===false||p.marine||![p.x,p.y,p.z].every(Number.isFinite))continue;
+  const distance=Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z);if(distance>=d.range||p.traceOnly&&!['emf','magnetic','temperature','radio','audio','spectral','pressure','vibration','optical'].includes(channel))continue;
+  const spirit=spiritModels.has(profile.model)||['ghost','whisper','poltergeist','choir'].includes(profile.sound),movement=clamp((p.speed||0)/2,0,1),activity=p.phase==='hunt'?1:p.phase==='warn'?.8:p.phase==='retreat'?.3:.56;
+  const legacySignature={video:1,emf:spirit?1:.12,magnetic:spirit?.72:.1,temperature:spirit?.9:.08,radio:spirit&&profile.sound!=='silent'?.9:.02,audio:profile.sound!=='silent'?.6+movement*.4:0,motion:movement,proximity:1,optical:spirit?.75:.08,vibration:movement*clamp(profile.size/4,.15,1),spectral:spirit?1:.14,pressure:spirit?.55:movement*.25}[channel]||0;const actual=p.adaptive||p.traceOnly,signature=actual?(evidenceSignature(p)[channel]||0):legacySignature;if(signature<=0)continue;
+  const dx=p.x-origin.x,dz=p.z-origin.z;const directional=['video','motion','optical'].includes(channel)||kind==='paraThermo'||kind==='paraMic';if(directional&&Number.isFinite(origin.heading)&&distance>1&&Math.cos(Math.atan2(dx,dz)-origin.heading)<(kind==='paraCamWide'?.35:kind==='paraThermo'?.92:kind==='paraMic'?.75:.60))continue;if(directional&&Number.isFinite(origin.pitch)&&distance>1&&Math.abs(Math.atan2(p.y-origin.y,Math.hypot(dx,dz))-origin.pitch)>(origin.verticalFov||.6))continue;
+  const pulse=.83+.17*Math.sin(seconds*2.7+anomalyHash(p.id||p.kind)*6.283),strength=clamp(signature*(actual?1:activity)*(p.traceOnly?Math.max(.2,Math.min(1,p.traceStrength||.3)):1)*pulse*(1-distance/d.range)**.8*(!actual&&p.hauntSignal&&['emf','magnetic','radio','audio','spectral'].includes(channel)?2.4:1),0,1);if(best&&strength<=best.strength)continue;if(strength>0&&(directional||['proximity','audio','vibration','temperature'].includes(channel))&&occluded(origin,p))continue;best={strength,kind:p.kind,distance,phase:p.phase,eventId:p.id,recording:channel==='audio'||channel==='radio'?evidenceRecording(p):null};
+ }
+ const background=ordinaryReading(kind,channel,origin,d.range,ordinary,weather,occluded),spectral=best?.strength||0,s=Math.max(background,spectral),ordinaryDominant=background>=spectral&&background>0,ambient=Number.isFinite(weather.temperature)?weather.temperature:20,pressure=Number.isFinite(weather.pressure)&&weather.pressure>800&&weather.pressure<1200?weather.pressure:1013;
+ const value={video:s>.15?'Activité dans le champ':'Veille',emf:(.05+s*8).toFixed(2)+' mG · N'+Math.min(5,1+Math.floor(s*5)),magnetic:(45+s*75).toFixed(1)+' µT',temperature:(ambient-s*14).toFixed(1)+' °C',radio:s>.25?'Perturbation radio':'Bruit de fond',audio:s>.14?'Signal acoustique':'Silence relatif',motion:s>.16?'Mouvement':'Stable',proximity:s>.13?'Présence proche':'Zone libre',optical:s>.18?'Trace spectrale':'Aucune trace',vibration:(s*3).toFixed(2)+' mm/s',spectral:Math.round(s*100)+' % · signature',pressure:(pressure-s*9).toFixed(1)+' hPa'}[channel];
+ return {strength:s,value,active:s>.17,eventId:ordinaryDominant?null:best?.eventId??null,recording:ordinaryDominant?null:best?.recording??null,background};
+}

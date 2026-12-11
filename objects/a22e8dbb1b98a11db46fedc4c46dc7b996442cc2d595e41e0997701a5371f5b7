@@ -1,0 +1,28 @@
+// WORLD UV U1 — native editable flashlight, forward +Z.
+export function uvModel(){
+ const parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}];
+ const add=(id,name,shape,position,size,color,extra={})=>parts.push({id,name,shape,position,size,color,parent:'root',segments:16,roughness:.72,...extra});
+ const cyl=(id,name,z,d,len,color,extra={})=>add(id,name,'cylinder',[0,0,z],[d,len,d],color,{rotation:[Math.PI/2,0,0],segments:32,shadeMode:'smooth',...extra});
+ const joint=(id,name,role,pos)=>add(id,name,'joint',pos,[.005,.005,.005],'#829c9a',{role});
+ cyl('body','Corps aluminium anodisé',-.025,.042,.132,'#25272a');
+ cyl('tail','Capot batterie',-.088,.047,.021,'#1c1e21');
+ cyl('tail-ring','Bague arrière',-.073,.044,.006,'#414347');
+ cyl('neck','Col de lampe',.039,.049,.032,'#25282c');
+ cyl('head','Tête optique',.066,.066,.037,'#1c1e22');
+ for(let i=0;i<4;i++)cyl('head-ring-'+i,'Bague de refroidissement',.052+i*.008,.068,.003,'#35373a');
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;add('grip-'+i,'Relief longitudinal','box',[.0205*Math.cos(a),.0205*Math.sin(a),-.029],[.003,.004,.079],'#191b1d',{rotation:[0,0,a],round:.15,segments:4});}
+ for(let i=0;i<6;i++)cyl('tail-groove-'+i,'Strie du capot',-.096+i*.003,.048,.0012,'#303236',{segments:24});
+ // Open annular bezel. No opaque disc in front of the diodes.
+ const vertices=[],ring=(z,r)=>Array.from({length:32},(_,i)=>[r*Math.cos(i*Math.PI/16),r*Math.sin(i*Math.PI/16),z]),rings=[ring(.079,.033),ring(.096,.034),ring(.098,.030),ring(.096,.028),ring(.082,.028)];
+ for(let k=0;k<rings.length-1;k++)for(let i=0;i<32;i++){const j=(i+1)%32,a=rings[k],b=rings[k+1];vertices.push(...a[i],...a[j],...b[j],...a[i],...b[j],...b[i]);}
+ add('bezel','Couronne optique creuse','mesh',[0,0,0],[1,1,1],'#24262a',{vertices,shadeMode:'angle',shadeAngle:55});
+ cyl('reflector','Platine optique',.083,.055,.003,'#34303e',{metalness:.3});
+ let n=0;for(const [r,count] of [[0,1],[.008,6],[.016,12],[.024,18]])for(let i=0;i<count;i++){const a=i*2*Math.PI/count;add('led-'+n++,'Diode UV','sphere',[r*Math.cos(a),r*Math.sin(a),.087],[.006,.006,.006],'#9c75ff',{role:'light',segments:8,roughness:.35});}
+ add('switch-base','Logement interrupteur','cylinder',[0,.024,.027],[.015,.005,.015],'#383b3e',{segments:16});
+ add('power','Marche / arrêt','cylinder',[0,.028,.027],[.012,.005,.012],'#202124',{role:'button',segments:16});
+ // Flexible wrist strap represented by a flattened loop mesh.
+ const strap=[];for(let i=0;i<24;i++){const a=i*Math.PI/12,b=(i+1)*Math.PI/12,f=(t,w)=>[.007+w,-.017+.024*Math.sin(t),-.119-.022*Math.cos(t)];strap.push(...f(a,-.003),...f(b,-.003),...f(b,.003),...f(a,-.003),...f(b,.003),...f(a,.003));}
+ add('strap','Dragonne textile','mesh',[0,0,0],[1,1,1],'#151618',{vertices:strap,roughness:1});
+ joint('grip-right','Prise droite','grip.right',[0,-.005,-.032]);joint('ground','Contact au sol','ground',[0,-.034,.065]);joint('lens','Axe UV','lens',[0,0,.101]);
+ return {schema:1,id:'world_uv_u1',name:'WORLD UV U1',category:'equipment',equipment:{kind:'paraUV',baseKind:'paraUV',mass:.30,litres:.45,size:[.068,.068,.24],deployedSize:[.068,.068,.24],origin:[.18,-.27,.36],rotation:[0,0,0],aim:true,twoHand:false,ghost:true,lightPower:2,lightRange:12,lightColor:'#795bdf',screenText:'UV'},parts};
+}
