@@ -1,0 +1,38 @@
+// WORLD Trail P1 — original native model, optical axis +Z, metres.
+export function trailModel(){
+ const parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}],pi=Math.PI;
+ const add=(id,name,shape,position,size,color,e={})=>parts.push({id,name,shape,position,size,color,parent:'root',segments:8,roughness:.76,...e});
+ const box=(id,n,p,s,c,e={})=>add(id,n,'box',p,s,c,{round:.18,...e});
+ const joint=(id,n,role,p)=>add(id,n,'joint',p,[.005,.005,.005],'#829c9a',{role});
+ const shell='#535c42',dark='#202521',rubber='#171c19',metal='#727875';
+ const outline=[[-.067,-.084],[.067,-.084],[.075,-.075],[.075,.075],[.065,.087],[-.065,.087],[-.075,.075],[-.075,-.075]];
+ const rows=[[-.032,.94],[-.026,1],[.025,1],[.035,.94]].map(([z,s])=>outline.map(([x,y])=>[x*s,y*s,z])),v=[];
+ const quad=(a,b,c,d)=>v.push(...a,...b,...c,...a,...c,...d);
+ for(let k=0;k<rows.length-1;k++)for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;quad(rows[k][i],rows[k][j],rows[k+1][j],rows[k+1][i]);}
+ for(let i=0;i<outline.length;i++){const j=(i+1)%outline.length;v.push(0,0,-.032,...rows[0][j],...rows[0][i],0,0,.035,...rows.at(-1)[i],...rows.at(-1)[j]);}
+ add('shell','Coque monobloc profilée','mesh',[0,0,0],[1,1,1],shell,{vertices:v,shadeMode:'angle',shadeAngle:42});
+ box('rear','Couvercle étanche',[0,0,-.035],[.145,.168,.026],dark,{round:.23});
+ box('seal','Joint périphérique',[0,0,-.025],[.151,.173,.006],rubber,{round:.10});
+ const patches=[[-.051,-.052,.025,.032,'#343c2e'],[.043,-.055,.022,.034,'#77765a'],[-.050,.021,.022,.042,'#77765a'],[.051,.015,.022,.038,'#343c2e'],[-.041,.072,.036,.012,'#393d31'],[.039,.071,.036,.012,'#858063'],[.003,-.072,.042,.009,'#6c7053']];
+ patches.forEach(([x,y,w,h,c],i)=>{const a=[x-w/2,y-h/2,.0353],b=[x+w/2,y-h*.33,.0353],d=[x-w*.35,y+h/2,.0353],e=[x+w*.48,y+h*.35,.0353];add('camo-'+i,'Camouflage moulé','mesh',[0,0,0],[1,1,1],c,{vertices:[...a,...b,...e,...a,...e,...d]});});
+ const cyl=(id,n,x,y,z,d,l,c,e={})=>add(id,n,'cylinder',[x,y,z],[d,l,d],c,{rotation:[pi/2,0,0],segments:24,shadeMode:'smooth',...e});
+ function ring(id,n,x,y,r,z,c){const v=[],a=Array.from({length:32},(_,i)=>i*pi/16);for(let i=0;i<a.length;i++){const u=a[i],w=a[(i+1)%a.length],p=(t,q,h)=>[x+Math.cos(t)*q,y+Math.sin(t)*q,h];const rows=[[r,z-.005],[r,z],[r*.79,z],[r*.74,z-.008]];for(let j=0;j<rows.length-1;j++){const [r1,z1]=rows[j],[r2,z2]=rows[j+1];v.push(...p(u,r1,z1),...p(w,r1,z1),...p(w,r2,z2),...p(u,r1,z1),...p(w,r2,z2),...p(u,r2,z2));}}add(id,n,'mesh',[0,0,0],[1,1,1],c,{vertices:v,shadeMode:'smooth'});}
+ box('ir-frame','Cadre infrarouge',[0,.049,.036],[.112,.055,.010],dark,{round:.28});
+ for(let y=0;y<4;y++)for(let x=0;x<8;x++)cyl('ir-'+x+'-'+y,'Diode IR noire',-.042+x*.012,.033+y*.010,.043,.007,.003,'#394039',{segments:12,roughness:.38});
+ ring('lens-rim','Couronne optique ouverte',0,-.002,.027,.059,metal);
+ cyl('glass','Lentille en retrait',0,-.002,.047,.037,.005,'#233c3d',{roughness:.12,metalness:.25});
+ add('reflection','Verre bombé','sphere',[0,-.002,.050],[.033,.033,.007],'#344e49',{segments:24,roughness:.12});
+ ring('pir-rim','Couronne PIR',0,-.047,.017,.047,dark);
+ add('pir','Dôme Fresnel','sphere',[0,-.047,.041],[.024,.024,.012],'#424945',{segments:16,roughness:.48});
+ for(const s of [-1,1]){ring('sensor-'+s,'Capteur latéral',s*.045,-.065,.014,.047,dark);add('sensor-glass-'+s,'Vitre capteur','sphere',[s*.045,-.065,.041],[.021,.021,.008],'#29332d',{segments:16,roughness:.22});for(let i=0;i<4;i++)box('rib-'+s+'-'+i,'Nervure latérale',[s*(.057+i*.003),-.015,.036],[.002,.048,.004],dark,{round:0});for(const [i,y] of [-.055,.053].entries()){box('hinge-'+s+'-'+i,'Attache métallique',[s*.076,y,-.002],[.010,.025,.040],metal,{metalness:.6});box('latch-'+s+'-'+i,'Verrou caoutchouc',[s*.081,y,.006],[.006,.019,.018],rubber);}}
+ add('antenna','Antenne radio','cylinder',[-.049,.130,-.022],[.010,.091,.010],rubber,{segments:16,taper:.20,shadeMode:'smooth'});
+ add('antenna-base','Embase','cylinder',[-.049,.090,-.022],[.019,.018,.019],dark,{segments:16});
+ box('strap','Sangle nylon repliée',[0,0,-.055],[.147,.030,.012],rubber);
+ for(let i=0;i<22;i++)box('strap-rib-'+i,'Tissage de sangle',[-.066+i*.0063,0,-.062],[.002,.028,.0015],'#353936',{round:0,segments:3});
+ box('strap-buckle','Boucle de serrage',[.058,0,-.065],[.025,.035,.008],metal,{metalness:.4});
+ box('battery','Trappe batteries',[0,-.088,-.005],[.095,.008,.046],dark);
+ box('sd','Trappe microSD',[.045,-.041,-.052],[.023,.036,.003],rubber);
+ box('rear-label','Plaque WORLD P1',[0,.057,-.050],[.058,.012,.002],'#858878');
+ joint('grip','Prise main droite','grip.right',[.064,-.024,-.006]);joint('lens','Axe optique','lens',[0,-.002,.061]);joint('ground','Contact au sol','ground',[0,-.093,0]);
+ return {schema:1,id:'world_trail_p1',name:'WORLD Trail P1',category:'equipment',equipment:{kind:'paraCamTrail',baseKind:'paraCamTrail',mass:.65,litres:1.2,size:[.17,.27,.13],deployedSize:[.17,.27,.13],origin:[.16,-.30,.26],rotation:[0,0,0],aim:false,twoHand:false,ghost:true},parts};
+}
