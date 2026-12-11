@@ -1,0 +1,9 @@
+import {ACTOR_SCALE} from './actor-scale.js';
+import {TRIPOD_KIND,TRIPOD_SEAT} from './studio-tripod-model.js';
+export {TRIPOD_KIND};
+export const TRIPOD_HEIGHT=TRIPOD_SEAT*ACTOR_SCALE;
+export const validSupportId=id=>typeof id==='string'&&/^[a-z0-9:_-]{1,90}$/i.test(id);
+export const canMountXA=item=>item?.kind==='paraCamcorder'&&item.where==='hand'&&item.settings?.on===true&&item.settings?.faceHold!==true&&(item.settings?.battery??100)>0&&!item.settings?.fault&&(item.condition??1)>.02;
+export const tripodOccupied=(tripod,rows)=>tripod?.kind===TRIPOD_KIND&&tripod.where==='world'&&Array.from(rows).some(q=>q.kind==='paraCamcorder'&&q.where==='world'&&q.at?.support===tripod.id);
+export function tripodMountPoint(tripod,heading){if(tripod?.kind!==TRIPOD_KIND||tripod.where!=='world'||!tripod.at||!Number.isFinite(heading)||!validSupportId(tripod.id))return null;return {...tripod.at,alt:tripod.at.alt+TRIPOD_HEIGHT,heading:Math.atan2(Math.sin(heading),Math.cos(heading)),support:tripod.id};}
+export function validateTripodMount(item,tripod,rows,point,distance){if(!canMountXA(item)||!point||point.support!==tripod?.id||tripodOccupied(tripod,rows)||tripod?.anchor||typeof distance!=='function')return null;const p=tripodMountPoint(tripod,point.heading);return p&&point.test===p.test&&distance(p,point)<.10&&Math.abs(p.alt-point.alt)<.10?p:null;}
