@@ -1,0 +1,49 @@
+// WORLD T1, original FLIR-inspired housing. Front +Z; rear LCD -Z.
+// Native editable meshes: continuous rounded shell and true recessed lens (not stacked cylinders).
+const N=32,sgn=(x,p)=>Math.sign(x)*Math.pow(Math.abs(x),p);
+function sectionZ(z,cx,cy,rx,ry,p=1){return Array.from({length:N},(_,i)=>{const a=i*2*Math.PI/N;return [cx+rx*sgn(Math.cos(a),p),cy+ry*sgn(Math.sin(a),p),z];});}
+function sectionY(y,cz,rx,rz,p=.65){return Array.from({length:N},(_,i)=>{const a=i*2*Math.PI/N;return [rx*sgn(Math.cos(a),p),y,cz+rz*sgn(Math.sin(a),p)];});}
+function loft(rings,{start=false,end=false,reverse=false}={}){const v=[],tri=(a,b,c)=>v.push(...a,...(reverse?c:b),...(reverse?b:c));for(let k=0;k<rings.length-1;k++)for(let i=0;i<N;i++){const j=(i+1)%N,a=rings[k],b=rings[k+1];tri(a[i],a[j],b[j]);tri(a[i],b[j],b[i]);}const cap=(r,flip)=>{const c=r.reduce((a,p)=>a.map((x,j)=>x+p[j]/N),[0,0,0]);for(let i=0;i<N;i++){const j=(i+1)%N;tri(c,r[flip?j:i],r[flip?i:j]);}};if(start)cap(rings[0],true);if(end)cap(rings.at(-1),false);return v;}
+export function thermalModel(){
+ const parts=[{id:'root',name:'Racine',role:'root',shape:'joint'}];
+ const add=(id,name,shape,position,size,color,extra={})=>parts.push({id,name,shape,position,size,color,parent:'root',segments:12,roughness:.72,...extra});
+ const box=(id,name,p,s,c,e={})=>add(id,name,'box',p,s,c,{round:.25,...e});
+ const cyl=(id,name,p,s,c,e={})=>add(id,name,'cylinder',p,s,c,{shadeMode:'smooth',segments:24,...e});
+ const joint=(id,name,role,p,e={})=>add(id,name,'joint',p,[.005,.005,.005],'#829c9a',{role,...e});
+ const mesh=(id,name,rings,c,opts={},extra={})=>add(id,name,'mesh',[0,0,0],[1,1,1],c,{vertices:loft(rings,opts),shadeMode:'angle',shadeAngle:55,...extra});
+ const z=(zz,yy,rx,ry,p=1)=>sectionZ(zz,0,yy,rx,ry,p);
+ // Rounded rear display head transitions smoothly into the circular optical mouth.
+ mesh('housing','Coque monobloc profilée',[
+  z(-.067,.049,.051,.056,.53),z(-.059,.049,.058,.062,.54),z(-.035,.050,.059,.060,.60),
+  z(.003,.051,.056,.056,.74),z(.036,.051,.052,.051,.87),z(.060,.051,.050,.049,.95),
+  z(.071,.051,.047,.046,1),z(.076,.051,.043,.043,1),z(.075,.051,.037,.037,1),
+  z(.063,.051,.034,.034,1),z(.039,.051,.030,.030,1)],'#30353b',{start:true,end:true});
+ // Thin rubber rim, flush with housing; open inner bore, never a solid optical obstruction.
+ mesh('lens-ring','Bordure optique creuse',[z(.070,.051,.046,.045),z(.076,.051,.043,.043),z(.077,.051,.039,.039),z(.075,.051,.035,.035),z(.066,.051,.034,.034)],'#565c61',{}, {roughness:.49,metalness:.18});
+ mesh('lens-black','Paroi interne du logement',[z(.067,.051,.034,.034),z(.053,.051,.030,.030),z(.043,.051,.026,.026)],'#11171a',{}, {roughness:.92});
+ cyl('lens-glass','Lentille encastrée',[0,.051,.046],[.039,.006,.039],'#24383b',{rotation:[Math.PI/2,0,0],roughness:.23,metalness:.22});
+ // A smaller secondary optical window is recessed beside the thermal sensor.
+ cyl('lens-secondary','Capteur auxiliaire',[.023,.040,.048],[.010,.003,.010],'#151d22',{rotation:[Math.PI/2,0,0],roughness:.35});
+ // Rear rubber bumper with real opening; screen plane sits inside the surrounding rim.
+ mesh('rear-rubber','Cadre arrière enveloppant',[z(-.058,.049,.058,.061,.55),z(-.075,.049,.059,.062,.53),z(-.081,.049,.055,.058,.54),z(-.080,.049,.050,.052,.54),z(-.070,.049,.047,.049,.56)],'#181d22',{reverse:true});
+ box('faceplate','Façade arrière intégrée',[0,.044,-.068],[.098,.097,.007],'#353b41',{round:.29,segments:16});
+ box('lcd-bezel','Encadrement LCD',[0,.061,-.071],[.090,.061,.006],'#101317',{round:.14});
+ joint('lcd','LCD thermique','screen',[0,.061,-.075],{rotation:[0,Math.PI,0],size:[.081,.049,.005]});
+ // Reference sketch: screen is the flat rear (-Z) face. The grip starts at its lower edge
+ // and slopes further rearward, not from the middle or the lens side of the housing.
+ mesh('neck','Raccord sous le bord écran',[sectionY(.013,-.041,.030,.033),sectionY(-.010,-.053,.028,.030),sectionY(-.026,-.066,.023,.025)],'#292e33',{start:true,end:true});
+ mesh('handle','Poignée inclinée côté écran',[sectionY(-.019,-.060,.023,.026),sectionY(-.043,-.080,.022,.025),sectionY(-.076,-.108,.023,.025),sectionY(-.109,-.136,.024,.026),sectionY(-.125,-.150,.026,.027)],'#282d32',{start:true,end:true});
+ for(let i=0;i<8;i++){const y=-.043-i*.009,cz=-.080-i*.00765;box('rib'+i,'Strie antidérapante avant',[0,y,cz+.024],[.038,.003,.005],'#14191d',{round:.4,rotation:[.70,0,0],segments:8});}
+ box('trigger','Gâchette photo',[0,-.025,-.036],[.021,.029,.012],'#171c20',{role:'button',rotation:[.55,0,0],round:.37});
+ mesh('battery-band','Bague argentée inclinée',[sectionY(-.122,-.147,.026,.027),sectionY(-.127,-.152,.027,.028),sectionY(-.131,-.155,.027,.028)],'#777d83',{}, {metalness:.42,roughness:.46});
+ mesh('battery','Capot batterie intégré',[sectionY(-.131,-.155,.027,.028),sectionY(-.143,-.165,.026,.027),sectionY(-.151,-.172,.022,.023)],'#171c21',{start:true,end:true});
+ // Subtle side inlays follow the body instead of floating over the shell.
+ for(const s of [-1,1]){box('side-'+s,'Insert latéral',[s*.053,.050,-.018],[.006,.052,.059],'#383e43',{round:.32,rotation:[0,s*.08,0]});for(let i=0;i<3;i++)box('vent-'+s+'-'+i,'Aération',[s*.057,.034+i*.006,-.003],[.002,.0025,.018],'#171b1f',{round:.2,segments:8});}
+ for(const [id,name,x] of [['palette','Palette',-.030],['freeze','Pause',0],['power','Marche / arrêt',.030]])box(id,name,[x,.020,-.075],[.019,.013,.006],'#20262b',{role:'button',round:.3});
+ box('nav','Navigation',[0,.003,-.073],[.026,.013,.005],'#50565c',{round:.28});
+ joint('grip-right','Prise droite','grip.right',[.005,-.073,-.105]);
+ joint('ground','Contact au sol','ground',[0,-.151,-.172]);
+ // Sensor ray starts beyond the open rim so the camera never sees its own housing.
+ joint('sensor','Axe optique','lens',[0,.051,.080]);
+ return {schema:1,id:'world_thermal_t1',name:'WORLD Thermal T1',category:'equipment',equipment:{kind:'paraThermal',baseKind:'paraThermal',mass:.58,litres:1.15,size:[.120,.265,.275],deployedSize:[.120,.265,.275],origin:[.18,-.39,.31],rotation:[0,0,0],aim:true,twoHand:false,ghost:true,screenText:'THERMAL'},parts};
+}
