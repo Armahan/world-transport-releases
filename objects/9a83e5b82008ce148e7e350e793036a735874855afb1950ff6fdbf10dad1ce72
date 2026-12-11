@@ -1,0 +1,3 @@
+import {FIELD_LAPTOP_KIND} from './auditor-laptop-contract.js';
+// One allowlist for HQ, solo departure and authoritative relay.
+export const ghostGear=Object.freeze(['flashlight','paraCamcorder',FIELD_LAPTOP_KIND]);
