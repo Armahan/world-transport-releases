@@ -1,0 +1,3 @@
+// Directional receiver: real audio events only, no entity detection.
+export function parabolicGain(receiver,point,range=150){const dx=point[0]-receiver.x,dy=point[1]-receiver.y,dz=point[2]-receiver.z,n=Math.hypot(dx,dy,dz);if(!Number.isFinite(n)||n>=range)return 0;const h=receiver.heading||0,p=receiver.pitch||0,dot=n<.01?1:(dx*Math.sin(h)*Math.cos(p)+dy*Math.sin(p)+dz*Math.cos(h)*Math.cos(p))/n;const dir=.018+.982*Math.pow(Math.max(0,dot),10);return dir/(1+n*.035)*Math.pow(Math.max(0,1-n/range),.8)*2.5;}
+export function acousticRms(wave){if(!wave?.length)return 0;return Math.min(1,Math.sqrt(wave.reduce((s,v)=>s+((v-128)/128)**2,0)/wave.length)*3);}
