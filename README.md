@@ -37,7 +37,7 @@ Retrouvez les installateurs disponibles, les notes de version et les information
 | Plateforme | Format |
 | :--- | :--- |
 | [macOS — Apple Silicon](https://armahan.github.io/world-transport-releases/#mac-arm64) | DMG ARM64 |
-| [macOS — Intel](https://armahan.github.io/world-transport-releases/#mac-x64) | DMG x64 |
+| macOS — Intel (temporairement indisponible) | — |
 | [Windows — 64 bits](https://armahan.github.io/world-transport-releases/#win-x64) | EXE x64 |
 | Android — prévu | APK |
 
@@ -45,7 +45,7 @@ Seuls les installateurs effectivement présents dans les versions publiées sont
 
 ## Installation et mises à jour
 
-Sur macOS, ouvrez le DMG adapté à votre processeur et glissez l'application dans le dossier Applications. Sur Windows, ouvrez l'EXE x64 affiché sur le site et suivez les instructions. L'installateur crée les raccourcis et conserve les sauvegardes lors de la désinstallation.
+Sur macOS Apple Silicon, ouvrez le DMG ARM64 et glissez l'application dans le dossier Applications. Les téléchargements Intel sont temporairement suspendus. Sur Windows, ouvrez l'EXE x64 affiché sur le site et suivez les instructions. L'installateur crée les raccourcis et conserve les sauvegardes lors de la désinstallation.
 
 À partir du launcher 0.0.44, les mises à jour ordinaires du jeu ne nécessitent plus de télécharger un installateur complet : seuls les fichiers modifiés sont récupérés. Les mises à jour de l'application elle-même peuvent nécessiter une nouvelle installation. Vos sauvegardes et paramètres sont conservés séparément.
 
