@@ -1,0 +1,47 @@
+// Bounded camera evidence, independent of body heading or visibility of a render rig.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=v=>{if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite))return null;const length=Math.hypot(...v);return length>.8&&length<1.2?v.map(x=>x/length):null;};
+export function cleanSpectralView(raw){
+ if(!raw||!Array.isArray(raw.offset)||raw.offset.length!==3||!raw.offset.every(Number.isFinite)||Math.hypot(...raw.offset)>30||!Number.isFinite(raw.fov)||!Number.isFinite(raw.aspect))return null;
+ const direction=unit(raw.direction),up=unit(raw.up);if(!direction||!up||Math.abs(dot(direction,up))>.08)return null;
+ return {offset:raw.offset.slice(),direction,up,fov:clamp(raw.fov,3,120),aspect:clamp(raw.aspect,.35,4),...(['photo','video','optics'].includes(raw.documenting)?{documenting:raw.documenting}:{})};
+}
+export function spectralGaze(view,t,point,occluded=()=>false,maxRange=65){
+ const v=cleanSpectralView(view);if(!v||!t||t.protected||t.incapacitated||![t.x,t.y,t.z,point.x,point.y,point.z].every(Number.isFinite))return 'none';
+ const eye={x:t.x+v.offset[0],y:t.y+v.offset[1],z:t.z+v.offset[2]},d=[point.x-eye.x,point.y-eye.y,point.z-eye.z],depth=dot(d,v.direction),range=Math.hypot(...d);if(depth<=.05||range>maxRange)return 'none';
+ const right=cross(v.direction,v.up),height=Math.tan(v.fov*Math.PI/360)*depth,h=Math.abs(dot(d,right))/(height*v.aspect),vertical=Math.abs(dot(d,v.up))/height;
+ if(h>.94||vertical>.94||occluded(eye,point,t))return 'none';
+ return h<=.20&&vertical<=.25?'direct':'peripheral';
+}
+// Each event refers to one actual physical apparition, never a camera-only effect.
+export function witnessGaze(record,kind,actor,manifestation,now){
+ if(!record||record.down||!record.present)return null;const old=record.gaze;
+ const same=old?.actor===actor&&old.manifestation===manifestation&&now>=old.at&&now-old.at<.8;
+ const prev=same?old.kind:'none',held=kind==='direct'?(prev==='direct'?old.held+now-old.at:0):0;
+ let event=same?old.event:null,serial=record.gazeSerial||0;
+ if(kind==='direct'&&prev!=='direct')event={serial:++serial,at:now,kind:'discovered'};
+ else if(kind==='direct'&&held>=.55&&(old?.held||0)<.55)event={serial:++serial,at:now,kind:'fixed'};
+ if(kind!=='direct'&&event&&now-event.at>.35)event=null;
+ record.gazeSerial=serial;return record.gaze={actor,manifestation,kind,held,at:now,event};
+}
+const profiles=Object.freeze({
+ kuchisake:'confront',teketeke:'pursue',hasshaku:'observe',nopperabo:'observe',yukionna:'avoid',banshee:'avoid',llorona:'avoid',pontianak:'pursue',forestWatcher:'observe',roadEcho:'avoid',forestMimic:'deceive',drowned:'avoid',rokurokubi:'observe',kodama:'avoid',yamauba:'deceive',dullahan:'pursue',nokken:'deceive',feuFollet:'avoid',mirrorWalker:'deceive',redRain:'confront'
+});
+export function gazeResponse(p,state,t,event,random=.5){
+ if(!t||!event||t.protected||t.incapacitated||t.encounter?.satisfied||!['discovered','fixed'].includes(event.kind))return null;
+ const style=profiles[p.id]||'avoid',away=(t.toward||0)<-.22,approach=(t.toward||0)>.28,fixed=event.kind==='fixed',recent=state.recent||[],memory=t.record||{},near=t.distance<23;
+ if(state.action==='hidden'||state.action==='optical'||state.action==='withdraw')return null;
+ const armed=!!(p.damage&&t.attackReady&&near),hunting=['strike','ambush'].includes(state.action),deceptive=['lure','stalk','feint'].includes(state.action),predictable=recent.slice(-4).filter(x=>x==='strike'||x==='ambush').length>=2;
+ if(armed&&!predictable&&(style==='pursue'||style==='deceive')&&away&&t.isolated&&(deceptive||hunting)&&(style==='pursue'||fixed||(memory.withdraw||0)>.16||state.action==='lure')&&!t.nearRefuge)return hunting?'continue':'strike';
+ if(armed&&!hunting&&style==='confront'&&fixed&&(approach||t.encounter?.engaged)&&t.isolated)return 'strike';
+ if(hunting)return null;
+ // A look is not an off switch: only the new Ghost personality uses this contextual variation.
+ if(state.brain?.profile?.hasshakuMission){const r=clamp(random,0,1),retreat=.13+(near?.08:0)+(approach?.06:0)+(fixed?.04:0);if(r<retreat)return r<retreat*.45?'withdraw':'hidden';if(r<retreat+.25)return 'continue';return null;}
+ if(style==='observe'){if(!fixed&&state.action==='stare'&&t.distance>=12)return null;return fixed&&p.id==='hasshaku'&&t.distance>=18&&!approach&&!away?null:'hidden';}
+ if(style==='avoid')return fixed||state.action==='stare'?'hidden':'withdraw';
+ if(style==='confront')return fixed?'hidden':null;
+ if(style==='deceive')return approach||fixed||predictable?'hidden':'withdraw';
+ return 'withdraw';
+}

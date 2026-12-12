@@ -1,0 +1,191 @@
+import {materialTacticWeight} from './ghost-discovery.js';
+import {emfTacticWeight} from './emf-field.js';
+import {opportunityWeight,departureWeight} from './anomaly-opportunity.js';
+import {paranormalActionWeight,observableHeading} from './anomaly-paranormal-brain.js';
+import {selectDeliberated} from './anomaly-deliberation.js';
+import {bodyActionWeight} from './anomaly-body-language.js';
+import {encounterActionWeight,encounterTargetPriority} from './anomaly-encounter-context.js';
+import {identityIntent} from './anomaly-identity.js';
+import {studioCharacter} from './studio-character-registry.js';
+import {personalityWeight} from './world-script.js';
+import {ghostContextWeight} from './anomaly-ghost-profiles.js';
+// Host-owned, bounded behavioural memory; no physiological fear inputs. Profiles remain fictional gameplay.
+const ghostTraits={
+ "kuchisake": [
+  1.4,
+  0.8,
+  1.3,
+  0.7
+ ],
+ "teketeke": [
+  0.7,
+  1.6,
+  0.7,
+  1.1
+ ],
+ "hasshaku": [
+  1.5,
+  0.9,
+  1.4,
+  0.8
+ ],
+ "nopperabo": [
+  1.6,
+  0.6,
+  1.3,
+  1.4
+ ],
+ "yukionna": [
+  1.3,
+  0.8,
+  0.7,
+  1.5
+ ],
+ "banshee": [
+  1.2,
+  0.5,
+  0.7,
+  1.4
+ ],
+ "llorona": [
+  1.3,
+  0.7,
+  1.6,
+  1.1
+ ],
+ "pontianak": [
+  0.9,
+  1.4,
+  1.2,
+  0.8
+ ],
+ "forestWatcher": [
+  1.8,
+  0.6,
+  1,
+  1.2
+ ],
+ "roadEcho": [
+  1.5,
+  0.5,
+  1.4,
+  1.1
+ ],
+ "forestMimic": [
+  1.2,
+  1.2,
+  1.7,
+  0.8
+ ],
+ "drowned": [
+  1.3,
+  0.8,
+  1.4,
+  1.3
+ ],
+ "rokurokubi": [
+  1.5,
+  0.9,
+  1.1,
+  0.9
+ ],
+ "kodama": [
+  1.2,
+  0.3,
+  0.9,
+  1.5
+ ],
+ "yamauba": [
+  1.2,
+  1.1,
+  1.4,
+  0.7
+ ],
+ "dullahan": [
+  0.8,
+  1.6,
+  0.8,
+  0.6
+ ],
+ "nokken": [
+  1.2,
+  0.9,
+  1.8,
+  0.9
+ ],
+ "feuFollet": [
+  0.7,
+  0.3,
+  1.8,
+  1.4
+ ],
+ "mirrorWalker": [
+  1.5,
+  1.1,
+  1.5,
+  1.6
+ ],
+ "redRain": [
+  1.6,
+  1,
+  1,
+  1.2
+ ]
+};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function isAdaptiveGhost(p){return !!p&&Object.hasOwn(ghostTraits,p.id)&&!['ocean','abyss','lake','air','highair'].includes(p.habitat);}
+
+export function createGhostMemory(){const records=new Map();return {get(kind,id){const key=kind+'\u001f'+id;let r=records.get(key);if(!r)r={samples:0,approach:0,withdraw:0,attention:0,turn:0,patterns:{},lastAction:null,repeat:0};records.delete(key);records.set(key,r);while(records.size>192)records.delete(records.keys().next().value);return r;},size:()=>records.size,clear:()=>records.clear()};}
+
+export function createGhostState(id){return {id,action:'hidden',since:0,until:0,nextSample:0,serial:0,targetId:null,previous:new Map(),observations:[],reposition:false,first:true};}
+
+export function learnGhost(state,record,target,at,entity){
+ const prev=state.previous.get(target.id),dx=target.x-entity.x,dz=target.z-entity.z,d=Math.hypot(dx,dz),heading=observableHeading(target);
+ let toward=0,turn=0,attention=Number.isFinite(heading)&&d>.1?(-dx*Math.sin(heading)-dz*Math.cos(heading))/d:0;
+ if(prev&&at>prev.at&&at-prev.at<1.8&&d>.1){const elapsed=at-prev.at;const vx=(target.x-prev.x)/elapsed,vz=(target.z-prev.z)/elapsed;if(Math.hypot(vx,vz)<14){toward=clamp((-dx*vx-dz*vz)/d/3,-1,1);if(Number.isFinite(heading)&&Number.isFinite(prev.heading))turn=Math.abs(Math.atan2(Math.sin(heading-prev.heading),Math.cos(heading-prev.heading)))/Math.PI;
+ const a=.16;record.approach+=(Math.max(0,toward)-record.approach)*a;record.withdraw+=(Math.max(0,-toward)-record.withdraw)*a;record.attention+=(Math.max(0,attention)-record.attention)*a;record.turn+=(turn-record.turn)*a;record.samples=Math.min(10000,record.samples+1);
+ if(['stare','stalk','lure','feint','optical','strike','ambush'].includes(state.action)&&state.targetId===target.id){const k=state.action,r=record.patterns[k]??(record.patterns[k]={n:0,approach:0,withdraw:0});r.n=Math.min(1000,r.n+1);r.approach+=(Math.max(0,toward)-r.approach)*.22;r.withdraw+=(Math.max(0,-toward)-r.withdraw)*.22;}
+ }}
+ state.previous.delete(target.id);state.previous.set(target.id,{x:target.x,z:target.z,at,heading});while(state.previous.size>12)state.previous.delete(state.previous.keys().next().value);
+ return {...target,observedHeading:heading,distance:d,toward,attention,turn,record};
+}
+
+export function chooseGhostTarget(observations){
+ let best=null,score=-Infinity;
+ for(const t of observations){const isolation=observations.some(o=>o.id!==t.id&&Math.hypot(o.x-t.x,o.z-t.z)<8)?0:1;const r=t.record,s=2/(1+t.distance/20)+.55*isolation+.65*r.approach+.25*r.attention+.18*Math.min(1,r.samples/12) +encounterTargetPriority(t)+(t.bodyReading?.confidence||0)*(.15+(t.bodyReading?.traits?.intrusion||0)*.20);if(s>score){best=t;score=s;}}
+ return best;
+}
+
+export function chooseGhostAction(p,state,t,random){
+ const r=t?.record;if(!t||!r)return 'hidden';const activeHasshaku=!!state.brain?.profile?.hasshakuMission,[watch,rush,lure,optical]=activeHasshaku?[.90,1.05,1.52,.8]:ghostTraits[p.id]||[1,1,1,1],d=t.distance,close=d<5,hostile=p.damage>0;
+ const familiar=r.lastAction,repeat=r.repeat||0,react=r.patterns[familiar],trust=react?.approach||0,flight=react?.withdraw||0;
+ const choices=[['hidden',2.1+(t.toward<-.35?1.1:0)],['stare',2.8*watch*(t.attention>.5?1.2:.9)],['lure',1.2*lure*(1+r.approach)],['optical',.38*optical],['stalk',t.encounter?1.5*watch*(1+(t.toward<-.2?.7:0)):0],['feint',hostile&&d<25?1.15*rush*(1+r.withdraw+trust):0],['strike',hostile&&d<32?1.1*rush*(1+2*trust+1.6*r.approach)*(t.toward<-.45?1.25:1):0],['ambush',hostile&&close?.85*(1+3*trust+2*r.approach):0]];
+ // Reinforce a successful deception, or exploit the expectation it produced. Never force a fixed encounter count.
+ for(const c of choices){const identity=activeHasshaku?({hidden:1,stare:.85,stalk:1.55,lure:1.5,feint:1.28,strike:1,ambush:.95}[c[0]]??1):identityIntent(p.id,c[0],t,r,trust);c[1]*=ghostContextWeight(p,c[0],t,r,trust)*identity*bodyActionWeight(p,c[0],t.bodyReading);if(c[0]===familiar&&['stare','lure','feint'].includes(familiar)){c[1]*=1+Math.min(3,repeat)*(.24+.6*trust+.2*flight);}if((c[0]==='strike'||c[0]==='ambush')&&['stare','lure','feint'].includes(familiar)){c[1]*=1+Math.min(4,repeat)*trust*.9;}}
+ if(state.action==='hidden'&&d>36){for(const c of choices)if(c[0]!=='hidden'&&c[0]!=='stare'&&c[0]!=='optical')c[1]*=.25;}
+ // Context builds the admissible intentions; session-local deliberation samples only positive weights.
+ const recent=state.recent||[],approach=Math.max(0,t.toward||0),away=Math.max(0,-(t.toward||0)),turn=t.turn||0,attention=Math.max(0,t.attention||0);
+ for(const c of choices){const [action,w]=c;if(state.resident&&!state.brain&&action==='optical'){c[1]=0;continue;}c[1]*=encounterActionWeight(action,t,state)*emfTacticWeight(action,t)*materialTacticWeight(action,t);if(t.encounter&&!t.encounter.seen&&!t.encounter.heard){const openings={hasshaku:{stare:1.9,stalk:1.2},teketeke:{stare:.30,stalk:2.5,hidden:1.5},kuchisake:{stare:1.3,lure:1.8},forestMimic:{stare:.40,lure:3.2,stalk:2.1},llorona:{stare:.35,lure:3.5,hidden:1.4},dullahan:{stare:.35,stalk:2.7},banshee:{stare:.25,hidden:3.2,optical:2.3},yukionna:{stare:.65,lure:2.2},mirrorWalker:{stare:.55,optical:3.5,stalk:1.8}};c[1]*=(activeHasshaku?({stare:.85,stalk:1.6,lure:1.2}[action]??1):openings[p.id]?.[action]||1);}if(c[1]<=0)continue;const repetitions=recent.filter(k=>k===action).length;c[1]/=1+repetitions*.65;if(action==='hidden')c[1]*=1+away*1.7;if(action==='stalk')c[1]*=1+away*.8+(t.isolated?.4:0);if(action==='stare')c[1]*=1+attention*.6;if(action==='lure')c[1]*=1+approach*.9;if(action==='optical')c[1]*=1+turn*1.5+(attention<.15?.55:0);if(action==='feint')c[1]*=1+turn*1.4+away*.6;if(action==='strike'||action==='ambush')c[1]*=1+approach*2.5+(t.isolated?.9:0)+(close?1.7:0)+trust*1.8;}
+ if(state.brain)for(const c of choices)c[1]*=paranormalActionWeight(state.brain,c[0],t,state.brain.age??0,state.action)*opportunityWeight(c[0],t,state.brain)*departureWeight(c[0],t);const personality=studioCharacter(p.id)?.personality;if(personality)for(const c of choices)c[1]*=personalityWeight(personality,c[0],state,t);return state.deliberation?selectDeliberated(choices,state.deliberation,t,random):choices.reduce((best,c)=>c[1]>best[1]?c:best,choices[0])[0];
+}
+
+export function beginGhostAction(state,action,target,age,random){
+ const prior=state.action;state.action=action;state.since=age;state.serial++;state.recent=[...(state.recent||[]),action].slice(-5);state.targetId=target?.id??null;state.reposition=action==='hidden'&&prior!=='hidden';const r=target?.record;
+ if(action==='hidden')state.until=age+.35+random*2.4;
+ else if(action==='strike')state.until=age+1.3+random*3.4;
+ else if(action==='feint')state.until=age+.9+random*2.1;
+ else if(action==='ambush')state.until=age+.75+random*1.5;
+ else if(action==='optical')state.until=age+.55+random*.55;
+ else if(action==='withdraw')state.until=age+.65+random*.8;
+ else if(action==='stare')state.until=age+(state.brain?(.65+state.brain.profile.patience*1.8+random*(1.2+state.brain.profile.patience*1.8)):(state.id.startsWith('hasshaku:')?2.3+random*2.7:.65+random*1.6));else if(action==='stalk')state.until=age+.9+random*1.9;
+ else state.until=age+.85+random*1.75;
+ if(action!=='hidden'){state.first=false;if(r){if(r.lastAction===action)r.repeat=Math.min(8,r.repeat+1);else{r.lastAction=action;r.repeat=1;}}}
+}
+
+export function ghostPhase(action){return action==='hidden'?'emerge':action==='withdraw'?'flee':action==='optical'?'omen':action==='strike'||action==='ambush'?'hunt':action==='feint'||action==='lure'||action==='stalk'?'warn':'watch';}
+
+export function ghostExposure(phase,speed){const visible=['omen','watch','warn','hunt','retreat','flee'].includes(phase);return {visible,alpha:visible?1:0,rush:visible&&speed>3.5};}
+
+export function ghostVisualPhase(phase,speed){return phase==='omen'?'omen':phase==='flee'?'flee':speed>3.5?'hunt':'watch';}
+
+export function spectralDamage(p,hit){return hit&&p.damage>0?{...hit,damage:Math.min(100,50+Math.round(p.damage*1.35)),ragdoll:true}:null;}
