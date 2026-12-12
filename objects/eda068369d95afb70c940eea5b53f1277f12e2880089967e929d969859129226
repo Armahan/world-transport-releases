@@ -1,0 +1,1 @@
+export function ghostOperationalRadius(map){return Math.max(350,(Number(map?.radius)||0)+320,(Number(map?.route?.arrivalOffset)||0)+100);}

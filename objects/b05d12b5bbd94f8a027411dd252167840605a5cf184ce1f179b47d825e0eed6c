@@ -1,0 +1,29 @@
+import {ghostOperationalRadius} from './ghost-zone.js';
+// Bounded briefing-only representation of decoded world geography.
+const finite=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.z);
+export function buildGhostMapPresentation(rows,route,radius){
+ const pts=route?.points?.filter(finite)||[];let minX=-radius,maxX=radius,minZ=-radius,maxZ=radius;
+ for(const p of pts){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}
+ const pad=300;const inside=p=>finite(p)&&p.x>=minX-pad&&p.x<=maxX+pad&&p.z>=minZ-pad&&p.z<=maxZ+pad;
+ const compact=a=>{const p=(a||[]).filter(finite);if(!p.some(inside))return null;const stride=Math.max(1,Math.ceil(p.length/150));return p.filter((_,i)=>i%stride===0||i===p.length-1).map(p=>[Math.round(p.x),Math.round(p.z)]);};
+ const result={roads:[],land:[],water:[],buildings:[],pois:[]};
+ for(const row of rows){for(const [key,limit] of [['roads',1500],['land',400],['water',250],['buildings',700]]){for(const feature of row[key]||[]){if(result[key].length>=limit)break;const rings=(feature.rings||[feature.points]).map(compact).filter(Boolean);if(rings.length)result[key].push({rings,kind:String(feature.kind||feature.tags?.landuse||feature.tags?.natural||'').slice(0,40)});}}
+ for(const p of row.pois||[]){if(result.pois.length>=100)break;const name=p.name||p.tags?.name;if(inside(p)&&name)result.pois.push({x:p.x,z:p.z,name:String(name).slice(0,55)});}}
+ return result;
+}
+export function drawGhostMissionMap(canvas,map){
+ if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;const W=canvas.width,H=canvas.height;
+ ctx.fillStyle='#101b21';ctx.fillRect(0,0,W,H);const pts=map?.route?.points?.filter(finite)||[];
+ if(pts.length<2){ctx.fillStyle='#a6bcbf';ctx.font='20px system-ui';ctx.textAlign='center';ctx.fillText('Carte disponible après préparation du territoire',W/2,H/2);return;}
+ const radius=ghostOperationalRadius(map);let minX=-radius,maxX=radius,minZ=-radius,maxZ=radius;
+ for(const p of pts){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minZ=Math.min(minZ,p.z);maxZ=Math.max(maxZ,p.z);}
+ const scale=Math.min((W-120)/(maxX-minX+100),(H-120)/(maxZ-minZ+100)),X=x=>W/2+(x-(minX+maxX)/2)*scale,Z=z=>H/2+(z-(minZ+maxZ)/2)*scale;
+ ctx.strokeStyle='#25373d';ctx.lineWidth=1;const step=scale*250;for(let i=X(0)%step;i<W;i+=step){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,H);ctx.stroke();}for(let i=Z(0)%step;i<H;i+=step){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(W,i);ctx.stroke();}
+ const data=map.presentation||{};ctx.lineJoin='round';ctx.lineCap='round';
+ for(const key of ['land','water','buildings','roads'])for(const feature of data[key]||[]){ctx.beginPath();for(const ring of feature.rings){ring.forEach(([x,z],i)=>i?ctx.lineTo(X(x),Z(z)):ctx.moveTo(X(x),Z(z)));if(key!=='roads')ctx.closePath();}if(key==='roads'){ctx.strokeStyle='#71848b';ctx.lineWidth=1.5;ctx.stroke();}else{ctx.fillStyle=key==='water'?'#25445a':key==='land'?'#253f36':'#526064';ctx.fill('evenodd');}}
+ ctx.fillStyle='#d9b36b16';ctx.strokeStyle='#e2bc78';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(X(0),Z(0),radius*scale,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(X(p.x),Z(p.z)):ctx.moveTo(X(p.x),Z(p.z)));ctx.strokeStyle='#142b30';ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle='#9edccb';ctx.lineWidth=4;ctx.stroke();
+ const label=(p,name,color)=>{ctx.beginPath();ctx.arc(X(p.x),Z(p.z),5,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.font='bold 14px system-ui';ctx.textAlign='left';ctx.strokeStyle='#101b21';ctx.lineWidth=4;const x=Math.min(W-ctx.measureText(name).width-8,X(p.x)+10),y=Math.max(18,Math.min(H-25,Z(p.z)-8));ctx.strokeText(name,x,y);ctx.fillStyle=color;ctx.fillText(name,x,y);};
+ for(const p of (data.pois||[]).slice(0,24))label(p,p.name,'#b3c0c2');label({x:0,z:0},'Zone d’enquête','#e2bc78');label(pts.at(-1),'Arrivée routière','#9edccb');label(pts[0],'Départ / extraction','#dcece9');
+ ctx.fillStyle='#e4edef';ctx.font='bold 15px system-ui';ctx.textAlign='left';ctx.fillText('N ↑',18,24);ctx.fillRect(20,H-30,250*scale,2);ctx.fillText('250 m',20,H-35);ctx.font='11px system-ui';ctx.textAlign='right';ctx.fillText('© OpenStreetMap contributors · OpenFreeMap',W-12,H-10);
+}
