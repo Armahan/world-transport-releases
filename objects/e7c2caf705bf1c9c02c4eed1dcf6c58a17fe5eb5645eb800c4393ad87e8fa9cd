@@ -1,0 +1,78 @@
+{
+  "repository": "Armahan/Meridian",
+  "branch": "release/content",
+  "head": "a02bec725e1128ceccdb1b90d6ef6043fb9f7c34",
+  "mode": "read-only architectural study",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "sha": "0f0f969ded7bcba4b00ae1dbc50bd0efe2796d7a"
+    },
+    {
+      "path": "PROJECT-HANDOFF.md",
+      "sha": "a249663f4f7694f5966f696853c83bfbd2e2d6b1"
+    },
+    {
+      "path": "road-glb.js",
+      "sha": "de5ac8b41a284312b968377c84bf30a01e20594a"
+    },
+    {
+      "path": "escalade-runtime.js",
+      "sha": "34a7a2290e54641df138e5f4b82e46894e571ac3"
+    },
+    {
+      "path": "cybertruck-runtime.js",
+      "sha": "41edee4d62dadd7e789385c65f122398b9467edd"
+    },
+    {
+      "path": "bus-physics.js",
+      "sha": "0eca0184b0662d905341f3b4d66c35efe7ca9486"
+    },
+    {
+      "path": "actor-scale.js",
+      "sha": "abe28bc4a5ad39ac5c0cf8af6f75626f1baf14f4"
+    },
+    {
+      "path": "cabin-camera.js",
+      "sha": "7c01714c7af7597c1f35ff461ac819c63a3da52f"
+    },
+    {
+      "path": "cabin-people.js",
+      "sha": "b52f111eeae8eea229fa36d07cc34c32470e75c0"
+    },
+    {
+      "path": "shared-cabin.js",
+      "sha": "9c99bb0ccb5b77ba50699680db1fb9bfae25e0bd"
+    },
+    {
+      "path": "garage-customization.js",
+      "sha": "cdfe67b920b19d1a975ca97a67cad4ead8da8c89"
+    },
+    {
+      "path": "garage-parts.js",
+      "sha": "699eb027899fa2d788b45892836a957901fe2715"
+    },
+    {
+      "path": "road-dome-light.js",
+      "sha": "93414892bdd92c5b0244778593920edaf307fe1f"
+    },
+    {
+      "path": "ghost-vehicle-haunt.js",
+      "sha": "c3aa413f08f03782ee883a44a5679c8953ad6ac8"
+    },
+    {
+      "path": "assets/Meridian_L580_integration.md",
+      "sha": "fc2593bdd4eee14e7da3c0e6720b9b50d863546f"
+    }
+  ],
+  "neighbor_rigs": [
+    {
+      "path": "assets/vehicles/Escalade_V/rig.json",
+      "sha": "b573b13221166da49ebb672d3621a3e62bc23dfa"
+    },
+    {
+      "path": "assets/vehicles/Cybertruck/rig.json",
+      "sha": "0212128bd848e416fe3a3af1af74a9c3d8512b1e"
+    }
+  ]
+}

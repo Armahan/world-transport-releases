@@ -1,0 +1,778 @@
+{
+  "passed": true,
+  "tests": [
+    {
+      "name": "essential_nodes_lod0",
+      "passed": true
+    },
+    {
+      "name": "hash_lod0",
+      "passed": true
+    },
+    {
+      "name": "budget_lod0",
+      "passed": true
+    },
+    {
+      "name": "essential_nodes_lod1",
+      "passed": true
+    },
+    {
+      "name": "hash_lod1",
+      "passed": true
+    },
+    {
+      "name": "budget_lod1",
+      "passed": true
+    },
+    {
+      "name": "essential_nodes_lod2",
+      "passed": true
+    },
+    {
+      "name": "hash_lod2",
+      "passed": true
+    },
+    {
+      "name": "budget_lod2",
+      "passed": true
+    },
+    {
+      "name": "rest_hood_open",
+      "passed": true
+    },
+    {
+      "name": "rest_hood_latch_L",
+      "passed": true
+    },
+    {
+      "name": "rest_hood_latch_R",
+      "passed": true
+    },
+    {
+      "name": "rest_wiper_front",
+      "passed": true
+    },
+    {
+      "name": "rest_wiper_front",
+      "passed": true
+    },
+    {
+      "name": "rest_door_FL",
+      "passed": true
+    },
+    {
+      "name": "rest_window_FL",
+      "passed": true
+    },
+    {
+      "name": "rest_handle_outer_FL",
+      "passed": true
+    },
+    {
+      "name": "rest_handle_inner_FL",
+      "passed": true
+    },
+    {
+      "name": "rest_mirror_fold_L",
+      "passed": true
+    },
+    {
+      "name": "rest_door_FR",
+      "passed": true
+    },
+    {
+      "name": "rest_window_FR",
+      "passed": true
+    },
+    {
+      "name": "rest_handle_outer_FR",
+      "passed": true
+    },
+    {
+      "name": "rest_handle_inner_FR",
+      "passed": true
+    },
+    {
+      "name": "rest_mirror_fold_R",
+      "passed": true
+    },
+    {
+      "name": "rest_roof_rear_remove",
+      "passed": true
+    },
+    {
+      "name": "rest_rear_glass_open",
+      "passed": true
+    },
+    {
+      "name": "rest_wiper_rear",
+      "passed": true
+    },
+    {
+      "name": "rest_roof_front_L_remove",
+      "passed": true
+    },
+    {
+      "name": "rest_roof_latch_L0.26",
+      "passed": true
+    },
+    {
+      "name": "rest_roof_latch_L-0.53",
+      "passed": true
+    },
+    {
+      "name": "rest_roof_front_R_remove",
+      "passed": true
+    },
+    {
+      "name": "rest_roof_latch_R0.26",
+      "passed": true
+    },
+    {
+      "name": "rest_roof_latch_R-0.53",
+      "passed": true
+    },
+    {
+      "name": "rest_tailgate_open",
+      "passed": true
+    },
+    {
+      "name": "rest_tailgate_handle",
+      "passed": true
+    },
+    {
+      "name": "rest_cargo_storage_open",
+      "passed": true
+    },
+    {
+      "name": "rest_fuel_flap_open",
+      "passed": true
+    },
+    {
+      "name": "rest_front_axle_travel",
+      "passed": true
+    },
+    {
+      "name": "rest_front_axle_roll",
+      "passed": true
+    },
+    {
+      "name": "rest_steer_FRONT_L",
+      "passed": true
+    },
+    {
+      "name": "rest_wheel_roll_FRONT_L",
+      "passed": true
+    },
+    {
+      "name": "rest_steer_FRONT_R",
+      "passed": true
+    },
+    {
+      "name": "rest_wheel_roll_FRONT_R",
+      "passed": true
+    },
+    {
+      "name": "rest_rear_axle_travel",
+      "passed": true
+    },
+    {
+      "name": "rest_rear_axle_roll",
+      "passed": true
+    },
+    {
+      "name": "rest_steer_REAR_L",
+      "passed": true
+    },
+    {
+      "name": "rest_wheel_roll_REAR_L",
+      "passed": true
+    },
+    {
+      "name": "rest_steer_REAR_R",
+      "passed": true
+    },
+    {
+      "name": "rest_wheel_roll_REAR_R",
+      "passed": true
+    },
+    {
+      "name": "rest_sway_disconnect",
+      "passed": true
+    },
+    {
+      "name": "rest_vent_0",
+      "passed": true
+    },
+    {
+      "name": "rest_vent_1",
+      "passed": true
+    },
+    {
+      "name": "rest_vent_2",
+      "passed": true
+    },
+    {
+      "name": "rest_vent_3",
+      "passed": true
+    },
+    {
+      "name": "rest_instrument_rpm",
+      "passed": true
+    },
+    {
+      "name": "rest_instrument_speed",
+      "passed": true
+    },
+    {
+      "name": "rest_climate_knob_0",
+      "passed": true
+    },
+    {
+      "name": "rest_climate_knob_1",
+      "passed": true
+    },
+    {
+      "name": "rest_climate_knob_2",
+      "passed": true
+    },
+    {
+      "name": "rest_window_FL",
+      "passed": true
+    },
+    {
+      "name": "rest_window_FR",
+      "passed": true
+    },
+    {
+      "name": "rest_door_lock",
+      "passed": true
+    },
+    {
+      "name": "rest_window_lock",
+      "passed": true
+    },
+    {
+      "name": "rest_glovebox_open",
+      "passed": true
+    },
+    {
+      "name": "rest_steering_wheel",
+      "passed": true
+    },
+    {
+      "name": "rest_indicator",
+      "passed": true
+    },
+    {
+      "name": "rest_wiper_speed",
+      "passed": true
+    },
+    {
+      "name": "rest_console_armrest_open",
+      "passed": true
+    },
+    {
+      "name": "rest_gear_selector",
+      "passed": true
+    },
+    {
+      "name": "rest_transfer_mode",
+      "passed": true
+    },
+    {
+      "name": "rest_parking_brake",
+      "passed": true
+    },
+    {
+      "name": "rest_pedal_accelerator",
+      "passed": true
+    },
+    {
+      "name": "rest_pedal_brake",
+      "passed": true
+    },
+    {
+      "name": "rest_seat_slide_DRIVER",
+      "passed": true
+    },
+    {
+      "name": "rest_seat_tip_DRIVER",
+      "passed": true
+    },
+    {
+      "name": "rest_backrest_DRIVER",
+      "passed": true
+    },
+    {
+      "name": "rest_headrest_DRIVER",
+      "passed": true
+    },
+    {
+      "name": "rest_seat_slide_FRONT_PASSENGER",
+      "passed": true
+    },
+    {
+      "name": "rest_seat_tip_FRONT_PASSENGER",
+      "passed": true
+    },
+    {
+      "name": "rest_backrest_FRONT_PASSENGER",
+      "passed": true
+    },
+    {
+      "name": "rest_headrest_FRONT_PASSENGER",
+      "passed": true
+    },
+    {
+      "name": "rest_seat_fold_REAR_L",
+      "passed": true
+    },
+    {
+      "name": "rest_backrest_REAR_L",
+      "passed": true
+    },
+    {
+      "name": "rest_headrest_REAR_L",
+      "passed": true
+    },
+    {
+      "name": "rest_seat_fold_REAR_R",
+      "passed": true
+    },
+    {
+      "name": "rest_backrest_REAR_R",
+      "passed": true
+    },
+    {
+      "name": "rest_headrest_REAR_R",
+      "passed": true
+    },
+    {
+      "name": "rest_sunvisor_L",
+      "passed": true
+    },
+    {
+      "name": "rest_sunvisor_R",
+      "passed": true
+    },
+    {
+      "name": "window_below_belt_L",
+      "passed": true,
+      "detail": 1.226000008583069
+    },
+    {
+      "name": "door_outward_L",
+      "passed": true
+    },
+    {
+      "name": "window_below_belt_R",
+      "passed": true,
+      "detail": 1.226476845741272
+    },
+    {
+      "name": "door_outward_R",
+      "passed": true
+    },
+    {
+      "name": "spare_follows_gate",
+      "passed": true
+    },
+    {
+      "name": "spare_not_driven",
+      "passed": true
+    },
+    {
+      "name": "hood_lifts",
+      "passed": true
+    },
+    {
+      "name": "glovebox_opens_towards_cabin",
+      "passed": true
+    },
+    {
+      "name": "caliper_not_rolling_WHEEL_FRONT_L",
+      "passed": true
+    },
+    {
+      "name": "roll_axis_X_WHEEL_FRONT_L",
+      "passed": true
+    },
+    {
+      "name": "caliper_not_rolling_WHEEL_FRONT_R",
+      "passed": true
+    },
+    {
+      "name": "roll_axis_X_WHEEL_FRONT_R",
+      "passed": true
+    },
+    {
+      "name": "caliper_not_rolling_WHEEL_REAR_L",
+      "passed": true
+    },
+    {
+      "name": "roll_axis_X_WHEEL_REAR_L",
+      "passed": true
+    },
+    {
+      "name": "caliper_not_rolling_WHEEL_REAR_R",
+      "passed": true
+    },
+    {
+      "name": "roll_axis_X_WHEEL_REAR_R",
+      "passed": true
+    },
+    {
+      "name": "UV01_SCREEN_INSTRUMENTS",
+      "passed": true
+    },
+    {
+      "name": "screen_material_SCREEN_INSTRUMENTS",
+      "passed": true
+    },
+    {
+      "name": "canvas_flipY_false_orientation_SCREEN_INSTRUMENTS",
+      "passed": true
+    },
+    {
+      "name": "UV01_SCREEN_INFOTAINMENT",
+      "passed": true
+    },
+    {
+      "name": "screen_material_SCREEN_INFOTAINMENT",
+      "passed": true
+    },
+    {
+      "name": "canvas_flipY_false_orientation_SCREEN_INFOTAINMENT",
+      "passed": true
+    },
+    {
+      "name": "composed_axle_motion_1",
+      "passed": true
+    },
+    {
+      "name": "link_end_SPRING_FRONT_L_1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_SHOCK_FRONT_L_1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_CONTROL_ARM_FRONT_L0_1",
+      "passed": true,
+      "detail": 3.1401849173675503e-16
+    },
+    {
+      "name": "link_end_CONTROL_ARM_FRONT_L1_1",
+      "passed": true,
+      "detail": 1.1102230246251565e-16
+    },
+    {
+      "name": "link_end_SPRING_FRONT_R_1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_SHOCK_FRONT_R_1",
+      "passed": true,
+      "detail": 5.551115123125783e-17
+    },
+    {
+      "name": "link_end_CONTROL_ARM_FRONT_R0_1",
+      "passed": true,
+      "detail": 5.551115123125783e-17
+    },
+    {
+      "name": "link_end_CONTROL_ARM_FRONT_R1_1",
+      "passed": true,
+      "detail": 2.220446049250313e-16
+    },
+    {
+      "name": "link_end_PANHARD_FRONT_1",
+      "passed": true,
+      "detail": 4.742874840267547e-16
+    },
+    {
+      "name": "link_end_SPRING_REAR_L_1",
+      "passed": true,
+      "detail": 1.3877787807814457e-16
+    },
+    {
+      "name": "link_end_SHOCK_REAR_L_1",
+      "passed": true,
+      "detail": 1.0779602387687462e-14
+    },
+    {
+      "name": "link_end_CONTROL_ARM_REAR_L0_1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_CONTROL_ARM_REAR_L1_1",
+      "passed": true,
+      "detail": 4.965068306494546e-16
+    },
+    {
+      "name": "link_end_SPRING_REAR_R_1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_SHOCK_REAR_R_1",
+      "passed": true,
+      "detail": 3.8011967608597686e-15
+    },
+    {
+      "name": "link_end_CONTROL_ARM_REAR_R0_1",
+      "passed": true,
+      "detail": 5.551115123125783e-17
+    },
+    {
+      "name": "link_end_CONTROL_ARM_REAR_R1_1",
+      "passed": true,
+      "detail": 1.1102230246251565e-16
+    },
+    {
+      "name": "link_end_PANHARD_REAR_1",
+      "passed": true,
+      "detail": 4.002966042486721e-16
+    },
+    {
+      "name": "link_end_STEERING_TIE_ROD_1",
+      "passed": true,
+      "detail": 2.482534153247273e-16
+    },
+    {
+      "name": "link_end_DRIVESHAFT_FRONT_1",
+      "passed": true,
+      "detail": 3.1401849173675503e-16
+    },
+    {
+      "name": "link_end_DRIVESHAFT_REAR_1",
+      "passed": true,
+      "detail": 1.1102230246251565e-16
+    },
+    {
+      "name": "composed_axle_motion_-1",
+      "passed": true
+    },
+    {
+      "name": "link_end_SPRING_FRONT_L_-1",
+      "passed": true,
+      "detail": 1.3877787807814457e-16
+    },
+    {
+      "name": "link_end_SHOCK_FRONT_L_-1",
+      "passed": true,
+      "detail": 4.996003610813204e-16
+    },
+    {
+      "name": "link_end_CONTROL_ARM_FRONT_L0_-1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_CONTROL_ARM_FRONT_L1_-1",
+      "passed": true,
+      "detail": 4.965068306494546e-16
+    },
+    {
+      "name": "link_end_SPRING_FRONT_R_-1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_SHOCK_FRONT_R_-1",
+      "passed": true,
+      "detail": 1.6653345369377348e-16
+    },
+    {
+      "name": "link_end_CONTROL_ARM_FRONT_R0_-1",
+      "passed": true,
+      "detail": 5.551115123125783e-17
+    },
+    {
+      "name": "link_end_CONTROL_ARM_FRONT_R1_-1",
+      "passed": true,
+      "detail": 1.1102230246251565e-16
+    },
+    {
+      "name": "link_end_PANHARD_FRONT_-1",
+      "passed": true,
+      "detail": 4.002966042486721e-16
+    },
+    {
+      "name": "link_end_SPRING_REAR_L_-1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_SHOCK_REAR_L_-1",
+      "passed": true,
+      "detail": 8.95090418262362e-16
+    },
+    {
+      "name": "link_end_CONTROL_ARM_REAR_L0_-1",
+      "passed": true,
+      "detail": 3.1401849173675503e-16
+    },
+    {
+      "name": "link_end_CONTROL_ARM_REAR_L1_-1",
+      "passed": true,
+      "detail": 1.1102230246251565e-16
+    },
+    {
+      "name": "link_end_SPRING_REAR_R_-1",
+      "passed": true,
+      "detail": 0
+    },
+    {
+      "name": "link_end_SHOCK_REAR_R_-1",
+      "passed": true,
+      "detail": 4.432905188312947e-15
+    },
+    {
+      "name": "link_end_CONTROL_ARM_REAR_R0_-1",
+      "passed": true,
+      "detail": 5.551115123125783e-17
+    },
+    {
+      "name": "link_end_CONTROL_ARM_REAR_R1_-1",
+      "passed": true,
+      "detail": 2.220446049250313e-16
+    },
+    {
+      "name": "link_end_PANHARD_REAR_-1",
+      "passed": true,
+      "detail": 4.742874840267547e-16
+    },
+    {
+      "name": "link_end_STEERING_TIE_ROD_-1",
+      "passed": true,
+      "detail": 3.554447978966673e-16
+    },
+    {
+      "name": "link_end_DRIVESHAFT_FRONT_-1",
+      "passed": true,
+      "detail": 4.002966042486721e-16
+    },
+    {
+      "name": "link_end_DRIVESHAFT_REAR_-1",
+      "passed": true,
+      "detail": 2.220446049250313e-16
+    },
+    {
+      "name": "roof_removed",
+      "passed": true
+    },
+    {
+      "name": "rest_roof_mounted",
+      "passed": true
+    },
+    {
+      "name": "permission_denied",
+      "passed": true
+    },
+    {
+      "name": "touch_allowed",
+      "passed": true
+    },
+    {
+      "name": "touch_lookup",
+      "passed": true
+    },
+    {
+      "name": "2H_rear_only",
+      "passed": true
+    },
+    {
+      "name": "reject_fast_low",
+      "passed": true
+    },
+    {
+      "name": "4L_multiplier",
+      "passed": true
+    },
+    {
+      "name": "front_lock_requires_rear",
+      "passed": true
+    },
+    {
+      "name": "sway_speed_gate",
+      "passed": true
+    },
+    {
+      "name": "all_lights_off",
+      "passed": true
+    },
+    {
+      "name": "variant_load_oem_split",
+      "passed": true
+    },
+    {
+      "name": "variant_load_steel_trail",
+      "passed": true
+    },
+    {
+      "name": "variant_load_beadlock",
+      "passed": true
+    },
+    {
+      "name": "variant_load_multispoke",
+      "passed": true
+    },
+    {
+      "name": "variant_load_forged",
+      "passed": true
+    },
+    {
+      "name": "variant_load_road",
+      "passed": true
+    },
+    {
+      "name": "variant_load_allterrain",
+      "passed": true
+    },
+    {
+      "name": "variant_load_mud",
+      "passed": true
+    },
+    {
+      "name": "variant_load_rock",
+      "passed": true
+    },
+    {
+      "name": "variant_load_snow",
+      "passed": true
+    },
+    {
+      "name": "variant_load_roof_rack",
+      "passed": true
+    },
+    {
+      "name": "variant_load_winch",
+      "passed": true
+    },
+    {
+      "name": "variant_load_additional_projectors",
+      "passed": true
+    },
+    {
+      "name": "variant_load_reinforced_skids",
+      "passed": true
+    },
+    {
+      "name": "variant_load_steel_bumper",
+      "passed": true
+    },
+    {
+      "name": "variant_load_expedition_storage",
+      "passed": true
+    }
+  ],
+  "scope": "Real Three.js GLTFLoader, scene matrices and standalone adapter; no WebGL framebuffer, game physics, FPS or multiplayer test"
+}

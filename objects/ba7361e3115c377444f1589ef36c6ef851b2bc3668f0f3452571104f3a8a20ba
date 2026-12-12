@@ -1,0 +1,260 @@
+# WORLD : TRANSPORT — Création du Jeep Wrangler Rubicon 2 portes
+
+## Objectif
+
+Construire intégralement dans Blender notre premier véritable véhicule thermique dédié au franchissement tout-terrain : un Jeep Wrangler Rubicon JL deux portes, quatre places, en se fondant sur les images fournies.
+
+Le modèle doit être détaillé, cohérent, unifié visuellement, optimisé pour le jeu et entièrement préparé pour une intégration interactive. Il ne s'agit pas d'un simple modèle destiné à être photographié.
+
+## 1. Étude préalable obligatoire du projet
+
+Consulter le dépôt `Armahan/Meridian`, exclusivement sur la branche `release/content`.
+
+Étudier notamment :
+
+- `AGENTS.md`
+- `PROJECT-HANDOFF.md`
+- `road-glb.js`
+- `escalade-runtime.js`
+- `cybertruck-runtime.js`
+- `bus-physics.js`
+- `actor-scale.js`
+- `cabin-camera.js`
+- `cabin-people.js`
+- `shared-cabin.js`
+- `garage-customization.js`
+- `garage-parts.js`
+- `road-dome-light.js`
+- `ghost-vehicle-haunt.js`
+- `assets/vehicles/Escalade_V/`
+- `assets/vehicles/Cybertruck/`
+- `assets/Meridian_L580_integration.md`
+
+Prendre principalement l'Escalade-V comme référence architecturale. Ne pas reproduire aveuglément ses caractéristiques physiques.
+
+## 2. Modélisation extérieure
+
+Reproduire fidèlement les proportions, formes et détails des références photographiques.
+
+Modéliser notamment :
+
+- Calandre à sept ouvertures, phares circulaires détaillés, prises d'air et radiateurs derrière la calandre.
+- Carrosserie complète avec épaisseur réelle des panneaux, joints, raccords et charnières.
+- Deux portières avec faces intérieures et extérieures détaillées.
+- Capot ouvrable avec compartiment moteur intégralement modélisé.
+- Hayon arrière à ouverture latérale avec roue de secours solidaire du hayon.
+- Ailes, passages de roues, marchepieds, protections et pare-chocs.
+- Pare-brise, vitres, essuie-glaces, rétroviseurs et poignées.
+- Arceaux de sécurité, fixations et garnitures.
+- Toit rigide amovible avec panneaux indépendants. Prévoir la configuration découverte présentée dans les images.
+- Coffre réellement exploitable avec plancher, rangements et points d'attache.
+
+Aucune ouverture ne doit révéler un vide artificiel, une surface sans épaisseur ou un assemblage inachevé.
+
+## 3. Habitacle
+
+Reconstituer l'intégralité de l'habitacle à partir des références de la génération retenue.
+
+Inclure le tableau de bord, les aérateurs, la console centrale, les garnitures, les coutures, les moquettes, les pédales, les pare-soleil, les poignées de maintien, les haut-parleurs et les rangements.
+
+Prévoir quatre places :
+
+- Conducteur.
+- Passager avant droit.
+- Passager arrière gauche.
+- Passager arrière droit.
+
+Chaque place doit disposer d'ancres indépendantes pour le bassin, les yeux, la caméra, les mains, les pieds et la ceinture.
+
+Les deux sièges avant doivent être rabattables pour permettre l'accès à la banquette arrière. Préparer les points d'entrée, de passage et de sortie correspondants.
+
+Ne pas inventer de portières arrière pour satisfaire un ancien contrat du jeu.
+
+## 4. Interactions et articulations
+
+Préparer des objets indépendants, dotés de pivots correctement positionnés, pour :
+
+- Portières, poignées intérieures et extérieures.
+- Vitres descendantes.
+- Capot, hayon et lunette arrière du toit rigide.
+- Volant, pédales et commodos.
+- Sélecteur de boîte automatique.
+- Levier de boîte de transfert.
+- Frein de stationnement.
+- Essuie-glaces avant et arrière lorsque le toit le permet.
+- Rétroviseurs.
+- Pare-soleil.
+- Boîte à gants.
+- Accoudoir et rangements.
+- Réglage, basculement et rabattement des sièges.
+- Trappe à carburant.
+- Éléments amovibles du toit.
+
+Chaque commande physique doit posséder son propre identifiant, sa géométrie, son ancre d'interaction, son ancre IK et sa course éventuelle.
+
+Préparer les commandes de démarrage, éclairage, clignotants, feux de détresse, klaxon, climatisation, radio, verrouillage, vitres, éclairage intérieur, blocages de différentiels et déconnexion de la barre stabilisatrice lorsque ces fonctions correspondent à la configuration retenue.
+
+Ne pas prétendre qu'une interaction est fonctionnelle dans le moteur uniquement parce que son objet existe dans Blender.
+
+## 5. Écrans et instrumentation
+
+Reproduire l'instrumentation véritable du véhicule : compteurs analogiques avec aiguilles indépendantes, écran d'informations conducteur et écran multimédia central tactile.
+
+Prévoir des surfaces dédiées :
+
+- `SCREEN_INSTRUMENTS`
+- `SCREEN_INFOTAINMENT`
+
+Les écrans doivent disposer de matériaux indépendants, d'UV couvrant intégralement la plage 0–1, correctement orientés dans le GLB final pour une CanvasTexture avec `flipY=false`.
+
+Ne pas incruster une interface statique dans la texture.
+
+Préparer l'affichage dynamique de la vitesse, du régime moteur, du rapport engagé, du carburant, des températures, des avertissements et de l'état de transmission.
+
+L'écran central devra accueillir ultérieurement le GPS, la radio, les paramètres du véhicule et une interface de franchissement.
+
+## 6. Mécanique et dessous du véhicule
+
+Modéliser les éléments visibles du moteur et de la transmission, sans négliger le dessous de caisse :
+
+- Châssis à longerons.
+- Essieux rigides avant et arrière.
+- Différentiels.
+- Arbres de transmission.
+- Boîte de transfert.
+- Ressorts hélicoïdaux et amortisseurs.
+- Bras de suspension.
+- Direction.
+- Disques et étriers de frein.
+- Échappement.
+- Réservoir.
+- Protections de franchissement.
+
+Les suspensions doivent être préparées pour des débattements importants. Les éléments mécaniques doivent suivre leurs articulations respectives, sans traverser artificiellement les roues ou la carrosserie.
+
+Préparer les données physiques nécessaires aux modes 2H, 4H et 4L, ainsi qu'aux blocages de différentiels. Distinguer strictement les caractéristiques constructeur vérifiées des estimations de gameplay.
+
+## 7. Roues
+
+Respecter la convention de nommage des véhicules récents :
+
+- `WHEEL_FRONT_L`
+- `WHEEL_FRONT_R`
+- `WHEEL_REAR_L`
+- `WHEEL_REAR_R`
+
+Chaque ensemble comporte sa suspension, son pivot de direction si applicable, son moyeu, sa jante, son pneu, son disque et son étrier.
+
+Le roulement utilise X local et la direction Y local dans le repère GLB. Les étriers suivent les porte-moyeux, mais ne tournent pas avec les pneus.
+
+Prévoir séparément cinq modèles de jantes et plusieurs pneumatiques : route, all-terrain, mud-terrain, roche et neige.
+
+La roue de secours ne doit pas être enregistrée comme une cinquième roue motrice.
+
+## 8. Éclairage
+
+Préparer séparément :
+
+- Feux de jour, position, croisement et route.
+- Clignotants avant et arrière.
+- Feux de freinage et troisième feu stop.
+- Feux de recul.
+- Antibrouillards.
+- Éclairage de plaque.
+- Éclairage de l'habitacle.
+- Éclairage du coffre et de courtoisie.
+- Projecteurs additionnels optionnels.
+
+Chaque émetteur possède un matériau indépendant et une ancre indiquant sa position et sa direction.
+
+Tous les émetteurs et écrans doivent être éteints dans la pose de repos. Le moteur du jeu contrôle leur activation.
+
+L'éclairage intérieur devra notamment être compatible avec le système automatique d'ouverture des portières et sa réplication multijoueur.
+
+Ne pas exporter de sources lumineuses Blender inutiles.
+
+## 9. Dégâts et compatibilité Ghost
+
+Les pièces doivent rester indépendantes pour permettre les dégâts, les déformations et les détachements.
+
+Préparer les vitres pour leur fissuration et leur destruction, les portières pour leurs dommages de charnière et leur arrachement complet, ainsi que les roues, pare-chocs, capot et hayon pour leurs dégâts respectifs.
+
+Le véhicule doit rester compatible avec les interactions paranormales existantes : ouverture et claquement des portes, bris des vitres, perturbation électrique, projection et renversement du véhicule.
+
+Prévoir une configuration fermée et une configuration découverte sans toit. Les futures règles d'exposition, d'occlusion et de protection doivent dépendre de la géométrie réelle du véhicule.
+
+## 10. Garage et personnalisation
+
+Respecter les matériaux reconnus par le jeu :
+
+- `PAINT_PRIMARY`
+- `PAINT_SECONDARY`
+- `GARAGE_MAT_COCKPIT`
+- `GARAGE_MAT_SEATS`
+- `GARAGE_MAT_FLOOR`
+- `GARAGE_MAT_TRIM`
+- `GARAGE_MAT_CEILING`
+- `GARAGE_MAT_AMBIENT`
+
+Préparer des accessoires séparés, chargés uniquement lorsque sélectionnés : galerie de toit, treuil, projecteurs supplémentaires, protections, pare-chocs alternatifs et équipements d'expédition.
+
+Préparer les ancres de caméra du garage permettant d'inspecter l'extérieur, le moteur, les roues, la suspension, l'habitacle, le coffre et le dessous du véhicule.
+
+## 11. Contrat technique impératif
+
+Le GLB final doit utiliser :
+
+- Mètres réels.
+- Haut : +Y.
+- Avant : +Z.
+- Gauche et conducteur : +X.
+- Droite : −X.
+- Quaternions XYZW.
+- Angles en radians.
+
+Ne jamais intégrer directement le facteur `ACTOR_SCALE=0.70` dans les géométries ou métadonnées. Le moteur l'applique lui-même.
+
+Conserver les transformations de repos des objets, des axes locaux corrects, des échelles positives et des pivots précis.
+
+Prévoir des collisions simplifiées `COL_*`, des ancres `ANCHOR_*`, `INTERACT_*`, `IK_*` et `NAV_*`. Les collisions techniques ne doivent jamais être visibles.
+
+Créer trois niveaux de détail en conservant les identifiants et pivots essentiels.
+
+Objectifs indicatifs : 80 000 à 120 000 triangles maximum pour le LOD0, environ 30 000 à 45 000 pour le LOD1 et moins de 12 000 pour le LOD2. Réduire également le nombre de matériaux et de primitives de rendu, sans fusionner les pièces devant rester animables.
+
+Privilégier les matériaux partagés, les atlas et les détails de surface optimisés plutôt que la multiplication excessive des petits meshes.
+
+## 12. Livrables
+
+Nom technique proposé : `wrangler_rubicon`.
+
+Fournir :
+
+- `Wrangler_Rubicon.blend`
+- `Wrangler_Rubicon.glb`
+- `Wrangler_Rubicon_LOD1.glb`
+- `Wrangler_Rubicon_LOD2.glb`
+- `rig.json`
+- `runtime-rig.json`
+- `powertrain.json`
+- `customization.json`
+- `preload.json`
+- `validation.json`
+- `objects.csv`
+- `materials.csv`
+- `controls.csv`
+- `integration.md`
+- `demo-adapter.js`
+- Dossier `variants/`
+
+Les contrats JSON doivent être générés à partir des objets effectivement exportés et non d'une liste théorique.
+
+Fournir des rendus de contrôle du GLB réimporté : extérieur, intérieur, dessous, moteur, portières ouvertes, accès arrière, toit retiré et suspensions articulées.
+
+Tester les pivots, dimensions, UV, matériaux, animations, collisions, hiérarchies et niveaux de détail.
+
+Le modèle final doit être intact, roues droites, portières fermées et composants dans leur pose de repos.
+
+Ne remplacer aucun véhicule existant, ne modifier aucun launcher et ne publier aucune mise à jour du jeu dans le cadre de cette livraison Blender.
+
+Traiter l'intégralité de ce cahier des charges et documenter explicitement les éventuelles fonctionnalités non réalisées.

@@ -1,0 +1,7 @@
+{
+  "passed": true,
+  "samples": 828,
+  "problems": [],
+  "total": 0,
+  "scope": "Sampled carcass vertices versus body/liners at maximum visual compression and cross axle roll. Not a complete continuous swept-volume collision proof."
+}

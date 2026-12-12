@@ -1,0 +1,494 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "references_exist",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "four_seats_two_doors",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "no_exported_lamps_cameras",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "positive_scale",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "driver_positive_x",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "wheelbase_m",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "screen_uv_SCREEN_INSTRUMENTS",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "screen_normal_SCREEN_INSTRUMENTS",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "screen_uv_SCREEN_INFOTAINMENT",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "screen_normal_SCREEN_INFOTAINMENT",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "length_envelope",
+      "passed": true,
+      "detail": {
+        "min": [
+          -1.0774999856948853,
+          -0.0002835679624695331,
+          -2.2607998847961426
+        ],
+        "max": [
+          1.0774999856948853,
+          1.925050139427185,
+          2.000392198562622
+        ]
+      }
+    },
+    {
+      "name": "tire_ground",
+      "passed": true,
+      "detail": -0.0002835679624695331
+    },
+    {
+      "name": "body_height",
+      "passed": true,
+      "detail": 1.925050139427185
+    },
+    {
+      "name": "pose_return_hood_open",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_hood_latch_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_hood_latch_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_wiper_front",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_wiper_front",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_door_FL",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_window_FL",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_handle_outer_FL",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_handle_inner_FL",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_mirror_fold_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_door_FR",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_window_FR",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_handle_outer_FR",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_handle_inner_FR",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_mirror_fold_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_roof_rear_remove",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_rear_glass_open",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_wiper_rear",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_roof_front_L_remove",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_roof_latch_L0.26",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_roof_latch_L-0.53",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_roof_front_R_remove",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_roof_latch_R0.26",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_roof_latch_R-0.53",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_tailgate_open",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_tailgate_handle",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_cargo_storage_open",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_fuel_flap_open",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_front_axle_travel",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_front_axle_roll",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_steer_FRONT_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_wheel_roll_FRONT_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_steer_FRONT_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_wheel_roll_FRONT_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_rear_axle_travel",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_rear_axle_roll",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_steer_REAR_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_wheel_roll_REAR_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_steer_REAR_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_wheel_roll_REAR_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_sway_disconnect",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_vent_0",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_vent_1",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_vent_2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_vent_3",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_instrument_rpm",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_instrument_speed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_climate_knob_0",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_climate_knob_1",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_climate_knob_2",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_window_FL",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_window_FR",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_door_lock",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_window_lock",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_glovebox_open",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_steering_wheel",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_indicator",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_wiper_speed",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_console_armrest_open",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_gear_selector",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_transfer_mode",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_parking_brake",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_pedal_accelerator",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_pedal_brake",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_seat_slide_DRIVER",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_seat_tip_DRIVER",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_backrest_DRIVER",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_headrest_DRIVER",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_seat_slide_FRONT_PASSENGER",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_seat_tip_FRONT_PASSENGER",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_backrest_FRONT_PASSENGER",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_headrest_FRONT_PASSENGER",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_seat_fold_REAR_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_backrest_REAR_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_headrest_REAR_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_seat_fold_REAR_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_backrest_REAR_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_headrest_REAR_R",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_sunvisor_L",
+      "passed": true,
+      "detail": null
+    },
+    {
+      "name": "pose_return_sunvisor_R",
+      "passed": true,
+      "detail": null
+    }
+  ],
+  "bounds": {
+    "min": [
+      -1.0774999856948853,
+      -0.0002835679624695331,
+      -2.2607998847961426
+    ],
+    "max": [
+      1.0774999856948853,
+      1.925050139427185,
+      2.000392198562622
+    ]
+  },
+  "scope": "Actual GLB reimport and source motions in Blender; not gameplay or network validation"
+}

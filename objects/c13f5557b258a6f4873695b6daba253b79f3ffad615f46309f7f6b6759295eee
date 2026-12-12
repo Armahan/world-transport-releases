@@ -1,0 +1,218 @@
+{
+  "README.md": {
+    "bytes": 3110,
+    "sha256": "3e90e60fd07dce37871330b69a5432cbce4b4260cc6903d5b17854e0abf2b48c"
+  },
+  "Wrangler_Rubicon.glb": {
+    "bytes": 6901484,
+    "sha256": "bcfaa41041f753f802804aa3ff5b279e2aa42011ea7cd5f648110a7c5d42abd5"
+  },
+  "Wrangler_Rubicon_LOD1.glb": {
+    "bytes": 3060416,
+    "sha256": "6833f6f1a88eac4ef6cdb60e4eda11afe37e0e00e5854f735af5792c003ce2a0"
+  },
+  "Wrangler_Rubicon_LOD2.glb": {
+    "bytes": 1283780,
+    "sha256": "734c2b03767ab1fcf5e64ca931738447d9aa44953bf2d79252230d1f90c09747"
+  },
+  "controls.csv": {
+    "bytes": 8986,
+    "sha256": "003b354ae0518982e2ea089d17f185efd892a9fedc8717dadfc58b8b0ec84de9"
+  },
+  "customization.json": {
+    "bytes": 10684,
+    "sha256": "8b161bda48297d888b8bf942b83a78820fdda4b57178505864457566e436c16d"
+  },
+  "demo-adapter.js": {
+    "bytes": 5110,
+    "sha256": "736a754ccda1c9556f9ed16156546cc65525e4338ed6ff671f17f4ebc83ac78d"
+  },
+  "integration.md": {
+    "bytes": 11155,
+    "sha256": "e61aa9dcb1828c037e3eb2e69fe0d060ff66d0b5a026021c4ec7093c7661d77d"
+  },
+  "materials.csv": {
+    "bytes": 9275,
+    "sha256": "bb7ea649225fcb1795127c6638089999f4d167ba1d2d6c24ec7b5428c038a47a"
+  },
+  "objects.csv": {
+    "bytes": 119277,
+    "sha256": "6a4e2ead5fe98ffb5a62e0cca6a48521fae691678996afe4849ab6f6692ee9db"
+  },
+  "powertrain.json": {
+    "bytes": 4645,
+    "sha256": "444a9bdffbd221390bbfa80b20b58dc4e44fb4956389ed5510ac031d2175fa60"
+  },
+  "preload.json": {
+    "bytes": 809,
+    "sha256": "0ef43383ed00a889f89c4f1ef7a09df6b3f74623f883b8ef565402dc784e383e"
+  },
+  "previews/01_Exterior.png": {
+    "bytes": 1228827,
+    "sha256": "35ecadf73869004b8392e170632a94fcaa3327c704fb8f9463c8ce6eb9b85369"
+  },
+  "previews/02_Rear_Quarter.png": {
+    "bytes": 1232704,
+    "sha256": "2df647c36139030678b31f3182e849ed59cb11cfe185bbbd9afe0b0d2becf702"
+  },
+  "previews/03_Profile.png": {
+    "bytes": 1235463,
+    "sha256": "d3616c6b6a920d5ee321a6f13986ccb126d16f3c7fc6682e60bf9b4830755fe9"
+  },
+  "previews/04_Top.png": {
+    "bytes": 1238717,
+    "sha256": "f8a90276cdf8f13856b7cc9042931aa27dadc7993d12576b8a69ecf9da5172aa"
+  },
+  "previews/05_Cockpit.png": {
+    "bytes": 1275443,
+    "sha256": "5dbf1f36ecd2b47e6947d46fc884bb4053858ef4fbfac194c24fd158620fbf04"
+  },
+  "previews/06_Passenger_Dash.png": {
+    "bytes": 1314333,
+    "sha256": "efefa6ff065fe74ec6e17c2766dd0c17ad968a423e7df3727504ab9c4d9145ba"
+  },
+  "previews/07_Rear_Seats.png": {
+    "bytes": 1200057,
+    "sha256": "964cad6621cb4ef117a2802fc11e8a9add8e22f7b345b2748fe6e28ecf003fc8"
+  },
+  "previews/08_Engine.png": {
+    "bytes": 1402379,
+    "sha256": "dca47dad523173f5555d4bba3e1fb7779aa280058c8b524dd1bbd28cace4145e"
+  },
+  "previews/09_Cargo.png": {
+    "bytes": 1394461,
+    "sha256": "a1cf6afc77ca9071ee044087d5e1cd0debd4db10eedaee94f790c96cd55def25"
+  },
+  "previews/10_Underbody.png": {
+    "bytes": 1379478,
+    "sha256": "f16d2a57fc990419d6bad48ec5c5a39b4cba29d588ae3b46a4affd931dc3e147"
+  },
+  "previews/11_Doors_Open.png": {
+    "bytes": 1189006,
+    "sha256": "be2c2cc0699b95669d6f38de1110e28328de3a828549c2672c396507459dd54f"
+  },
+  "previews/12_Rear_Access.png": {
+    "bytes": 1370018,
+    "sha256": "0f8a9707fb4387b30c8e01b09a268ffbc5c5e08edb3702c286c8b3d2b3777694"
+  },
+  "previews/13_Roof_Removed.png": {
+    "bytes": 1332854,
+    "sha256": "34267caa454a42ee5d8c16aaacec2f9d59c7f8fbf127e768c8a159d9f054bd04"
+  },
+  "previews/14_Axle_Articulation.png": {
+    "bytes": 1282541,
+    "sha256": "ff6d4b1282e67e8aedc7189d793b1417eb7ced4b1a67b1f5c4e9bea857ffd4a6"
+  },
+  "previews/15_UV_Screens.png": {
+    "bytes": 1260226,
+    "sha256": "f38b2929af378c106e759ee29180d8438f5435de4da58fa0d4f56fb9f0c89e14"
+  },
+  "rig.json": {
+    "bytes": 800049,
+    "sha256": "cd3d037c8361481c6b3fea7fe8de2cd370a339006bce7a5f044e3a02a82a834f"
+  },
+  "runtime-rig.json": {
+    "bytes": 220493,
+    "sha256": "bb725463187491d799655e1d4b8542bbf5270a7144f5e70004101d0beff9b73f"
+  },
+  "sources/Pose_Wrangler.py": {
+    "bytes": 1697,
+    "sha256": "9bcd71707a25df65314b995a85c72b100b83156f15a1ab3fd65058ca90d97c58"
+  },
+  "sources/Wrangler_Authoring.json": {
+    "bytes": 92654,
+    "sha256": "88b902e1dc0823e132739dd4ee3bb1f1beb18011de7422e8d448760ffbb892c6"
+  },
+  "sources/Wrangler_Rubicon.blend": {
+    "bytes": 1033978,
+    "sha256": "fad25aaad4b2e04fecb5e4841ecef65c11433c2efbc7ac5a54a34303b7cc1ef9"
+  },
+  "sources/blender_validation.json": {
+    "bytes": 9846,
+    "sha256": "4e90060462313c22ae917cad8fe7a456af1752e108d12f6ee874d6c7b824c3b4"
+  },
+  "sources/cahier-des-charges.txt": {
+    "bytes": 11181,
+    "sha256": "ba7361e3115c377444f1589ef36c6ef851b2bc3668f0f3452571104f3a8a20ba"
+  },
+  "sources/clearance_validation.json": {
+    "bytes": 235,
+    "sha256": "732d0e8be63ebd369924538a8e672123bbb2c08af2f6a4f858d001a3e2ac85bf"
+  },
+  "sources/project-study.json": {
+    "bytes": 2022,
+    "sha256": "e7c2caf705bf1c9c02c4eed1dcf6c58a17fe5eb5645eb800c4393ad87e8fa9cd"
+  },
+  "sources/three_validation.json": {
+    "bytes": 15110,
+    "sha256": "23e1f2492aa4251ce14ea5a51baca9c8a843d08eb102c46e5b3e799ce2a5c8ee"
+  },
+  "validation.json": {
+    "bytes": 36800,
+    "sha256": "7245c35a2446bd057935793df8a491db31b59145f648a063c4fcf265438b5e23"
+  },
+  "variants/additional_projectors.glb": {
+    "bytes": 42140,
+    "sha256": "cbdc2912cb758d7ff2bc3a0e3fa84b453e00988537dd533bd55e629168d0dac1"
+  },
+  "variants/expedition_storage.glb": {
+    "bytes": 34024,
+    "sha256": "8ad4d601352262545a4ac9772b26eee8a3f3c6f9fc5a816fe9f909b658ee006b"
+  },
+  "variants/reinforced_skids.glb": {
+    "bytes": 16704,
+    "sha256": "1c6b5b786a80f8d55cda91c1b4c61bb04fb1c5b491589b31049cf28d044bb521"
+  },
+  "variants/rim_beadlock.glb": {
+    "bytes": 55200,
+    "sha256": "9beed582dfb968f2b0432e3aeede9e72a726ad0997bcc5c4a1331f8efe462843"
+  },
+  "variants/rim_forged.glb": {
+    "bytes": 37240,
+    "sha256": "6dc8443e5d769df6ac2fbdd0d1d1d2ef92cb7ec4233b17270251f64164ec2411"
+  },
+  "variants/rim_multispoke.glb": {
+    "bytes": 38984,
+    "sha256": "f98a3aee12ab86ff940d40768ac9a7e582bc55fea47c4cbaa5df1d4519934b99"
+  },
+  "variants/rim_oem_split.glb": {
+    "bytes": 37288,
+    "sha256": "00d89fe124174bdcef307ddf63ea17e7ba93573deff9fd0dba09a63f89bfc08b"
+  },
+  "variants/rim_steel_trail.glb": {
+    "bytes": 35640,
+    "sha256": "5e1b6f4e8ed20ef485c8016505dbb0907adda669eb9ec25cb653e24e7657e436"
+  },
+  "variants/roof_rack.glb": {
+    "bytes": 40292,
+    "sha256": "477ca0c8e4065cd4fc16a477c16322fc2726f3fc6671bcfe15e4ca88fc8af841"
+  },
+  "variants/steel_bumper.glb": {
+    "bytes": 14540,
+    "sha256": "ee110f17bc54b6ef06bbae594aa129ef3c9b5c2c98bff5b7bf062e2f8a504d1e"
+  },
+  "variants/tire_allterrain.glb": {
+    "bytes": 676820,
+    "sha256": "4a9b72277c10a71d5ea5be94c72ccf37cdd6acab0ff56fc7f8541fe7eea3bba2"
+  },
+  "variants/tire_mud.glb": {
+    "bytes": 476612,
+    "sha256": "16489212aee174e7072886ee4b813ca40db3d49a6fe5cb38cdd1a92c5b5fe451"
+  },
+  "variants/tire_road.glb": {
+    "bytes": 916968,
+    "sha256": "3aeb6a2894c0f41e4c4c525db7bc0c42c6c565e2ad48cdf7f85e780cecbb3fd9"
+  },
+  "variants/tire_rock.glb": {
+    "bytes": 730156,
+    "sha256": "3ea1a4ad2d0bbbc555684222d30a7942f2fd7168cfba7a94ca3125f05e79bbb1"
+  },
+  "variants/tire_snow.glb": {
+    "bytes": 1130476,
+    "sha256": "9c0820d73074dac53c4a75a297b16299edd6a13670094116be9f1c7ace2c9a3c"
+  },
+  "variants/winch.glb": {
+    "bytes": 34196,
+    "sha256": "286dd9145d4bc124f5d0d9b4ee0c0e4aea197ead5032834d4c8e5b5af68a5f03"
+  }
+}

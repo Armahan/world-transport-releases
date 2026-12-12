@@ -1,0 +1,379 @@
+{
+  "on_demand": true,
+  "variants": [
+    {
+      "id": "oem_split",
+      "category": "rim",
+      "root": "VARIANT_RIM_oem_split",
+      "file": "variants/rim_oem_split.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null,
+      "bytes": 37288,
+      "sha256": "00d89fe124174bdcef307ddf63ea17e7ba93573deff9fd0dba09a63f89bfc08b",
+      "triangles": 776,
+      "nodes": 3,
+      "draw_primitives": 2,
+      "materials": 2,
+      "exported_nodes": [
+        "VARIANT_RIM_oem_split",
+        "VAR_rim_oem_split",
+        "VAR_rim_oem_split_CAP"
+      ]
+    },
+    {
+      "id": "steel_trail",
+      "category": "rim",
+      "root": "VARIANT_RIM_steel_trail",
+      "file": "variants/rim_steel_trail.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null,
+      "bytes": 35640,
+      "sha256": "5e1b6f4e8ed20ef485c8016505dbb0907adda669eb9ec25cb653e24e7657e436",
+      "triangles": 752,
+      "nodes": 3,
+      "draw_primitives": 2,
+      "materials": 2,
+      "exported_nodes": [
+        "VARIANT_RIM_steel_trail",
+        "VAR_rim_steel_trail",
+        "VAR_rim_steel_trail_CAP"
+      ]
+    },
+    {
+      "id": "beadlock",
+      "category": "rim",
+      "root": "VARIANT_RIM_beadlock",
+      "file": "variants/rim_beadlock.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null,
+      "bytes": 55200,
+      "sha256": "9beed582dfb968f2b0432e3aeede9e72a726ad0997bcc5c4a1331f8efe462843",
+      "triangles": 1088,
+      "nodes": 3,
+      "draw_primitives": 2,
+      "materials": 2,
+      "exported_nodes": [
+        "VARIANT_RIM_beadlock",
+        "VAR_rim_beadlock",
+        "VAR_rim_beadlock_CAP"
+      ]
+    },
+    {
+      "id": "multispoke",
+      "category": "rim",
+      "root": "VARIANT_RIM_multispoke",
+      "file": "variants/rim_multispoke.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null,
+      "bytes": 38984,
+      "sha256": "f98a3aee12ab86ff940d40768ac9a7e582bc55fea47c4cbaa5df1d4519934b99",
+      "triangles": 800,
+      "nodes": 3,
+      "draw_primitives": 2,
+      "materials": 2,
+      "exported_nodes": [
+        "VARIANT_RIM_multispoke",
+        "VAR_rim_multispoke",
+        "VAR_rim_multispoke_CAP"
+      ]
+    },
+    {
+      "id": "forged",
+      "category": "rim",
+      "root": "VARIANT_RIM_forged",
+      "file": "variants/rim_forged.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null,
+      "bytes": 37240,
+      "sha256": "6dc8443e5d769df6ac2fbdd0d1d1d2ef92cb7ec4233b17270251f64164ec2411",
+      "triangles": 776,
+      "nodes": 3,
+      "draw_primitives": 2,
+      "materials": 2,
+      "exported_nodes": [
+        "VARIANT_RIM_forged",
+        "VAR_rim_forged",
+        "VAR_rim_forged_CAP"
+      ]
+    },
+    {
+      "id": "road",
+      "category": "tire",
+      "root": "VARIANT_TIRE_road",
+      "file": "variants/tire_road.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154,
+      "bytes": 916968,
+      "sha256": "3aeb6a2894c0f41e4c4c525db7bc0c42c6c565e2ad48cdf7f85e780cecbb3fd9",
+      "triangles": 12848,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1,
+      "exported_nodes": [
+        "VARIANT_TIRE_road",
+        "VAR_tire_road"
+      ]
+    },
+    {
+      "id": "allterrain",
+      "category": "tire",
+      "root": "VARIANT_TIRE_allterrain",
+      "file": "variants/tire_allterrain.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154,
+      "bytes": 676820,
+      "sha256": "4a9b72277c10a71d5ea5be94c72ccf37cdd6acab0ff56fc7f8541fe7eea3bba2",
+      "triangles": 9680,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1,
+      "exported_nodes": [
+        "VARIANT_TIRE_allterrain",
+        "VAR_tire_allterrain"
+      ]
+    },
+    {
+      "id": "mud",
+      "category": "tire",
+      "root": "VARIANT_TIRE_mud",
+      "file": "variants/tire_mud.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154,
+      "bytes": 476612,
+      "sha256": "16489212aee174e7072886ee4b813ca40db3d49a6fe5cb38cdd1a92c5b5fe451",
+      "triangles": 7040,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1,
+      "exported_nodes": [
+        "VARIANT_TIRE_mud",
+        "VAR_tire_mud"
+      ]
+    },
+    {
+      "id": "rock",
+      "category": "tire",
+      "root": "VARIANT_TIRE_rock",
+      "file": "variants/tire_rock.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154,
+      "bytes": 730156,
+      "sha256": "3ea1a4ad2d0bbbc555684222d30a7942f2fd7168cfba7a94ca3125f05e79bbb1",
+      "triangles": 10384,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1,
+      "exported_nodes": [
+        "VARIANT_TIRE_rock",
+        "VAR_tire_rock"
+      ]
+    },
+    {
+      "id": "snow",
+      "category": "tire",
+      "root": "VARIANT_TIRE_snow",
+      "file": "variants/tire_snow.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154,
+      "bytes": 1130476,
+      "sha256": "9c0820d73074dac53c4a75a297b16299edd6a13670094116be9f1c7ace2c9a3c",
+      "triangles": 15664,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1,
+      "exported_nodes": [
+        "VARIANT_TIRE_snow",
+        "VAR_tire_snow"
+      ]
+    },
+    {
+      "id": "roof_rack",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_roof_rack",
+      "file": "variants/roof_rack.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": "closed_hardtop",
+      "bytes": 40292,
+      "sha256": "477ca0c8e4065cd4fc16a477c16322fc2726f3fc6671bcfe15e4ca88fc8af841",
+      "triangles": 572,
+      "nodes": 3,
+      "draw_primitives": 2,
+      "materials": 2,
+      "exported_nodes": [
+        "RACK_CROSS_-0.55",
+        "RACK_FOOT_-1-1.65",
+        "VARIANT_ACCESSORY_roof_rack"
+      ]
+    },
+    {
+      "id": "winch",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_winch",
+      "file": "variants/winch.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": null,
+      "bytes": 34196,
+      "sha256": "286dd9145d4bc124f5d0d9b4ee0c0e4aea197ead5032834d4c8e5b5af68a5f03",
+      "triangles": 496,
+      "nodes": 4,
+      "draw_primitives": 3,
+      "materials": 3,
+      "exported_nodes": [
+        "VARIANT_ACCESSORY_winch",
+        "WINCH_BASE",
+        "WINCH_CHEEK_-1",
+        "WINCH_FAIRLEAD"
+      ]
+    },
+    {
+      "id": "additional_projectors",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_additional_projectors",
+      "file": "variants/additional_projectors.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": null,
+      "bytes": 42140,
+      "sha256": "cbdc2912cb758d7ff2bc3a0e3fa84b453e00988537dd533bd55e629168d0dac1",
+      "triangles": 584,
+      "nodes": 7,
+      "draw_primitives": 4,
+      "materials": 4,
+      "exported_nodes": [
+        "ANCHOR_OPTIONAL_POD_-1",
+        "ANCHOR_OPTIONAL_POD_1",
+        "OPTIONAL_POD_CASE_-1",
+        "OPTIONAL_POD_EMITTER_-1",
+        "OPTIONAL_POD_EMITTER_1",
+        "OPTIONAL_POD_OPTIC_-1",
+        "VARIANT_ACCESSORY_additional_projectors"
+      ],
+      "lights": [
+        {
+          "node": "OPTIONAL_POD_EMITTER_-1",
+          "material": "EMISSIVE_OPTIONAL_POD_-1",
+          "anchor": "ANCHOR_OPTIONAL_POD_-1",
+          "direction_vehicle": [
+            0,
+            0,
+            1
+          ],
+          "default_intensity": 0
+        },
+        {
+          "node": "OPTIONAL_POD_EMITTER_1",
+          "material": "EMISSIVE_OPTIONAL_POD_1",
+          "anchor": "ANCHOR_OPTIONAL_POD_1",
+          "direction_vehicle": [
+            0,
+            0,
+            1
+          ],
+          "default_intensity": 0
+        }
+      ]
+    },
+    {
+      "id": "reinforced_skids",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_reinforced_skids",
+      "file": "variants/reinforced_skids.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": null,
+      "bytes": 16704,
+      "sha256": "1c6b5b786a80f8d55cda91c1b4c61bb04fb1c5b491589b31049cf28d044bb521",
+      "triangles": 216,
+      "nodes": 2,
+      "draw_primitives": 1,
+      "materials": 1,
+      "exported_nodes": [
+        "UPGRADE_ENGINE_SKID",
+        "VARIANT_ACCESSORY_reinforced_skids"
+      ]
+    },
+    {
+      "id": "steel_bumper",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_steel_bumper",
+      "file": "variants/steel_bumper.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": "BUMPER_FRONT",
+      "requires": null,
+      "bytes": 14540,
+      "sha256": "ee110f17bc54b6ef06bbae594aa129ef3c9b5c2c98bff5b7bf062e2f8a504d1e",
+      "triangles": 196,
+      "nodes": 3,
+      "draw_primitives": 2,
+      "materials": 2,
+      "exported_nodes": [
+        "STEEL_STUBBY_BUMPER",
+        "STUBBY_TOW_-1",
+        "VARIANT_ACCESSORY_steel_bumper"
+      ]
+    },
+    {
+      "id": "expedition_storage",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_expedition_storage",
+      "file": "variants/expedition_storage.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": "rear_cargo_clear",
+      "bytes": 34024,
+      "sha256": "8ad4d601352262545a4ac9772b26eee8a3f3c6f9fc5a816fe9f909b658ee006b",
+      "triangles": 432,
+      "nodes": 4,
+      "draw_primitives": 3,
+      "materials": 3,
+      "exported_nodes": [
+        "EXPEDITION_CARGO_BOX",
+        "EXPEDITION_HANDLE_-1",
+        "EXPEDITION_LID",
+        "VARIANT_ACCESSORY_expedition_storage"
+      ]
+    }
+  ],
+  "material_slots": [
+    "PAINT_SECONDARY",
+    "PAINT_PRIMARY",
+    "GARAGE_MAT_SEATS",
+    "GARAGE_MAT_COCKPIT",
+    "GARAGE_MAT_CEILING",
+    "GARAGE_MAT_FLOOR",
+    "GARAGE_MAT_AMBIENT",
+    "GARAGE_MAT_TRIM"
+  ],
+  "wheel_replacement": {
+    "replace_rim": true,
+    "replace_tire_and_tread": true,
+    "spare_optional": true,
+    "driver_side_axis": "+X",
+    "opposite_side_rotation_y_rad": 3.141592653589793,
+    "spare_rotation_y_rad": 1.5707963267948966
+  },
+  "mounting_policy": {
+    "roof_rack": "requires hardtop; world space vehicle metres",
+    "steel_bumper": "replace BUMPER_FRONT, not stack both",
+    "expedition_storage": "requires cargo clearance"
+  },
+  "tire_physics_are_estimates": true
+}

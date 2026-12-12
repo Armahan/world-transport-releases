@@ -1,0 +1,4243 @@
+{
+  "asset": "wrangler_rubicon",
+  "source_snapshot": {
+    "repository": "Armahan/Meridian",
+    "branch": "release/content",
+    "head": "a02bec725e1128ceccdb1b90d6ef6043fb9f7c34"
+  },
+  "animatable": [
+    {
+      "name": "HOOD",
+      "function": "hood_open",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -1.23,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HOOD_LATCH_L",
+      "function": "hood_latch_L",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 0.65,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HOOD_LATCH_R",
+      "function": "hood_latch_R",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": -0.65,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WIPER_FRONT_L",
+      "function": "wiper_front",
+      "rotation_axis_local": [
+        0,
+        0.86,
+        -0.51
+      ],
+      "max_angle_rad": 1.1,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WIPER_FRONT_R",
+      "function": "wiper_front",
+      "rotation_axis_local": [
+        0,
+        0.86,
+        -0.51
+      ],
+      "max_angle_rad": -1.1,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "DOOR_FRONT_L",
+      "function": "door_FL",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WINDOW_FRONT_L",
+      "function": "window_FL",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        -0.565,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "HANDLE_OUTER_FL",
+      "function": "handle_outer_FL",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 0.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HANDLE_INNER_FL",
+      "function": "handle_inner_FL",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.35,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MIRROR_L",
+      "function": "mirror_fold_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "DOOR_FRONT_R",
+      "function": "door_FR",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WINDOW_FRONT_R",
+      "function": "window_FR",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        -0.565,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "HANDLE_OUTER_FR",
+      "function": "handle_outer_FR",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": -0.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HANDLE_INNER_FR",
+      "function": "handle_inner_FR",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -0.35,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MIRROR_R",
+      "function": "mirror_fold_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "ROOF_REAR_MODULE",
+      "function": "roof_rear_remove",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.85,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "removal"
+    },
+    {
+      "name": "REAR_LIFTGLASS",
+      "function": "rear_glass_open",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WIPER_REAR",
+      "function": "wiper_rear",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 1.3,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "ROOF_FRONT_L",
+      "function": "roof_front_L_remove",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0.2,
+        0.65,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "removal"
+    },
+    {
+      "name": "ROOF_LATCH_L0.26",
+      "function": "roof_latch_L0.26",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.5707963267948966,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "ROOF_LATCH_L-0.53",
+      "function": "roof_latch_L-0.53",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.5707963267948966,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "ROOF_FRONT_R",
+      "function": "roof_front_R_remove",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        -0.2,
+        0.65,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "removal"
+    },
+    {
+      "name": "ROOF_LATCH_R0.26",
+      "function": "roof_latch_R0.26",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.5707963267948966,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "ROOF_LATCH_R-0.53",
+      "function": "roof_latch_R-0.53",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.5707963267948966,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "TAILGATE",
+      "function": "tailgate_open",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.58,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "TAILGATE_HANDLE",
+      "function": "tailgate_handle",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -0.35,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CARGO_STORAGE_LID",
+      "function": "cargo_storage_open",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1.1,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "FUEL_FLAP",
+      "function": "fuel_flap_open",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.4,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "AXLE_FRONT",
+      "function": "front_axle_travel",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.12,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "AXLE_FRONT",
+      "function": "front_axle_roll",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 0.23,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STEER_FRONT_L",
+      "function": "steer_FRONT_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.55,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_FRONT_L",
+      "function": "wheel_roll_FRONT_L",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "continuous_rotation"
+    },
+    {
+      "name": "STEER_FRONT_R",
+      "function": "steer_FRONT_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.55,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_FRONT_R",
+      "function": "wheel_roll_FRONT_R",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "continuous_rotation"
+    },
+    {
+      "name": "AXLE_REAR",
+      "function": "rear_axle_travel",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.12,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "AXLE_REAR",
+      "function": "rear_axle_roll",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 0.23,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STEER_REAR_L",
+      "function": "steer_REAR_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_REAR_L",
+      "function": "wheel_roll_REAR_L",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "continuous_rotation"
+    },
+    {
+      "name": "STEER_REAR_R",
+      "function": "steer_REAR_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_REAR_R",
+      "function": "wheel_roll_REAR_R",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "continuous_rotation"
+    },
+    {
+      "name": "SWAY_DISCONNECT",
+      "function": "sway_disconnect",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.12,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CTRL_VENT_0",
+      "function": "vent_0",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.7,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CTRL_VENT_1",
+      "function": "vent_1",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.7,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CTRL_VENT_2",
+      "function": "vent_2",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.7,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CTRL_VENT_3",
+      "function": "vent_3",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.7,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "GAUGE_RPM_NEEDLE",
+      "function": "instrument_rpm",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 4.71238898038469,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "GAUGE_SPEED_NEEDLE",
+      "function": "instrument_speed",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 4.71238898038469,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CLIMATE_KNOB_0",
+      "function": "climate_knob_0",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 2.5,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CLIMATE_KNOB_1",
+      "function": "climate_knob_1",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 2.5,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CLIMATE_KNOB_2",
+      "function": "climate_knob_2",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 2.5,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SWITCH_window_FL",
+      "function": "window_FL",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.3,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SWITCH_window_FR",
+      "function": "window_FR",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.3,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SWITCH_door_lock",
+      "function": "door_lock",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.3,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SWITCH_window_lock",
+      "function": "window_lock",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.3,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "GLOVEBOX",
+      "function": "glovebox_open",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -1.05,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STEERING_WHEEL",
+      "function": "steering_wheel",
+      "rotation_axis_local": [
+        0,
+        0.17,
+        -0.985
+      ],
+      "max_angle_rad": 11.309733552923255,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STALK_L",
+      "function": "indicator",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.28,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STALK_R",
+      "function": "wiper_speed",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.28,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "CONSOLE_ARMREST",
+      "function": "console_armrest_open",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -1.1,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "GEAR_SELECTOR",
+      "function": "gear_selector",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.28,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "TRANSFER_SELECTOR",
+      "function": "transfer_mode",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.28,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "PARK_BRAKE",
+      "function": "parking_brake",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.5,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "PEDAL_ACCELERATOR",
+      "function": "pedal_accelerator",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.24,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "PEDAL_BRAKE",
+      "function": "pedal_brake",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.24,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SEAT_DRIVER",
+      "function": "seat_slide_DRIVER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.206
+      ],
+      "limits_normalized": [
+        -0.5,
+        0.5
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_TIP_DRIVER",
+      "function": "seat_tip_DRIVER",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1.05,
+      "translation_parent_m": [
+        0,
+        0,
+        0.14
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "BACKREST_DRIVER",
+      "function": "backrest_DRIVER",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.65,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -0.3,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HEADREST_DRIVER",
+      "function": "headrest_DRIVER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.08,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_FRONT_PASSENGER",
+      "function": "seat_slide_FRONT_PASSENGER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.206
+      ],
+      "limits_normalized": [
+        -0.5,
+        0.5
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_TIP_FRONT_PASSENGER",
+      "function": "seat_tip_FRONT_PASSENGER",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1.05,
+      "translation_parent_m": [
+        0,
+        0,
+        0.14
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "BACKREST_FRONT_PASSENGER",
+      "function": "backrest_FRONT_PASSENGER",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.65,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -0.3,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HEADREST_FRONT_PASSENGER",
+      "function": "headrest_FRONT_PASSENGER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.08,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_TIP_REAR_L",
+      "function": "seat_fold_REAR_L",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "BACKREST_REAR_L",
+      "function": "backrest_REAR_L",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.65,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -0.3,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HEADREST_REAR_L",
+      "function": "headrest_REAR_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.08,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_TIP_REAR_R",
+      "function": "seat_fold_REAR_R",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "BACKREST_REAR_R",
+      "function": "backrest_REAR_R",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.65,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -0.3,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HEADREST_REAR_R",
+      "function": "headrest_REAR_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.08,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SUNVISOR_L",
+      "function": "sunvisor_L",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -1.55,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SUNVISOR_R",
+      "function": "sunvisor_R",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -1.55,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    }
+  ],
+  "controls": [
+    {
+      "id": "CTRL_HOOD_LATCH_L",
+      "node": "HOOD_LATCH_L",
+      "mesh": "HOOD_LATCH_BASE_L",
+      "action": "hood_latch_L",
+      "function": "hood_latch_L",
+      "interaction": "button",
+      "permission": "exterior",
+      "interaction_anchor": "INTERACT_CTRL_HOOD_LATCH_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_HOOD_LATCH_L",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HOOD_LATCH_R",
+      "node": "HOOD_LATCH_R",
+      "mesh": "HOOD_LATCH_BASE_R",
+      "action": "hood_latch_R",
+      "function": "hood_latch_R",
+      "interaction": "button",
+      "permission": "exterior",
+      "interaction_anchor": "INTERACT_CTRL_HOOD_LATCH_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_HOOD_LATCH_R",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HANDLE_OUTER_FL",
+      "node": "HANDLE_OUTER_FL",
+      "mesh": "HANDLE_OUTER_GRIP_FL",
+      "action": "handle_outer_FL",
+      "function": "handle_outer_FL",
+      "interaction": "button",
+      "permission": "exterior",
+      "interaction_anchor": "INTERACT_CTRL_HANDLE_OUTER_FL",
+      "ik_hand_anchor": "IK_HAND_CTRL_HANDLE_OUTER_FL",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HANDLE_INNER_FL",
+      "node": "HANDLE_INNER_FL",
+      "mesh": "HANDLE_INNER_GRIP_FL",
+      "action": "handle_inner_FL",
+      "function": "handle_inner_FL",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_HANDLE_INNER_FL",
+      "ik_hand_anchor": "IK_HAND_CTRL_HANDLE_INNER_FL",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_MIRROR_L",
+      "node": "MIRROR_L",
+      "mesh": "MIRROR_GLASS_L",
+      "action": "mirror_fold_L",
+      "function": "mirror_fold_L",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_MIRROR_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_MIRROR_L",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HANDLE_OUTER_FR",
+      "node": "HANDLE_OUTER_FR",
+      "mesh": "HANDLE_OUTER_GRIP_FR",
+      "action": "handle_outer_FR",
+      "function": "handle_outer_FR",
+      "interaction": "button",
+      "permission": "exterior",
+      "interaction_anchor": "INTERACT_CTRL_HANDLE_OUTER_FR",
+      "ik_hand_anchor": "IK_HAND_CTRL_HANDLE_OUTER_FR",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HANDLE_INNER_FR",
+      "node": "HANDLE_INNER_FR",
+      "mesh": "HANDLE_INNER_GRIP_FR",
+      "action": "handle_inner_FR",
+      "function": "handle_inner_FR",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_HANDLE_INNER_FR",
+      "ik_hand_anchor": "IK_HAND_CTRL_HANDLE_INNER_FR",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_MIRROR_R",
+      "node": "MIRROR_R",
+      "mesh": "MIRROR_GLASS_R",
+      "action": "mirror_fold_R",
+      "function": "mirror_fold_R",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_MIRROR_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_MIRROR_R",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_CABIN_LIGHT_L",
+      "node": "CTRL_CABIN_LIGHT_L",
+      "mesh": "CTRL_CABIN_LIGHT_L",
+      "action": "cabin_light",
+      "function": "cabin_light",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_CABIN_LIGHT_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_CABIN_LIGHT_L",
+      "normal_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_CABIN_LIGHT_R",
+      "node": "CTRL_CABIN_LIGHT_R",
+      "mesh": "CTRL_CABIN_LIGHT_R",
+      "action": "cabin_light",
+      "function": "cabin_light",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_CABIN_LIGHT_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_CABIN_LIGHT_R",
+      "normal_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_ROOF_LATCH_L0.26",
+      "node": "ROOF_LATCH_L0.26",
+      "mesh": "ROOF_LATCH_GRIP_L0.26",
+      "action": "roof_latch_L0.26",
+      "function": "roof_latch_L0.26",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_ROOF_LATCH_L0.26",
+      "ik_hand_anchor": "IK_HAND_CTRL_ROOF_LATCH_L0.26",
+      "normal_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_ROOF_LATCH_L-0.53",
+      "node": "ROOF_LATCH_L-0.53",
+      "mesh": "ROOF_LATCH_GRIP_L-0.53",
+      "action": "roof_latch_L-0.53",
+      "function": "roof_latch_L-0.53",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_ROOF_LATCH_L-0.53",
+      "ik_hand_anchor": "IK_HAND_CTRL_ROOF_LATCH_L-0.53",
+      "normal_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_ROOF_LATCH_R0.26",
+      "node": "ROOF_LATCH_R0.26",
+      "mesh": "ROOF_LATCH_GRIP_R0.26",
+      "action": "roof_latch_R0.26",
+      "function": "roof_latch_R0.26",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_ROOF_LATCH_R0.26",
+      "ik_hand_anchor": "IK_HAND_CTRL_ROOF_LATCH_R0.26",
+      "normal_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_ROOF_LATCH_R-0.53",
+      "node": "ROOF_LATCH_R-0.53",
+      "mesh": "ROOF_LATCH_GRIP_R-0.53",
+      "action": "roof_latch_R-0.53",
+      "function": "roof_latch_R-0.53",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_ROOF_LATCH_R-0.53",
+      "ik_hand_anchor": "IK_HAND_CTRL_ROOF_LATCH_R-0.53",
+      "normal_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_TAILGATE_HANDLE",
+      "node": "TAILGATE_HANDLE",
+      "mesh": "TAILGATE_HANDLE_GRIP",
+      "action": "tailgate_handle",
+      "function": "tailgate_handle",
+      "interaction": "button",
+      "permission": "exterior",
+      "interaction_anchor": "INTERACT_CTRL_TAILGATE_HANDLE",
+      "ik_hand_anchor": "IK_HAND_CTRL_TAILGATE_HANDLE",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_CARGO_LID",
+      "node": "CARGO_STORAGE_LID",
+      "mesh": "CARGO_STORAGE_PANEL",
+      "action": "cargo_storage_open",
+      "function": "cargo_storage_open",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_CARGO_LID",
+      "ik_hand_anchor": "IK_HAND_CTRL_CARGO_LID",
+      "normal_vehicle": [
+        0,
+        1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_FUEL_FLAP",
+      "node": "FUEL_FLAP",
+      "mesh": "FUEL_FLAP_SKIN",
+      "action": "fuel_flap_open",
+      "function": "fuel_flap_open",
+      "interaction": "button",
+      "permission": "exterior",
+      "interaction_anchor": "INTERACT_CTRL_FUEL_FLAP",
+      "ik_hand_anchor": "IK_HAND_CTRL_FUEL_FLAP",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_VENT_0",
+      "node": "CTRL_VENT_0",
+      "mesh": "DASH_VENT_SLAT_0-1",
+      "action": "vent_0",
+      "function": "vent_0",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_VENT_0",
+      "ik_hand_anchor": "IK_HAND_CTRL_VENT_0",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_VENT_1",
+      "node": "CTRL_VENT_1",
+      "mesh": "DASH_VENT_SLAT_1-1",
+      "action": "vent_1",
+      "function": "vent_1",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_VENT_1",
+      "ik_hand_anchor": "IK_HAND_CTRL_VENT_1",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_VENT_2",
+      "node": "CTRL_VENT_2",
+      "mesh": "DASH_VENT_SLAT_2-1",
+      "action": "vent_2",
+      "function": "vent_2",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_VENT_2",
+      "ik_hand_anchor": "IK_HAND_CTRL_VENT_2",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_VENT_3",
+      "node": "CTRL_VENT_3",
+      "mesh": "DASH_VENT_SLAT_3-1",
+      "action": "vent_3",
+      "function": "vent_3",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_VENT_3",
+      "ik_hand_anchor": "IK_HAND_CTRL_VENT_3",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "TOUCH_navigation",
+      "node": "SCREEN_INFOTAINMENT",
+      "mesh": "SCREEN_INFOTAINMENT",
+      "action": "navigation",
+      "function": "navigation",
+      "interaction": "touch",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_SCREEN_INFOTAINMENT",
+      "ik_hand_anchor": "IK_HAND_SCREEN_INFOTAINMENT",
+      "uv_rect": [
+        0.0,
+        0.72,
+        0.25,
+        1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "TOUCH_radio",
+      "node": "SCREEN_INFOTAINMENT",
+      "mesh": "SCREEN_INFOTAINMENT",
+      "action": "radio",
+      "function": "radio",
+      "interaction": "touch",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_SCREEN_INFOTAINMENT",
+      "ik_hand_anchor": "IK_HAND_SCREEN_INFOTAINMENT",
+      "uv_rect": [
+        0.25,
+        0.72,
+        0.5,
+        1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "TOUCH_vehicle_settings",
+      "node": "SCREEN_INFOTAINMENT",
+      "mesh": "SCREEN_INFOTAINMENT",
+      "action": "vehicle_settings",
+      "function": "vehicle_settings",
+      "interaction": "touch",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_SCREEN_INFOTAINMENT",
+      "ik_hand_anchor": "IK_HAND_SCREEN_INFOTAINMENT",
+      "uv_rect": [
+        0.5,
+        0.72,
+        0.75,
+        1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "TOUCH_offroad_display",
+      "node": "SCREEN_INFOTAINMENT",
+      "mesh": "SCREEN_INFOTAINMENT",
+      "action": "offroad_display",
+      "function": "offroad_display",
+      "interaction": "touch",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_SCREEN_INFOTAINMENT",
+      "ik_hand_anchor": "IK_HAND_SCREEN_INFOTAINMENT",
+      "uv_rect": [
+        0.75,
+        0.72,
+        1.0,
+        1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_CLIMATE_0",
+      "node": "CLIMATE_KNOB_0",
+      "mesh": "CLIMATE_KNOB_MESH_0",
+      "action": "climate_knob_0",
+      "function": "climate_knob_0",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_CLIMATE_0",
+      "ik_hand_anchor": "IK_HAND_CTRL_CLIMATE_0",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_CLIMATE_1",
+      "node": "CLIMATE_KNOB_1",
+      "mesh": "CLIMATE_KNOB_MESH_1",
+      "action": "climate_knob_1",
+      "function": "climate_knob_1",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_CLIMATE_1",
+      "ik_hand_anchor": "IK_HAND_CTRL_CLIMATE_1",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_CLIMATE_2",
+      "node": "CLIMATE_KNOB_2",
+      "mesh": "CLIMATE_KNOB_MESH_2",
+      "action": "climate_knob_2",
+      "function": "climate_knob_2",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_CLIMATE_2",
+      "ik_hand_anchor": "IK_HAND_CTRL_CLIMATE_2",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HAZARD",
+      "node": "CTRL_HAZARD",
+      "mesh": "CTRL_HAZARD",
+      "action": "hazard",
+      "function": "hazard",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_HAZARD",
+      "ik_hand_anchor": "IK_HAND_CTRL_HAZARD",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_DEFROST",
+      "node": "CTRL_DEFROST",
+      "mesh": "CTRL_DEFROST",
+      "action": "defrost",
+      "function": "defrost",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_DEFROST",
+      "ik_hand_anchor": "IK_HAND_CTRL_DEFROST",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_AC",
+      "node": "CTRL_AC",
+      "mesh": "CTRL_AC",
+      "action": "ac",
+      "function": "ac",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_AC",
+      "ik_hand_anchor": "IK_HAND_CTRL_AC",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_RECIRCULATION",
+      "node": "CTRL_RECIRCULATION",
+      "mesh": "CTRL_RECIRCULATION",
+      "action": "recirculation",
+      "function": "recirculation",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_RECIRCULATION",
+      "ik_hand_anchor": "IK_HAND_CTRL_RECIRCULATION",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_WINDOW_FL",
+      "node": "SWITCH_window_FL",
+      "mesh": "SWITCH_CAP_window_FL",
+      "action": "window_FL",
+      "function": "window_FL",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_WINDOW_FL",
+      "ik_hand_anchor": "IK_HAND_CTRL_WINDOW_FL",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_WINDOW_FR",
+      "node": "SWITCH_window_FR",
+      "mesh": "SWITCH_CAP_window_FR",
+      "action": "window_FR",
+      "function": "window_FR",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_WINDOW_FR",
+      "ik_hand_anchor": "IK_HAND_CTRL_WINDOW_FR",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_DOOR_LOCK",
+      "node": "SWITCH_door_lock",
+      "mesh": "SWITCH_CAP_door_lock",
+      "action": "door_lock",
+      "function": "door_lock",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_DOOR_LOCK",
+      "ik_hand_anchor": "IK_HAND_CTRL_DOOR_LOCK",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_WINDOW_LOCK",
+      "node": "SWITCH_window_lock",
+      "mesh": "SWITCH_CAP_window_lock",
+      "action": "window_lock",
+      "function": "window_lock",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_WINDOW_LOCK",
+      "ik_hand_anchor": "IK_HAND_CTRL_WINDOW_LOCK",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_REAR_DIFF_LOCK",
+      "node": "CTRL_REAR_DIFF_LOCK",
+      "mesh": "CTRL_REAR_DIFF_LOCK",
+      "action": "rear_diff_lock",
+      "function": "rear_diff_lock",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_REAR_DIFF_LOCK",
+      "ik_hand_anchor": "IK_HAND_CTRL_REAR_DIFF_LOCK",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_FRONT_DIFF_LOCK",
+      "node": "CTRL_FRONT_DIFF_LOCK",
+      "mesh": "CTRL_FRONT_DIFF_LOCK",
+      "action": "front_diff_lock",
+      "function": "front_diff_lock",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_FRONT_DIFF_LOCK",
+      "ik_hand_anchor": "IK_HAND_CTRL_FRONT_DIFF_LOCK",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SWAY_DISCONNECT",
+      "node": "CTRL_SWAY_DISCONNECT",
+      "mesh": "CTRL_SWAY_DISCONNECT",
+      "action": "sway_disconnect",
+      "function": "sway_disconnect",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_SWAY_DISCONNECT",
+      "ik_hand_anchor": "IK_HAND_CTRL_SWAY_DISCONNECT",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_GLOVEBOX",
+      "node": "GLOVEBOX",
+      "mesh": "GLOVEBOX_FRONT",
+      "action": "glovebox_open",
+      "function": "glovebox_open",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_GLOVEBOX",
+      "ik_hand_anchor": "IK_HAND_CTRL_GLOVEBOX",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEER_-1_0",
+      "node": "CTRL_STEER_-1_0",
+      "mesh": "CTRL_STEER_-1_0",
+      "action": "cruise0",
+      "function": "cruise0",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_STEER_-1_0",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEER_-1_0",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEER_-1_1",
+      "node": "CTRL_STEER_-1_1",
+      "mesh": "CTRL_STEER_-1_1",
+      "action": "cruise1",
+      "function": "cruise1",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_STEER_-1_1",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEER_-1_1",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEER_1_0",
+      "node": "CTRL_STEER_1_0",
+      "mesh": "CTRL_STEER_1_0",
+      "action": "instrument_page0",
+      "function": "instrument_page0",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_STEER_1_0",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEER_1_0",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEER_1_1",
+      "node": "CTRL_STEER_1_1",
+      "mesh": "CTRL_STEER_1_1",
+      "action": "instrument_page1",
+      "function": "instrument_page1",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_STEER_1_1",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEER_1_1",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HORN",
+      "node": "STEERING_AIRBAG",
+      "mesh": "STEERING_AIRBAG",
+      "action": "horn",
+      "function": "horn",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_HORN",
+      "ik_hand_anchor": "IK_HAND_CTRL_HORN",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STALK_L",
+      "node": "STALK_L",
+      "mesh": "STALK_MESH_L",
+      "action": "indicator",
+      "function": "indicator",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_STALK_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_STALK_L",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STALK_R",
+      "node": "STALK_R",
+      "mesh": "STALK_MESH_R",
+      "action": "wiper_speed",
+      "function": "wiper_speed",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_STALK_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_STALK_R",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_START",
+      "node": "CTRL_START",
+      "mesh": "CTRL_START",
+      "action": "engine_start",
+      "function": "engine_start",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_START",
+      "ik_hand_anchor": "IK_HAND_CTRL_START",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_LIGHTS",
+      "node": "CTRL_LIGHTS",
+      "mesh": "CTRL_LIGHTS",
+      "action": "lights",
+      "function": "lights",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_LIGHTS",
+      "ik_hand_anchor": "IK_HAND_CTRL_LIGHTS",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_ARMREST",
+      "node": "CONSOLE_ARMREST",
+      "mesh": "ARMREST_PAD",
+      "action": "console_armrest_open",
+      "function": "console_armrest_open",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_ARMREST",
+      "ik_hand_anchor": "IK_HAND_CTRL_ARMREST",
+      "normal_vehicle": [
+        0,
+        1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_GEAR_SELECTOR",
+      "node": "GEAR_SELECTOR",
+      "mesh": "GEAR_SELECTOR_BOOT",
+      "action": "gear_selector",
+      "function": "gear_selector",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_GEAR_SELECTOR",
+      "ik_hand_anchor": "IK_HAND_CTRL_GEAR_SELECTOR",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_TRANSFER_SELECTOR",
+      "node": "TRANSFER_SELECTOR",
+      "mesh": "TRANSFER_SELECTOR_BOOT",
+      "action": "transfer_mode",
+      "function": "transfer_mode",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_TRANSFER_SELECTOR",
+      "ik_hand_anchor": "IK_HAND_CTRL_TRANSFER_SELECTOR",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_PARK_BRAKE",
+      "node": "PARK_BRAKE",
+      "mesh": "PARK_BRAKE_LEVER",
+      "action": "parking_brake",
+      "function": "parking_brake",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_PARK_BRAKE",
+      "ik_hand_anchor": "IK_HAND_CTRL_PARK_BRAKE",
+      "normal_vehicle": [
+        0,
+        1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_PEDAL_ACCELERATOR",
+      "node": "PEDAL_ACCELERATOR",
+      "mesh": "PEDAL_ARM_ACCELERATOR",
+      "action": "pedal_accelerator",
+      "function": "pedal_accelerator",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_PEDAL_ACCELERATOR",
+      "ik_hand_anchor": "IK_HAND_CTRL_PEDAL_ACCELERATOR",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_PEDAL_BRAKE",
+      "node": "PEDAL_BRAKE",
+      "mesh": "PEDAL_ARM_BRAKE",
+      "action": "pedal_brake",
+      "function": "pedal_brake",
+      "interaction": "button",
+      "permission": "driver",
+      "interaction_anchor": "INTERACT_CTRL_PEDAL_BRAKE",
+      "ik_hand_anchor": "IK_HAND_CTRL_PEDAL_BRAKE",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SEAT_TIP_DRIVER",
+      "node": "SEAT_TIP_DRIVER",
+      "mesh": "CTRL_SEAT_TIP_DRIVER_HANDLE",
+      "action": "seat_tip_DRIVER",
+      "function": "seat_tip_DRIVER",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_SEAT_TIP_DRIVER",
+      "ik_hand_anchor": "IK_HAND_CTRL_SEAT_TIP_DRIVER",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SEAT_SLIDE_DRIVER",
+      "node": "SEAT_DRIVER",
+      "mesh": "CTRL_SEAT_SLIDE_DRIVER_HANDLE",
+      "action": "seat_slide_DRIVER",
+      "function": "seat_slide_DRIVER",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_SEAT_SLIDE_DRIVER",
+      "ik_hand_anchor": "IK_HAND_CTRL_SEAT_SLIDE_DRIVER",
+      "normal_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_BACKREST_DRIVER",
+      "node": "BACKREST_DRIVER",
+      "mesh": "CTRL_BACKREST_DRIVER_HANDLE",
+      "action": "backrest_DRIVER",
+      "function": "backrest_DRIVER",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_BACKREST_DRIVER",
+      "ik_hand_anchor": "IK_HAND_CTRL_BACKREST_DRIVER",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SEAT_TIP_FRONT_PASSENGER",
+      "node": "SEAT_TIP_FRONT_PASSENGER",
+      "mesh": "CTRL_SEAT_TIP_FRONT_PASSENGER_HANDLE",
+      "action": "seat_tip_FRONT_PASSENGER",
+      "function": "seat_tip_FRONT_PASSENGER",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_SEAT_TIP_FRONT_PASSENGER",
+      "ik_hand_anchor": "IK_HAND_CTRL_SEAT_TIP_FRONT_PASSENGER",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SEAT_SLIDE_FRONT_PASSENGER",
+      "node": "SEAT_FRONT_PASSENGER",
+      "mesh": "CTRL_SEAT_SLIDE_FRONT_PASSENGER_HANDLE",
+      "action": "seat_slide_FRONT_PASSENGER",
+      "function": "seat_slide_FRONT_PASSENGER",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_SEAT_SLIDE_FRONT_PASSENGER",
+      "ik_hand_anchor": "IK_HAND_CTRL_SEAT_SLIDE_FRONT_PASSENGER",
+      "normal_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_BACKREST_FRONT_PASSENGER",
+      "node": "BACKREST_FRONT_PASSENGER",
+      "mesh": "CTRL_BACKREST_FRONT_PASSENGER_HANDLE",
+      "action": "backrest_FRONT_PASSENGER",
+      "function": "backrest_FRONT_PASSENGER",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_BACKREST_FRONT_PASSENGER",
+      "ik_hand_anchor": "IK_HAND_CTRL_BACKREST_FRONT_PASSENGER",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_BACKREST_REAR_L",
+      "node": "BACKREST_REAR_L",
+      "mesh": "CTRL_BACKREST_REAR_L_HANDLE",
+      "action": "backrest_REAR_L",
+      "function": "backrest_REAR_L",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_BACKREST_REAR_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_BACKREST_REAR_L",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_BACKREST_REAR_R",
+      "node": "BACKREST_REAR_R",
+      "mesh": "CTRL_BACKREST_REAR_R_HANDLE",
+      "action": "backrest_REAR_R",
+      "function": "backrest_REAR_R",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_BACKREST_REAR_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_BACKREST_REAR_R",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SUNVISOR_L",
+      "node": "SUNVISOR_L",
+      "mesh": "SUNVISOR_PAD_L",
+      "action": "sunvisor_L",
+      "function": "sunvisor_L",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_SUNVISOR_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_SUNVISOR_L",
+      "normal_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SUNVISOR_R",
+      "node": "SUNVISOR_R",
+      "mesh": "SUNVISOR_PAD_R",
+      "action": "sunvisor_R",
+      "function": "sunvisor_R",
+      "interaction": "button",
+      "permission": "occupant",
+      "interaction_anchor": "INTERACT_CTRL_SUNVISOR_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_SUNVISOR_R",
+      "normal_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "requires_game_implementation": true
+    }
+  ],
+  "screens": [
+    {
+      "name": "SCREEN_INSTRUMENTS",
+      "material": "SCREEN_INSTRUMENTS_MATERIAL",
+      "width_m": 0.1,
+      "height_m": 0.108,
+      "uv_set": 0,
+      "uv_range": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "front_normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "flipY_canvas": false,
+      "default_state": "black",
+      "texture_dynamic": true,
+      "interaction_anchor": "INTERACT_SCREEN_INSTRUMENTS",
+      "ik_hand_anchor": "IK_HAND_SCREEN_INSTRUMENTS"
+    },
+    {
+      "name": "SCREEN_INFOTAINMENT",
+      "material": "SCREEN_INFOTAINMENT_MATERIAL",
+      "width_m": 0.209,
+      "height_m": 0.13,
+      "uv_set": 0,
+      "uv_range": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "front_normal_vehicle": [
+        0,
+        0.12,
+        -1
+      ],
+      "flipY_canvas": false,
+      "default_state": "black",
+      "texture_dynamic": true,
+      "interaction_anchor": "INTERACT_SCREEN_INFOTAINMENT",
+      "ik_hand_anchor": "IK_HAND_SCREEN_INFOTAINMENT"
+    }
+  ],
+  "lights": [
+    {
+      "name": "LIGHT_FOG_L",
+      "node": "LIGHT_FOG_L",
+      "material": "EMISSIVE_LIGHT_FOG_L",
+      "function": "fog_L",
+      "anchor": "ANCHOR_LIGHT_FOG_L",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        0.9,
+        0.95,
+        1
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_FOG_R",
+      "node": "LIGHT_FOG_R",
+      "material": "EMISSIVE_LIGHT_FOG_R",
+      "function": "fog_R",
+      "anchor": "ANCHOR_LIGHT_FOG_R",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        0.9,
+        0.95,
+        1
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_LOW_L",
+      "node": "LIGHT_LOW_L",
+      "material": "EMISSIVE_LIGHT_LOW_L",
+      "function": "low_L",
+      "anchor": "ANCHOR_LIGHT_LOW_L",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.96,
+        0.87
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_HIGH_L",
+      "node": "LIGHT_HIGH_L",
+      "material": "EMISSIVE_LIGHT_HIGH_L",
+      "function": "high_L",
+      "anchor": "ANCHOR_LIGHT_HIGH_L",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.97,
+        0.91
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_POSITION_L",
+      "node": "LIGHT_POSITION_L",
+      "material": "EMISSIVE_LIGHT_POSITION_L",
+      "function": "position_L",
+      "anchor": "ANCHOR_LIGHT_POSITION_L",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        0.85,
+        0.94,
+        1
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_DAY_L",
+      "node": "LIGHT_DAY_L",
+      "material": "EMISSIVE_LIGHT_DAY_L",
+      "function": "day_L",
+      "anchor": "ANCHOR_LIGHT_DAY_L",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        0.9,
+        0.96,
+        1
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_TURN_FRONT_L",
+      "node": "LIGHT_TURN_FRONT_L",
+      "material": "EMISSIVE_LIGHT_TURN_FRONT_L",
+      "function": "indicator_L",
+      "anchor": "ANCHOR_LIGHT_TURN_FRONT_L",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.18,
+        0.004
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_LOW_R",
+      "node": "LIGHT_LOW_R",
+      "material": "EMISSIVE_LIGHT_LOW_R",
+      "function": "low_R",
+      "anchor": "ANCHOR_LIGHT_LOW_R",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.96,
+        0.87
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_HIGH_R",
+      "node": "LIGHT_HIGH_R",
+      "material": "EMISSIVE_LIGHT_HIGH_R",
+      "function": "high_R",
+      "anchor": "ANCHOR_LIGHT_HIGH_R",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.97,
+        0.91
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_POSITION_R",
+      "node": "LIGHT_POSITION_R",
+      "material": "EMISSIVE_LIGHT_POSITION_R",
+      "function": "position_R",
+      "anchor": "ANCHOR_LIGHT_POSITION_R",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        0.85,
+        0.94,
+        1
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_DAY_R",
+      "node": "LIGHT_DAY_R",
+      "material": "EMISSIVE_LIGHT_DAY_R",
+      "function": "day_R",
+      "anchor": "ANCHOR_LIGHT_DAY_R",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        0.9,
+        0.96,
+        1
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_TURN_FRONT_R",
+      "node": "LIGHT_TURN_FRONT_R",
+      "material": "EMISSIVE_LIGHT_TURN_FRONT_R",
+      "function": "indicator_R",
+      "anchor": "ANCHOR_LIGHT_TURN_FRONT_R",
+      "direction_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.18,
+        0.004
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_CABIN_L",
+      "node": "LIGHT_CABIN_L",
+      "material": "EMISSIVE_LIGHT_CABIN_L",
+      "function": "cabin",
+      "anchor": "ANCHOR_LIGHT_CABIN_L",
+      "direction_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.9,
+        0.73
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_CABIN_R",
+      "node": "LIGHT_CABIN_R",
+      "material": "EMISSIVE_LIGHT_CABIN_R",
+      "function": "cabin",
+      "anchor": "ANCHOR_LIGHT_CABIN_R",
+      "direction_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.9,
+        0.73
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_REAR_POSITION_L",
+      "node": "LIGHT_REAR_POSITION_L",
+      "material": "EMISSIVE_LIGHT_REAR_POSITION_L",
+      "function": "rear_position_L",
+      "anchor": "ANCHOR_LIGHT_REAR_POSITION_L",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        0.7,
+        0.002,
+        0.001
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_BRAKE_L",
+      "node": "LIGHT_BRAKE_L",
+      "material": "EMISSIVE_LIGHT_BRAKE_L",
+      "function": "brake_L",
+      "anchor": "ANCHOR_LIGHT_BRAKE_L",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        0.8,
+        0.001,
+        0.001
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_TURN_REAR_L",
+      "node": "LIGHT_TURN_REAR_L",
+      "material": "EMISSIVE_LIGHT_TURN_REAR_L",
+      "function": "rear_indicator_L",
+      "anchor": "ANCHOR_LIGHT_TURN_REAR_L",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        0.65,
+        0.002,
+        0.001
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_REVERSE_L",
+      "node": "LIGHT_REVERSE_L",
+      "material": "EMISSIVE_LIGHT_REVERSE_L",
+      "function": "reverse_L",
+      "anchor": "ANCHOR_LIGHT_REVERSE_L",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        0.85,
+        0.94,
+        1
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_CARGO_L",
+      "node": "LIGHT_CARGO_L",
+      "material": "EMISSIVE_LIGHT_CARGO_L",
+      "function": "cargo",
+      "anchor": "ANCHOR_LIGHT_CARGO_L",
+      "direction_vehicle": [
+        -1,
+        -0.5,
+        0
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.88,
+        0.7
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_COURTESY_L",
+      "node": "LIGHT_COURTESY_L",
+      "material": "EMISSIVE_LIGHT_COURTESY_L",
+      "function": "courtesy_L",
+      "anchor": "ANCHOR_LIGHT_COURTESY_L",
+      "direction_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.9,
+        0.75
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_REAR_POSITION_R",
+      "node": "LIGHT_REAR_POSITION_R",
+      "material": "EMISSIVE_LIGHT_REAR_POSITION_R",
+      "function": "rear_position_R",
+      "anchor": "ANCHOR_LIGHT_REAR_POSITION_R",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        0.7,
+        0.002,
+        0.001
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_BRAKE_R",
+      "node": "LIGHT_BRAKE_R",
+      "material": "EMISSIVE_LIGHT_BRAKE_R",
+      "function": "brake_R",
+      "anchor": "ANCHOR_LIGHT_BRAKE_R",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        0.8,
+        0.001,
+        0.001
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_TURN_REAR_R",
+      "node": "LIGHT_TURN_REAR_R",
+      "material": "EMISSIVE_LIGHT_TURN_REAR_R",
+      "function": "rear_indicator_R",
+      "anchor": "ANCHOR_LIGHT_TURN_REAR_R",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        0.65,
+        0.002,
+        0.001
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_REVERSE_R",
+      "node": "LIGHT_REVERSE_R",
+      "material": "EMISSIVE_LIGHT_REVERSE_R",
+      "function": "reverse_R",
+      "anchor": "ANCHOR_LIGHT_REVERSE_R",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        0.85,
+        0.94,
+        1
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_CARGO_R",
+      "node": "LIGHT_CARGO_R",
+      "material": "EMISSIVE_LIGHT_CARGO_R",
+      "function": "cargo",
+      "anchor": "ANCHOR_LIGHT_CARGO_R",
+      "direction_vehicle": [
+        1,
+        -0.5,
+        0
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.88,
+        0.7
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_COURTESY_R",
+      "node": "LIGHT_COURTESY_R",
+      "material": "EMISSIVE_LIGHT_COURTESY_R",
+      "function": "courtesy_R",
+      "anchor": "ANCHOR_LIGHT_COURTESY_R",
+      "direction_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.9,
+        0.75
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_PLATE",
+      "node": "LIGHT_PLATE",
+      "material": "EMISSIVE_LIGHT_PLATE",
+      "function": "plate",
+      "anchor": "ANCHOR_LIGHT_PLATE",
+      "direction_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.94,
+        0.84
+      ],
+      "default_intensity": 0
+    },
+    {
+      "name": "LIGHT_BRAKE_THIRD",
+      "node": "LIGHT_BRAKE_THIRD",
+      "material": "EMISSIVE_LIGHT_BRAKE_THIRD",
+      "function": "brake_third",
+      "anchor": "ANCHOR_LIGHT_BRAKE_THIRD",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "colour_linear_rgb": [
+        1,
+        0.002,
+        0.001
+      ],
+      "default_intensity": 0
+    }
+  ],
+  "seats": [
+    {
+      "id": "DRIVER",
+      "row": 1,
+      "side": "L",
+      "seat_node": "DRIVER_SEAT",
+      "eye_node": "DRIVER_EYE",
+      "slide": "SEAT_DRIVER",
+      "tip": "SEAT_TIP_DRIVER",
+      "backrest": "BACKREST_DRIVER",
+      "headrest": "HEADREST_DRIVER",
+      "position_xyz_m": [
+        0.425,
+        0.882,
+        -0.27
+      ],
+      "eye_xyz_m": [
+        0.425,
+        1.412,
+        -0.3
+      ],
+      "role": "driver",
+      "driver": true,
+      "access_requires_fold": false,
+      "access_door": "DOOR_FRONT_L",
+      "fold_front_seat": null,
+      "anchors": [
+        "ANCHOR_CAMERA_DRIVER",
+        "DRIVER_EYE",
+        "IK_DRIVER_EYE",
+        "DRIVER_SEAT",
+        "IK_DRIVER_BELT_BUCKLE",
+        "IK_DRIVER_BELT_REEL",
+        "IK_DRIVER_BELT_SHOULDER",
+        "IK_DRIVER_FOOT_L",
+        "IK_DRIVER_FOOT_R",
+        "IK_DRIVER_HAND_L",
+        "IK_DRIVER_HAND_R",
+        "IK_DRIVER_PELVIS",
+        "IK_HAND_CTRL_BACKREST_DRIVER",
+        "IK_HAND_CTRL_SEAT_SLIDE_DRIVER",
+        "IK_HAND_CTRL_SEAT_TIP_DRIVER",
+        "INTERACT_CTRL_SEAT_SLIDE_DRIVER",
+        "INTERACT_CTRL_SEAT_TIP_DRIVER"
+      ],
+      "occupancy_requires_rest_tip": true
+    },
+    {
+      "id": "FRONT_PASSENGER",
+      "row": 1,
+      "side": "R",
+      "seat_node": "FRONT_PASSENGER_SEAT",
+      "eye_node": "FRONT_PASSENGER_EYE",
+      "slide": "SEAT_FRONT_PASSENGER",
+      "tip": "SEAT_TIP_FRONT_PASSENGER",
+      "backrest": "BACKREST_FRONT_PASSENGER",
+      "headrest": "HEADREST_FRONT_PASSENGER",
+      "position_xyz_m": [
+        -0.425,
+        0.882,
+        -0.27
+      ],
+      "eye_xyz_m": [
+        -0.425,
+        1.412,
+        -0.3
+      ],
+      "role": "passenger",
+      "driver": false,
+      "access_requires_fold": false,
+      "access_door": "DOOR_FRONT_R",
+      "fold_front_seat": null,
+      "anchors": [
+        "ANCHOR_CAMERA_FRONT_PASSENGER",
+        "FRONT_PASSENGER_EYE",
+        "IK_FRONT_PASSENGER_EYE",
+        "FRONT_PASSENGER_SEAT",
+        "IK_FRONT_PASSENGER_BELT_BUCKLE",
+        "IK_FRONT_PASSENGER_BELT_REEL",
+        "IK_FRONT_PASSENGER_BELT_SHOULDER",
+        "IK_FRONT_PASSENGER_FOOT_L",
+        "IK_FRONT_PASSENGER_FOOT_R",
+        "IK_FRONT_PASSENGER_HAND_L",
+        "IK_FRONT_PASSENGER_HAND_R",
+        "IK_FRONT_PASSENGER_PELVIS",
+        "IK_HAND_CTRL_BACKREST_FRONT_PASSENGER",
+        "IK_HAND_CTRL_SEAT_SLIDE_FRONT_PASSENGER",
+        "IK_HAND_CTRL_SEAT_TIP_FRONT_PASSENGER",
+        "INTERACT_CTRL_SEAT_SLIDE_FRONT_PASSENGER",
+        "INTERACT_CTRL_SEAT_TIP_FRONT_PASSENGER"
+      ],
+      "occupancy_requires_rest_tip": true
+    },
+    {
+      "id": "REAR_L",
+      "row": 2,
+      "side": "L",
+      "seat_node": "REAR_L_SEAT",
+      "eye_node": "REAR_L_EYE",
+      "slide": "SEAT_REAR_L",
+      "tip": "SEAT_TIP_REAR_L",
+      "backrest": "BACKREST_REAR_L",
+      "headrest": "HEADREST_REAR_L",
+      "position_xyz_m": [
+        0.25999999046325684,
+        0.9100000262260437,
+        -1.190000057220459
+      ],
+      "eye_xyz_m": [
+        0.25999999046325684,
+        1.440000057220459,
+        -1.2200000286102295
+      ],
+      "role": "passenger",
+      "driver": false,
+      "access_requires_fold": true,
+      "access_door": "DOOR_FRONT_L",
+      "fold_front_seat": "SEAT_TIP_DRIVER",
+      "anchors": [
+        "ANCHOR_CAMERA_REAR_L",
+        "IK_REAR_L_EYE",
+        "REAR_L_EYE",
+        "IK_HAND_CTRL_BACKREST_REAR_L",
+        "IK_REAR_L_BELT_BUCKLE",
+        "IK_REAR_L_BELT_REEL",
+        "IK_REAR_L_BELT_SHOULDER",
+        "IK_REAR_L_FOOT_L",
+        "IK_REAR_L_FOOT_R",
+        "IK_REAR_L_HAND_L",
+        "IK_REAR_L_HAND_R",
+        "IK_REAR_L_PELVIS",
+        "REAR_L_SEAT"
+      ],
+      "occupancy_requires_rest_tip": true
+    },
+    {
+      "id": "REAR_R",
+      "row": 2,
+      "side": "R",
+      "seat_node": "REAR_R_SEAT",
+      "eye_node": "REAR_R_EYE",
+      "slide": "SEAT_REAR_R",
+      "tip": "SEAT_TIP_REAR_R",
+      "backrest": "BACKREST_REAR_R",
+      "headrest": "HEADREST_REAR_R",
+      "position_xyz_m": [
+        -0.25999999046325684,
+        0.9100000262260437,
+        -1.190000057220459
+      ],
+      "eye_xyz_m": [
+        -0.25999999046325684,
+        1.440000057220459,
+        -1.2200000286102295
+      ],
+      "role": "passenger",
+      "driver": false,
+      "access_requires_fold": true,
+      "access_door": "DOOR_FRONT_R",
+      "fold_front_seat": "SEAT_TIP_FRONT_PASSENGER",
+      "anchors": [
+        "ANCHOR_CAMERA_REAR_R",
+        "IK_REAR_R_EYE",
+        "REAR_R_EYE",
+        "IK_HAND_CTRL_BACKREST_REAR_R",
+        "IK_REAR_R_BELT_BUCKLE",
+        "IK_REAR_R_BELT_REEL",
+        "IK_REAR_R_BELT_SHOULDER",
+        "IK_REAR_R_FOOT_L",
+        "IK_REAR_R_FOOT_R",
+        "IK_REAR_R_HAND_L",
+        "IK_REAR_R_HAND_R",
+        "IK_REAR_R_PELVIS",
+        "REAR_R_SEAT"
+      ],
+      "occupancy_requires_rest_tip": true
+    }
+  ],
+  "wheels": [
+    {
+      "name": "WHEEL_FRONT_L",
+      "suspension": "SUSPENSION_FRONT_L",
+      "steering": "STEER_FRONT_L",
+      "axle": "AXLE_FRONT",
+      "position_xyz_m": [
+        0.799,
+        0.4154,
+        1.23
+      ],
+      "radius_m": 0.4154,
+      "diameter_m": 0.8308,
+      "per_tire_width_m": 0.285,
+      "tires": [
+        "TIRE_FRONT_L"
+      ],
+      "rim": "RIM_FRONT_L",
+      "hub": "HUB_FRONT_L",
+      "disc": "BRAKE_DISC_FRONT_L",
+      "caliper": "BRAKE_CALIPER_FRONT_L",
+      "caliper_carrier": "STEER_FRONT_L",
+      "roll_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "rolling_forward_sign": 1,
+      "driver_side": true,
+      "steering_limit_rad": 0.55
+    },
+    {
+      "name": "WHEEL_FRONT_R",
+      "suspension": "SUSPENSION_FRONT_R",
+      "steering": "STEER_FRONT_R",
+      "axle": "AXLE_FRONT",
+      "position_xyz_m": [
+        -0.799,
+        0.4154,
+        1.23
+      ],
+      "radius_m": 0.4154,
+      "diameter_m": 0.8308,
+      "per_tire_width_m": 0.285,
+      "tires": [
+        "TIRE_FRONT_R"
+      ],
+      "rim": "RIM_FRONT_R",
+      "hub": "HUB_FRONT_R",
+      "disc": "BRAKE_DISC_FRONT_R",
+      "caliper": "BRAKE_CALIPER_FRONT_R",
+      "caliper_carrier": "STEER_FRONT_R",
+      "roll_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "rolling_forward_sign": 1,
+      "driver_side": false,
+      "steering_limit_rad": 0.55
+    },
+    {
+      "name": "WHEEL_REAR_L",
+      "suspension": "SUSPENSION_REAR_L",
+      "steering": "STEER_REAR_L",
+      "axle": "AXLE_REAR",
+      "position_xyz_m": [
+        0.799,
+        0.4154,
+        -1.23
+      ],
+      "radius_m": 0.4154,
+      "diameter_m": 0.8308,
+      "per_tire_width_m": 0.285,
+      "tires": [
+        "TIRE_REAR_L"
+      ],
+      "rim": "RIM_REAR_L",
+      "hub": "HUB_REAR_L",
+      "disc": "BRAKE_DISC_REAR_L",
+      "caliper": "BRAKE_CALIPER_REAR_L",
+      "caliper_carrier": "STEER_REAR_L",
+      "roll_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "rolling_forward_sign": 1,
+      "driver_side": true,
+      "steering_limit_rad": 0
+    },
+    {
+      "name": "WHEEL_REAR_R",
+      "suspension": "SUSPENSION_REAR_R",
+      "steering": "STEER_REAR_R",
+      "axle": "AXLE_REAR",
+      "position_xyz_m": [
+        -0.799,
+        0.4154,
+        -1.23
+      ],
+      "radius_m": 0.4154,
+      "diameter_m": 0.8308,
+      "per_tire_width_m": 0.285,
+      "tires": [
+        "TIRE_REAR_R"
+      ],
+      "rim": "RIM_REAR_R",
+      "hub": "HUB_REAR_R",
+      "disc": "BRAKE_DISC_REAR_R",
+      "caliper": "BRAKE_CALIPER_REAR_R",
+      "caliper_carrier": "STEER_REAR_R",
+      "roll_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "rolling_forward_sign": 1,
+      "driver_side": false,
+      "steering_limit_rad": 0
+    }
+  ],
+  "doors": [
+    {
+      "name": "DOOR_FRONT_L",
+      "side": "L",
+      "role": "front",
+      "function": "door_FL",
+      "window": "WINDOW_FRONT_L",
+      "allows_rear_access": true
+    },
+    {
+      "name": "DOOR_FRONT_R",
+      "side": "R",
+      "role": "front",
+      "function": "door_FR",
+      "window": "WINDOW_FRONT_R",
+      "allows_rear_access": true
+    }
+  ],
+  "collisions": [
+    {
+      "name": "COL_DOOR_FL",
+      "node": "COL_DOOR_FL",
+      "shape": "box",
+      "size_xyz_m": [
+        0.08,
+        0.57,
+        1.18
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_DOOR_FR",
+      "node": "COL_DOOR_FR",
+      "shape": "box",
+      "size_xyz_m": [
+        0.08,
+        0.57,
+        1.18
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_BROADPHASE",
+      "node": "COL_BROADPHASE",
+      "shape": "box",
+      "size_xyz_m": [
+        1.88,
+        1.7,
+        4.23
+      ],
+      "role": "broadphase"
+    },
+    {
+      "name": "COL_FLOOR",
+      "node": "COL_FLOOR",
+      "shape": "box",
+      "size_xyz_m": [
+        1.49,
+        0.075,
+        1.34
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_ENGINE_BAY",
+      "node": "COL_ENGINE_BAY",
+      "shape": "box",
+      "size_xyz_m": [
+        1.33,
+        0.51,
+        1.0
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_REAR_TUB",
+      "node": "COL_REAR_TUB",
+      "shape": "box",
+      "size_xyz_m": [
+        1.45,
+        0.42,
+        0.075
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_DASH",
+      "node": "COL_DASH",
+      "shape": "box",
+      "size_xyz_m": [
+        1.4,
+        0.22,
+        0.25
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_QUARTER_L",
+      "node": "COL_QUARTER_L",
+      "shape": "box",
+      "size_xyz_m": [
+        0.04,
+        0.1,
+        1.27
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_QUARTER_R",
+      "node": "COL_QUARTER_R",
+      "shape": "box",
+      "size_xyz_m": [
+        0.04,
+        0.1,
+        1.27
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_ROOF_FRONT_L",
+      "node": "COL_ROOF_FRONT_L",
+      "shape": "box",
+      "size_xyz_m": [
+        0.75,
+        0.025,
+        0.97
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_ROOF_FRONT_R",
+      "node": "COL_ROOF_FRONT_R",
+      "shape": "box",
+      "size_xyz_m": [
+        0.75,
+        0.025,
+        0.97
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_ROOF_REAR",
+      "node": "COL_ROOF_REAR",
+      "shape": "box",
+      "size_xyz_m": [
+        1.49,
+        0.045,
+        1.3
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_FLOOR_REAR",
+      "node": "COL_FLOOR_REAR",
+      "shape": "box",
+      "size_xyz_m": [
+        1.04,
+        0.075,
+        1.18
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_QUARTER_END_L-0.64",
+      "node": "COL_QUARTER_END_L-0.64",
+      "shape": "box",
+      "size_xyz_m": [
+        0.04,
+        0.45,
+        0.08
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_QUARTER_END_L-1.86",
+      "node": "COL_QUARTER_END_L-1.86",
+      "shape": "box",
+      "size_xyz_m": [
+        0.04,
+        0.45,
+        0.08
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_QUARTER_END_R-0.64",
+      "node": "COL_QUARTER_END_R-0.64",
+      "shape": "box",
+      "size_xyz_m": [
+        0.04,
+        0.45,
+        0.08
+      ],
+      "role": "solid"
+    },
+    {
+      "name": "COL_QUARTER_END_R-1.86",
+      "node": "COL_QUARTER_END_R-1.86",
+      "shape": "box",
+      "size_xyz_m": [
+        0.04,
+        0.45,
+        0.08
+      ],
+      "role": "solid"
+    }
+  ],
+  "damage": [
+    {
+      "node": "QUARTER_REAR_L",
+      "type": "panel",
+      "zone": "rear_L",
+      "detachable": true
+    },
+    {
+      "node": "FENDER_FLARE_FRONT_L",
+      "type": "fender",
+      "zone": "FRONT_L",
+      "detachable": true
+    },
+    {
+      "node": "FENDER_FLARE_REAR_L",
+      "type": "fender",
+      "zone": "REAR_L",
+      "detachable": true
+    },
+    {
+      "node": "QUARTER_REAR_R",
+      "type": "panel",
+      "zone": "rear_R",
+      "detachable": true
+    },
+    {
+      "node": "FENDER_FLARE_FRONT_R",
+      "type": "fender",
+      "zone": "FRONT_R",
+      "detachable": true
+    },
+    {
+      "node": "FENDER_FLARE_REAR_R",
+      "type": "fender",
+      "zone": "REAR_R",
+      "detachable": true
+    },
+    {
+      "node": "HOOD",
+      "type": "opening",
+      "zone": "front",
+      "detachable": true
+    },
+    {
+      "node": "GRILLE_SHELL",
+      "type": "grille",
+      "zone": "front",
+      "detachable": true
+    },
+    {
+      "node": "BUMPER_FRONT",
+      "type": "bumper",
+      "zone": "front",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_WINDSHIELD",
+      "type": "glass",
+      "zone": "front",
+      "detachable": true
+    },
+    {
+      "node": "DOOR_FRONT_L",
+      "type": "door",
+      "zone": "side_L",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_FL",
+      "type": "glass",
+      "zone": "side_L",
+      "detachable": true
+    },
+    {
+      "node": "DOOR_FRONT_R",
+      "type": "door",
+      "zone": "side_R",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_FR",
+      "type": "glass",
+      "zone": "side_R",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_QUARTER_L",
+      "type": "glass",
+      "zone": "roof_L",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_QUARTER_R",
+      "type": "glass",
+      "zone": "roof_R",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_REAR",
+      "type": "glass",
+      "zone": "rear",
+      "detachable": true
+    },
+    {
+      "node": "TAILGATE",
+      "type": "opening",
+      "zone": "rear",
+      "detachable": true
+    },
+    {
+      "node": "WHEEL_FRONT_L",
+      "type": "wheel",
+      "zone": "FRONT_L",
+      "detachable": true
+    },
+    {
+      "node": "WHEEL_FRONT_R",
+      "type": "wheel",
+      "zone": "FRONT_R",
+      "detachable": true
+    },
+    {
+      "node": "WHEEL_REAR_L",
+      "type": "wheel",
+      "zone": "REAR_L",
+      "detachable": true
+    },
+    {
+      "node": "WHEEL_REAR_R",
+      "type": "wheel",
+      "zone": "REAR_R",
+      "detachable": true
+    }
+  ],
+  "links": [
+    {
+      "name": "SPRING_FRONT_L",
+      "start": "ANCHOR_SPRING_TOP_FRONT_L",
+      "end": "ANCHOR_SPRING_BOTTOM_FRONT_L",
+      "rest_length_m": 0.4996,
+      "local_span_axis": "-Y",
+      "kind": "coil"
+    },
+    {
+      "name": "SHOCK_FRONT_L",
+      "start": "ANCHOR_SHOCK_TOP_FRONT_L",
+      "end": "ANCHOR_SHOCK_BOTTOM_FRONT_L",
+      "rest_length_m": 0.603812191069024,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "CONTROL_ARM_FRONT_L0",
+      "start": "ANCHOR_ARM_BODY_FRONT_L0",
+      "end": "ANCHOR_ARM_AXLE_FRONT_L0",
+      "rest_length_m": 0.6535083803608577,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "CONTROL_ARM_FRONT_L1",
+      "start": "ANCHOR_ARM_BODY_FRONT_L1",
+      "end": "ANCHOR_ARM_AXLE_FRONT_L1",
+      "rest_length_m": 0.6601009058310195,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "SPRING_FRONT_R",
+      "start": "ANCHOR_SPRING_TOP_FRONT_R",
+      "end": "ANCHOR_SPRING_BOTTOM_FRONT_R",
+      "rest_length_m": 0.4996,
+      "local_span_axis": "-Y",
+      "kind": "coil"
+    },
+    {
+      "name": "SHOCK_FRONT_R",
+      "start": "ANCHOR_SHOCK_TOP_FRONT_R",
+      "end": "ANCHOR_SHOCK_BOTTOM_FRONT_R",
+      "rest_length_m": 0.603812191069024,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "CONTROL_ARM_FRONT_R0",
+      "start": "ANCHOR_ARM_BODY_FRONT_R0",
+      "end": "ANCHOR_ARM_AXLE_FRONT_R0",
+      "rest_length_m": 0.6535083803608577,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "CONTROL_ARM_FRONT_R1",
+      "start": "ANCHOR_ARM_BODY_FRONT_R1",
+      "end": "ANCHOR_ARM_AXLE_FRONT_R1",
+      "rest_length_m": 0.6601009058310195,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "PANHARD_FRONT",
+      "start": "ANCHOR_PANHARD_BODY_FRONT",
+      "end": "ANCHOR_PANHARD_AXLE_FRONT",
+      "rest_length_m": 1.1993252399393528,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "SPRING_REAR_L",
+      "start": "ANCHOR_SPRING_TOP_REAR_L",
+      "end": "ANCHOR_SPRING_BOTTOM_REAR_L",
+      "rest_length_m": 0.4996,
+      "local_span_axis": "-Y",
+      "kind": "coil"
+    },
+    {
+      "name": "SHOCK_REAR_L",
+      "start": "ANCHOR_SHOCK_TOP_REAR_L",
+      "end": "ANCHOR_SHOCK_BOTTOM_REAR_L",
+      "rest_length_m": 0.5453339934318883,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "CONTROL_ARM_REAR_L0",
+      "start": "ANCHOR_ARM_BODY_REAR_L0",
+      "end": "ANCHOR_ARM_AXLE_REAR_L0",
+      "rest_length_m": 0.6535083803608577,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "CONTROL_ARM_REAR_L1",
+      "start": "ANCHOR_ARM_BODY_REAR_L1",
+      "end": "ANCHOR_ARM_AXLE_REAR_L1",
+      "rest_length_m": 0.6601009058310195,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "SPRING_REAR_R",
+      "start": "ANCHOR_SPRING_TOP_REAR_R",
+      "end": "ANCHOR_SPRING_BOTTOM_REAR_R",
+      "rest_length_m": 0.4996,
+      "local_span_axis": "-Y",
+      "kind": "coil"
+    },
+    {
+      "name": "SHOCK_REAR_R",
+      "start": "ANCHOR_SHOCK_TOP_REAR_R",
+      "end": "ANCHOR_SHOCK_BOTTOM_REAR_R",
+      "rest_length_m": 0.5453339934318883,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "CONTROL_ARM_REAR_R0",
+      "start": "ANCHOR_ARM_BODY_REAR_R0",
+      "end": "ANCHOR_ARM_AXLE_REAR_R0",
+      "rest_length_m": 0.6535083803608577,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "CONTROL_ARM_REAR_R1",
+      "start": "ANCHOR_ARM_BODY_REAR_R1",
+      "end": "ANCHOR_ARM_AXLE_REAR_R1",
+      "rest_length_m": 0.6601009058310195,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "PANHARD_REAR",
+      "start": "ANCHOR_PANHARD_BODY_REAR",
+      "end": "ANCHOR_PANHARD_AXLE_REAR",
+      "rest_length_m": 1.1993252399393528,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "STEERING_TIE_ROD",
+      "start": "ANCHOR_TIEROD_L",
+      "end": "ANCHOR_TIEROD_R",
+      "rest_length_m": 1.5,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "DRIVESHAFT_FRONT",
+      "start": "ANCHOR_PROP_OUT_FRONT",
+      "end": "ANCHOR_PINION_FRONT",
+      "rest_length_m": 1.0486340369822926,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    },
+    {
+      "name": "DRIVESHAFT_REAR",
+      "start": "ANCHOR_PROP_OUT_REAR",
+      "end": "ANCHOR_PINION_REAR",
+      "rest_length_m": 0.9866778598756241,
+      "local_span_axis": "Y",
+      "kind": "rod"
+    }
+  ],
+  "variants": [
+    {
+      "id": "oem_split",
+      "category": "rim",
+      "root": "VARIANT_RIM_oem_split",
+      "file": "variants/rim_oem_split.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null
+    },
+    {
+      "id": "steel_trail",
+      "category": "rim",
+      "root": "VARIANT_RIM_steel_trail",
+      "file": "variants/rim_steel_trail.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null
+    },
+    {
+      "id": "beadlock",
+      "category": "rim",
+      "root": "VARIANT_RIM_beadlock",
+      "file": "variants/rim_beadlock.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null
+    },
+    {
+      "id": "multispoke",
+      "category": "rim",
+      "root": "VARIANT_RIM_multispoke",
+      "file": "variants/rim_multispoke.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null
+    },
+    {
+      "id": "forged",
+      "category": "rim",
+      "root": "VARIANT_RIM_forged",
+      "file": "variants/rim_forged.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": null
+    },
+    {
+      "id": "road",
+      "category": "tire",
+      "root": "VARIANT_TIRE_road",
+      "file": "variants/tire_road.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154
+    },
+    {
+      "id": "allterrain",
+      "category": "tire",
+      "root": "VARIANT_TIRE_allterrain",
+      "file": "variants/tire_allterrain.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154
+    },
+    {
+      "id": "mud",
+      "category": "tire",
+      "root": "VARIANT_TIRE_mud",
+      "file": "variants/tire_mud.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154
+    },
+    {
+      "id": "rock",
+      "category": "tire",
+      "root": "VARIANT_TIRE_rock",
+      "file": "variants/tire_rock.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154
+    },
+    {
+      "id": "snow",
+      "category": "tire",
+      "root": "VARIANT_TIRE_snow",
+      "file": "variants/tire_snow.glb",
+      "geometry_distinct": true,
+      "canonical_axis": "+X",
+      "radius_m": 0.4154
+    },
+    {
+      "id": "roof_rack",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_roof_rack",
+      "file": "variants/roof_rack.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": "closed_hardtop"
+    },
+    {
+      "id": "winch",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_winch",
+      "file": "variants/winch.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": null
+    },
+    {
+      "id": "additional_projectors",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_additional_projectors",
+      "file": "variants/additional_projectors.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": null
+    },
+    {
+      "id": "reinforced_skids",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_reinforced_skids",
+      "file": "variants/reinforced_skids.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": null
+    },
+    {
+      "id": "steel_bumper",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_steel_bumper",
+      "file": "variants/steel_bumper.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": "BUMPER_FRONT",
+      "requires": null
+    },
+    {
+      "id": "expedition_storage",
+      "category": "accessory",
+      "root": "VARIANT_ACCESSORY_expedition_storage",
+      "file": "variants/expedition_storage.glb",
+      "geometry_distinct": true,
+      "canonical_space": "vehicle_metres",
+      "replace_node": null,
+      "requires": "rear_cargo_clear"
+    }
+  ],
+  "roof_modules": [
+    "ROOF_REAR_MODULE",
+    "ROOF_FRONT_L",
+    "ROOF_FRONT_R"
+  ]
+}

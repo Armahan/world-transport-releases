@@ -1,0 +1,31 @@
+{
+  "asset": "Wrangler_Rubicon",
+  "required": [
+    "Wrangler_Rubicon.glb",
+    "runtime-rig.json"
+  ],
+  "lods": [
+    "Wrangler_Rubicon_LOD1.glb",
+    "Wrangler_Rubicon_LOD2.glb"
+  ],
+  "on_demand": [
+    "variants/rim_oem_split.glb",
+    "variants/rim_steel_trail.glb",
+    "variants/rim_beadlock.glb",
+    "variants/rim_multispoke.glb",
+    "variants/rim_forged.glb",
+    "variants/tire_road.glb",
+    "variants/tire_allterrain.glb",
+    "variants/tire_mud.glb",
+    "variants/tire_rock.glb",
+    "variants/tire_snow.glb",
+    "variants/roof_rack.glb",
+    "variants/winch.glb",
+    "variants/additional_projectors.glb",
+    "variants/reinforced_skids.glb",
+    "variants/steel_bumper.glb",
+    "variants/expedition_storage.glb"
+  ],
+  "do_not_preload_all_variants": true,
+  "screens_start_black": true
+}

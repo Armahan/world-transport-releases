@@ -1,0 +1,27 @@
+/** Standalone visual adapter. Pass the host's THREE instance; no game registration or network side effects. */
+export function createWranglerRig(THREE, root, rig, hooks={}) {
+  const nodes=new Map(); root.traverse(o=>{nodes.set(o.name,o);if(o.userData.asset_node_name)nodes.set(o.userData.asset_node_name,o);});
+  const profiles=rig.animatable, values=new Map(), rest=new Map();
+  for(const a of profiles){const o=nodes.get(a.name);if(!o)throw Error('Missing pivot '+a.name);rest.set(a.name,{position:o.position.clone(),quaternion:o.quaternion.clone(),scale:o.scale.clone()});}
+  const world=new THREE.Vector3(),end=new THREE.Vector3(),axis=new THREE.Vector3(),q=new THREE.Quaternion();
+  function updateLinks(){root.updateMatrixWorld(true);for(const l of rig.links){const o=nodes.get(l.name),a=nodes.get(l.start),b=nodes.get(l.end);if(!o||!a||!b)continue;a.getWorldPosition(world);b.getWorldPosition(end);o.parent.worldToLocal(world);o.parent.worldToLocal(end);end.sub(world);o.position.copy(world);axis.set(0,l.kind==='coil'?-1:1,0);o.quaternion.setFromUnitVectors(axis,end.clone().normalize());o.scale.set(1,end.length()/l.rest_length_m,1);o.updateMatrix();}root.updateMatrixWorld(true);}
+  function apply(){for(const [name,r] of rest){const o=nodes.get(name);o.position.copy(r.position);o.quaternion.copy(r.quaternion);o.scale.copy(r.scale);for(const a of profiles){if(a.name!==name)continue;let x=values.get(a.function)||0;if(a.motion_type!=='continuous_rotation')x=THREE.MathUtils.clamp(x,...a.limits_normalized);o.position.addScaledVector(new THREE.Vector3(...a.translation_parent_m),x);q.setFromAxisAngle(new THREE.Vector3(...a.rotation_axis_local).normalize(),a.max_angle_rad*x);o.quaternion.multiply(q);if(a.motion_type==='removal'){o.visible=x<.5;}}o.updateMatrix();}updateLinks();}
+  function setPose(patch={}){for(const [fn,x] of Object.entries(patch)){if(!Number.isFinite(x))throw Error('Pose must be finite');values.set(fn,x);}apply();}
+  function pose(name,value,fn){const candidates=profiles.filter(a=>a.name===name&&(!fn||a.function===fn));if(!candidates.length)throw Error('Unknown profile '+name);if(candidates.length>1&&!fn)throw Error('Specify function for multi-profile pivot '+name);setPose({[candidates[0].function]:value});}
+  function reset(){values.clear();apply();for(const l of rig.lights)setLight(l.function,0);}
+  function setLight(fn,intensity){for(const l of rig.lights.filter(a=>a.function===fn)){const o=nodes.get(l.node);o?.traverse(c=>{if(c.isMesh){const mats=Array.isArray(c.material)?c.material:[c.material];for(const m of mats)if(m.name===l.material){m.emissive.setRGB(...l.colour_linear_rgb);m.emissiveIntensity=Math.max(0,intensity);}}});}}
+  function screenTexture(name,canvas){const s=rig.screens.find(s=>s.name===name),o=nodes.get(name);if(!s||!o)throw Error('Unknown screen');const texture=new THREE.CanvasTexture(canvas);texture.flipY=false;texture.colorSpace=THREE.SRGBColorSpace;o.material=o.material.clone();o.material.map=texture;o.material.emissiveMap=texture;o.material.emissive.setRGB(1,1,1);o.material.emissiveIntensity=1;o.material.needsUpdate=true;return texture;}
+  function action(id,value=1){const c=rig.controls.find(c=>c.id===id);if(!c||!hooks.authorize||!hooks.authorize(c,value))return false;hooks.onAction?.({id:c.id,function:c.function,value});return true;}
+  function pickTouch(name,uv){return rig.controls.find(c=>c.node===name&&c.uv_rect&&uv.x>=c.uv_rect[0]&&uv.y>=c.uv_rect[1]&&uv.x<=c.uv_rect[2]&&uv.y<=c.uv_rect[3]);}
+  function setRoof(mounted){setPose({roof_front_L_remove:mounted?0:1,roof_front_R_remove:mounted?0:1,roof_rear_remove:mounted?0:1});}
+  // Pure demo state gates, intentionally distinct from the host's authoritative physics.
+  function transmissionIntent(current,intent){const s={mode:'2H',speed_mps:0,neutral:false,rear_lock:false,front_lock:false,sway_disconnected:false,...current};
+    if(intent.mode){if(!['2H','4H','N','4L'].includes(intent.mode))return {accepted:false,reason:'mode'};if((s.mode==='4L'||intent.mode==='4L')&&(!s.neutral||Math.abs(s.speed_mps)>1.34))return {accepted:false,reason:'Neutral and slow speed required by demo policy'};s.mode=intent.mode;}
+    if('rear_lock'in intent){if(intent.rear_lock&&(s.mode!=='4L'||Math.abs(s.speed_mps)>4))return {accepted:false,reason:'demo locker gate'};s.rear_lock=!!intent.rear_lock;}
+    if('front_lock'in intent){if(intent.front_lock&&(!s.rear_lock||s.mode!=='4L'||Math.abs(s.speed_mps)>4))return {accepted:false,reason:'demo front locker gate'};s.front_lock=!!intent.front_lock;}
+    if('sway_disconnected'in intent){if(intent.sway_disconnected&&(!['4H','4L'].includes(s.mode)||Math.abs(s.speed_mps)>8.05))return {accepted:false,reason:'demo sway gate'};s.sway_disconnected=!!intent.sway_disconnected;}
+    if(s.mode!=='4L')s.front_lock=s.rear_lock=false;if(!s.rear_lock)s.front_lock=false;
+    return {accepted:true,state:s,low_ratio:s.mode==='4L'?4:1,driven_axles:s.mode==='N'?[]:s.mode==='2H'?['rear']:['front','rear']};
+  }
+  apply();return {nodes,pose,setPose,reset,updateLinks,setLight,screenTexture,action,pickTouch,setRoof,transmissionIntent};
+}
