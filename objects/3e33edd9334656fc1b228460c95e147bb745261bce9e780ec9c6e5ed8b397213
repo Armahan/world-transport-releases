@@ -1,0 +1,600 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "side_work_lights",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "side_work_lights",
+  "label": "Projecteurs de travail latéraux",
+  "kind": "expedition_accessory",
+  "root": "ACC_SIDE_WORK_LIGHTS",
+  "file": "accessories/side_work_lights.glb",
+  "default_installed": false,
+  "mount_anchor": "MOUNT_SIDE_WORK_LIGHTS",
+  "root_rest": "identity; attach to the mount anchor with zero local pose",
+  "mass_kg_estimate": 2.4,
+  "mass_is_certified": false,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0,
+        0.04509013565257192,
+        0
+      ],
+      "size": [
+        2.0900001525878906,
+        0.10581973847001791,
+        2.2860000133514404
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "anchor": "ACC_SIDE_WORK_L0_EMITTER",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "material": "LIGHT_AUX_WORK",
+      "default_enabled": false,
+      "requires_game_implementation": true,
+      "channel": "aux_work_L",
+      "lumens_estimate": 550,
+      "cone_outer_rad": 1.5,
+      "cull_distance_m": 35
+    },
+    {
+      "anchor": "ACC_SIDE_WORK_L1_EMITTER",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "material": "LIGHT_AUX_WORK",
+      "default_enabled": false,
+      "requires_game_implementation": true,
+      "channel": "aux_work_L",
+      "lumens_estimate": 550,
+      "cone_outer_rad": 1.5,
+      "cull_distance_m": 35
+    },
+    {
+      "anchor": "ACC_SIDE_WORK_R0_EMITTER",
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "material": "LIGHT_AUX_WORK",
+      "default_enabled": false,
+      "requires_game_implementation": true,
+      "channel": "aux_work_R",
+      "lumens_estimate": 550,
+      "cone_outer_rad": 1.5,
+      "cull_distance_m": 35
+    },
+    {
+      "anchor": "ACC_SIDE_WORK_R1_EMITTER",
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "material": "LIGHT_AUX_WORK",
+      "default_enabled": false,
+      "requires_game_implementation": true,
+      "channel": "aux_work_R",
+      "lumens_estimate": 550,
+      "cone_outer_rad": 1.5,
+      "cull_distance_m": 35
+    }
+  ],
+  "load_rating": null,
+  "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+  "bounds_m": {
+    "min": [
+      -1.0450000762939453,
+      -0.007819733582437038,
+      -1.1430000066757202
+    ],
+    "max": [
+      1.0450000762939453,
+      0.09800000488758087,
+      1.1430000066757202
+    ]
+  },
+  "collection": "PREFAB_side_work_lights",
+  "bytes": 111132,
+  "sha256": "39476229b00af3c5d8e4486c74ac43bd59c38a8f7b269619ed1da64cf312265c",
+  "triangles": 2560,
+  "nodes": 10,
+  "draw_primitives": 5,
+  "materials": 5,
+  "rig_file": "accessories/side_work_lights_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_WORK_LIGHTS": {
+      "asset_node_name": "ACC_SIDE_WORK_LIGHTS",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_WORK_BRACKET_L0": {
+      "asset_node_name": "ACC_SIDE_WORK_BRACKET_L0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_WORK_L0_BACK": {
+      "asset_node_name": "ACC_SIDE_WORK_L0_BACK",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_WORK_L0_EMITTER": {
+      "asset_node_name": "ACC_SIDE_WORK_L0_EMITTER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.9800000190734863,
+        0.054999999701976776,
+        -1.100000023841858,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0.9800000190734863,
+        0.054999999701976776,
+        -1.100000023841858
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0.9800000190734863,
+        0.054999999701976776,
+        -1.100000023841858
+      ]
+    },
+    "ACC_SIDE_WORK_L0_FRONT_COVER": {
+      "asset_node_name": "ACC_SIDE_WORK_L0_FRONT_COVER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_WORK_L0_LED": {
+      "asset_node_name": "ACC_SIDE_WORK_L0_LED",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_WORK_L0_REFLECTOR": {
+      "asset_node_name": "ACC_SIDE_WORK_L0_REFLECTOR",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_WORK_L1_EMITTER": {
+      "asset_node_name": "ACC_SIDE_WORK_L1_EMITTER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.9800000190734863,
+        0.054999999701976776,
+        1.100000023841858,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0.9800000190734863,
+        0.054999999701976776,
+        1.100000023841858
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0.9800000190734863,
+        0.054999999701976776,
+        1.100000023841858
+      ]
+    },
+    "ACC_SIDE_WORK_R0_EMITTER": {
+      "asset_node_name": "ACC_SIDE_WORK_R0_EMITTER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.9800000190734863,
+        0.054999999701976776,
+        -1.100000023841858,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        -0.9800000190734863,
+        0.054999999701976776,
+        -1.100000023841858
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        -0.9800000190734863,
+        0.054999999701976776,
+        -1.100000023841858
+      ]
+    },
+    "ACC_SIDE_WORK_R1_EMITTER": {
+      "asset_node_name": "ACC_SIDE_WORK_R1_EMITTER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.9800000190734863,
+        0.054999999701976776,
+        1.100000023841858,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        -0.9800000190734863,
+        0.054999999701976776,
+        1.100000023841858
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        -0.9800000190734863,
+        0.054999999701976776,
+        1.100000023841858
+      ]
+    }
+  }
+}

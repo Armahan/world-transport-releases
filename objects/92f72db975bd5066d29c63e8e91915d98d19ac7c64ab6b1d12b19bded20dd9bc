@@ -1,0 +1,293 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "roof_rack",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "roof_rack",
+  "label": "Galerie de toit",
+  "kind": "expedition_accessory",
+  "root": "ACC_ROOF_RACK",
+  "file": "accessories/roof_rack.glb",
+  "default_installed": false,
+  "mount_anchor": "MOUNT_ROOF_RACK",
+  "root_rest": "identity; attach to the mount anchor with zero local pose",
+  "mass_kg_estimate": 32,
+  "mass_is_certified": false,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0,
+        0.07600000128149986,
+        0
+      ],
+      "size": [
+        1.8600000143051147,
+        0.33800000697374344,
+        3.6600000858306885
+      ]
+    }
+  ],
+  "lights": [],
+  "load_rating": null,
+  "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+  "support_surfaces": [
+    {
+      "node": "ACC_RACK_LOAD_SURFACE",
+      "size_xz_m": [
+        1.4,
+        3.45
+      ],
+      "continuous": true,
+      "load_rating_kg": null
+    }
+  ],
+  "structural_fit_note": "Mounting concept at body reinforcements; factory super-high roof structural ratings require verified kit data.",
+  "bounds_m": {
+    "min": [
+      -0.9300000071525574,
+      -0.09300000220537186,
+      -1.8300000429153442
+    ],
+    "max": [
+      0.9300000071525574,
+      0.24500000476837158,
+      1.8300000429153442
+    ]
+  },
+  "collection": "PREFAB_roof_rack",
+  "bytes": 100724,
+  "sha256": "650e713fa570bf7f34596b012482f35b6143cea441218f02fcd4551901d10bb7",
+  "triangles": 1620,
+  "nodes": 4,
+  "draw_primitives": 2,
+  "materials": 2,
+  "rig_file": "accessories/roof_rack_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_ROOF_RACK": {
+      "asset_node_name": "ACC_ROOF_RACK",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_RACK_CROSSBAR_0": {
+      "asset_node_name": "ACC_RACK_CROSSBAR_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_RACK_FOOT_L0": {
+      "asset_node_name": "ACC_RACK_FOOT_L0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_RACK_LOAD_SURFACE": {
+      "asset_node_name": "ACC_RACK_LOAD_SURFACE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.10499999672174454,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.10499999672174454,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.10499999672174454,
+        0
+      ]
+    }
+  }
+}

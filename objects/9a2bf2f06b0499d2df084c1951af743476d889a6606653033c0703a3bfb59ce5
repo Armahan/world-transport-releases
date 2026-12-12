@@ -1,0 +1,5580 @@
+{
+  "animatable": [
+    {
+      "name": "DOOR_SLIDE_R",
+      "function": "door_slide_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "sliding_path",
+      "path": [
+        {
+          "t": 0,
+          "p": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "t": 0.18,
+          "p": [
+            -0.082,
+            0,
+            -0.055
+          ]
+        },
+        {
+          "t": 1,
+          "p": [
+            -0.085,
+            0,
+            -1.4
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DOOR_REAR_L",
+      "function": "door_rear_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -3.141592653589793,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "DOOR_REAR_R",
+      "function": "door_rear_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 3.141592653589793,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "BULKHEAD",
+      "function": "bulkhead_remove",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        -0.4
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "removal"
+    },
+    {
+      "name": "DOOR_FRONT_L",
+      "function": "door_FL",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WINDOW_FRONT_L",
+      "function": "window_FL",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        -0.725,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "HANDLE_OUTER_FRONT_L",
+      "function": "handle_outer_FL",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.23,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HANDLE_INNER_FRONT_L",
+      "function": "handle_inner_FL",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -0.3,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MIRROR_L",
+      "function": "mirror_fold_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "DOOR_FRONT_R",
+      "function": "door_FR",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 1.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WINDOW_FRONT_R",
+      "function": "window_FR",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        -0.725,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "HANDLE_OUTER_FRONT_R",
+      "function": "handle_outer_FR",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -0.23,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HANDLE_INNER_FRONT_R",
+      "function": "handle_inner_FR",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.3,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MIRROR_R",
+      "function": "mirror_fold_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HOOD",
+      "function": "hood_open",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -1.08,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STEER_FRONT_L",
+      "function": "steer_FRONT_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.48,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_FRONT_L",
+      "function": "wheel_roll_FRONT_L",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 6.283185307179586,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_REAR_L",
+      "function": "wheel_roll_REAR_L",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 6.283185307179586,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STEER_FRONT_R",
+      "function": "steer_FRONT_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.48,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_FRONT_R",
+      "function": "wheel_roll_FRONT_R",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 6.283185307179586,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_REAR_R",
+      "function": "wheel_roll_REAR_R",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 6.283185307179586,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HANDLE_REAR_L",
+      "function": "handle_rear_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WIPER_L",
+      "function": "wiper_L",
+      "rotation_axis_local": [
+        -0.1,
+        0.76,
+        0.64
+      ],
+      "max_angle_rad": -0.92,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HANDLE_REAR_R",
+      "function": "handle_rear_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -0.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WIPER_R",
+      "function": "wiper_R",
+      "rotation_axis_local": [
+        -0.1,
+        0.76,
+        0.64
+      ],
+      "max_angle_rad": -0.85,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HANDLE_SLIDE_R",
+      "function": "handle_slide_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -0.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "BODY_LIFT",
+      "function": "body_lift",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.03,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "REAR_AXLE_TRAVEL",
+      "function": "suspension_rear",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.035,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "REAR_AXLE_ROLL",
+      "function": "rear_axle_roll",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 0.08,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "WHEEL_CARRIER_FRONT_L",
+      "function": "suspension_front_L",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.065,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "WHEEL_CARRIER_FRONT_R",
+      "function": "suspension_front_R",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.065,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_SLIDE_DRIVER",
+      "function": "seat_slide_DRIVER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.13
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_BACK_DRIVER",
+      "function": "seat_recline_DRIVER",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HEADREST_DRIVER",
+      "function": "headrest_DRIVER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.1,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_ADJUST_LEVER",
+      "function": "seat_adjust_release",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": -0.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SEAT_SLIDE_PASSENGER_INNER",
+      "function": "seat_slide_PASSENGER_INNER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.13
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_BACK_PASSENGER_INNER",
+      "function": "seat_recline_PASSENGER_INNER",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HEADREST_PASSENGER_INNER",
+      "function": "headrest_PASSENGER_INNER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.1,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_SLIDE_PASSENGER_OUTER",
+      "function": "seat_slide_PASSENGER_OUTER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.13
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "SEAT_BACK_PASSENGER_OUTER",
+      "function": "seat_recline_PASSENGER_OUTER",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HEADREST_PASSENGER_OUTER",
+      "function": "headrest_PASSENGER_OUTER",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.1,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "GLOVEBOX",
+      "function": "glovebox",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.82,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STEERING_WHEEL",
+      "function": "steering",
+      "rotation_axis_local": [
+        0,
+        0.35,
+        -0.937
+      ],
+      "max_angle_rad": 7.853981633974483,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STALK_L",
+      "function": "indicator_stalk",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": 0.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "STALK_R",
+      "function": "wiper_stalk",
+      "rotation_axis_local": [
+        0,
+        0,
+        1
+      ],
+      "max_angle_rad": -0.25,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HVAC_KNOB_0",
+      "function": "hvac_temperature",
+      "rotation_axis_local": [
+        0,
+        0,
+        -1
+      ],
+      "max_angle_rad": 4.71238898038469,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HVAC_KNOB_1",
+      "function": "hvac_fan",
+      "rotation_axis_local": [
+        0,
+        0,
+        -1
+      ],
+      "max_angle_rad": 4.71238898038469,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "HVAC_KNOB_2",
+      "function": "hvac_distribution",
+      "rotation_axis_local": [
+        0,
+        0,
+        -1
+      ],
+      "max_angle_rad": 4.71238898038469,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "PEDAL_BRAKE",
+      "function": "brake",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.22,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "PEDAL_ACCELERATOR",
+      "function": "throttle",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.22,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "PARKING_BRAKE_LEVER",
+      "function": "parking_brake_lever",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.6,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SUNVISOR_L",
+      "function": "sunvisor_L",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "SUNVISOR_R",
+      "function": "sunvisor_R",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 1.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MOD_SEAT_BACK",
+      "function": "mod_seat_recline",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MOD_SEAT_HEADREST",
+      "function": "mod_seat_headrest",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.07,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "MOD_BENCH_L_BACK",
+      "function": "mod_bench_l_recline",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MOD_BENCH_L_HEADREST",
+      "function": "mod_bench_l_headrest",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.07,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "MOD_BENCH_R_BACK",
+      "function": "mod_bench_r_recline",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -0.2,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MOD_BENCH_R_HEADREST",
+      "function": "mod_bench_r_headrest",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0.07,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "MOD_CABINET_DRAWER_0",
+      "function": "mod_cabinet_drawer_0",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.26
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "MOD_CABINET_DRAWER_1",
+      "function": "mod_cabinet_drawer_1",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.26
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation"
+    },
+    {
+      "name": "MOD_CABINET_DOOR",
+      "function": "mod_cabinet_door",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.55,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MOD_CRATE_LID",
+      "function": "mod_crate_lid",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": -1.62,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MOD_SCREEN_HEAD",
+      "function": "mod_screen_pitch",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.35,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    },
+    {
+      "name": "MOD_LIGHT_HEAD",
+      "function": "mod_light_tilt",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.6,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation"
+    }
+  ],
+  "controls": [
+    {
+      "id": "CTRL_OUTER_HANDLE_L",
+      "node": "HANDLE_OUTER_FRONT_L",
+      "mesh": null,
+      "function": "handle_outer_FL",
+      "action": "handle_outer_FL",
+      "permission": "exterior",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_OUTER_HANDLE_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_OUTER_HANDLE_L",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_INNER_HANDLE_L",
+      "node": "HANDLE_INNER_FRONT_L",
+      "mesh": null,
+      "function": "handle_inner_FL",
+      "action": "handle_inner_FL",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_INNER_HANDLE_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_INNER_HANDLE_L",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_OUTER_HANDLE_R",
+      "node": "HANDLE_OUTER_FRONT_R",
+      "mesh": null,
+      "function": "handle_outer_FR",
+      "action": "handle_outer_FR",
+      "permission": "exterior",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_OUTER_HANDLE_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_OUTER_HANDLE_R",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_INNER_HANDLE_R",
+      "node": "HANDLE_INNER_FRONT_R",
+      "mesh": null,
+      "function": "handle_inner_FR",
+      "action": "handle_inner_FR",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_INNER_HANDLE_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_INNER_HANDLE_R",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_REAR_HANDLE_L",
+      "node": "HANDLE_REAR_L",
+      "mesh": null,
+      "function": "handle_rear_L",
+      "action": "handle_rear_L",
+      "permission": "exterior",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_REAR_HANDLE_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_REAR_HANDLE_L",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_REAR_HANDLE_R",
+      "node": "HANDLE_REAR_R",
+      "mesh": null,
+      "function": "handle_rear_R",
+      "action": "handle_rear_R",
+      "permission": "exterior",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_REAR_HANDLE_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_REAR_HANDLE_R",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SLIDING_HANDLE_R",
+      "node": "HANDLE_SLIDE_R",
+      "mesh": null,
+      "function": "handle_slide_R",
+      "action": "handle_slide_R",
+      "permission": "exterior",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_SLIDING_HANDLE_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_SLIDING_HANDLE_R",
+      "normal_vehicle": [
+        -1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SEAT_ADJUST",
+      "node": "SEAT_ADJUST_LEVER",
+      "mesh": null,
+      "function": "seat_adjust_release",
+      "action": "seat_adjust_release",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_SEAT_ADJUST",
+      "ik_hand_anchor": "IK_HAND_CTRL_SEAT_ADJUST",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_GLOVEBOX",
+      "node": "CTRL_GLOVEBOX",
+      "mesh": "CTRL_GLOVEBOX",
+      "function": "glovebox",
+      "action": "glovebox",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_GLOVEBOX",
+      "ik_hand_anchor": "IK_HAND_CTRL_GLOVEBOX",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEERING_L0",
+      "node": "STEERING_THUMB_BUTTON_L0",
+      "mesh": "STEERING_THUMB_BUTTON_L0",
+      "function": "cruise_0",
+      "action": "cruise_0",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_STEERING_L0",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEERING_L0",
+      "normal_vehicle": [
+        0.0,
+        0.3499179482460022,
+        -0.9367803335189819
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEERING_L1",
+      "node": "STEERING_THUMB_BUTTON_L1",
+      "mesh": "STEERING_THUMB_BUTTON_L1",
+      "function": "cruise_1",
+      "action": "cruise_1",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_STEERING_L1",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEERING_L1",
+      "normal_vehicle": [
+        0.0,
+        0.3499179482460022,
+        -0.9367803335189819
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEERING_L2",
+      "node": "STEERING_THUMB_BUTTON_L2",
+      "mesh": "STEERING_THUMB_BUTTON_L2",
+      "function": "cruise_2",
+      "action": "cruise_2",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_STEERING_L2",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEERING_L2",
+      "normal_vehicle": [
+        0.0,
+        0.3499179482460022,
+        -0.9367803335189819
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEERING_R0",
+      "node": "STEERING_THUMB_BUTTON_R0",
+      "mesh": "STEERING_THUMB_BUTTON_R0",
+      "function": "media_0",
+      "action": "media_0",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_STEERING_R0",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEERING_R0",
+      "normal_vehicle": [
+        0.0,
+        0.3499179482460022,
+        -0.9367803335189819
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEERING_R1",
+      "node": "STEERING_THUMB_BUTTON_R1",
+      "mesh": "STEERING_THUMB_BUTTON_R1",
+      "function": "media_1",
+      "action": "media_1",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_STEERING_R1",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEERING_R1",
+      "normal_vehicle": [
+        0.0,
+        0.3499179482460022,
+        -0.9367803335189819
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STEERING_R2",
+      "node": "STEERING_THUMB_BUTTON_R2",
+      "mesh": "STEERING_THUMB_BUTTON_R2",
+      "function": "media_2",
+      "action": "media_2",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_STEERING_R2",
+      "ik_hand_anchor": "IK_HAND_CTRL_STEERING_R2",
+      "normal_vehicle": [
+        0.0,
+        0.3499179482460022,
+        -0.9367803335189819
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STALK_L",
+      "node": "STALK_GRIP_L",
+      "mesh": "STALK_GRIP_L",
+      "function": "indicator_stalk",
+      "action": "indicator_stalk",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_STALK_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_STALK_L",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_STALK_R",
+      "node": "STALK_GRIP_R",
+      "mesh": "STALK_GRIP_R",
+      "function": "wiper_stalk",
+      "action": "wiper_stalk",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_STALK_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_STALK_R",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HVAC_0",
+      "node": "HVAC_KNOB_BODY_0",
+      "mesh": "HVAC_KNOB_BODY_0",
+      "function": "hvac_temperature",
+      "action": "hvac_temperature",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_HVAC_0",
+      "ik_hand_anchor": "IK_HAND_CTRL_HVAC_0",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HVAC_1",
+      "node": "HVAC_KNOB_BODY_1",
+      "mesh": "HVAC_KNOB_BODY_1",
+      "function": "hvac_fan",
+      "action": "hvac_fan",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_HVAC_1",
+      "ik_hand_anchor": "IK_HAND_CTRL_HVAC_1",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HVAC_2",
+      "node": "HVAC_KNOB_BODY_2",
+      "mesh": "HVAC_KNOB_BODY_2",
+      "function": "hvac_distribution",
+      "action": "hvac_distribution",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_HVAC_2",
+      "ik_hand_anchor": "IK_HAND_CTRL_HVAC_2",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HAZARD",
+      "node": "CTRL_HAZARD",
+      "mesh": "CTRL_HAZARD",
+      "function": "hazard",
+      "action": "hazard",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_HAZARD",
+      "ik_hand_anchor": "IK_HAND_CTRL_HAZARD",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_START",
+      "node": "CTRL_START",
+      "mesh": "CTRL_START",
+      "function": "ignition",
+      "action": "ignition",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_START",
+      "ik_hand_anchor": "IK_HAND_CTRL_START",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_PARK_BRAKE_RELEASE",
+      "node": "CTRL_PARK_BRAKE_RELEASE",
+      "mesh": "CTRL_PARK_BRAKE_RELEASE",
+      "function": "parking_brake",
+      "action": "parking_brake",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_PARK_BRAKE_RELEASE",
+      "ik_hand_anchor": "IK_HAND_CTRL_PARK_BRAKE_RELEASE",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_HEADLIGHTS",
+      "node": "CTRL_HEADLIGHTS",
+      "mesh": "CTRL_HEADLIGHTS",
+      "function": "headlights",
+      "action": "headlights",
+      "permission": "driver",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_HEADLIGHTS",
+      "ik_hand_anchor": "IK_HAND_CTRL_HEADLIGHTS",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_PEDAL_BRAKE",
+      "node": "PEDAL_PAD_BRAKE",
+      "mesh": "PEDAL_PAD_BRAKE",
+      "function": "brake",
+      "action": "brake",
+      "permission": "driver",
+      "interaction": "analog",
+      "interaction_anchor": "INTERACT_CTRL_PEDAL_BRAKE",
+      "ik_hand_anchor": "IK_HAND_CTRL_PEDAL_BRAKE",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_PEDAL_ACCELERATOR",
+      "node": "PEDAL_PAD_ACCELERATOR",
+      "mesh": "PEDAL_PAD_ACCELERATOR",
+      "function": "throttle",
+      "action": "throttle",
+      "permission": "driver",
+      "interaction": "analog",
+      "interaction_anchor": "INTERACT_CTRL_PEDAL_ACCELERATOR",
+      "ik_hand_anchor": "IK_HAND_CTRL_PEDAL_ACCELERATOR",
+      "normal_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_DOOR_SWITCH_L0",
+      "node": "DOOR_SWITCH_L0",
+      "mesh": "DOOR_SWITCH_L0",
+      "function": "window_FL",
+      "action": "window_FL",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_DOOR_SWITCH_L0",
+      "ik_hand_anchor": "IK_HAND_CTRL_DOOR_SWITCH_L0",
+      "normal_vehicle": [
+        0,
+        1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_DOOR_SWITCH_L1",
+      "node": "DOOR_SWITCH_L1",
+      "mesh": "DOOR_SWITCH_L1",
+      "function": "central_lock",
+      "action": "central_lock",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_DOOR_SWITCH_L1",
+      "ik_hand_anchor": "IK_HAND_CTRL_DOOR_SWITCH_L1",
+      "normal_vehicle": [
+        0,
+        1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_DOOR_SWITCH_R0",
+      "node": "DOOR_SWITCH_R0",
+      "mesh": "DOOR_SWITCH_R0",
+      "function": "window_FR",
+      "action": "window_FR",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_DOOR_SWITCH_R0",
+      "ik_hand_anchor": "IK_HAND_CTRL_DOOR_SWITCH_R0",
+      "normal_vehicle": [
+        0,
+        1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_DOOR_SWITCH_R1",
+      "node": "DOOR_SWITCH_R1",
+      "mesh": "DOOR_SWITCH_R1",
+      "function": "central_lock",
+      "action": "central_lock",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_DOOR_SWITCH_R1",
+      "ik_hand_anchor": "IK_HAND_CTRL_DOOR_SWITCH_R1",
+      "normal_vehicle": [
+        0,
+        1,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_REAR_INNER_HANDLE_L",
+      "node": "REAR_INNER_LATCH_L",
+      "mesh": "REAR_INNER_LATCH_L",
+      "function": "door_rear_L",
+      "action": "door_rear_L",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_REAR_INNER_HANDLE_L",
+      "ik_hand_anchor": "IK_HAND_CTRL_REAR_INNER_HANDLE_L",
+      "normal_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_REAR_INNER_HANDLE_R",
+      "node": "REAR_INNER_LATCH_R",
+      "mesh": "REAR_INNER_LATCH_R",
+      "function": "door_rear_R",
+      "action": "door_rear_R",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_REAR_INNER_HANDLE_R",
+      "ik_hand_anchor": "IK_HAND_CTRL_REAR_INNER_HANDLE_R",
+      "normal_vehicle": [
+        0,
+        0,
+        1
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_SLIDE_INNER",
+      "node": "SLIDE_INNER_LATCH",
+      "mesh": "SLIDE_INNER_LATCH",
+      "function": "door_slide_R",
+      "action": "door_slide_R",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_SLIDE_INNER",
+      "ik_hand_anchor": "IK_HAND_CTRL_SLIDE_INNER",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "CTRL_CARGO_LIGHT",
+      "node": "CTRL_CARGO_LIGHT",
+      "mesh": "CTRL_CARGO_LIGHT",
+      "function": "cargo_light",
+      "action": "cargo_light",
+      "permission": "occupant",
+      "interaction": "button",
+      "interaction_anchor": "INTERACT_CTRL_CARGO_LIGHT",
+      "ik_hand_anchor": "IK_HAND_CTRL_CARGO_LIGHT",
+      "normal_vehicle": [
+        1,
+        0,
+        0
+      ],
+      "requires_game_implementation": true
+    }
+  ],
+  "screens": [
+    {
+      "id": "instruments",
+      "node": "SCREEN_INSTRUMENTS",
+      "material": "SCREEN_INSTRUMENTS",
+      "uv_set": 0,
+      "glb_uv_top_left": [
+        0,
+        0
+      ],
+      "canvas_texture_flipY": false,
+      "canvas_touch_y": "uv.y (no additional inversion)",
+      "orientation_from_driver": "left=vehicle +X, top=+Y",
+      "physical_size_m": [
+        0.32,
+        0.155
+      ],
+      "interaction_anchor": "SCREEN_INTERACT_INSTRUMENTS",
+      "blank_by_default": true,
+      "apps": [
+        "speed",
+        "rpm",
+        "warnings",
+        "gear",
+        "fuel"
+      ],
+      "requires_game_implementation": true
+    },
+    {
+      "id": "infotainment",
+      "node": "SCREEN_INFOTAINMENT",
+      "material": "SCREEN_INFOTAINMENT",
+      "uv_set": 0,
+      "glb_uv_top_left": [
+        0,
+        0
+      ],
+      "canvas_texture_flipY": false,
+      "canvas_touch_y": "uv.y (no additional inversion)",
+      "orientation_from_driver": "left=vehicle +X, top=+Y",
+      "physical_size_m": [
+        0.255,
+        0.18
+      ],
+      "interaction_anchor": "SCREEN_INTERACT_INFOTAINMENT",
+      "blank_by_default": true,
+      "apps": [
+        "navigation",
+        "music",
+        "vehicle",
+        "mechanical_status"
+      ],
+      "requires_game_implementation": true
+    }
+  ],
+  "lights": [
+    {
+      "id": "LIGHT_FRONT_LOW_L",
+      "anchor": "LIGHT_FRONT_LOW_L",
+      "direction_vehicle": [
+        0.025,
+        -0.025,
+        1
+      ],
+      "channel": "low_beam",
+      "material": "LIGHT_HEAD_LOW",
+      "reference_lumens": 1000,
+      "cone_outer_rad": 0.95,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_FRONT_HIGH_L",
+      "anchor": "LIGHT_FRONT_HIGH_L",
+      "direction_vehicle": [
+        0.025,
+        -0.025,
+        1
+      ],
+      "channel": "high_beam",
+      "material": "LIGHT_HEAD_HIGH",
+      "reference_lumens": 1500,
+      "cone_outer_rad": 0.95,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TURN_FRONT_L",
+      "anchor": "LIGHT_TURN_FRONT_L",
+      "direction_vehicle": [
+        0.25,
+        0,
+        1
+      ],
+      "channel": "indicator_L",
+      "material": "LIGHT_TURN_L",
+      "reference_lumens": 45,
+      "cone_outer_rad": 1.7,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TURN_MIRROR_L",
+      "anchor": "LIGHT_TURN_MIRROR_L",
+      "direction_vehicle": [
+        1,
+        0,
+        0.15
+      ],
+      "channel": "indicator_L",
+      "material": "LIGHT_TURN_L",
+      "reference_lumens": 18,
+      "cone_outer_rad": 2.0,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_L0",
+      "anchor": "LIGHT_TAIL_L0",
+      "direction_vehicle": [
+        0.04,
+        0,
+        -1
+      ],
+      "channel": "rear_brake",
+      "material": "LIGHT_REAR_BRAKE",
+      "reference_lumens": 90,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_L1",
+      "anchor": "LIGHT_TAIL_L1",
+      "direction_vehicle": [
+        0.04,
+        0,
+        -1
+      ],
+      "channel": "rear_tail",
+      "material": "LIGHT_REAR_TAIL",
+      "reference_lumens": 30,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_L2",
+      "anchor": "LIGHT_TAIL_L2",
+      "direction_vehicle": [
+        0.04,
+        0,
+        -1
+      ],
+      "channel": "turn_l",
+      "material": "LIGHT_TURN_L",
+      "reference_lumens": 30,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_L3",
+      "anchor": "LIGHT_TAIL_L3",
+      "direction_vehicle": [
+        0.04,
+        0,
+        -1
+      ],
+      "channel": "reverse",
+      "material": "LIGHT_REVERSE",
+      "reference_lumens": 30,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_L4",
+      "anchor": "LIGHT_TAIL_L4",
+      "direction_vehicle": [
+        0.04,
+        0,
+        -1
+      ],
+      "channel": "rear_fog",
+      "material": "LIGHT_REAR_FOG",
+      "reference_lumens": 30,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_FRONT_LOW_R",
+      "anchor": "LIGHT_FRONT_LOW_R",
+      "direction_vehicle": [
+        -0.025,
+        -0.025,
+        1
+      ],
+      "channel": "low_beam",
+      "material": "LIGHT_HEAD_LOW",
+      "reference_lumens": 1000,
+      "cone_outer_rad": 0.95,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_FRONT_HIGH_R",
+      "anchor": "LIGHT_FRONT_HIGH_R",
+      "direction_vehicle": [
+        -0.025,
+        -0.025,
+        1
+      ],
+      "channel": "high_beam",
+      "material": "LIGHT_HEAD_HIGH",
+      "reference_lumens": 1500,
+      "cone_outer_rad": 0.95,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TURN_FRONT_R",
+      "anchor": "LIGHT_TURN_FRONT_R",
+      "direction_vehicle": [
+        -0.25,
+        0,
+        1
+      ],
+      "channel": "indicator_R",
+      "material": "LIGHT_TURN_R",
+      "reference_lumens": 45,
+      "cone_outer_rad": 1.7,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TURN_MIRROR_R",
+      "anchor": "LIGHT_TURN_MIRROR_R",
+      "direction_vehicle": [
+        -1,
+        0,
+        0.15
+      ],
+      "channel": "indicator_R",
+      "material": "LIGHT_TURN_R",
+      "reference_lumens": 18,
+      "cone_outer_rad": 2.0,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_R0",
+      "anchor": "LIGHT_TAIL_R0",
+      "direction_vehicle": [
+        -0.04,
+        0,
+        -1
+      ],
+      "channel": "rear_brake",
+      "material": "LIGHT_REAR_BRAKE",
+      "reference_lumens": 90,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_R1",
+      "anchor": "LIGHT_TAIL_R1",
+      "direction_vehicle": [
+        -0.04,
+        0,
+        -1
+      ],
+      "channel": "rear_tail",
+      "material": "LIGHT_REAR_TAIL",
+      "reference_lumens": 30,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_R2",
+      "anchor": "LIGHT_TAIL_R2",
+      "direction_vehicle": [
+        -0.04,
+        0,
+        -1
+      ],
+      "channel": "turn_r",
+      "material": "LIGHT_TURN_R",
+      "reference_lumens": 30,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_R3",
+      "anchor": "LIGHT_TAIL_R3",
+      "direction_vehicle": [
+        -0.04,
+        0,
+        -1
+      ],
+      "channel": "reverse",
+      "material": "LIGHT_REVERSE",
+      "reference_lumens": 30,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_TAIL_R4",
+      "anchor": "LIGHT_TAIL_R4",
+      "direction_vehicle": [
+        -0.04,
+        0,
+        -1
+      ],
+      "channel": "rear_fog",
+      "material": "LIGHT_REAR_FOG",
+      "reference_lumens": 30,
+      "cone_outer_rad": 1.6,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_HIGH_STOP",
+      "anchor": "LIGHT_HIGH_STOP",
+      "direction_vehicle": [
+        0,
+        0,
+        -1
+      ],
+      "channel": "rear_brake",
+      "material": "LIGHT_REAR_BRAKE",
+      "reference_lumens": 50,
+      "cone_outer_rad": 1.5,
+      "default_enabled": false,
+      "distance_cull_m": 90,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_CABIN",
+      "anchor": "LIGHT_CABIN",
+      "direction_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "channel": "cabin",
+      "material": "LIGHT_CABIN",
+      "reference_lumens": 100,
+      "default_enabled": false,
+      "distance_cull_m": 12,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_CARGO_0",
+      "anchor": "LIGHT_CARGO_0",
+      "direction_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "channel": "cargo",
+      "material": "LIGHT_CARGO",
+      "reference_lumens": 180,
+      "default_enabled": false,
+      "distance_cull_m": 15,
+      "requires_game_implementation": true
+    },
+    {
+      "id": "LIGHT_CARGO_1",
+      "anchor": "LIGHT_CARGO_1",
+      "direction_vehicle": [
+        0,
+        -1,
+        0
+      ],
+      "channel": "cargo",
+      "material": "LIGHT_CARGO",
+      "reference_lumens": 180,
+      "default_enabled": false,
+      "distance_cull_m": 15,
+      "requires_game_implementation": true
+    }
+  ],
+  "seats": [
+    {
+      "id": "driver",
+      "node": "SEAT_DRIVER",
+      "adjustment_node": "SEAT_SLIDE_DRIVER",
+      "usable": true,
+      "role": "driver",
+      "anchors": {
+        "PELVIS": "OCCUPANT_DRIVER_PELVIS",
+        "SHOULDER_L": "OCCUPANT_DRIVER_SHOULDER_L",
+        "SHOULDER_R": "OCCUPANT_DRIVER_SHOULDER_R",
+        "EYES": "OCCUPANT_DRIVER_EYES",
+        "HEAD": "OCCUPANT_DRIVER_HEAD",
+        "CAMERA": "OCCUPANT_DRIVER_CAMERA",
+        "KNEE_L": "OCCUPANT_DRIVER_KNEE_L",
+        "KNEE_R": "OCCUPANT_DRIVER_KNEE_R",
+        "FOOT_L": "OCCUPANT_DRIVER_FOOT_L",
+        "FOOT_R": "OCCUPANT_DRIVER_FOOT_R",
+        "HAND_L": "OCCUPANT_DRIVER_HAND_L",
+        "HAND_R": "OCCUPANT_DRIVER_HAND_R"
+      },
+      "entry_anchor": "ENTRY_SEAT_DRIVER",
+      "occupancy_key": "seat:driver",
+      "capsule_clearance_m": {
+        "width": 0.455,
+        "seated_height": 0.89
+      },
+      "default_occupied": false
+    },
+    {
+      "id": "passenger_inner",
+      "node": "SEAT_PASSENGER_INNER",
+      "adjustment_node": "SEAT_SLIDE_PASSENGER_INNER",
+      "usable": true,
+      "role": "passenger",
+      "anchors": {
+        "PELVIS": "OCCUPANT_PASSENGER_INNER_PELVIS",
+        "SHOULDER_L": "OCCUPANT_PASSENGER_INNER_SHOULDER_L",
+        "SHOULDER_R": "OCCUPANT_PASSENGER_INNER_SHOULDER_R",
+        "EYES": "OCCUPANT_PASSENGER_INNER_EYES",
+        "HEAD": "OCCUPANT_PASSENGER_INNER_HEAD",
+        "CAMERA": "OCCUPANT_PASSENGER_INNER_CAMERA",
+        "KNEE_L": "OCCUPANT_PASSENGER_INNER_KNEE_L",
+        "KNEE_R": "OCCUPANT_PASSENGER_INNER_KNEE_R",
+        "FOOT_L": "OCCUPANT_PASSENGER_INNER_FOOT_L",
+        "FOOT_R": "OCCUPANT_PASSENGER_INNER_FOOT_R",
+        "HAND_L": "OCCUPANT_PASSENGER_INNER_HAND_L",
+        "HAND_R": "OCCUPANT_PASSENGER_INNER_HAND_R"
+      },
+      "entry_anchor": "ENTRY_SEAT_PASSENGER_INNER",
+      "occupancy_key": "seat:passenger_inner",
+      "capsule_clearance_m": {
+        "width": 0.425,
+        "seated_height": 0.89
+      },
+      "default_occupied": false
+    },
+    {
+      "id": "passenger_outer",
+      "node": "SEAT_PASSENGER_OUTER",
+      "adjustment_node": "SEAT_SLIDE_PASSENGER_OUTER",
+      "usable": true,
+      "role": "passenger",
+      "anchors": {
+        "PELVIS": "OCCUPANT_PASSENGER_OUTER_PELVIS",
+        "SHOULDER_L": "OCCUPANT_PASSENGER_OUTER_SHOULDER_L",
+        "SHOULDER_R": "OCCUPANT_PASSENGER_OUTER_SHOULDER_R",
+        "EYES": "OCCUPANT_PASSENGER_OUTER_EYES",
+        "HEAD": "OCCUPANT_PASSENGER_OUTER_HEAD",
+        "CAMERA": "OCCUPANT_PASSENGER_OUTER_CAMERA",
+        "KNEE_L": "OCCUPANT_PASSENGER_OUTER_KNEE_L",
+        "KNEE_R": "OCCUPANT_PASSENGER_OUTER_KNEE_R",
+        "FOOT_L": "OCCUPANT_PASSENGER_OUTER_FOOT_L",
+        "FOOT_R": "OCCUPANT_PASSENGER_OUTER_FOOT_R",
+        "HAND_L": "OCCUPANT_PASSENGER_OUTER_HAND_L",
+        "HAND_R": "OCCUPANT_PASSENGER_OUTER_HAND_R"
+      },
+      "entry_anchor": "ENTRY_SEAT_PASSENGER_OUTER",
+      "occupancy_key": "seat:passenger_outer",
+      "capsule_clearance_m": {
+        "width": 0.425,
+        "seated_height": 0.89
+      },
+      "default_occupied": false
+    }
+  ],
+  "wheels": [
+    {
+      "node": "WHEEL_FRONT_L",
+      "steering_node": "STEER_FRONT_L",
+      "carrier_node": "WHEEL_CARRIER_FRONT_L",
+      "axle": "front",
+      "side": "L",
+      "radius_m": 0.35595,
+      "width_m": 0.235,
+      "axle_center_m": [
+        0.89,
+        0.35595,
+        2.245
+      ],
+      "tire": "235/65 R16C",
+      "ground_y_m": 0
+    },
+    {
+      "node": "WHEEL_REAR_L",
+      "steering_node": "WHEEL_CARRIER_REAR_L",
+      "carrier_node": "WHEEL_CARRIER_REAR_L",
+      "axle": "rear",
+      "side": "L",
+      "radius_m": 0.35595,
+      "width_m": 0.235,
+      "axle_center_m": [
+        0.89,
+        0.35595,
+        -2.245
+      ],
+      "tire": "235/65 R16C",
+      "ground_y_m": 0
+    },
+    {
+      "node": "WHEEL_FRONT_R",
+      "steering_node": "STEER_FRONT_R",
+      "carrier_node": "WHEEL_CARRIER_FRONT_R",
+      "axle": "front",
+      "side": "R",
+      "radius_m": 0.35595,
+      "width_m": 0.235,
+      "axle_center_m": [
+        -0.89,
+        0.35595,
+        2.245
+      ],
+      "tire": "235/65 R16C",
+      "ground_y_m": 0
+    },
+    {
+      "node": "WHEEL_REAR_R",
+      "steering_node": "WHEEL_CARRIER_REAR_R",
+      "carrier_node": "WHEEL_CARRIER_REAR_R",
+      "axle": "rear",
+      "side": "R",
+      "radius_m": 0.35595,
+      "width_m": 0.235,
+      "axle_center_m": [
+        -0.89,
+        0.35595,
+        -2.245
+      ],
+      "tire": "235/65 R16C",
+      "ground_y_m": 0
+    }
+  ],
+  "doors": [
+    {
+      "name": "DOOR_SLIDE_R",
+      "side": "R",
+      "role": "cargo_sliding",
+      "function": "door_slide_R",
+      "opening_local": {
+        "x": -1.0,
+        "y": [
+          0.57,
+          2.392
+        ],
+        "z": [
+          -0.801,
+          0.51
+        ]
+      }
+    },
+    {
+      "name": "DOOR_REAR_L",
+      "side": "L",
+      "role": "cargo_rear",
+      "function": "door_rear_L",
+      "opening_local": {
+        "x": [
+          -0.776,
+          0.776
+        ],
+        "y": [
+          0.57,
+          2.41
+        ],
+        "z": -3.49
+      }
+    },
+    {
+      "name": "DOOR_REAR_R",
+      "side": "R",
+      "role": "cargo_rear",
+      "function": "door_rear_R",
+      "opening_local": {
+        "x": [
+          -0.776,
+          0.776
+        ],
+        "y": [
+          0.57,
+          2.41
+        ],
+        "z": -3.49
+      }
+    },
+    {
+      "name": "DOOR_FRONT_L",
+      "side": "L",
+      "role": "front",
+      "function": "door_FL",
+      "window": "WINDOW_FRONT_L"
+    },
+    {
+      "name": "DOOR_FRONT_R",
+      "side": "R",
+      "role": "front",
+      "function": "door_FR",
+      "window": "WINDOW_FRONT_R"
+    }
+  ],
+  "collisions": [
+    {
+      "name": "COLL_WHEELHOUSE_L",
+      "node": "COLL_WHEELHOUSE_L",
+      "shape": "box",
+      "size_xyz_m": [
+        0.226,
+        0.418,
+        1.05
+      ],
+      "role": "wheelhouse"
+    },
+    {
+      "name": "COLL_WHEELHOUSE_R",
+      "node": "COLL_WHEELHOUSE_R",
+      "shape": "box",
+      "size_xyz_m": [
+        0.226,
+        0.418,
+        1.05
+      ],
+      "role": "wheelhouse"
+    },
+    {
+      "name": "COLL_REAR_DOOR_L",
+      "node": "COLL_REAR_DOOR_L",
+      "shape": "box",
+      "size_xyz_m": [
+        0.842,
+        1.96,
+        0.045
+      ],
+      "role": "movable_door"
+    },
+    {
+      "name": "COLL_REAR_DOOR_R",
+      "node": "COLL_REAR_DOOR_R",
+      "shape": "box",
+      "size_xyz_m": [
+        0.842,
+        1.96,
+        0.045
+      ],
+      "role": "movable_door"
+    },
+    {
+      "name": "COLL_SLIDING_DOOR",
+      "node": "COLL_SLIDING_DOOR",
+      "shape": "box",
+      "size_xyz_m": [
+        0.06,
+        1.98,
+        1.32
+      ],
+      "role": "movable_door"
+    },
+    {
+      "name": "COLL_FRONT_LOWER_L",
+      "node": "COLL_FRONT_LOWER_L",
+      "shape": "box",
+      "size_xyz_m": [
+        0.055,
+        0.62,
+        1.1
+      ],
+      "role": "movable_door"
+    },
+    {
+      "name": "COLL_FRONT_WAIST_L",
+      "node": "COLL_FRONT_WAIST_L",
+      "shape": "box",
+      "size_xyz_m": [
+        0.055,
+        0.28,
+        1.38
+      ],
+      "role": "movable_door"
+    },
+    {
+      "name": "COLL_WINDOW_GLASS_L",
+      "node": "COLL_WINDOW_GLASS_L",
+      "shape": "box",
+      "size_xyz_m": [
+        0.009,
+        0.55,
+        0.92
+      ],
+      "role": "movable_glass",
+      "enabled_if": {
+        "window_function": "window_FL",
+        "maximum_normalized": 0.1
+      }
+    },
+    {
+      "name": "COLL_FRONT_LOWER_R",
+      "node": "COLL_FRONT_LOWER_R",
+      "shape": "box",
+      "size_xyz_m": [
+        0.055,
+        0.62,
+        1.1
+      ],
+      "role": "movable_door"
+    },
+    {
+      "name": "COLL_FRONT_WAIST_R",
+      "node": "COLL_FRONT_WAIST_R",
+      "shape": "box",
+      "size_xyz_m": [
+        0.055,
+        0.28,
+        1.38
+      ],
+      "role": "movable_door"
+    },
+    {
+      "name": "COLL_WINDOW_GLASS_R",
+      "node": "COLL_WINDOW_GLASS_R",
+      "shape": "box",
+      "size_xyz_m": [
+        0.009,
+        0.55,
+        0.92
+      ],
+      "role": "movable_glass",
+      "enabled_if": {
+        "window_function": "window_FR",
+        "maximum_normalized": 0.1
+      }
+    },
+    {
+      "name": "COLL_CARGO_FLOOR_0",
+      "node": "COLL_CARGO_FLOOR_0",
+      "shape": "box",
+      "size_xyz_m": [
+        1.832,
+        0.04,
+        0.875
+      ],
+      "role": "walkable_floor"
+    },
+    {
+      "name": "COLL_CARGO_FLOOR_1",
+      "node": "COLL_CARGO_FLOOR_1",
+      "shape": "box",
+      "size_xyz_m": [
+        1.38,
+        0.04,
+        0.7400000000000002
+      ],
+      "role": "walkable_floor"
+    },
+    {
+      "name": "COLL_CARGO_FLOOR_2",
+      "node": "COLL_CARGO_FLOOR_2",
+      "shape": "box",
+      "size_xyz_m": [
+        1.832,
+        0.04,
+        2.436
+      ],
+      "role": "walkable_floor"
+    }
+  ],
+  "damage": [
+    {
+      "node": "DOOR_SLIDE_R",
+      "type": "sliding_door",
+      "zone": "right_cargo",
+      "detachable": true
+    },
+    {
+      "node": "DOOR_REAR_L",
+      "type": "rear_door",
+      "zone": "rear_L",
+      "detachable": true
+    },
+    {
+      "node": "DOOR_REAR_R",
+      "type": "rear_door",
+      "zone": "rear_R",
+      "detachable": true
+    },
+    {
+      "node": "DOOR_FRONT_L",
+      "type": "front_door",
+      "zone": "front_L",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_FRONT_L",
+      "type": "glass",
+      "zone": "front_L",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_QUARTER_L",
+      "type": "glass",
+      "zone": "quarter_L",
+      "detachable": true
+    },
+    {
+      "node": "DOOR_FRONT_R",
+      "type": "front_door",
+      "zone": "front_R",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_FRONT_R",
+      "type": "glass",
+      "zone": "front_R",
+      "detachable": true
+    },
+    {
+      "node": "GLASS_QUARTER_R",
+      "type": "glass",
+      "zone": "quarter_R",
+      "detachable": true
+    },
+    {
+      "node": "WINDSHIELD",
+      "type": "glass",
+      "zone": "front_windshield",
+      "detachable": true
+    },
+    {
+      "node": "HOOD",
+      "type": "hood",
+      "zone": "front",
+      "detachable": true
+    },
+    {
+      "node": "BUMPER_FRONT",
+      "type": "bumper",
+      "zone": "front",
+      "detachable": true
+    },
+    {
+      "node": "FRONT_FENDER_L",
+      "type": "fender",
+      "zone": "front_L",
+      "detachable": true
+    },
+    {
+      "node": "FRONT_FENDER_R",
+      "type": "fender",
+      "zone": "front_R",
+      "detachable": true
+    },
+    {
+      "node": "HEADLIGHT_LENS_L",
+      "type": "lamp_lens",
+      "zone": "front_L",
+      "detachable": true
+    },
+    {
+      "node": "HEADLIGHT_LENS_R",
+      "type": "lamp_lens",
+      "zone": "front_R",
+      "detachable": true
+    },
+    {
+      "node": "CARGO_SIDE_L",
+      "type": "body_panel",
+      "zone": "cargo_L",
+      "detachable": true
+    },
+    {
+      "node": "CARGO_SIDE_R",
+      "type": "body_panel",
+      "zone": "cargo_R",
+      "detachable": true
+    },
+    {
+      "node": "ENGINE_TRANSVERSE",
+      "type": "powertrain",
+      "zone": "engine",
+      "detachable": true
+    },
+    {
+      "node": "BUMPER_REAR",
+      "type": "bumper",
+      "zone": "rear",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_L0",
+      "type": "lamp_lens",
+      "zone": "rear_L",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_L1",
+      "type": "lamp_lens",
+      "zone": "rear_L",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_L2",
+      "type": "lamp_lens",
+      "zone": "rear_L",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_L3",
+      "type": "lamp_lens",
+      "zone": "rear_L",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_L4",
+      "type": "lamp_lens",
+      "zone": "rear_L",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_R0",
+      "type": "lamp_lens",
+      "zone": "rear_R",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_R1",
+      "type": "lamp_lens",
+      "zone": "rear_R",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_R2",
+      "type": "lamp_lens",
+      "zone": "rear_R",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_R3",
+      "type": "lamp_lens",
+      "zone": "rear_R",
+      "detachable": true
+    },
+    {
+      "node": "TAIL_LENS_R4",
+      "type": "lamp_lens",
+      "zone": "rear_R",
+      "detachable": true
+    }
+  ],
+  "links": [
+    {
+      "node": "FRONT_LOWER_WISHBONE_FRONT_L",
+      "a": "FRONT_LOWER_WISHBONE_FRONT_L_A",
+      "b": "FRONT_LOWER_WISHBONE_FRONT_L_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.019,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "FRONT_LOWER_WISHBONE_REAR_L",
+      "a": "FRONT_LOWER_WISHBONE_REAR_L_A",
+      "b": "FRONT_LOWER_WISHBONE_REAR_L_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.019,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "STEERING_TIE_ROD_L",
+      "a": "STEERING_TIE_ROD_L_A",
+      "b": "STEERING_TIE_ROD_L_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.01,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "MACPHERSON_DAMPER_L",
+      "a": "MACPHERSON_DAMPER_L_A",
+      "b": "MACPHERSON_DAMPER_L_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.023,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "FRONT_COIL_L",
+      "type": "spring_between_endpoints",
+      "a": "FRONT_COIL_TOP_L",
+      "b": "FRONT_COIL_BOTTOM_L",
+      "coils": 6,
+      "radius_m": 0.058,
+      "wire_radius_m": 0.0075,
+      "requires_game_implementation": true
+    },
+    {
+      "node": "FRONT_CV_SHAFT_L",
+      "a": "FRONT_CV_SHAFT_L_A",
+      "b": "FRONT_CV_SHAFT_L_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.016,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "REAR_SHOCK_L",
+      "a": "REAR_SHOCK_L_A",
+      "b": "REAR_SHOCK_L_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.018,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "FRONT_LOWER_WISHBONE_FRONT_R",
+      "a": "FRONT_LOWER_WISHBONE_FRONT_R_A",
+      "b": "FRONT_LOWER_WISHBONE_FRONT_R_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.019,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "FRONT_LOWER_WISHBONE_REAR_R",
+      "a": "FRONT_LOWER_WISHBONE_REAR_R_A",
+      "b": "FRONT_LOWER_WISHBONE_REAR_R_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.019,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "STEERING_TIE_ROD_R",
+      "a": "STEERING_TIE_ROD_R_A",
+      "b": "STEERING_TIE_ROD_R_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.01,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "MACPHERSON_DAMPER_R",
+      "a": "MACPHERSON_DAMPER_R_A",
+      "b": "MACPHERSON_DAMPER_R_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.023,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "FRONT_COIL_R",
+      "type": "spring_between_endpoints",
+      "a": "FRONT_COIL_TOP_R",
+      "b": "FRONT_COIL_BOTTOM_R",
+      "coils": 6,
+      "radius_m": 0.058,
+      "wire_radius_m": 0.0075,
+      "requires_game_implementation": true
+    },
+    {
+      "node": "FRONT_CV_SHAFT_R",
+      "a": "FRONT_CV_SHAFT_R_A",
+      "b": "FRONT_CV_SHAFT_R_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.016,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    },
+    {
+      "node": "REAR_SHOCK_R",
+      "a": "REAR_SHOCK_R_A",
+      "b": "REAR_SHOCK_R_B",
+      "type": "cylinder_between_endpoints",
+      "radius_m": 0.018,
+      "source_axis": "between_world_endpoints",
+      "requires_game_implementation": true
+    }
+  ],
+  "variants": [
+    {
+      "id": "cargo_seat",
+      "label": "Si\u00e8ge individuel de chargement",
+      "kind": "furniture",
+      "root": "MOD_CARGO_SEAT",
+      "file": "modules/cargo_seat.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "floor"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 14.0,
+      "mass_is_certified": false,
+      "seats": [
+        {
+          "id": "mod_seat",
+          "node": "MOD_CARGO_SEAT",
+          "role": "passenger",
+          "anchors": {
+            "PELVIS": "MOD_SEAT_OCCUPANT_PELVIS",
+            "SHOULDER_L": "MOD_SEAT_OCCUPANT_SHOULDER_L",
+            "SHOULDER_R": "MOD_SEAT_OCCUPANT_SHOULDER_R",
+            "EYES": "MOD_SEAT_OCCUPANT_EYES",
+            "CAMERA": "MOD_SEAT_OCCUPANT_CAMERA",
+            "HEAD": "MOD_SEAT_OCCUPANT_HEAD",
+            "KNEE_L": "MOD_SEAT_OCCUPANT_KNEE_L",
+            "KNEE_R": "MOD_SEAT_OCCUPANT_KNEE_R",
+            "FOOT_L": "MOD_SEAT_OCCUPANT_FOOT_L",
+            "FOOT_R": "MOD_SEAT_OCCUPANT_FOOT_R",
+            "HAND_L": "MOD_SEAT_OCCUPANT_HAND_L",
+            "HAND_R": "MOD_SEAT_OCCUPANT_HAND_R"
+          },
+          "default_occupied": false,
+          "multiplayer_occupancy_key": "module_uuid:mod_seat",
+          "front_clearance_m": 0.48
+        }
+      ],
+      "lights": [],
+      "screens": [],
+      "inventory": null,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.6402499857067596,
+            -0.025000005960464478
+          ],
+          "size": [
+            0.4699999988079071,
+            1.2794999713660218,
+            0.6100000143051147
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.235,
+          -0.255
+        ],
+        [
+          0.235,
+          -0.255
+        ],
+        [
+          0.235,
+          0.255
+        ],
+        [
+          -0.235,
+          0.255
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "bounds_m": {
+        "min": [
+          -0.23499999940395355,
+          0.0005000000237487257,
+          -0.33000001311302185
+        ],
+        "max": [
+          0.23499999940395355,
+          1.2799999713897705,
+          0.2800000011920929
+        ]
+      },
+      "collection": "PREFAB_cargo_seat",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "cargo_bench",
+      "label": "Banquette deux places",
+      "kind": "furniture",
+      "root": "MOD_CARGO_BENCH",
+      "file": "modules/cargo_bench.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "floor"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 24.0,
+      "mass_is_certified": false,
+      "seats": [
+        {
+          "id": "mod_bench_l",
+          "node": "MOD_CARGO_BENCH",
+          "role": "passenger",
+          "anchors": {
+            "PELVIS": "MOD_BENCH_L_OCCUPANT_PELVIS",
+            "SHOULDER_L": "MOD_BENCH_L_OCCUPANT_SHOULDER_L",
+            "SHOULDER_R": "MOD_BENCH_L_OCCUPANT_SHOULDER_R",
+            "EYES": "MOD_BENCH_L_OCCUPANT_EYES",
+            "CAMERA": "MOD_BENCH_L_OCCUPANT_CAMERA",
+            "HEAD": "MOD_BENCH_L_OCCUPANT_HEAD",
+            "KNEE_L": "MOD_BENCH_L_OCCUPANT_KNEE_L",
+            "KNEE_R": "MOD_BENCH_L_OCCUPANT_KNEE_R",
+            "FOOT_L": "MOD_BENCH_L_OCCUPANT_FOOT_L",
+            "FOOT_R": "MOD_BENCH_L_OCCUPANT_FOOT_R",
+            "HAND_L": "MOD_BENCH_L_OCCUPANT_HAND_L",
+            "HAND_R": "MOD_BENCH_L_OCCUPANT_HAND_R"
+          },
+          "default_occupied": false,
+          "multiplayer_occupancy_key": "module_uuid:mod_bench_l",
+          "front_clearance_m": 0.48
+        },
+        {
+          "id": "mod_bench_r",
+          "node": "MOD_CARGO_BENCH",
+          "role": "passenger",
+          "anchors": {
+            "PELVIS": "MOD_BENCH_R_OCCUPANT_PELVIS",
+            "SHOULDER_L": "MOD_BENCH_R_OCCUPANT_SHOULDER_L",
+            "SHOULDER_R": "MOD_BENCH_R_OCCUPANT_SHOULDER_R",
+            "EYES": "MOD_BENCH_R_OCCUPANT_EYES",
+            "CAMERA": "MOD_BENCH_R_OCCUPANT_CAMERA",
+            "HEAD": "MOD_BENCH_R_OCCUPANT_HEAD",
+            "KNEE_L": "MOD_BENCH_R_OCCUPANT_KNEE_L",
+            "KNEE_R": "MOD_BENCH_R_OCCUPANT_KNEE_R",
+            "FOOT_L": "MOD_BENCH_R_OCCUPANT_FOOT_L",
+            "FOOT_R": "MOD_BENCH_R_OCCUPANT_FOOT_R",
+            "HAND_L": "MOD_BENCH_R_OCCUPANT_HAND_L",
+            "HAND_R": "MOD_BENCH_R_OCCUPANT_HAND_R"
+          },
+          "default_occupied": false,
+          "multiplayer_occupancy_key": "module_uuid:mod_bench_r",
+          "front_clearance_m": 0.48
+        }
+      ],
+      "lights": [],
+      "screens": [],
+      "inventory": null,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.6402499857067596,
+            -0.025000005960464478
+          ],
+          "size": [
+            0.9599999785423279,
+            1.2794999713660218,
+            0.6100000143051147
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.48,
+          -0.255
+        ],
+        [
+          0.48,
+          -0.255
+        ],
+        [
+          0.48,
+          0.255
+        ],
+        [
+          -0.48,
+          0.255
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "bounds_m": {
+        "min": [
+          -0.47999998927116394,
+          0.0005000000237487257,
+          -0.33000001311302185
+        ],
+        "max": [
+          0.47999998927116394,
+          1.2799999713897705,
+          0.2800000011920929
+        ]
+      },
+      "collection": "PREFAB_cargo_bench",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "cargo_table",
+      "label": "Table de chargement",
+      "kind": "furniture",
+      "root": "MOD_CARGO_TABLE",
+      "file": "modules/cargo_table.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "floor"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 12.0,
+      "mass_is_certified": false,
+      "seats": [],
+      "lights": [],
+      "screens": [],
+      "inventory": null,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.3632500054955017,
+            0.0
+          ],
+          "size": [
+            0.800000011920929,
+            0.7255000109435059,
+            0.550000011920929
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.4000000059604645,
+          -0.2750000059604645
+        ],
+        [
+          0.4000000059604645,
+          -0.2750000059604645
+        ],
+        [
+          0.4000000059604645,
+          0.2750000059604645
+        ],
+        [
+          -0.4000000059604645,
+          0.2750000059604645
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "support_surfaces": [
+        {
+          "node": "MOD_TABLE_SUPPORT_SURFACE",
+          "size_xz_m": [
+            0.78,
+            0.53
+          ],
+          "load_rating_kg": null
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -0.4000000059604645,
+          0.0005000000237487257,
+          -0.2750000059604645
+        ],
+        "max": [
+          0.4000000059604645,
+          0.7260000109672546,
+          0.2750000059604645
+        ]
+      },
+      "collection": "PREFAB_cargo_table",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "cargo_shelf",
+      "label": "\u00c9tag\u00e8re ouverte quatre niveaux",
+      "kind": "furniture",
+      "root": "MOD_CARGO_SHELF",
+      "file": "modules/cargo_shelf.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "floor",
+        "wall"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 10.0,
+      "mass_is_certified": false,
+      "seats": [],
+      "lights": [],
+      "screens": [],
+      "inventory": null,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.6600000262260437,
+            0.0
+          ],
+          "size": [
+            0.7699999809265137,
+            1.3200000524520874,
+            0.32199999690055847
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.38499999046325684,
+          -0.16099999845027924
+        ],
+        [
+          0.38499999046325684,
+          -0.16099999845027924
+        ],
+        [
+          0.38499999046325684,
+          0.16099999845027924
+        ],
+        [
+          -0.38499999046325684,
+          0.16099999845027924
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "support_surfaces": [
+        {
+          "node": "MOD_SHELF_SUPPORT_0",
+          "size_xz_m": [
+            0.74,
+            0.3
+          ],
+          "continuous": true,
+          "load_rating_kg": null
+        },
+        {
+          "node": "MOD_SHELF_SUPPORT_1",
+          "size_xz_m": [
+            0.74,
+            0.3
+          ],
+          "continuous": true,
+          "load_rating_kg": null
+        },
+        {
+          "node": "MOD_SHELF_SUPPORT_2",
+          "size_xz_m": [
+            0.74,
+            0.3
+          ],
+          "continuous": true,
+          "load_rating_kg": null
+        },
+        {
+          "node": "MOD_SHELF_SUPPORT_3",
+          "size_xz_m": [
+            0.74,
+            0.3
+          ],
+          "continuous": true,
+          "load_rating_kg": null
+        }
+      ],
+      "wall_mount_normal": [
+        0,
+        0,
+        -1
+      ],
+      "bounds_m": {
+        "min": [
+          -0.38499999046325684,
+          0.0,
+          -0.16099999845027924
+        ],
+        "max": [
+          0.38499999046325684,
+          1.3200000524520874,
+          0.16099999845027924
+        ]
+      },
+      "collection": "PREFAB_cargo_shelf",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "cargo_cabinet",
+      "label": "Meuble de rangement",
+      "kind": "furniture",
+      "root": "MOD_CARGO_CABINET",
+      "file": "modules/cargo_cabinet.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "floor",
+        "wall"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 18.0,
+      "mass_is_certified": false,
+      "seats": [],
+      "lights": [],
+      "screens": [],
+      "inventory": {
+        "capacity_litres_estimate": 78,
+        "geometric_inside_litres": 85.68,
+        "inside_bounds_m": {
+          "min": [
+            -0.28,
+            0.05,
+            -0.17
+          ],
+          "max": [
+            0.28,
+            0.5,
+            0.17
+          ]
+        },
+        "separate_inventory_owner": "module_uuid",
+        "atomic_transfer_required": true
+      },
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.4699999988079071,
+            0.017973683774471283
+          ],
+          "size": [
+            0.6499999761581421,
+            0.9399999976158142,
+            0.43594737350940704
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.32499998807907104,
+          -0.20000000298023224
+        ],
+        [
+          0.32499998807907104,
+          -0.20000000298023224
+        ],
+        [
+          0.32499998807907104,
+          0.2359473705291748
+        ],
+        [
+          -0.32499998807907104,
+          0.2359473705291748
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "bounds_m": {
+        "min": [
+          -0.32499998807907104,
+          0.0,
+          -0.20000000298023224
+        ],
+        "max": [
+          0.32499998807907104,
+          0.9399999976158142,
+          0.2359473705291748
+        ]
+      },
+      "collection": "PREFAB_cargo_cabinet",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "equipment_crate",
+      "label": "Caisse de mat\u00e9riel ouvrante",
+      "kind": "furniture",
+      "root": "MOD_EQUIPMENT_CRATE",
+      "file": "modules/equipment_crate.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "floor",
+        "shelf"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 5.3,
+      "mass_is_certified": false,
+      "seats": [],
+      "lights": [],
+      "screens": [],
+      "inventory": {
+        "capacity_litres_estimate": 55,
+        "geometric_inside_litres": 61.236,
+        "inside_bounds_m": {
+          "min": [
+            -0.27,
+            0.05,
+            -0.18
+          ],
+          "max": [
+            0.27,
+            0.365,
+            0.18
+          ]
+        },
+        "separate_inventory_owner": "module_uuid",
+        "atomic_transfer_required": true
+      },
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.23244468867778778,
+            0.010999999940395355
+          ],
+          "size": [
+            0.6000000238418579,
+            0.46488937735557556,
+            0.4520000070333481
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.30000001192092896,
+          -0.2150000035762787
+        ],
+        [
+          0.30000001192092896,
+          -0.2150000035762787
+        ],
+        [
+          0.30000001192092896,
+          0.2370000034570694
+        ],
+        [
+          -0.30000001192092896,
+          0.2370000034570694
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "bounds_m": {
+        "min": [
+          -0.30000001192092896,
+          0.0,
+          -0.2150000035762787
+        ],
+        "max": [
+          0.30000001192092896,
+          0.46488937735557556,
+          0.2370000034570694
+        ]
+      },
+      "collection": "PREFAB_equipment_crate",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "cargo_screen_stand",
+      "label": "Support \u00e9cran r\u00e9glable",
+      "kind": "furniture",
+      "root": "MOD_CARGO_SCREEN_STAND",
+      "file": "modules/cargo_screen_stand.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "floor"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 4.0,
+      "mass_is_certified": false,
+      "seats": [],
+      "lights": [],
+      "screens": [
+        {
+          "node": "SCREEN_MODULAR_SURFACE",
+          "material": "SCREEN_MODULAR",
+          "glb_uv_top_left": [
+            0,
+            0
+          ],
+          "canvas_texture_flipY": false,
+          "blank_by_default": true,
+          "apps": [
+            "navigation",
+            "music",
+            "vehicle",
+            "mechanical_status",
+            "investigation"
+          ],
+          "requires_game_implementation": true
+        }
+      ],
+      "inventory": null,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.07000000029802322,
+            0.6200000047683716,
+            0.0
+          ],
+          "size": [
+            0.4750000089406967,
+            1.2400000095367432,
+            0.5399742126464844
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.16750000417232513,
+          -0.2699871063232422
+        ],
+        [
+          0.3075000047683716,
+          -0.2699871063232422
+        ],
+        [
+          0.3075000047683716,
+          0.2699871063232422
+        ],
+        [
+          -0.16750000417232513,
+          0.2699871063232422
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "bounds_m": {
+        "min": [
+          -0.16750000417232513,
+          0.0,
+          -0.2699871063232422
+        ],
+        "max": [
+          0.3075000047683716,
+          1.2400000095367432,
+          0.2699871063232422
+        ]
+      },
+      "collection": "PREFAB_cargo_screen_stand",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "cargo_screen_wall_mount",
+      "label": "Platine murale pour \u00e9cran",
+      "kind": "furniture",
+      "root": "MOD_CARGO_SCREEN_WALL_MOUNT",
+      "file": "modules/cargo_screen_wall_mount.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "wall"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 1.2,
+      "mass_is_certified": false,
+      "seats": [],
+      "lights": [],
+      "screens": [],
+      "inventory": null,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.0,
+            0.06750000081956387
+          ],
+          "size": [
+            0.1899999976158142,
+            0.2199999988079071,
+            0.1770000047981739
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.0949999988079071,
+          -0.021000001579523087
+        ],
+        [
+          0.0949999988079071,
+          -0.021000001579523087
+        ],
+        [
+          0.0949999988079071,
+          0.15600000321865082
+        ],
+        [
+          -0.0949999988079071,
+          0.15600000321865082
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "mount_normal": [
+        0,
+        0,
+        -1
+      ],
+      "attachment_anchor": "MOD_SCREEN_VESA_ANCHOR",
+      "bounds_m": {
+        "min": [
+          -0.0949999988079071,
+          -0.10999999940395355,
+          -0.021000001579523087
+        ],
+        "max": [
+          0.0949999988079071,
+          0.10999999940395355,
+          0.15600000321865082
+        ]
+      },
+      "collection": "PREFAB_cargo_screen_wall_mount",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "investigation_equipment_mount",
+      "label": "Support de mat\u00e9riel d\u2019enqu\u00eate",
+      "kind": "furniture",
+      "root": "MOD_INVESTIGATION_EQUIPMENT_MOUNT",
+      "file": "modules/investigation_equipment_mount.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "floor"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 3.8,
+      "mass_is_certified": false,
+      "seats": [],
+      "lights": [],
+      "screens": [],
+      "inventory": null,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.05375000089406967,
+            0.47999998927116394,
+            0.0
+          ],
+          "size": [
+            0.5274999886751175,
+            0.9599999785423279,
+            0.5572947263717651
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.20999999344348907,
+          -0.27864736318588257
+        ],
+        [
+          0.3174999952316284,
+          -0.27864736318588257
+        ],
+        [
+          0.3174999952316284,
+          0.27864736318588257
+        ],
+        [
+          -0.20999999344348907,
+          0.27864736318588257
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "equipment_anchors": [
+        {
+          "node": "MOD_INVESTIGATION_ATTACHMENT_0",
+          "max_mass_kg_estimate": 2.5,
+          "allowed_types": [
+            "camera",
+            "detector",
+            "microphone",
+            "sensor"
+          ],
+          "authority_required": true
+        },
+        {
+          "node": "MOD_INVESTIGATION_ATTACHMENT_1",
+          "max_mass_kg_estimate": 2.5,
+          "allowed_types": [
+            "camera",
+            "detector",
+            "microphone",
+            "sensor"
+          ],
+          "authority_required": true
+        },
+        {
+          "node": "MOD_INVESTIGATION_ATTACHMENT_2",
+          "max_mass_kg_estimate": 2.5,
+          "allowed_types": [
+            "camera",
+            "detector",
+            "microphone",
+            "sensor"
+          ],
+          "authority_required": true
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -0.20999999344348907,
+          0.0,
+          -0.27864736318588257
+        ],
+        "max": [
+          0.3174999952316284,
+          0.9599999785423279,
+          0.27864736318588257
+        ]
+      },
+      "collection": "PREFAB_investigation_equipment_mount",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "cargo_light_bar",
+      "label": "\u00c9clairage additionnel int\u00e9rieur",
+      "kind": "furniture",
+      "root": "MOD_CARGO_LIGHT_BAR",
+      "file": "modules/cargo_light_bar.glb",
+      "default_installed": false,
+      "mount_modes": [
+        "wall",
+        "ceiling"
+      ],
+      "continuous_placement": true,
+      "mass_kg_estimate": 0.7,
+      "mass_is_certified": false,
+      "seats": [],
+      "lights": [
+        {
+          "anchor": "MOD_LIGHT_EMITTER",
+          "direction": [
+            0,
+            -1,
+            0
+          ],
+          "material": "LIGHT_CARGO",
+          "default_enabled": false,
+          "lumens_estimate": 350,
+          "cull_distance_m": 15,
+          "requires_game_implementation": true
+        }
+      ],
+      "screens": [],
+      "inventory": null,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            -0.02775000175461173,
+            0.0
+          ],
+          "size": [
+            0.3799999952316284,
+            0.08050000388175249,
+            0.07500000298023224
+          ]
+        }
+      ],
+      "support_footprint_xz_m": [
+        [
+          -0.1899999976158142,
+          -0.03750000149011612
+        ],
+        [
+          0.1899999976158142,
+          -0.03750000149011612
+        ],
+        [
+          0.1899999976158142,
+          0.03750000149011612
+        ],
+        [
+          -0.1899999976158142,
+          0.03750000149011612
+        ]
+      ],
+      "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+      "mount_normal_local": [
+        0,
+        1,
+        0
+      ],
+      "mount_normal_rule": "Align opposite to the selected support-surface normal.",
+      "bounds_m": {
+        "min": [
+          -0.1899999976158142,
+          -0.06800000369548798,
+          -0.03750000149011612
+        ],
+        "max": [
+          0.1899999976158142,
+          0.012500000186264515,
+          0.03750000149011612
+        ]
+      },
+      "collection": "PREFAB_cargo_light_bar",
+      "root_rest": "identity; attach to CARGO_FRAME then apply local pose"
+    },
+    {
+      "id": "bull_bar",
+      "label": "Protection avant",
+      "kind": "expedition_accessory",
+      "root": "ACC_BULL_BAR",
+      "file": "accessories/bull_bar.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_BULL_BAR",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 19.0,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "capsule",
+          "a": [
+            -0.78,
+            0.06,
+            0.1
+          ],
+          "b": [
+            -0.78,
+            0.34,
+            0.15
+          ],
+          "radius": 0.03
+        },
+        {
+          "shape": "capsule",
+          "a": [
+            0.78,
+            0.06,
+            0.1
+          ],
+          "b": [
+            0.78,
+            0.34,
+            0.15
+          ],
+          "radius": 0.03
+        },
+        {
+          "shape": "box",
+          "center": [
+            0,
+            0.34,
+            0.16
+          ],
+          "size": [
+            0.72,
+            0.06,
+            0.06
+          ]
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "bounds_m": {
+        "min": [
+          -0.8097076416015625,
+          -0.029999999329447746,
+          -0.10000000149011612
+        ],
+        "max": [
+          0.8097076416015625,
+          0.5361676812171936,
+          0.189886212348938
+        ]
+      },
+      "collection": "PREFAB_bull_bar"
+    },
+    {
+      "id": "engine_skid",
+      "label": "Protection moteur",
+      "kind": "expedition_accessory",
+      "root": "ACC_ENGINE_SKID",
+      "file": "accessories/engine_skid.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_ENGINE_SKID",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 12.0,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.04179119225591421,
+            0.0347805917263031
+          ],
+          "size": [
+            1.059999942779541,
+            0.09658238478004932,
+            1.1100078225135803
+          ]
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "bounds_m": {
+        "min": [
+          -0.5299999713897705,
+          -0.006500000134110451,
+          -0.5202233195304871
+        ],
+        "max": [
+          0.5299999713897705,
+          0.09008238464593887,
+          0.5897845029830933
+        ]
+      },
+      "collection": "PREFAB_engine_skid"
+    },
+    {
+      "id": "side_protection",
+      "label": "Protections lat\u00e9rales",
+      "kind": "expedition_accessory",
+      "root": "ACC_SIDE_PROTECTION",
+      "file": "accessories/side_protection.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_SIDE_PROTECTION",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 16.0,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "capsule",
+          "a": [
+            1.075,
+            0,
+            -1.3
+          ],
+          "b": [
+            1.075,
+            0,
+            1.7
+          ],
+          "radius": 0.025
+        },
+        {
+          "shape": "capsule",
+          "a": [
+            -1.075,
+            0,
+            -1.3
+          ],
+          "b": [
+            -1.075,
+            0,
+            1.7
+          ],
+          "radius": 0.025
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "bounds_m": {
+        "min": [
+          -1.099961519241333,
+          -0.02500000037252903,
+          -1.4689815044403076
+        ],
+        "max": [
+          1.099961519241333,
+          0.02500000037252903,
+          1.8689814805984497
+        ]
+      },
+      "collection": "PREFAB_side_protection"
+    },
+    {
+      "id": "mud_flaps",
+      "label": "Bavettes",
+      "kind": "expedition_accessory",
+      "root": "ACC_MUD_FLAPS",
+      "file": "accessories/mud_flaps.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_MUD_FLAPS",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 2.8,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.915,
+            0.3,
+            1.85
+          ],
+          "size": [
+            0.245,
+            0.39,
+            0.007
+          ]
+        },
+        {
+          "shape": "box",
+          "center": [
+            0.915,
+            0.3,
+            -2.64
+          ],
+          "size": [
+            0.245,
+            0.39,
+            0.007
+          ]
+        },
+        {
+          "shape": "box",
+          "center": [
+            -0.915,
+            0.3,
+            1.85
+          ],
+          "size": [
+            0.245,
+            0.39,
+            0.007
+          ]
+        },
+        {
+          "shape": "box",
+          "center": [
+            -0.915,
+            0.3,
+            -2.64
+          ],
+          "size": [
+            0.245,
+            0.39,
+            0.007
+          ]
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "bounds_m": {
+        "min": [
+          -1.037500023841858,
+          0.10499999672174454,
+          -2.6489999294281006
+        ],
+        "max": [
+          1.037500023841858,
+          0.5065000057220459,
+          1.8650000095367432
+        ]
+      },
+      "collection": "PREFAB_mud_flaps"
+    },
+    {
+      "id": "at_tire",
+      "label": "Pneu tout-terrain 225/75 R16",
+      "kind": "expedition_accessory",
+      "root": "ACC_AT_TIRE",
+      "file": "accessories/at_tire.glb",
+      "default_installed": false,
+      "mount_anchor": null,
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 15.5,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "size": [
+            0.22499999403953552,
+            0.746246874332428,
+            0.746246874332428
+          ]
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "replacement": {
+        "hide_stock_nodes_prefixes": [
+          "TIRE_CARCASS_",
+          "TIRE_TREAD_",
+          "TIRE_SIDEWALL_RING_"
+        ],
+        "parent_each_instance_to": [
+          "WHEEL_FRONT_L",
+          "WHEEL_FRONT_R",
+          "WHEEL_REAR_L",
+          "WHEEL_REAR_R"
+        ],
+        "radius_m": 0.37195,
+        "width_m": 0.225,
+        "tyre_size": "225/75 R16",
+        "requires_body_lift_m": 0.03,
+        "drive_train_change": false,
+        "default_count": 4
+      },
+      "bounds_m": {
+        "min": [
+          -0.11249999701976776,
+          -0.373123437166214,
+          -0.373123437166214
+        ],
+        "max": [
+          0.11249999701976776,
+          0.373123437166214,
+          0.373123437166214
+        ]
+      },
+      "collection": "PREFAB_at_tire"
+    },
+    {
+      "id": "long_range_spots",
+      "label": "Phares longue port\u00e9e",
+      "kind": "expedition_accessory",
+      "root": "ACC_LONG_RANGE_SPOTS",
+      "file": "accessories/long_range_spots.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_LONG_RANGE_SPOTS",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 3.2,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.10350000113248825,
+            0.007499998435378075
+          ],
+          "size": [
+            0.765999972820282,
+            0.2070000022649765,
+            0.10500000044703484
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "anchor": "ACC_LONG_SPOT_-0.31_EMITTER",
+          "direction": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "material": "LIGHT_AUX_LONG_RANGE",
+          "default_enabled": false,
+          "requires_game_implementation": true,
+          "channel": "aux_long_range",
+          "lumens_estimate": 1600,
+          "cone_outer_rad": 0.42,
+          "cull_distance_m": 90
+        },
+        {
+          "anchor": "ACC_LONG_SPOT_0.31_EMITTER",
+          "direction": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "material": "LIGHT_AUX_LONG_RANGE",
+          "default_enabled": false,
+          "requires_game_implementation": true,
+          "channel": "aux_long_range",
+          "lumens_estimate": 1600,
+          "cone_outer_rad": 0.42,
+          "cull_distance_m": 90
+        }
+      ],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "bounds_m": {
+        "min": [
+          -0.382999986410141,
+          0.0,
+          -0.04500000178813934
+        ],
+        "max": [
+          0.382999986410141,
+          0.2070000022649765,
+          0.05999999865889549
+        ]
+      },
+      "collection": "PREFAB_long_range_spots"
+    },
+    {
+      "id": "roof_led_bar",
+      "label": "Barre LED de toit",
+      "kind": "expedition_accessory",
+      "root": "ACC_ROOF_LED_BAR",
+      "file": "accessories/roof_led_bar.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_ROOF_LED_BAR",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 3.5,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.07124999910593033,
+            0.01224999874830246
+          ],
+          "size": [
+            1.059999942779541,
+            0.14249999821186066,
+            0.1145000010728836
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "anchor": "ACC_ROOF_LED_EMITTER",
+          "direction": [
+            0,
+            -0.03,
+            1
+          ],
+          "channel": "aux_roof_bar",
+          "material": "LIGHT_AUX_LONG_RANGE",
+          "default_enabled": false,
+          "lumens_estimate": 3200,
+          "cull_distance_m": 90,
+          "requires_game_implementation": true
+        }
+      ],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "bounds_m": {
+        "min": [
+          -0.5299999713897705,
+          0.0,
+          -0.04500000178813934
+        ],
+        "max": [
+          0.5299999713897705,
+          0.14249999821186066,
+          0.06949999928474426
+        ]
+      },
+      "collection": "PREFAB_roof_led_bar"
+    },
+    {
+      "id": "side_work_lights",
+      "label": "Projecteurs de travail lat\u00e9raux",
+      "kind": "expedition_accessory",
+      "root": "ACC_SIDE_WORK_LIGHTS",
+      "file": "accessories/side_work_lights.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_SIDE_WORK_LIGHTS",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 2.4,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.04509013565257192,
+            0.0
+          ],
+          "size": [
+            2.0900001525878906,
+            0.10581973847001791,
+            2.2860000133514404
+          ]
+        }
+      ],
+      "lights": [
+        {
+          "anchor": "ACC_SIDE_WORK_L0_EMITTER",
+          "direction": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "material": "LIGHT_AUX_WORK",
+          "default_enabled": false,
+          "requires_game_implementation": true,
+          "channel": "aux_work_L",
+          "lumens_estimate": 550,
+          "cone_outer_rad": 1.5,
+          "cull_distance_m": 35
+        },
+        {
+          "anchor": "ACC_SIDE_WORK_L1_EMITTER",
+          "direction": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "material": "LIGHT_AUX_WORK",
+          "default_enabled": false,
+          "requires_game_implementation": true,
+          "channel": "aux_work_L",
+          "lumens_estimate": 550,
+          "cone_outer_rad": 1.5,
+          "cull_distance_m": 35
+        },
+        {
+          "anchor": "ACC_SIDE_WORK_R0_EMITTER",
+          "direction": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "material": "LIGHT_AUX_WORK",
+          "default_enabled": false,
+          "requires_game_implementation": true,
+          "channel": "aux_work_R",
+          "lumens_estimate": 550,
+          "cone_outer_rad": 1.5,
+          "cull_distance_m": 35
+        },
+        {
+          "anchor": "ACC_SIDE_WORK_R1_EMITTER",
+          "direction": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "material": "LIGHT_AUX_WORK",
+          "default_enabled": false,
+          "requires_game_implementation": true,
+          "channel": "aux_work_R",
+          "lumens_estimate": 550,
+          "cone_outer_rad": 1.5,
+          "cull_distance_m": 35
+        }
+      ],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "bounds_m": {
+        "min": [
+          -1.0450000762939453,
+          -0.007819733582437038,
+          -1.1430000066757202
+        ],
+        "max": [
+          1.0450000762939453,
+          0.09800000488758087,
+          1.1430000066757202
+        ]
+      },
+      "collection": "PREFAB_side_work_lights"
+    },
+    {
+      "id": "roof_rack",
+      "label": "Galerie de toit",
+      "kind": "expedition_accessory",
+      "root": "ACC_ROOF_RACK",
+      "file": "accessories/roof_rack.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_ROOF_RACK",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 32.0,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.07600000128149986,
+            0.0
+          ],
+          "size": [
+            1.8600000143051147,
+            0.33800000697374344,
+            3.6600000858306885
+          ]
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "support_surfaces": [
+        {
+          "node": "ACC_RACK_LOAD_SURFACE",
+          "size_xz_m": [
+            1.4,
+            3.45
+          ],
+          "continuous": true,
+          "load_rating_kg": null
+        }
+      ],
+      "structural_fit_note": "Mounting concept at body reinforcements; factory super-high roof structural ratings require verified kit data.",
+      "bounds_m": {
+        "min": [
+          -0.9300000071525574,
+          -0.09300000220537186,
+          -1.8300000429153442
+        ],
+        "max": [
+          0.9300000071525574,
+          0.24500000476837158,
+          1.8300000429153442
+        ]
+      },
+      "collection": "PREFAB_roof_rack"
+    },
+    {
+      "id": "side_steps",
+      "label": "Marchepieds",
+      "kind": "expedition_accessory",
+      "root": "ACC_SIDE_STEPS",
+      "file": "accessories/side_steps.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_SIDE_STEPS",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 13.0,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            1.105,
+            0,
+            0.45
+          ],
+          "size": [
+            0.23,
+            0.035,
+            0.78
+          ]
+        },
+        {
+          "shape": "box",
+          "center": [
+            -1.105,
+            0,
+            0.45
+          ],
+          "size": [
+            0.23,
+            0.035,
+            0.78
+          ]
+        },
+        {
+          "shape": "box",
+          "center": [
+            -1.105,
+            0,
+            -0.85
+          ],
+          "size": [
+            0.23,
+            0.035,
+            0.86
+          ]
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "bounds_m": {
+        "min": [
+          -1.2200000286102295,
+          -0.026802321895956993,
+          -1.2799999713897705
+        ],
+        "max": [
+          1.2200000286102295,
+          0.04680231958627701,
+          0.8399999737739563
+        ]
+      },
+      "collection": "PREFAB_side_steps"
+    },
+    {
+      "id": "external_spare",
+      "label": "Roue de secours ext\u00e9rieure",
+      "kind": "expedition_accessory",
+      "root": "ACC_EXTERNAL_SPARE",
+      "file": "accessories/external_spare.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_EXTERNAL_SPARE",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 28.0,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.0,
+            -0.16599999368190765
+          ],
+          "size": [
+            0.711899995803833,
+            0.711899995803833,
+            0.3319999873638153
+          ]
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "owner_dynamic_node": "DOOR_REAR_L",
+      "tyre_radius_m": 0.35595,
+      "tyre_width_m": 0.235,
+      "variant_of": "external_spare",
+      "bounds_m": {
+        "min": [
+          -0.3559499979019165,
+          -0.3559499979019165,
+          -0.3319999873638153
+        ],
+        "max": [
+          0.3559499979019165,
+          0.3559499979019165,
+          0.0
+        ]
+      },
+      "collection": "PREFAB_external_spare"
+    },
+    {
+      "id": "external_spare_at",
+      "label": "Roue de secours ext\u00e9rieure tout-terrain",
+      "kind": "expedition_accessory",
+      "root": "ACC_EXTERNAL_SPARE_AT",
+      "file": "accessories/external_spare_at.glb",
+      "default_installed": false,
+      "mount_anchor": "MOUNT_EXTERNAL_SPARE_AT",
+      "root_rest": "identity; attach to the mount anchor with zero local pose",
+      "mass_kg_estimate": 28.0,
+      "mass_is_certified": false,
+      "collisions": [
+        {
+          "shape": "box",
+          "center": [
+            0.0,
+            0.0,
+            -0.16599999368190765
+          ],
+          "size": [
+            0.7439000010490417,
+            0.7439000010490417,
+            0.3319999873638153
+          ]
+        }
+      ],
+      "lights": [],
+      "load_rating": null,
+      "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+      "owner_dynamic_node": "DOOR_REAR_L",
+      "tyre_radius_m": 0.37195,
+      "tyre_width_m": 0.225,
+      "variant_of": "external_spare",
+      "bounds_m": {
+        "min": [
+          -0.3719500005245209,
+          -0.3719500005245209,
+          -0.3319999873638153
+        ],
+        "max": [
+          0.3719500005245209,
+          0.3719500005245209,
+          0.0
+        ]
+      },
+      "collection": "PREFAB_external_spare_at"
+    }
+  ],
+  "cargo_anchors": [
+    {
+      "id": "LASHING_L0",
+      "node": "LASHING_L0",
+      "rated_load_N": null,
+      "rating_note": "Visual tie-down point; certified rating not available from reference."
+    },
+    {
+      "id": "LASHING_L1",
+      "node": "LASHING_L1",
+      "rated_load_N": null,
+      "rating_note": "Visual tie-down point; certified rating not available from reference."
+    },
+    {
+      "id": "LASHING_L2",
+      "node": "LASHING_L2",
+      "rated_load_N": null,
+      "rating_note": "Visual tie-down point; certified rating not available from reference."
+    },
+    {
+      "id": "LASHING_L3",
+      "node": "LASHING_L3",
+      "rated_load_N": null,
+      "rating_note": "Visual tie-down point; certified rating not available from reference."
+    },
+    {
+      "id": "LASHING_R0",
+      "node": "LASHING_R0",
+      "rated_load_N": null,
+      "rating_note": "Visual tie-down point; certified rating not available from reference."
+    },
+    {
+      "id": "LASHING_R1",
+      "node": "LASHING_R1",
+      "rated_load_N": null,
+      "rating_note": "Visual tie-down point; certified rating not available from reference."
+    },
+    {
+      "id": "LASHING_R2",
+      "node": "LASHING_R2",
+      "rated_load_N": null,
+      "rating_note": "Visual tie-down point; certified rating not available from reference."
+    },
+    {
+      "id": "LASHING_R3",
+      "node": "LASHING_R3",
+      "rated_load_N": null,
+      "rating_note": "Visual tie-down point; certified rating not available from reference."
+    }
+  ],
+  "asset": "man_tge",
+  "source_snapshot": {
+    "repository": "Armahan/Meridian",
+    "branch": "release/content",
+    "head": "f8d494148caa7684a928a27a61ee38800123210b"
+  },
+  "user_decisions": {
+    "paint": "white",
+    "instrumentation": "digital per latest photos; owner overrides analog brief",
+    "front_refinement": "Reference-matched falling hood and continuously swept front corners; fine optical internals; white final.",
+    "latest_surface_correction": "Owner again rejects protruding upright nose, short/tall lamps, low rubbing strips and discontinuous cabin/cargo join. Rebuild continuous unified curved surfaces.",
+    "headlights_locked": "Approved projectors, DRL, indicator and optical internals are rigidly unchanged at 07. Annotation28 removes unused black bottom volume: only enclosure lower contour and painted nose are fitted together."
+  },
+  "dimensions": {
+    "length_m": 6.836,
+    "wheelbase_m": 4.49,
+    "body_width_m": 2.04,
+    "mirrors_width_m": 2.427,
+    "height_m": 2.798,
+    "rear_overhang_m": 1.346,
+    "front_overhang_m": 1.0,
+    "cargo_floor_length_including_partition_undercut_m": 4.3,
+    "cargo_upper_length_m": 4.051,
+    "cargo_width_at_rear_axle_m": 1.832,
+    "cargo_width_at_sliding_door_m": 1.771,
+    "between_wheelhouses_m": 1.38,
+    "cargo_internal_height_m": 2.189,
+    "cargo_nominal_volume_m3": 16.1,
+    "sliding_opening_width_m": 1.311,
+    "sliding_opening_height_m": 1.822,
+    "rear_opening_width_m": 1.552,
+    "rear_opening_height_m": 1.84,
+    "rear_sill_height_FWD_m": 0.57,
+    "engine_capacity_cc": 1968,
+    "engine_power_kW": 130,
+    "engine_torque_Nm": 410,
+    "transmission": "8-speed automatic",
+    "base_drive": "front-wheel drive",
+    "tyre": "235/65 R16C"
+  },
+  "bulkhead": {
+    "node": "BULKHEAD",
+    "removable": true,
+    "default_mounted": true
+  },
+  "phase": "08b_polished_cabin",
+  "front_profile_revision": {
+    "hood_rear_height_m": 1.413,
+    "hood_front_height_m": 1.128,
+    "rounded_lamp_contour": true,
+    "front_surface_shared_by_lamps_fascia": true,
+    "no_photographic_textures": true
+  },
+  "intermediate_evaluated_triangles": 165016,
+  "cargo_frame": "CARGO_FRAME",
+  "suspension": {
+    "configuration": "front MacPherson / non-driven rear beam with leaf springs",
+    "base_drive": "FWD",
+    "body_lift_node": "BODY_LIFT",
+    "body_lift_range_m": [
+      0,
+      0.03
+    ],
+    "front_travel_m": [
+      -0.065,
+      0.065
+    ],
+    "rear_travel_m": [
+      -0.035,
+      0.035
+    ],
+    "rear_roll_limit_rad": 0.08,
+    "visual_endpoint_links_need_runtime_update": true,
+    "travel_is_certified_factory_data": false,
+    "rear_bump_limit_note": "Conservative visual rig limit chosen after combined heave/roll tire-liner intersection checks. 65 mm heave plus 0.08 rad roll is not an allowed configuration."
+  },
+  "mechanical_design": {
+    "engine": "2.0L inline-four transverse BiTurbo diesel, visual reconstruction",
+    "gearbox": "8-speed automatic transaxle",
+    "drive": "FWD",
+    "rear_axle": "non-driven torsion beam / leaf spring visual reconstruction",
+    "dimensions_source": "MAN Long / High roof 6836 / 4490 / 2590 mm",
+    "no_certified_engine_component_measurements": true
+  },
+  "steering": {
+    "node": "STEERING_WHEEL",
+    "axis_local": [
+      0,
+      0.35,
+      -0.937
+    ],
+    "maximum_radians": 7.853981633974483,
+    "front_wheel_max_radians": 0.48,
+    "ratio_estimate": 16.36246173744684,
+    "same_direction_test": "positive steer: rim top moves +X and front tire forward vectors turn +X",
+    "amplitude_source": "coherent visual reconstruction, not certified factory steering ratio",
+    "grip_l": "IK_STEERING_GRIP_L",
+    "grip_r": "IK_STEERING_GRIP_R",
+    "rigid_ring_validation": {
+      "sections": 64,
+      "radius_min_m": 0.17499978949436232,
+      "radius_max_m": 0.1750002165722784,
+      "max_plane_error_m": 2.942979335784912e-07
+    }
+  },
+  "cockpit": {
+    "instrumentation": "digital per owner override",
+    "seats": 3,
+    "screens_blank_by_default": true,
+    "trim": "reconstruction from owner CGI; digital cluster plus physical parking lever",
+    "factory_trim_certification": false,
+    "screen_housings_are_open_rings": true,
+    "screen_visibility": [
+      {
+        "screen": "instruments",
+        "driver_visible_samples": 20,
+        "total": 25,
+        "occluders": [
+          "STEERING_RIM"
+        ],
+        "passed": true
+      },
+      {
+        "screen": "infotainment",
+        "driver_visible_samples": 25,
+        "total": 25,
+        "occluders": [],
+        "passed": true
+      }
+    ]
+  },
+  "surface_fit": {
+    "headlamp_outer_cover_offset_from_shared_skin_m": -0.003,
+    "headlamp_seal_max_proud_m": 0.0003,
+    "optical_internals_max_offset_m": -0.005,
+    "grille_outer_frame_offset_m": -0.002,
+    "grille_blades_recess_m": 0.01,
+    "curved_strip_sample_spacing_max_m": 0.03,
+    "headlamps_increased_in_width": true,
+    "front_door_to_fender_shut_gap_m": 0.003,
+    "window_waist_return_closed": true,
+    "chrome_brow_tube_removed": true,
+    "profile_sketch_25_shared_meridian": true,
+    "hood_nose_joint_y_m": 1.3,
+    "hood_nose_joint_z_m": 2.756,
+    "outer_steel_thickness_m": 0.0012,
+    "facade_plastic_thickness_m": 0.003,
+    "hood_front_shut_gap_y_m": 0.0015,
+    "overlaid_bonnet_return_removed": true,
+    "intakes_have_closed_black_ducts": true,
+    "cab_cargo_fixed_shoulder_closed": true,
+    "projector_min_air_gap_to_outer_cover_m": 0.07130123272212918,
+    "projector_max_air_gap_to_outer_cover_m": 0.23226952618649088,
+    "headlamp_housing_depth_m": 0.24,
+    "projectors_are_independent_3d_cups": true,
+    "nose_only_followup": {
+      "source_checkpoint": "07_expedition_library.blend",
+      "result_checkpoint": "07b_nose_only_fit.blend",
+      "request": "sketch29: remove dark unused area under DRL using painted body, flatten local nose only; optics identical",
+      "modified_geometry": [
+        "FRONT_CONTINUOUS_FASCIA",
+        "FRONT_FENDER_L",
+        "FRONT_FENDER_R",
+        "HEADLIGHT_DAYLIGHT_GUIDE_CARRIER_L",
+        "HEADLIGHT_DAYLIGHT_GUIDE_CARRIER_R",
+        "HEADLIGHT_DAYLIGHT_GUIDE_L",
+        "HEADLIGHT_DAYLIGHT_GUIDE_R",
+        "HEADLIGHT_HOUSING_L",
+        "HEADLIGHT_HOUSING_R",
+        "HEADLIGHT_LENS_L",
+        "HEADLIGHT_LENS_R",
+        "HEADLIGHT_SEAL_L",
+        "HEADLIGHT_SEAL_R"
+      ],
+      "maximum_nose_retraction_m": 0.06,
+      "maximum_painted_aperture_raise_m": 0.04506723408882847,
+      "wing_nose_matched_boundary_vertices": 40,
+      "maximum_matched_edge_error_m": 0.0,
+      "unchanged_optical_node_count": 38,
+      "only_lower_enclosure_outline_fitted_to_new_aperture": [
+        "HEADLIGHT_LENS_L",
+        "HEADLIGHT_HOUSING_L",
+        "HEADLIGHT_SEAL_L",
+        "HEADLIGHT_LENS_R",
+        "HEADLIGHT_HOUSING_R",
+        "HEADLIGHT_SEAL_R",
+        "HEADLIGHT_DAYLIGHT_GUIDE_L",
+        "HEADLIGHT_DAYLIGHT_GUIDE_CARRIER_L",
+        "HEADLIGHT_DAYLIGHT_GUIDE_R",
+        "HEADLIGHT_DAYLIGHT_GUIDE_CARRIER_R"
+      ],
+      "approved_headlight_mesh_transform_material_sha256": {
+        "HEADLIGHT_AIM_SCREW_L0": "bc8fc5f80d1432f77cdff098535d4abcc5b205dbbf66beb21512f46eb2d97ed5",
+        "HEADLIGHT_AIM_SCREW_L1": "bfede87c0bc938dc8af910fd89426e9f2a6b04912b5b87952a59def025a09d3e",
+        "HEADLIGHT_AIM_SCREW_R0": "38d959fb68a90459868781f3ff4596bf243857ccd51295f9f8712b82415a3848",
+        "HEADLIGHT_AIM_SCREW_R1": "5d30c3f40226ef16a4d008dc56b1d152bc36d77958e22741fd374473cd8006c4",
+        "HEADLIGHT_INDICATOR_LIGHTPIPE_CARRIER_L": "698a7d3f25aff786d565f7248704a59dc168e6f7a75680b7d3d7d8872f04c733",
+        "HEADLIGHT_INDICATOR_LIGHTPIPE_CARRIER_R": "237eb80e0214dc41d8340fb786a67a05c70989ca48d0e1b97239d4935aa7c577",
+        "HEADLIGHT_INDICATOR_LIGHTPIPE_L": "4da1484212bf2b49ac26face99f1c23b78ba7a4ca026d2e9b7c5faee086186c5",
+        "HEADLIGHT_INDICATOR_LIGHTPIPE_R": "f2eb9729f4e0a3bfe6c823326112d146d130cc2e4de5c5216f8a38cf4d31e08f",
+        "HEADLIGHT_LED_SOURCE_L0": "200615673aa9d87cab30c79de77ebdb1b3d2427ea286441f7c33f99406f4b4b7",
+        "HEADLIGHT_LED_SOURCE_L1": "19a70d53796853bc44aa897405582aad13e9a9bbfb89bd5178dbb8d7d770a737",
+        "HEADLIGHT_LED_SOURCE_R0": "458c1aa4bb5d952fa6b74868d19548e72ef657448753aa7036e2584e1dbf33a8",
+        "HEADLIGHT_LED_SOURCE_R1": "00d29b7313cfb7761aac93daa7352d61a24806191ca2431f02efb8505960a34f",
+        "HEADLIGHT_OPTICAL_MODULE_L0": "9dc64f5287d72b5713bac6556af434d17e275e6f38659fad52550cbe7ee4dc67",
+        "HEADLIGHT_OPTICAL_MODULE_L1": "a2e5d96d1c6e11925c808ec4f4a06d8063c3ae5ca1bf5c6d7eb606d1a08ec357",
+        "HEADLIGHT_OPTICAL_MODULE_R0": "84dec04be1d36941346126f86b02d34cb42b4de0894a4d9ed46d8b29202d9776",
+        "HEADLIGHT_OPTICAL_MODULE_R1": "2571a38de98b39285a001873234234d297640a85a05fdfc31ba30810de40ebec",
+        "HEADLIGHT_PRISM_ARRAY_L": "82346db53d5e24cbd077b61584d32584517f3346b48ec55d2f54628fc2b3fc2a",
+        "HEADLIGHT_PRISM_ARRAY_R": "14c25ad19b049c8ee2fbb124bd2b02e62a243c4498df85d764a32c688e67de29",
+        "HEADLIGHT_PROJECTOR_BACK_L0": "f2fdb2c8d6dceb9fcd757d827f91a6396e089a82f0129ed75361d2fbfa46d6ff",
+        "HEADLIGHT_PROJECTOR_BACK_L1": "451a056faf61f8b1e045f665a8a11ec1fffb2146ee805996cbfcfa3aa5b70a79",
+        "HEADLIGHT_PROJECTOR_BACK_R0": "00372795cd218c7d308ac88491360a3bfed4c7bd8220dba677802503835cf1b6",
+        "HEADLIGHT_PROJECTOR_BACK_R1": "0f57eb3afab95414874e82042b1afb19885cd670a4612a2869d8ea9cb7e3947b",
+        "HEADLIGHT_PROJECTOR_BRACKET_L0-1": "943d94d51cf7c06ed7e1b9bee826ebcc2582d2334fd3206a09271a329d7730ae",
+        "HEADLIGHT_PROJECTOR_BRACKET_L01": "683fe6f8ecb067fb686a05eda8b7153e12f22aeeba57447fa983ce6d5054554d",
+        "HEADLIGHT_PROJECTOR_BRACKET_L1-1": "1f1b6bddb457a7aeeca6717edf3a2ada94164ea4d25a0e7bb59ea7cd682a2712",
+        "HEADLIGHT_PROJECTOR_BRACKET_L11": "13acc3ff4603868e90fcdfdf8767c22cc3df322bea6fcbd796ee3e593d6a5e21",
+        "HEADLIGHT_PROJECTOR_BRACKET_R0-1": "5faf23dd70e2c99c0548d33df2dd4cb1918b18cdbf8a96e7bd3d13191255e5fd",
+        "HEADLIGHT_PROJECTOR_BRACKET_R01": "e6cdc442be29a3b53bccbfcecda89f6310720214b19227f0653ae4bfb0c8adab",
+        "HEADLIGHT_PROJECTOR_BRACKET_R1-1": "f08228576cae29401dd68859a1d0fd1c6b801025b28a2e3b21431bee4c12a752",
+        "HEADLIGHT_PROJECTOR_BRACKET_R11": "75b9eed68dfcebc52d05bfc067d6fdbf29d4decd2c5e6da0a94e911fad0c7635",
+        "HEADLIGHT_PROJECTOR_LENS_L0": "2cb44aa6740da24161f1c48103cb09a9256343f73578ad62e13cf9d72c8329bf",
+        "HEADLIGHT_PROJECTOR_LENS_L1": "706cc87e5a43d2bd0d678420304c786de9a0264bd7b9a11bfbfa9d3362048c98",
+        "HEADLIGHT_PROJECTOR_LENS_R0": "c6810e34b7ebf02bea9c1e1ac21e34df20e008dc92f0bcd910fd78d887f2f720",
+        "HEADLIGHT_PROJECTOR_LENS_R1": "d1f9f5326a0c644b738819e4701fe3c66ddaac1042e9f2e5b074385eaee402dc",
+        "HEADLIGHT_REFLECTOR_CUP_L0": "07cac6b5c58b9e4f8206f067272ba3fcc6c9144e94c651891292eb3e4f9e72e3",
+        "HEADLIGHT_REFLECTOR_CUP_L1": "24c130f10b3cf66905341e42e4062f87f55a0caf09b52f5be2a9d50718a697d6",
+        "HEADLIGHT_REFLECTOR_CUP_R0": "76017e8a5f3a59878419915131e82fc15bf540432af0a3cb1be2d6d36ee9165f",
+        "HEADLIGHT_REFLECTOR_CUP_R1": "94609f9a9eb243893e10324bff916458773eb3d9fe0372f37acdf5bf7a102dd2"
+      },
+      "all_other_nodes_identical": true,
+      "unchanged_other_node_count": 1595
+    }
+  },
+  "body_variant": "Long / super-high roof, inferred from supplied tall profile; FWD manufacturer envelope",
+  "profile_revision": {
+    "upper_nose_retreat_m": 0.205,
+    "headlamp_height_reduction": true,
+    "rubbing_strip_y_m": [
+      0.445,
+      0.71
+    ],
+    "cab_cargo_shared_surface": true,
+    "body_height_m": 2.798,
+    "basis": "owner profile reference, wheel centers used as scale landmarks; exact CGI trim not certified"
+  },
+  "surface_shading": "Analytical normals and preserved horizontal curvature rows; no broad diagonal dissolve ngons",
+  "validation_scope": "Exterior profile and surface fit checked separately; full vehicle, accessories, LODs and GLB validation remain pending.",
+  "cargo_volume": {
+    "frame_node": "CARGO_FRAME",
+    "empty_by_default": true,
+    "coordinate_system": "+X left, +Y up, +Z forward; metres",
+    "floor_polygon_xz_m": [
+      [
+        -0.916,
+        0.561
+      ],
+      [
+        0.916,
+        0.561
+      ],
+      [
+        0.916,
+        -1.875
+      ],
+      [
+        0.69,
+        -1.875
+      ],
+      [
+        0.69,
+        -2.615
+      ],
+      [
+        0.916,
+        -2.615
+      ],
+      [
+        0.916,
+        -3.49
+      ],
+      [
+        -0.916,
+        -3.49
+      ],
+      [
+        -0.916,
+        -2.615
+      ],
+      [
+        -0.69,
+        -2.615
+      ],
+      [
+        -0.69,
+        -1.875
+      ],
+      [
+        -0.916,
+        -1.875
+      ]
+    ],
+    "floor_y_m": 0.57,
+    "usable_z_range_m": [
+      -3.49,
+      0.561
+    ],
+    "full_height_length_m": 4.051,
+    "manufacturer_floor_length_with_under_partition_loading_m": 4.3,
+    "under_partition_extension": {
+      "z_range_m": [
+        0.561,
+        0.81
+      ],
+      "requires_bulkhead_access_panel_or_removal": true,
+      "not_full_height": true
+    },
+    "manufacturer_nominal_volume_m3": 16.1,
+    "manufacturer_internal_height_m": 2.189,
+    "upper_shape": {
+      "type": "height_profile_extruded_along_z",
+      "roof_x_y_m": [
+        [
+          -0.885,
+          2.6718806079021493
+        ],
+        [
+          -0.8,
+          2.7505717391301125
+        ],
+        [
+          -0.6,
+          2.754808696051649
+        ],
+        [
+          0,
+          2.759
+        ],
+        [
+          0.6,
+          2.754808696051649
+        ],
+        [
+          0.8,
+          2.7505717391301125
+        ],
+        [
+          0.885,
+          2.6718806079021493
+        ]
+      ],
+      "wall_limits_y_halfwidth_m": [
+        [
+          0.57,
+          0.916
+        ],
+        [
+          1.6,
+          0.906
+        ],
+        [
+          2.1,
+          0.885
+        ],
+        [
+          2.45,
+          0.875
+        ],
+        [
+          2.65,
+          0.855
+        ]
+      ],
+      "conservative_clearance_includes_inner_frames": true
+    },
+    "exclusions": [
+      {
+        "id": "wheelhouse_L",
+        "shape": "box",
+        "center": [
+          0.803,
+          0.779,
+          -2.245
+        ],
+        "size": [
+          0.226,
+          0.418,
+          1.05
+        ],
+        "frame": "CARGO_FRAME"
+      },
+      {
+        "id": "wall_rib_L0",
+        "shape": "box",
+        "center": [
+          0.89,
+          1.565,
+          -3.43
+        ],
+        "size": [
+          0.055,
+          1.83,
+          0.065
+        ],
+        "frame": "CARGO_FRAME"
+      },
+      {
+        "id": "wall_rib_L1",
+        "shape": "box",
+        "center": [
+          0.89,
+          1.565,
+          -2.235
+        ],
+        "size": [
+          0.055,
+          1.83,
+          0.065
+        ],
+        "frame": "CARGO_FRAME"
+      },
+      {
+        "id": "wall_rib_L2",
+        "shape": "box",
+        "center": [
+          0.89,
+          1.565,
+          -0.96
+        ],
+        "size": [
+          0.055,
+          1.83,
+          0.065
+        ],
+        "frame": "CARGO_FRAME"
+      },
+      {
+        "id": "wheelhouse_R",
+        "shape": "box",
+        "center": [
+          -0.803,
+          0.779,
+          -2.245
+        ],
+        "size": [
+          0.226,
+          0.418,
+          1.05
+        ],
+        "frame": "CARGO_FRAME"
+      },
+      {
+        "id": "wall_rib_R0",
+        "shape": "box",
+        "center": [
+          -0.89,
+          1.565,
+          -3.43
+        ],
+        "size": [
+          0.055,
+          1.83,
+          0.065
+        ],
+        "frame": "CARGO_FRAME"
+      },
+      {
+        "id": "wall_rib_R1",
+        "shape": "box",
+        "center": [
+          -0.89,
+          1.565,
+          -2.235
+        ],
+        "size": [
+          0.055,
+          1.83,
+          0.065
+        ],
+        "frame": "CARGO_FRAME"
+      },
+      {
+        "id": "wall_rib_R2",
+        "shape": "box",
+        "center": [
+          -0.89,
+          1.565,
+          -0.96
+        ],
+        "size": [
+          0.055,
+          1.83,
+          0.065
+        ],
+        "frame": "CARGO_FRAME"
+      }
+    ],
+    "support_surfaces": [
+      {
+        "id": "cargo_floor",
+        "frame": "CARGO_FRAME",
+        "surface": "floor_polygon",
+        "polygon_xz_m": [
+          [
+            -0.916,
+            0.561
+          ],
+          [
+            0.916,
+            0.561
+          ],
+          [
+            0.916,
+            -1.875
+          ],
+          [
+            0.69,
+            -1.875
+          ],
+          [
+            0.69,
+            -2.615
+          ],
+          [
+            0.916,
+            -2.615
+          ],
+          [
+            0.916,
+            -3.49
+          ],
+          [
+            -0.916,
+            -3.49
+          ],
+          [
+            -0.916,
+            -2.615
+          ],
+          [
+            -0.69,
+            -2.615
+          ],
+          [
+            -0.69,
+            -1.875
+          ],
+          [
+            -0.916,
+            -1.875
+          ]
+        ],
+        "y_m": 0.57,
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "allowed_modes": [
+          "floor",
+          "freestanding"
+        ],
+        "continuous": true
+      }
+    ],
+    "mount_regions": [
+      {
+        "id": "left_fixed_wall",
+        "frame": "CARGO_FRAME",
+        "origin": [
+          0.88,
+          1.65,
+          -1.5
+        ],
+        "axis_u": [
+          0,
+          0,
+          1
+        ],
+        "axis_v": [
+          0,
+          1,
+          0
+        ],
+        "bounds_uv_m": [
+          [
+            -1.85,
+            1.9
+          ],
+          [
+            -0.77,
+            0.88
+          ]
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "allowed_modes": [
+          "wall"
+        ],
+        "continuous": true
+      },
+      {
+        "id": "right_rear_fixed_wall",
+        "frame": "CARGO_FRAME",
+        "origin": [
+          -0.88,
+          1.65,
+          -2.19
+        ],
+        "axis_u": [
+          0,
+          0,
+          1
+        ],
+        "axis_v": [
+          0,
+          1,
+          0
+        ],
+        "bounds_uv_m": [
+          [
+            -1.16,
+            1.19
+          ],
+          [
+            -0.77,
+            0.88
+          ]
+        ],
+        "normal": [
+          1,
+          0,
+          0
+        ],
+        "allowed_modes": [
+          "wall"
+        ],
+        "continuous": true
+      },
+      {
+        "id": "cargo_ceiling",
+        "frame": "CARGO_FRAME",
+        "surface": "curved_height_profile",
+        "z_range_m": [
+          -3.4,
+          0.45
+        ],
+        "x_range_m": [
+          -0.83,
+          0.83
+        ],
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "allowed_modes": [
+          "ceiling"
+        ],
+        "continuous": true,
+        "query_exact_surface_required": true
+      }
+    ],
+    "entries": [
+      {
+        "id": "rear",
+        "outside_anchor": "CARGO_ENTRY_REAR",
+        "inside_anchor": "CARGO_ENTRY_REAR_INSIDE",
+        "inward_normal": [
+          0,
+          0,
+          1
+        ],
+        "required_door_functions": [
+          "door_rear_L",
+          "door_rear_R"
+        ],
+        "minimum_passage_width_m": 0.55,
+        "minimum_passage_height_m": 1.72,
+        "requires_continuous_free_path": true
+      },
+      {
+        "id": "right",
+        "outside_anchor": "CARGO_ENTRY_RIGHT",
+        "inside_anchor": "CARGO_ENTRY_RIGHT_INSIDE",
+        "inward_normal": [
+          1,
+          0,
+          0
+        ],
+        "required_door_functions": [
+          "door_slide_R"
+        ],
+        "minimum_passage_width_m": 0.55,
+        "minimum_passage_height_m": 1.72,
+        "requires_continuous_free_path": true
+      }
+    ],
+    "door_swept_volumes": [
+      {
+        "id": "rear_leaves",
+        "type": "hinged_panel_arc",
+        "nodes": [
+          "DOOR_REAR_L",
+          "DOOR_REAR_R"
+        ],
+        "height_y_m": [
+          0.505,
+          2.465
+        ],
+        "angle_range_rad": [
+          0,
+          3.141592653589793
+        ],
+        "derive_exact_obb_from_node_rest_and_motion": true
+      },
+      {
+        "id": "right_slider",
+        "type": "piecewise_translation_sweep",
+        "node": "DOOR_SLIDE_R",
+        "path_from_function": "door_slide_R",
+        "outside_shell": true,
+        "derive_exact_obb_from_node_rest_and_motion": true
+      }
+    ],
+    "recommended_circulation": [
+      {
+        "id": "rear_center_lane",
+        "center": [
+          0,
+          0.57,
+          -1.5
+        ],
+        "width_m": 0.55,
+        "z_range_m": [
+          -3.49,
+          0.35
+        ],
+        "advisory_only": true
+      }
+    ],
+    "placement_rules": {
+      "free_position_xyz": true,
+      "free_rotation_quaternion": true,
+      "continuous_mounting": true,
+      "reject_obb_vs_exclusions": true,
+      "reject_outside_floor_or_roof_shape": true,
+      "check_support_and_stability": true,
+      "check_door_sweeps": true,
+      "check_a_reachable_entry_path": true,
+      "payload_mass_limit": "vehicle configuration / physics integration, not inferred from a mesh",
+      "no_fixed_item_slots": true
+    },
+    "runtime_status": "Data contract prepared; current Meridian equipment anchors and inventory do not implement this complete 3D packing/navigation system."
+  },
+  "cargo_modules_installed_by_default": [],
+  "modular_furniture_catalogue": [
+    "cargo_seat",
+    "cargo_bench",
+    "cargo_table",
+    "cargo_shelf",
+    "cargo_cabinet",
+    "equipment_crate",
+    "cargo_screen_stand",
+    "cargo_screen_wall_mount",
+    "investigation_equipment_mount",
+    "cargo_light_bar"
+  ],
+  "layout_persistence_contract": {
+    "version": 1,
+    "layout_namespaces": [
+      "open_world",
+      "ghost"
+    ],
+    "module_record": {
+      "uuid": "globally unique instance identifier",
+      "type": "catalogue id",
+      "local_position": "[x,y,z] metres in CARGO_FRAME",
+      "local_rotation": "[x,y,z,w] unit quaternion",
+      "state": "per-module doors/lids/lights/occupancy state",
+      "mount_mode": "floor / wall / ceiling / shelf / freestanding",
+      "optional_inventory": "owned inventory reference or null"
+    },
+    "ownership": "server authority in multiplayer; one current owner/container per uuid",
+    "transfers": "atomic compare-and-swap between inventory and vehicle layout; idempotency key and deduplication required",
+    "hq": "prepare and edit layouts in HQ with the same placement rules before departure",
+    "current_engine_status": "Contract and independent assets prepared; spatial packing / navigation / authority adapter still requires game implementation."
+  },
+  "build_lineage": [
+    "01_body_and_apertures",
+    "02_front_envelope",
+    "02b_curved_front_optics",
+    "02c_stamped_body_and_clearance",
+    "03_mechanics_and_lamps",
+    "04_digital_cabin",
+    "04b_unified_reference_profile",
+    "04c_continuous_surface_review",
+    "04d_thin_flush_front",
+    "04e_closed_curved_intakes",
+    "05_detailed_empty_cargo",
+    "05b_closed_joints_and_clearance",
+    "05c_rigid_cockpit_controls",
+    "05d_deep_optical_housings",
+    "06_independent_furniture_library",
+    "07_expedition_library",
+    "07b_nose_only_fit",
+    "08_validated_source",
+    "08b_polished_cabin"
+  ],
+  "rear_hinge_axes_corrected_to_pins": true,
+  "expedition_catalogue": [
+    "bull_bar",
+    "engine_skid",
+    "side_protection",
+    "mud_flaps",
+    "at_tire",
+    "long_range_spots",
+    "roof_led_bar",
+    "side_work_lights",
+    "roof_rack",
+    "side_steps",
+    "external_spare",
+    "external_spare_at"
+  ],
+  "auxiliary_light_budget": {
+    "physical_lights_off_by_default": true,
+    "pooled_real_light_limit_per_vehicle": 4,
+    "distant_emissive_only": true,
+    "roof_bar_uses_one_emitter": true,
+    "shadows_disabled_on_transparent_optical_covers": true,
+    "requires_game_implementation": true
+  },
+  "base_drive_train": "FWD; accessories and lift do not convert the driveline into AWD",
+  "front_width_fit": {
+    "method": "continuous outer-shell taper, preserving factory track and mirrors",
+    "front_skin_half_width_target_m": 1.02,
+    "orthographic_review_required": true,
+    "perspective_note": "Perspective enlarges the nearer nose relative to the rear; review alignment orthographically."
+  },
+  "source_validation_summary": {
+    "passed": 278,
+    "total": 278,
+    "file": "blender_validation.json"
+  }
+}

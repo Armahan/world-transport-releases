@@ -1,0 +1,425 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "investigation_equipment_mount",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "investigation_equipment_mount",
+  "label": "Support de matériel d’enquête",
+  "kind": "furniture",
+  "root": "MOD_INVESTIGATION_EQUIPMENT_MOUNT",
+  "file": "modules/investigation_equipment_mount.glb",
+  "default_installed": false,
+  "mount_modes": [
+    "floor"
+  ],
+  "continuous_placement": true,
+  "mass_kg_estimate": 3.8,
+  "mass_is_certified": false,
+  "seats": [],
+  "lights": [],
+  "screens": [],
+  "inventory": null,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0.05375000089406967,
+        0.47999998927116394,
+        0
+      ],
+      "size": [
+        0.5274999886751175,
+        0.9599999785423279,
+        0.5572947263717651
+      ]
+    }
+  ],
+  "support_footprint_xz_m": [
+    [
+      -0.20999999344348907,
+      -0.27864736318588257
+    ],
+    [
+      0.3174999952316284,
+      -0.27864736318588257
+    ],
+    [
+      0.3174999952316284,
+      0.27864736318588257
+    ],
+    [
+      -0.20999999344348907,
+      0.27864736318588257
+    ]
+  ],
+  "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+  "equipment_anchors": [
+    {
+      "node": "MOD_INVESTIGATION_ATTACHMENT_0",
+      "max_mass_kg_estimate": 2.5,
+      "allowed_types": [
+        "camera",
+        "detector",
+        "microphone",
+        "sensor"
+      ],
+      "authority_required": true
+    },
+    {
+      "node": "MOD_INVESTIGATION_ATTACHMENT_1",
+      "max_mass_kg_estimate": 2.5,
+      "allowed_types": [
+        "camera",
+        "detector",
+        "microphone",
+        "sensor"
+      ],
+      "authority_required": true
+    },
+    {
+      "node": "MOD_INVESTIGATION_ATTACHMENT_2",
+      "max_mass_kg_estimate": 2.5,
+      "allowed_types": [
+        "camera",
+        "detector",
+        "microphone",
+        "sensor"
+      ],
+      "authority_required": true
+    }
+  ],
+  "bounds_m": {
+    "min": [
+      -0.20999999344348907,
+      0,
+      -0.27864736318588257
+    ],
+    "max": [
+      0.3174999952316284,
+      0.9599999785423279,
+      0.27864736318588257
+    ]
+  },
+  "collection": "PREFAB_investigation_equipment_mount",
+  "root_rest": "identity; attach to CARGO_FRAME then apply local pose",
+  "bytes": 47532,
+  "sha256": "b7444bda73597b65935a1dd2fc400c49cafa65fbd59c427cbbe21efaa9ee62ae",
+  "triangles": 732,
+  "nodes": 6,
+  "draw_primitives": 2,
+  "materials": 2,
+  "rig_file": "modules/investigation_equipment_mount_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_INVESTIGATION_EQUIPMENT_MOUNT": {
+      "asset_node_name": "MOD_INVESTIGATION_EQUIPMENT_MOUNT",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_INVESTIGATION_ATTACHMENT_0": {
+      "asset_node_name": "MOD_INVESTIGATION_ATTACHMENT_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.15000000596046448,
+        0.9649999737739563,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        -0.15000000596046448,
+        0.9649999737739563,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        -0.15000000596046448,
+        0.9649999737739563,
+        0
+      ]
+    },
+    "MOD_INVESTIGATION_ATTACHMENT_1": {
+      "asset_node_name": "MOD_INVESTIGATION_ATTACHMENT_1",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.9649999737739563,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.9649999737739563,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.9649999737739563,
+        0
+      ]
+    },
+    "MOD_INVESTIGATION_ATTACHMENT_2": {
+      "asset_node_name": "MOD_INVESTIGATION_ATTACHMENT_2",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.15000000596046448,
+        0.9649999737739563,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0.15000000596046448,
+        0.9649999737739563,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0.15000000596046448,
+        0.9649999737739563,
+        0
+      ]
+    },
+    "MOD_INVESTIGATION_CLAMP_0": {
+      "asset_node_name": "MOD_INVESTIGATION_CLAMP_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_INVESTIGATION_LEG_0": {
+      "asset_node_name": "MOD_INVESTIGATION_LEG_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

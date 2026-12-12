@@ -1,0 +1,12 @@
+// Reference asset preview adapter, using the existing vehicle-rig conventions.
+// This does not register a vehicle or implement inventory/network authority.
+export function createMANRig(T,scene,rig){
+ const nodes=new Map();scene.traverse(o=>nodes.set(o.userData.asset_node_name||o.name,o));const rest=new Map([...nodes].map(([n,o])=>[n,{p:o.position.clone(),q:o.quaternion.clone(),s:o.scale.clone()}]));
+ function pose(name,value){const a=rig.animatable.find(a=>a.name===name||a.function===name);if(!a)return false;const o=nodes.get(a.node||a.name),r=rest.get(a.node||a.name);if(!o||!r)return false;const lim=a.limits_normalized||[0,1],v=T.MathUtils.clamp(value,...lim);o.position.copy(r.p);o.quaternion.copy(r.q);o.scale.copy(r.s);
+ if(a.motion_type==='rotation')o.quaternion.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(...a.rotation_axis_local).normalize(),a.max_angle_rad*v));
+ else if(a.motion_type==='sliding_path'){const path=a.path;let p=new T.Vector3(...path.at(-1).p);for(let i=0;i<path.length-1;i++){const x=path[i],y=path[i+1];if(x.t<=v&&v<=y.t){p=new T.Vector3(...x.p).lerp(new T.Vector3(...y.p),(v-x.t)/(y.t-x.t));break}}o.position.add(p)}
+ else o.position.addScaledVector(new T.Vector3(...a.translation_parent_m),v);if(a.motion_type==='removal')o.visible=v<=.5;o.updateMatrix();scene.updateMatrixWorld(true);return true;}
+ function reset(){for(const [n,r]of rest){const o=nodes.get(n);o.position.copy(r.p);o.quaternion.copy(r.q);o.scale.copy(r.s);o.visible=true;o.updateMatrix()}scene.updateMatrixWorld(true)}
+ function attachCanvas(id,canvas){const s=rig.screens.find(s=>s.id===id);if(!s)return null;const o=nodes.get(s.node),tx=new T.CanvasTexture(canvas);tx.flipY=false;tx.colorSpace=T.SRGBColorSpace;o.material=o.material.clone();o.material.map=tx;o.material.needsUpdate=true;return tx}
+ return {nodes,pose,reset,attachCanvas};
+}

@@ -1,0 +1,77 @@
+{
+  "body_variant": "Long / super-high roof, inferred from supplied tall silhouette; exact CGI trim not certified",
+  "commercial_labels": "Long / super-high roof; sometimes L3H4, nomenclature market-dependent.",
+  "verified": {
+    "length_m": 6.836,
+    "wheelbase_m": 4.49,
+    "body_width_m": 2.04,
+    "mirrors_width_m": 2.427,
+    "height_m": 2.798,
+    "rear_overhang_m": 1.346,
+    "front_overhang_m": 1.0,
+    "cargo_floor_length_including_partition_undercut_m": 4.3,
+    "cargo_upper_length_m": 4.051,
+    "cargo_width_at_rear_axle_m": 1.832,
+    "cargo_width_at_sliding_door_m": 1.771,
+    "between_wheelhouses_m": 1.38,
+    "cargo_internal_height_m": 2.189,
+    "cargo_nominal_volume_m3": 16.1,
+    "sliding_opening_width_m": 1.311,
+    "sliding_opening_height_m": 1.822,
+    "rear_opening_width_m": 1.552,
+    "rear_opening_height_m": 1.84,
+    "rear_sill_height_FWD_m": 0.57,
+    "engine_capacity_cc": 1968,
+    "engine_power_kW": 130,
+    "engine_torque_Nm": 410,
+    "transmission": "8-speed automatic",
+    "base_drive": "front-wheel drive",
+    "tyre": "235/65 R16C"
+  },
+  "choices": {
+    "cockpit": "digital per owner override",
+    "colour": "white",
+    "suspension_lift_option_m": 0.03,
+    "main_cabin_seats": 3,
+    "year": "Owner digital CGI cockpit; FWD Long/Super-high manufacturer envelope. Not a certified year/trim reconstruction."
+  },
+  "sources": [
+    {
+      "url": "https://www.man.eu/content/dam/man/countries/doc/bw-master/van/datenblaetter/tge/man-tge-technical-data-en.pdf",
+      "supports": [
+        "body dimensions",
+        "powertrain family",
+        "tyres",
+        "2026 digital cockpit",
+        "Long super-high roof envelope 2798 mm, cargo internal height 2189 mm, same 6836 / 4490 mm length and axle spacing"
+      ],
+      "note": "Current brochure, exact vintage of supplied CGI not certified."
+    },
+    {
+      "url": "https://www.vansdirect.co.uk/load-sizing-guide/man-tge-dimensions/",
+      "supports": [
+        "market L3H3 equivalent of Long High Roof"
+      ]
+    },
+    {
+      "url": "https://www.seikel.de/produkt-kategorie/man-tge/",
+      "supports": [
+        "FWD and AWD lift/skid concepts; separate aftermarket modules"
+      ]
+    },
+    {
+      "url": "https://www.man.eu/global/en/van/all-wheel-drive/all-wheel-drive.html",
+      "supports": [
+        "AWD is a distinct drivetrain, not implied by accessories"
+      ]
+    }
+  ],
+  "integration_findings": [
+    "road-glb has explicit per-vehicle registrations; new MAN loader entry needed in future. Preserve standard node/rig fields.",
+    "equipment-vehicle-anchor currently restricts vehicle kinds, point+yaw and <=8 kg small devices; not a free arbitrary OBB furniture placement system.",
+    "adventure-inventory cargo is aggregate mass/litres/max-length, not 3D packing. Do not claim spatial placement or HQ access implemented.",
+    "Wrangler runtime uses texture.flipY=true and inverted touch V as a correction; MAN export must instead prove intended CanvasTexture flipY=false convention from actual GLB vertices.",
+    "Digital instrumentation supersedes brief analog needle request explicitly at owner instruction."
+  ],
+  "previous_body_variant": "Long / High roof 2590 mm first blockout, superseded after owner profile correction"
+}

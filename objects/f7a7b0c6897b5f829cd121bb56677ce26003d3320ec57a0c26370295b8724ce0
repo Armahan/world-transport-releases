@@ -1,0 +1,328 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "external_spare",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "external_spare",
+  "label": "Roue de secours extérieure",
+  "kind": "expedition_accessory",
+  "root": "ACC_EXTERNAL_SPARE",
+  "file": "accessories/external_spare.glb",
+  "default_installed": false,
+  "mount_anchor": "MOUNT_EXTERNAL_SPARE",
+  "root_rest": "identity; attach to the mount anchor with zero local pose",
+  "mass_kg_estimate": 28,
+  "mass_is_certified": false,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0,
+        0,
+        -0.16599999368190765
+      ],
+      "size": [
+        0.711899995803833,
+        0.711899995803833,
+        0.3319999873638153
+      ]
+    }
+  ],
+  "lights": [],
+  "load_rating": null,
+  "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+  "owner_dynamic_node": "DOOR_REAR_L",
+  "tyre_radius_m": 0.35595,
+  "tyre_width_m": 0.235,
+  "variant_of": "external_spare",
+  "bounds_m": {
+    "min": [
+      -0.3559499979019165,
+      -0.3559499979019165,
+      -0.3319999873638153
+    ],
+    "max": [
+      0.3559499979019165,
+      0.3559499979019165,
+      0
+    ]
+  },
+  "collection": "PREFAB_external_spare",
+  "bytes": 84980,
+  "sha256": "855e63129c5795500962512b67c9dc162c66eef7c46a9c1af78da084e98cd078",
+  "triangles": 1732,
+  "nodes": 5,
+  "draw_primitives": 4,
+  "materials": 4,
+  "rig_file": "accessories/external_spare_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_EXTERNAL_SPARE": {
+      "asset_node_name": "ACC_EXTERNAL_SPARE",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_external_spare_CARRIER_-0.22": {
+      "asset_node_name": "ACC_external_spare_CARRIER_-0.22",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_external_spare_HUB": {
+      "asset_node_name": "ACC_external_spare_HUB",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_external_spare_RIM": {
+      "asset_node_name": "ACC_external_spare_RIM",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_external_spare_TIRE": {
+      "asset_node_name": "ACC_external_spare_TIRE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

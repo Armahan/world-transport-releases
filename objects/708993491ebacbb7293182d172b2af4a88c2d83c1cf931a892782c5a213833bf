@@ -1,0 +1,266 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "bull_bar",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "bull_bar",
+  "label": "Protection avant",
+  "kind": "expedition_accessory",
+  "root": "ACC_BULL_BAR",
+  "file": "accessories/bull_bar.glb",
+  "default_installed": false,
+  "mount_anchor": "MOUNT_BULL_BAR",
+  "root_rest": "identity; attach to the mount anchor with zero local pose",
+  "mass_kg_estimate": 19,
+  "mass_is_certified": false,
+  "collisions": [
+    {
+      "shape": "capsule",
+      "a": [
+        -0.78,
+        0.06,
+        0.1
+      ],
+      "b": [
+        -0.78,
+        0.34,
+        0.15
+      ],
+      "radius": 0.03
+    },
+    {
+      "shape": "capsule",
+      "a": [
+        0.78,
+        0.06,
+        0.1
+      ],
+      "b": [
+        0.78,
+        0.34,
+        0.15
+      ],
+      "radius": 0.03
+    },
+    {
+      "shape": "box",
+      "center": [
+        0,
+        0.34,
+        0.16
+      ],
+      "size": [
+        0.72,
+        0.06,
+        0.06
+      ]
+    }
+  ],
+  "lights": [],
+  "load_rating": null,
+  "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+  "bounds_m": {
+    "min": [
+      -0.8097076416015625,
+      -0.029999999329447746,
+      -0.10000000149011612
+    ],
+    "max": [
+      0.8097076416015625,
+      0.5361676812171936,
+      0.189886212348938
+    ]
+  },
+  "collection": "PREFAB_bull_bar",
+  "bytes": 34928,
+  "sha256": "600b930dc81dc368b04dd00611d7697650b7177b9833a8f82c704cb678defbd9",
+  "triangles": 624,
+  "nodes": 3,
+  "draw_primitives": 2,
+  "materials": 2,
+  "rig_file": "accessories/bull_bar_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_BULL_BAR": {
+      "asset_node_name": "ACC_BULL_BAR",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_BULLBAR_BOLT_-0.520": {
+      "asset_node_name": "ACC_BULLBAR_BOLT_-0.520",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_BULLBAR_BRACKET_-0.52": {
+      "asset_node_name": "ACC_BULLBAR_BRACKET_-0.52",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

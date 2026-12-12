@@ -1,0 +1,474 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "cargo_light_bar",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "cargo_light_bar",
+  "label": "Éclairage additionnel intérieur",
+  "kind": "furniture",
+  "root": "MOD_CARGO_LIGHT_BAR",
+  "file": "modules/cargo_light_bar.glb",
+  "default_installed": false,
+  "mount_modes": [
+    "wall",
+    "ceiling"
+  ],
+  "continuous_placement": true,
+  "mass_kg_estimate": 0.7,
+  "mass_is_certified": false,
+  "seats": [],
+  "lights": [
+    {
+      "anchor": "MOD_LIGHT_EMITTER",
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "material": "LIGHT_CARGO",
+      "default_enabled": false,
+      "lumens_estimate": 350,
+      "cull_distance_m": 15,
+      "requires_game_implementation": true
+    }
+  ],
+  "screens": [],
+  "inventory": null,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0,
+        -0.02775000175461173,
+        0
+      ],
+      "size": [
+        0.3799999952316284,
+        0.08050000388175249,
+        0.07500000298023224
+      ]
+    }
+  ],
+  "support_footprint_xz_m": [
+    [
+      -0.1899999976158142,
+      -0.03750000149011612
+    ],
+    [
+      0.1899999976158142,
+      -0.03750000149011612
+    ],
+    [
+      0.1899999976158142,
+      0.03750000149011612
+    ],
+    [
+      -0.1899999976158142,
+      0.03750000149011612
+    ]
+  ],
+  "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+  "mount_normal_local": [
+    0,
+    1,
+    0
+  ],
+  "mount_normal_rule": "Align opposite to the selected support-surface normal.",
+  "bounds_m": {
+    "min": [
+      -0.1899999976158142,
+      -0.06800000369548798,
+      -0.03750000149011612
+    ],
+    "max": [
+      0.1899999976158142,
+      0.012500000186264515,
+      0.03750000149011612
+    ]
+  },
+  "collection": "PREFAB_cargo_light_bar",
+  "root_rest": "identity; attach to CARGO_FRAME then apply local pose",
+  "bytes": 25236,
+  "sha256": "40555cd895f7e18d2177dfb7ba8fed22c53cbb9d71a0d09ba443b4f780f75e0a",
+  "triangles": 324,
+  "nodes": 6,
+  "draw_primitives": 3,
+  "materials": 3,
+  "rig_file": "modules/cargo_light_bar_rig.json",
+  "animatable": [
+    {
+      "name": "MOD_LIGHT_HEAD",
+      "function": "mod_light_tilt",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.6,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation",
+      "node": "MOD_LIGHT_HEAD",
+      "asset_node_name": "MOD_LIGHT_HEAD",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.026000000536441803,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.026000000536441803,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        -0.026000000536441803,
+        0
+      ]
+    }
+  ],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CARGO_LIGHT_BAR": {
+      "asset_node_name": "MOD_CARGO_LIGHT_BAR",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_LIGHT_BASE": {
+      "asset_node_name": "MOD_LIGHT_BASE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_LIGHT_HEAD": {
+      "asset_node_name": "MOD_LIGHT_HEAD",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.026000000536441803,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.026000000536441803,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        -0.026000000536441803,
+        0
+      ]
+    },
+    "MOD_LIGHT_DIFFUSER": {
+      "asset_node_name": "MOD_LIGHT_DIFFUSER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.026000000536441803,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.026000000536441803,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_LIGHT_EMITTER": {
+      "asset_node_name": "MOD_LIGHT_EMITTER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.049000002443790436,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.049000002443790436,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        -0.07500000298023224,
+        0
+      ]
+    },
+    "MOD_LIGHT_HOUSING": {
+      "asset_node_name": "MOD_LIGHT_HOUSING",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.026000000536441803,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.026000000536441803,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

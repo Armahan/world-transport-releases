@@ -1,0 +1,214 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "at_tire",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "at_tire",
+  "label": "Pneu tout-terrain 225/75 R16",
+  "kind": "expedition_accessory",
+  "root": "ACC_AT_TIRE",
+  "file": "accessories/at_tire.glb",
+  "default_installed": false,
+  "mount_anchor": null,
+  "root_rest": "identity; attach to the mount anchor with zero local pose",
+  "mass_kg_estimate": 15.5,
+  "mass_is_certified": false,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "size": [
+        0.22499999403953552,
+        0.746246874332428,
+        0.746246874332428
+      ]
+    }
+  ],
+  "lights": [],
+  "load_rating": null,
+  "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+  "replacement": {
+    "hide_stock_nodes_prefixes": [
+      "TIRE_CARCASS_",
+      "TIRE_TREAD_",
+      "TIRE_SIDEWALL_RING_"
+    ],
+    "parent_each_instance_to": [
+      "WHEEL_FRONT_L",
+      "WHEEL_FRONT_R",
+      "WHEEL_REAR_L",
+      "WHEEL_REAR_R"
+    ],
+    "radius_m": 0.37195,
+    "width_m": 0.225,
+    "tyre_size": "225/75 R16",
+    "requires_body_lift_m": 0.03,
+    "drive_train_change": false,
+    "default_count": 4
+  },
+  "bounds_m": {
+    "min": [
+      -0.11249999701976776,
+      -0.373123437166214,
+      -0.373123437166214
+    ],
+    "max": [
+      0.11249999701976776,
+      0.373123437166214,
+      0.373123437166214
+    ]
+  },
+  "collection": "PREFAB_at_tire",
+  "bytes": 199520,
+  "sha256": "d2cb1c2c6f36930b830acb26d400c54d6c73b8c83b2fa9cb177997d65941eef9",
+  "triangles": 3584,
+  "nodes": 2,
+  "draw_primitives": 1,
+  "materials": 1,
+  "rig_file": "accessories/at_tire_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_AT_TIRE": {
+      "asset_node_name": "ACC_AT_TIRE",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_AT_CARCASS": {
+      "asset_node_name": "ACC_AT_CARCASS",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

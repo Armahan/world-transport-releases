@@ -1,0 +1,210 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "side_protection",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "side_protection",
+  "label": "Protections latérales",
+  "kind": "expedition_accessory",
+  "root": "ACC_SIDE_PROTECTION",
+  "file": "accessories/side_protection.glb",
+  "default_installed": false,
+  "mount_anchor": "MOUNT_SIDE_PROTECTION",
+  "root_rest": "identity; attach to the mount anchor with zero local pose",
+  "mass_kg_estimate": 16,
+  "mass_is_certified": false,
+  "collisions": [
+    {
+      "shape": "capsule",
+      "a": [
+        1.075,
+        0,
+        -1.3
+      ],
+      "b": [
+        1.075,
+        0,
+        1.7
+      ],
+      "radius": 0.025
+    },
+    {
+      "shape": "capsule",
+      "a": [
+        -1.075,
+        0,
+        -1.3
+      ],
+      "b": [
+        -1.075,
+        0,
+        1.7
+      ],
+      "radius": 0.025
+    }
+  ],
+  "lights": [],
+  "load_rating": null,
+  "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+  "bounds_m": {
+    "min": [
+      -1.099961519241333,
+      -0.02500000037252903,
+      -1.4689815044403076
+    ],
+    "max": [
+      1.099961519241333,
+      0.02500000037252903,
+      1.8689814805984497
+    ]
+  },
+  "collection": "PREFAB_side_protection",
+  "bytes": 20232,
+  "sha256": "e154946c330cbbf15b408442fa6fea596562bc11b75af74d3a6e16323c784743",
+  "triangles": 400,
+  "nodes": 2,
+  "draw_primitives": 1,
+  "materials": 1,
+  "rig_file": "accessories/side_protection_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_PROTECTION": {
+      "asset_node_name": "ACC_SIDE_PROTECTION",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_GUARD_L": {
+      "asset_node_name": "ACC_SIDE_GUARD_L",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

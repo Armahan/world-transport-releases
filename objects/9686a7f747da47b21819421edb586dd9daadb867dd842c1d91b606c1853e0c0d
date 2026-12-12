@@ -1,0 +1,264 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "side_steps",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "side_steps",
+  "label": "Marchepieds",
+  "kind": "expedition_accessory",
+  "root": "ACC_SIDE_STEPS",
+  "file": "accessories/side_steps.glb",
+  "default_installed": false,
+  "mount_anchor": "MOUNT_SIDE_STEPS",
+  "root_rest": "identity; attach to the mount anchor with zero local pose",
+  "mass_kg_estimate": 13,
+  "mass_is_certified": false,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        1.105,
+        0,
+        0.45
+      ],
+      "size": [
+        0.23,
+        0.035,
+        0.78
+      ]
+    },
+    {
+      "shape": "box",
+      "center": [
+        -1.105,
+        0,
+        0.45
+      ],
+      "size": [
+        0.23,
+        0.035,
+        0.78
+      ]
+    },
+    {
+      "shape": "box",
+      "center": [
+        -1.105,
+        0,
+        -0.85
+      ],
+      "size": [
+        0.23,
+        0.035,
+        0.86
+      ]
+    }
+  ],
+  "lights": [],
+  "load_rating": null,
+  "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+  "bounds_m": {
+    "min": [
+      -1.2200000286102295,
+      -0.026802321895956993,
+      -1.2799999713897705
+    ],
+    "max": [
+      1.2200000286102295,
+      0.04680231958627701,
+      0.8399999737739563
+    ]
+  },
+  "collection": "PREFAB_side_steps",
+  "bytes": 66248,
+  "sha256": "bb6501ed2bd3da02ec0036e0d40100db06056782fabd1ef75a263dce5be5481f",
+  "triangles": 948,
+  "nodes": 3,
+  "draw_primitives": 2,
+  "materials": 2,
+  "rig_file": "accessories/side_steps_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SIDE_STEPS": {
+      "asset_node_name": "ACC_SIDE_STEPS",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_CARGO_SIDE_STEP": {
+      "asset_node_name": "ACC_CARGO_SIDE_STEP",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_CARGO_STEP_STAY_-0.52": {
+      "asset_node_name": "ACC_CARGO_STEP_STAY_-0.52",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

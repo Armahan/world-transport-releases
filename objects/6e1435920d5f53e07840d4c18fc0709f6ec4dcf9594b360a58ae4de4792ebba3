@@ -1,0 +1,649 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "cargo_shelf",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "cargo_shelf",
+  "label": "Étagère ouverte quatre niveaux",
+  "kind": "furniture",
+  "root": "MOD_CARGO_SHELF",
+  "file": "modules/cargo_shelf.glb",
+  "default_installed": false,
+  "mount_modes": [
+    "floor",
+    "wall"
+  ],
+  "continuous_placement": true,
+  "mass_kg_estimate": 10,
+  "mass_is_certified": false,
+  "seats": [],
+  "lights": [],
+  "screens": [],
+  "inventory": null,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0,
+        0.6600000262260437,
+        0
+      ],
+      "size": [
+        0.7699999809265137,
+        1.3200000524520874,
+        0.32199999690055847
+      ]
+    }
+  ],
+  "support_footprint_xz_m": [
+    [
+      -0.38499999046325684,
+      -0.16099999845027924
+    ],
+    [
+      0.38499999046325684,
+      -0.16099999845027924
+    ],
+    [
+      0.38499999046325684,
+      0.16099999845027924
+    ],
+    [
+      -0.38499999046325684,
+      0.16099999845027924
+    ]
+  ],
+  "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+  "support_surfaces": [
+    {
+      "node": "MOD_SHELF_SUPPORT_0",
+      "size_xz_m": [
+        0.74,
+        0.3
+      ],
+      "continuous": true,
+      "load_rating_kg": null
+    },
+    {
+      "node": "MOD_SHELF_SUPPORT_1",
+      "size_xz_m": [
+        0.74,
+        0.3
+      ],
+      "continuous": true,
+      "load_rating_kg": null
+    },
+    {
+      "node": "MOD_SHELF_SUPPORT_2",
+      "size_xz_m": [
+        0.74,
+        0.3
+      ],
+      "continuous": true,
+      "load_rating_kg": null
+    },
+    {
+      "node": "MOD_SHELF_SUPPORT_3",
+      "size_xz_m": [
+        0.74,
+        0.3
+      ],
+      "continuous": true,
+      "load_rating_kg": null
+    }
+  ],
+  "wall_mount_normal": [
+    0,
+    0,
+    -1
+  ],
+  "bounds_m": {
+    "min": [
+      -0.38499999046325684,
+      0,
+      -0.16099999845027924
+    ],
+    "max": [
+      0.38499999046325684,
+      1.3200000524520874,
+      0.16099999845027924
+    ]
+  },
+  "collection": "PREFAB_cargo_shelf",
+  "root_rest": "identity; attach to CARGO_FRAME then apply local pose",
+  "bytes": 125352,
+  "sha256": "9eddb4c3640b9c2569188facd8b385ba4d7c2a75e8d762147b51ff3e22a62541",
+  "triangles": 1728,
+  "nodes": 11,
+  "draw_primitives": 2,
+  "materials": 2,
+  "rig_file": "modules/cargo_shelf_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CARGO_SHELF": {
+      "asset_node_name": "MOD_CARGO_SHELF",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_SHELF_DECK_0": {
+      "asset_node_name": "MOD_SHELF_DECK_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_SHELF_LIP_0-0.155": {
+      "asset_node_name": "MOD_SHELF_LIP_0-0.155",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_SHELF_SUPPORT_0": {
+      "asset_node_name": "MOD_SHELF_SUPPORT_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.06750000268220901,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.06750000268220901,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.06750000268220901,
+        0
+      ]
+    },
+    "MOD_SHELF_SUPPORT_1": {
+      "asset_node_name": "MOD_SHELF_SUPPORT_1",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.4625000059604645,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.4625000059604645,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.4625000059604645,
+        0
+      ]
+    },
+    "MOD_SHELF_SUPPORT_2": {
+      "asset_node_name": "MOD_SHELF_SUPPORT_2",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.862500011920929,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.862500011920929,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.862500011920929,
+        0
+      ]
+    },
+    "MOD_SHELF_SUPPORT_3": {
+      "asset_node_name": "MOD_SHELF_SUPPORT_3",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.277500033378601,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        1.277500033378601,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        1.277500033378601,
+        0
+      ]
+    },
+    "MOD_SHELF_WALL_FIX_0.320.18": {
+      "asset_node_name": "MOD_SHELF_WALL_FIX_0.320.18",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.3199999928474426,
+        0.18000000715255737,
+        -0.1720000058412552,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0.3199999928474426,
+        0.18000000715255737,
+        -0.1720000058412552
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0.3199999928474426,
+        0.18000000715255737,
+        -0.1720000058412552
+      ]
+    },
+    "MOD_SHELF_WALL_FIX_0.321.12": {
+      "asset_node_name": "MOD_SHELF_WALL_FIX_0.321.12",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.3199999928474426,
+        1.1200000047683716,
+        -0.1720000058412552,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0.3199999928474426,
+        1.1200000047683716,
+        -0.1720000058412552
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0.3199999928474426,
+        1.1200000047683716,
+        -0.1720000058412552
+      ]
+    },
+    "MOD_SHELF_WALL_FIX_-0.320.18": {
+      "asset_node_name": "MOD_SHELF_WALL_FIX_-0.320.18",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.3199999928474426,
+        0.18000000715255737,
+        -0.1720000058412552,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        -0.3199999928474426,
+        0.18000000715255737,
+        -0.1720000058412552
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        -0.3199999928474426,
+        0.18000000715255737,
+        -0.1720000058412552
+      ]
+    },
+    "MOD_SHELF_WALL_FIX_-0.321.12": {
+      "asset_node_name": "MOD_SHELF_WALL_FIX_-0.321.12",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.3199999928474426,
+        1.1200000047683716,
+        -0.1720000058412552,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        -0.3199999928474426,
+        1.1200000047683716,
+        -0.1720000058412552
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        -0.3199999928474426,
+        1.1200000047683716,
+        -0.1720000058412552
+      ]
+    }
+  }
+}

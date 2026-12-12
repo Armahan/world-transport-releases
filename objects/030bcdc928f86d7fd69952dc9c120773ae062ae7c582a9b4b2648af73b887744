@@ -1,0 +1,896 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "cargo_cabinet",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "cargo_cabinet",
+  "label": "Meuble de rangement",
+  "kind": "furniture",
+  "root": "MOD_CARGO_CABINET",
+  "file": "modules/cargo_cabinet.glb",
+  "default_installed": false,
+  "mount_modes": [
+    "floor",
+    "wall"
+  ],
+  "continuous_placement": true,
+  "mass_kg_estimate": 18,
+  "mass_is_certified": false,
+  "seats": [],
+  "lights": [],
+  "screens": [],
+  "inventory": {
+    "capacity_litres_estimate": 78,
+    "geometric_inside_litres": 85.68,
+    "inside_bounds_m": {
+      "min": [
+        -0.28,
+        0.05,
+        -0.17
+      ],
+      "max": [
+        0.28,
+        0.5,
+        0.17
+      ]
+    },
+    "separate_inventory_owner": "module_uuid",
+    "atomic_transfer_required": true
+  },
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0,
+        0.4699999988079071,
+        0.017973683774471283
+      ],
+      "size": [
+        0.6499999761581421,
+        0.9399999976158142,
+        0.43594737350940704
+      ]
+    }
+  ],
+  "support_footprint_xz_m": [
+    [
+      -0.32499998807907104,
+      -0.20000000298023224
+    ],
+    [
+      0.32499998807907104,
+      -0.20000000298023224
+    ],
+    [
+      0.32499998807907104,
+      0.2359473705291748
+    ],
+    [
+      -0.32499998807907104,
+      0.2359473705291748
+    ]
+  ],
+  "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+  "bounds_m": {
+    "min": [
+      -0.32499998807907104,
+      0,
+      -0.20000000298023224
+    ],
+    "max": [
+      0.32499998807907104,
+      0.9399999976158142,
+      0.2359473705291748
+    ]
+  },
+  "collection": "PREFAB_cargo_cabinet",
+  "root_rest": "identity; attach to CARGO_FRAME then apply local pose",
+  "bytes": 128184,
+  "sha256": "d907b2c92520e2e54efdea85ba42eabe018baedc999ebdde038e39814e31cea9",
+  "triangles": 1740,
+  "nodes": 13,
+  "draw_primitives": 9,
+  "materials": 3,
+  "rig_file": "modules/cargo_cabinet_rig.json",
+  "animatable": [
+    {
+      "name": "MOD_CABINET_DRAWER_0",
+      "function": "mod_cabinet_drawer_0",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.26
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation",
+      "node": "MOD_CABINET_DRAWER_0",
+      "asset_node_name": "MOD_CABINET_DRAWER_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.800000011920929,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.800000011920929,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.800000011920929,
+        0
+      ]
+    },
+    {
+      "name": "MOD_CABINET_DRAWER_1",
+      "function": "mod_cabinet_drawer_1",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": 0,
+      "translation_parent_m": [
+        0,
+        0,
+        0.26
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "translation",
+      "node": "MOD_CABINET_DRAWER_1",
+      "asset_node_name": "MOD_CABINET_DRAWER_1",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.6100000143051147,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.6100000143051147,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.6100000143051147,
+        0
+      ]
+    },
+    {
+      "name": "MOD_CABINET_DOOR",
+      "function": "mod_cabinet_door",
+      "rotation_axis_local": [
+        0,
+        1,
+        0
+      ],
+      "max_angle_rad": -1.55,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        0,
+        1
+      ],
+      "motion_type": "rotation",
+      "node": "MOD_CABINET_DOOR",
+      "asset_node_name": "MOD_CABINET_DOOR",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.30000001192092896,
+        0.27000001072883606,
+        0.1979999989271164,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        -0.30000001192092896,
+        0.27000001072883606,
+        0.1979999989271164
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        -0.30000001192092896,
+        0.27000001072883606,
+        0.1979999989271164
+      ]
+    }
+  ],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CARGO_CABINET": {
+      "asset_node_name": "MOD_CARGO_CABINET",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CABINET_BACK": {
+      "asset_node_name": "MOD_CABINET_BACK",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CABINET_DOOR": {
+      "asset_node_name": "MOD_CABINET_DOOR",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.30000001192092896,
+        0.27000001072883606,
+        0.1979999989271164,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        -0.30000001192092896,
+        0.27000001072883606,
+        0.1979999989271164
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        -0.30000001192092896,
+        0.27000001072883606,
+        0.1979999989271164
+      ]
+    },
+    "MOD_CABINET_DOOR_PANEL": {
+      "asset_node_name": "MOD_CABINET_DOOR_PANEL",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.30000001192092896,
+        -0.27000001072883606,
+        -0.1979999989271164,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0.30000001192092896,
+        -0.27000001072883606,
+        -0.1979999989271164
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CABINET_DOOR_PULL": {
+      "asset_node_name": "MOD_CABINET_DOOR_PULL",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.30000001192092896,
+        -0.27000001072883606,
+        -0.1979999989271164,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0.30000001192092896,
+        -0.27000001072883606,
+        -0.1979999989271164
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CABINET_DRAWER_0": {
+      "asset_node_name": "MOD_CABINET_DRAWER_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.800000011920929,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.800000011920929,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.800000011920929,
+        0
+      ]
+    },
+    "MOD_DRAWER_BASE_0": {
+      "asset_node_name": "MOD_DRAWER_BASE_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.800000011920929,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.800000011920929,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_DRAWER_FRONT_0": {
+      "asset_node_name": "MOD_DRAWER_FRONT_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.800000011920929,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.800000011920929,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_DRAWER_PULL_0": {
+      "asset_node_name": "MOD_DRAWER_PULL_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.800000011920929,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.800000011920929,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CABINET_DRAWER_1": {
+      "asset_node_name": "MOD_CABINET_DRAWER_1",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0.6100000143051147,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0.6100000143051147,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0.6100000143051147,
+        0
+      ]
+    },
+    "MOD_DRAWER_BASE_1": {
+      "asset_node_name": "MOD_DRAWER_BASE_1",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.6100000143051147,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.6100000143051147,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_DRAWER_FRONT_1": {
+      "asset_node_name": "MOD_DRAWER_FRONT_1",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.6100000143051147,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.6100000143051147,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_DRAWER_PULL_1": {
+      "asset_node_name": "MOD_DRAWER_PULL_1",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -0.6100000143051147,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -0.6100000143051147,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

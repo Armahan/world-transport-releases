@@ -1,0 +1,472 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "cargo_screen_stand",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "cargo_screen_stand",
+  "label": "Support écran réglable",
+  "kind": "furniture",
+  "root": "MOD_CARGO_SCREEN_STAND",
+  "file": "modules/cargo_screen_stand.glb",
+  "default_installed": false,
+  "mount_modes": [
+    "floor"
+  ],
+  "continuous_placement": true,
+  "mass_kg_estimate": 4,
+  "mass_is_certified": false,
+  "seats": [],
+  "lights": [],
+  "screens": [
+    {
+      "node": "SCREEN_MODULAR_SURFACE",
+      "material": "SCREEN_MODULAR",
+      "glb_uv_top_left": [
+        0,
+        0
+      ],
+      "canvas_texture_flipY": false,
+      "blank_by_default": true,
+      "apps": [
+        "navigation",
+        "music",
+        "vehicle",
+        "mechanical_status",
+        "investigation"
+      ],
+      "requires_game_implementation": true
+    }
+  ],
+  "inventory": null,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0.07000000029802322,
+        0.6200000047683716,
+        0
+      ],
+      "size": [
+        0.4750000089406967,
+        1.2400000095367432,
+        0.5399742126464844
+      ]
+    }
+  ],
+  "support_footprint_xz_m": [
+    [
+      -0.16750000417232513,
+      -0.2699871063232422
+    ],
+    [
+      0.3075000047683716,
+      -0.2699871063232422
+    ],
+    [
+      0.3075000047683716,
+      0.2699871063232422
+    ],
+    [
+      -0.16750000417232513,
+      0.2699871063232422
+    ]
+  ],
+  "static_updates": "Only on transform/state change; no permanent tick for stationary furniture.",
+  "bounds_m": {
+    "min": [
+      -0.16750000417232513,
+      0,
+      -0.2699871063232422
+    ],
+    "max": [
+      0.3075000047683716,
+      1.2400000095367432,
+      0.2699871063232422
+    ]
+  },
+  "collection": "PREFAB_cargo_screen_stand",
+  "root_rest": "identity; attach to CARGO_FRAME then apply local pose",
+  "bytes": 43220,
+  "sha256": "3f142ebeaf1161302a5853d5479ac4d77ace068419167a97ee20eee90eb7cd3e",
+  "triangles": 602,
+  "nodes": 6,
+  "draw_primitives": 4,
+  "materials": 4,
+  "rig_file": "modules/cargo_screen_stand_rig.json",
+  "animatable": [
+    {
+      "name": "MOD_SCREEN_HEAD",
+      "function": "mod_screen_pitch",
+      "rotation_axis_local": [
+        1,
+        0,
+        0
+      ],
+      "max_angle_rad": 0.35,
+      "translation_parent_m": [
+        0,
+        0,
+        0
+      ],
+      "limits_normalized": [
+        -1,
+        1
+      ],
+      "motion_type": "rotation",
+      "node": "MOD_SCREEN_HEAD",
+      "asset_node_name": "MOD_SCREEN_HEAD",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.1299999952316284,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        1.1299999952316284,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        1.1299999952316284,
+        0
+      ]
+    }
+  ],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_CARGO_SCREEN_STAND": {
+      "asset_node_name": "MOD_CARGO_SCREEN_STAND",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_SCREEN_FOOT_0": {
+      "asset_node_name": "MOD_SCREEN_FOOT_0",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_SCREEN_HEAD": {
+      "asset_node_name": "MOD_SCREEN_HEAD",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        1.1299999952316284,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        1.1299999952316284,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        1.1299999952316284,
+        0
+      ]
+    },
+    "MOD_SCREEN_HOUSING": {
+      "asset_node_name": "MOD_SCREEN_HOUSING",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -1.1299999952316284,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -1.1299999952316284,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "SCREEN_MODULAR_SURFACE": {
+      "asset_node_name": "SCREEN_MODULAR_SURFACE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        -1.1299999952316284,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        -1.1299999952316284,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MOD_SCREEN_MAST": {
+      "asset_node_name": "MOD_SCREEN_MAST",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

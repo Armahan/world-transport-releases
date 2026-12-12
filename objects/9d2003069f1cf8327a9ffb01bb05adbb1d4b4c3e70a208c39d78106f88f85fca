@@ -1,0 +1,484 @@
+{
+  "schema": "world-transport.vehicle-rig",
+  "schema_version": 1,
+  "asset": "long_range_spots",
+  "units": "metres",
+  "axes": {
+    "up": "+Y",
+    "forward": "+Z",
+    "left": "+X",
+    "driver_side": "+X",
+    "quaternion_order": "XYZW",
+    "matrices": "column-major",
+    "angles": "radians"
+  },
+  "id": "long_range_spots",
+  "label": "Phares longue portée",
+  "kind": "expedition_accessory",
+  "root": "ACC_LONG_RANGE_SPOTS",
+  "file": "accessories/long_range_spots.glb",
+  "default_installed": false,
+  "mount_anchor": "MOUNT_LONG_RANGE_SPOTS",
+  "root_rest": "identity; attach to the mount anchor with zero local pose",
+  "mass_kg_estimate": 3.2,
+  "mass_is_certified": false,
+  "collisions": [
+    {
+      "shape": "box",
+      "center": [
+        0,
+        0.10350000113248825,
+        0.007499998435378075
+      ],
+      "size": [
+        0.765999972820282,
+        0.2070000022649765,
+        0.10500000044703484
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "anchor": "ACC_LONG_SPOT_-0.31_EMITTER",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "material": "LIGHT_AUX_LONG_RANGE",
+      "default_enabled": false,
+      "requires_game_implementation": true,
+      "channel": "aux_long_range",
+      "lumens_estimate": 1600,
+      "cone_outer_rad": 0.42,
+      "cull_distance_m": 90
+    },
+    {
+      "anchor": "ACC_LONG_SPOT_0.31_EMITTER",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "material": "LIGHT_AUX_LONG_RANGE",
+      "default_enabled": false,
+      "requires_game_implementation": true,
+      "channel": "aux_long_range",
+      "lumens_estimate": 1600,
+      "cone_outer_rad": 0.42,
+      "cull_distance_m": 90
+    }
+  ],
+  "load_rating": null,
+  "rating_note": "Visual reconstruction; certified kit/structural ratings must be supplied by integration.",
+  "bounds_m": {
+    "min": [
+      -0.382999986410141,
+      0,
+      -0.04500000178813934
+    ],
+    "max": [
+      0.382999986410141,
+      0.2070000022649765,
+      0.05999999865889549
+    ]
+  },
+  "collection": "PREFAB_long_range_spots",
+  "bytes": 78140,
+  "sha256": "5c1f4d29ce9edff5ea0f5c53695b8f8bdef9d6a4a35ce3b2d05396a3e0c34ade",
+  "triangles": 1560,
+  "nodes": 8,
+  "draw_primitives": 5,
+  "materials": 5,
+  "rig_file": "accessories/long_range_spots_rig.json",
+  "animatable": [],
+  "objects": {
+    "MAN_TGE": {
+      "asset_node_name": "MAN_TGE",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_LONG_RANGE_SPOTS": {
+      "asset_node_name": "ACC_LONG_RANGE_SPOTS",
+      "parent": "MAN_TGE",
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_LONG_SPOT_0.31_EMITTER": {
+      "asset_node_name": "ACC_LONG_SPOT_0.31_EMITTER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0.3100000023841858,
+        0.13500000536441803,
+        -0.004999999888241291,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0.3100000023841858,
+        0.13500000536441803,
+        -0.004999999888241291
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0.3100000023841858,
+        0.13500000536441803,
+        -0.004999999888241291
+      ]
+    },
+    "ACC_LONG_SPOT_-0.31_BACK": {
+      "asset_node_name": "ACC_LONG_SPOT_-0.31_BACK",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_LONG_SPOT_-0.31_EMITTER": {
+      "asset_node_name": "ACC_LONG_SPOT_-0.31_EMITTER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.3100000023841858,
+        0.13500000536441803,
+        -0.004999999888241291,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        -0.3100000023841858,
+        0.13500000536441803,
+        -0.004999999888241291
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        -0.3100000023841858,
+        0.13500000536441803,
+        -0.004999999888241291
+      ]
+    },
+    "ACC_LONG_SPOT_-0.31_FRONT_COVER": {
+      "asset_node_name": "ACC_LONG_SPOT_-0.31_FRONT_COVER",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_LONG_SPOT_-0.31_LED": {
+      "asset_node_name": "ACC_LONG_SPOT_-0.31_LED",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_LONG_SPOT_-0.31_REFLECTOR": {
+      "asset_node_name": "ACC_LONG_SPOT_-0.31_REFLECTOR",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ACC_SPOT_BRACKET_-0.31": {
+      "asset_node_name": "ACC_SPOT_BRACKET_-0.31",
+      "parent": null,
+      "rest_local_matrix_column_major": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_quaternion_local_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "rest_position_local_xyz_m": [
+        0,
+        0,
+        0
+      ],
+      "rest_scale_local_xyz": [
+        1,
+        1,
+        1
+      ],
+      "position_xyz_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}
