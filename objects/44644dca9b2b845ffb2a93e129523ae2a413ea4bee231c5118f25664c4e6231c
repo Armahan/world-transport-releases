@@ -1,0 +1,35 @@
+import {spectralMotionAudio,spectralVoiceAudio} from './wildlife-sound.js';
+import {ghostVegetationCue} from './ghost-audio.js';
+// Shared vocabulary for actual motion and deceptive footsteps. No attack phase used to select sounds.
+const motionSounds=new Set(['step-hard','step-gravel','step-leaves','phantom-steps','footsteps-alt','scratch','chains','gust','whoosh','vegetation-branch','vegetation-creak','vegetation-rustle','body-cloth','body-drag','body-creak','body-steps']);
+const voiceSounds=new Set(['growl','snarl','wail','cry','scream','blood-scream','whisper','breath','ghost','breath-soft','breath-long','breath-rough']);
+const finite=p=>p&&Number.isFinite(p.x+p.y+p.z);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function acousticMotionSound(sound){return motionSounds.has(sound);}
+export function acousticVoiceSound(sound){return voiceSounds.has(sound);}
+export function acousticGain(running){return running?.9:.7;}
+// Ghost-mission voice variety; independent of the attack state and uses existing replicated cues.
+export function ghostMissionVoice(p,profile,serial,roll,autonomousAudio){const original=spectralVoiceAudio(p,profile,serial);if(!original||!autonomousAudio||p.id!=='hasshaku')return original;const r=Number.isFinite(roll)?clamp(roll,0,.999999):.5;return r<.19?'scream':r<.28?'blood-scream':r<.43?'wail':r<.54?'cry':r<.68?'whisper':r<.77?'growl':r<.89?'ghost':'breath';}
+export function createSpectralAudio(){return {serial:0,distance:0,last:-Infinity,voiceAt:-Infinity,events:[],moving:false};}
+export function advanceSpectralAudio(s,{p,profile,before,after,dt,age,surface=0,quiet=false,hidden=false,roll=0,voiceIntent=false,voiceRoll=.5,voiceAllowed=true,intentionalVoice=false,locomotion=null,vegetationAt=null,autonomousAudio=false}){
+ if(!finite(before)||!finite(after)||!Number.isFinite(dt+age)||dt<=0)return [];
+ s.events=s.events.filter(e=>age>=e.at&&age-e.at<=.55);
+ const moved=Math.hypot(after.x-before.x,after.z-before.z),speed=moved/dt;
+ if(moved>Math.max(3,dt*42)){s.distance=0;s.moving=false;s.audibleUntil=-Infinity;return s.events;}
+ if(quiet){s.distance=0;s.moving=false;s.audibleUntil=-Infinity;return s.events;}
+ // Vocalization can be emitted at rest, while hidden, during a charge or while wandering.
+ if(voiceAllowed&&age-s.voiceAt>(p.id==='hasshaku'?22+voiceRoll*12:9+voiceRoll*12)&&(voiceIntent||!intentionalVoice&&voiceRoll<(p.id==='hasshaku'?.003:.035))&&(!hidden||voiceRoll<.55||voiceIntent)){const cue=ghostMissionVoice(p,profile,s.serial,voiceRoll,autonomousAudio);if(cue){s.voiceAt=age;s.events.push({serial:++s.serial,at:age,x:after.x,y:after.y+(p.size||1.7)*.52,z:after.z,sound:cue,type:'voice',running:speed>=3,gain:.75});}}
+ // Bodily Foley is autonomous, never triggered by instruments or receivers.
+ if(age>=(s.nextBody??0)&&autonomousAudio){s.nextBody=age+5+roll*12;const k=voiceRoll, cue=speed>.3?(locomotion==='crawl'?'body-drag':k<.48?'body-cloth':k<.82?'body-creak':surface===16?'body-steps':'body-cloth'):k<.48?'breath-soft':k<.88?'breath-long':'breath-rough';if(roll<.68&&(speed>.3||voiceAllowed)&&locomotion!=='shadowstep'&&locomotion!=='levitate'){const body=cue.startsWith('body-');s.events.push({serial:++s.serial,at:age,x:after.x,y:after.y+(p.size||1.7)*(body?.40:.70),z:after.z,sound:cue,type:body?'motion':'voice',running:false,gain:body?.44:.48});}}
+ if(locomotion==='shadowstep'||locomotion==='levitate'){s.distance=0;s.moving=false;return s.events;}
+ if(speed<.16){s.distance=0;s.moving=false;s.events=s.events.slice(-4);return s.events;}
+ const baseMove=spectralMotionAudio(p,profile,speed,'watch',surface),move=baseMove&&locomotion==='crawl'?{...baseMove,cue:'scratch'}:baseMove;if(!move)return s.events;
+ if(!s.moving)s.distance=0;s.moving=true;s.distance+=moved;
+ const stride=clamp(speed*move.interval,.32,4.2),interval=clamp(move.interval*(.86+.28*roll),.18,.92);
+ if(age-s.last>=interval&&s.distance>=stride){s.distance=Math.min(stride,s.distance-stride);s.last=age;const running=move.running;
+  // Invisible wandering may be entirely silent, but physical feints and charges use the same path.
+  if(hidden&&!autonomousAudio&&age>=(s.audibleUntil??-Infinity)&&age>=(s.silentUntil??-Infinity)){if(roll<(p.id==='hasshaku'?.34:.46)){s.audibleUntil=age+1.5+roll*4;s.silentUntil=s.audibleUntil+3+roll*6;}else{s.silentUntil=age+1.5+roll*3;}}if(!hidden||autonomousAudio||age<(s.audibleUntil??-Infinity)){if(hidden)s.hiddenStepAt=age;const lastVeg=Number.isFinite(s.lastVegetation)&&s.lastVegetation<=age?s.lastVegetation:-Infinity;const vegetation=typeof vegetationAt==='function'&&roll<.24&&age-lastVeg>=2.1&&['step-leaves','scratch','step-gravel'].includes(move.cue)?ghostVegetationCue(surface,vegetationAt(after),roll,age-lastVeg):null;if(vegetation)s.lastVegetation=age;s.events.push({serial:++s.serial,at:age,x:after.x,y:after.y+.18,z:after.z,sound:vegetation||move.cue,type:'motion',running,gain:acousticGain(running)});}
+ }
+ s.events=s.events.slice(-4);return s.events;
+}
+export function cleanSpectralAudio(rows,age){if(!Array.isArray(rows))return undefined;const out=[],ids=new Set();for(const e of rows.slice(-4)){if(!e||!Number.isSafeInteger(e.serial)||e.serial<1||e.serial>10000000||ids.has(e.serial)||!['motion','voice'].includes(e.type)||!(e.type==='motion'?motionSounds:voiceSounds).has(e.sound)||![e.at,e.lat,e.lon,e.alt,e.gain].every(Number.isFinite)||e.at<0||e.at>age+.05||age-e.at>.8||Math.abs(e.lat)>85||Math.abs(e.lon)>180||e.alt< -12000||e.alt>25000)continue;ids.add(e.serial);out.push({serial:e.serial,at:e.at,lat:e.lat,lon:e.lon,alt:e.alt,sound:e.sound,type:e.type,running:e.running===true,gain:clamp(e.gain,.2,1)});}return out;}
