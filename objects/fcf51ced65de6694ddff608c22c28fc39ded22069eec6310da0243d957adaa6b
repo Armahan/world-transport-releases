@@ -1,0 +1,5 @@
+export function cargoReach({absent=false,aboard=false,near=false,speed=0,garage=false,stationary=false}={}){return garage||!absent&&(aboard&&!stationary||near&&Number.isFinite(speed)&&speed<=.5);}
+export function packMeter(use,limit={kg:25,litres:45}){const fraction=(v,max)=>max>0?Math.max(0,v/max):v>0?1:0;const ratio=Math.max(fraction(use.kg,limit.kg),fraction(use.litres,limit.litres));return {percent:Math.round(ratio*100),fill:Math.min(100,ratio*100),color:ratio>=.9?'#e76a64':ratio>=.7?'#e4ad55':'#76c894'};}
+
+// Transfer a complete stack atomically, retaining both ledgers if any unit fails validation.
+export function moveLockerStack(from,to,id,max,moveOne){const source={...from},target={...to},count=source[id];if(!Number.isInteger(count)||count<=0)return null;for(let j=0;j<count;j++)if(!moveOne(source,target,id,max))return null;return {source,target};}
