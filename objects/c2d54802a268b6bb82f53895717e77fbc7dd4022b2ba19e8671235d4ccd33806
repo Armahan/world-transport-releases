@@ -1,0 +1,20 @@
+// QG metrics in world units. Actor/vehicle scales stay unchanged.
+export const HQ=Object.freeze({width:8.4,depth:10.4,split:.55,ceiling:2.16,bayCeiling:3.25,minX:-4,maxX:4,minZ:-5,maxZ:5});
+export const GHOST_CAR=Object.freeze({x:2.35,z:0});
+// Short vehicles park closer to the loading door, long ones retain central clearance.
+export const hqVehiclePosition=kind=>kind==='coach'?GHOST_CAR:{x:2.58,z:kind==='truck'?.32:1.04};
+export const HANGAR=Object.freeze({minX:-4,maxX:36,minZ:-5,maxZ:29,eave:5.2,ridge:7,capacity:12});
+export const GHOST_BOUNDS=Object.freeze({minX:HANGAR.minX,maxX:HANGAR.maxX,minZ:HANGAR.minZ,maxZ:HANGAR.maxZ});
+export const hqSlot=i=>Number.isInteger(i)&&i>=0&&i<12?{x:3.6+(i%6)*5.45,z:i<6?.9:23,yaw:i<6?0:Math.PI}:null;
+export const hqRoom=(x,z)=>x<HQ.split&&z<5.2;
+export const hqSpeedLimit=25/3.6;
+export function hqAssignSlots(plan){const used=new Set(),pending=[];for(const p of Object.values(plan.players)){if(p.hqSlot===null)continue;if(!Number.isInteger(p.hqSlot)||!hqSlot(p.hqSlot)||used.has(p.hqSlot)){delete p.hqCar;pending.push(p);}else used.add(p.hqSlot);}for(const p of pending){const i=Array.from({length:12},(_,i)=>i).find(i=>!used.has(i)&&!Object.values(plan.players).some(q=>q!==p&&q.hqCar&&Math.abs(q.hqCar.x-hqSlot(i).x)<2.1&&Math.abs(q.hqCar.z-hqSlot(i).z)<8.6));p.hqSlot=i??null;if(i!==undefined)used.add(i);}return plan;}
+export const ghostSpawn=()=>({x:-1.52,z:3.75,yaw:Math.PI,y:0,heading:Math.PI,grounded:true,speed:0});
+export const HQ_STATIONS=Object.freeze([{id:'board',label:'Tableau des missions',x:-1.60,z:-3.98,r:1.04},{id:'pc',label:'Ordinateur logistique',x:-2.68,z:-2.73,r:.88},{id:'exit',label:'Quitter le QG',x:-2.98,z:4.63,r:.75}]);
+export const ceilingAt=(x,z=0)=>hqRoom(x,z)?HQ.ceiling:HANGAR.eave;
+export const nearCargo=p=>{if(p?.hqSlot===null)return false;const c=p?.hqCar||hqSlot(p?.hqSlot)||hqVehiclePosition(p?.vehicle);const dx=p?.x-c.x,dz=p?.z-c.z,yaw=c.yaw||0;return Number.isFinite(dx+dz)&&Math.abs(dx*Math.cos(yaw)-dz*Math.sin(yaw))<1.9&&Math.abs(dx*Math.sin(yaw)+dz*Math.cos(yaw))<(p.vehicle==='coach'?4.85:p.vehicle==='truck'?3.2:2.75);};
+export const screenPixels=(w,h)=>({width:1024,height:Math.max(64,Math.round(1024*h/w))});
+export function closestShelfHit(hits,blocked=Infinity,maxReach=1.85){return hits.filter(h=>Number.isFinite(h.distance)&&h.reach<=maxReach&&h.distance<=blocked+.045).sort((a,b)=>a.distance-b.distance)[0]||null;}
+export function stationAt(p){let best=null,d=Infinity;for(const q of HQ_STATIONS){const n=Math.hypot(p.x-q.x,p.z-q.z);if(n<q.r&&n<d){best=q;d=n;}}return best;}
+export function intersects(q,x,z,y,height,margin=.19){return y<q.top&&y+height>q.y&&Math.abs(x-q.x)<q.w/2+margin&&Math.abs(z-q.z)<q.d/2+margin;}
+export function insideHQ(x,z,y,height,margin=0){return x>=HANGAR.minX+margin&&x<=HANGAR.maxX-margin&&z>=HANGAR.minZ+margin&&z<=HANGAR.maxZ-margin&&y+height<=ceilingAt(x-margin,z)-.02;}
