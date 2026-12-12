@@ -1,0 +1,201 @@
+// Geographic landscape families: approximate ecogeography, not authoritative geological mapping.
+// DEM remains the source of elevation; palettes and surface structures tell the regional story.
+const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
+const box=(lat,lon,s,n,w,e)=>lat>=s&&lat<=n&&lon>=w&&lon<=e;
+const profiles={
+ polar:       [0xdce3e5,0x9caab1,0x788791,0xeaf0f1,[0xa2aaa6,0x88968a],0,.04,0,0],
+ tundra:      [0x909379,0x9e9681,0x777e7d,0xe3e8e8,[0x7a8060,0x9b986e],.035,.32,.8,0],
+ alpine:      [0x84937a,0x9e9b8a,0x777e83,0xe2e9eb,[0x536c4f,0x718169,0x8d957c],.16,.44,.96,0],
+ boreal:      [0x647b59,0x8b8068,0x8a9391,0xe0e6e7,[0x345742,0x3f674d,0x55784f],.88,.65,.92,0],
+ canyon:      [0xb68a62,0xc49a72,0xaa6649,0xf0e5d7,[0x77784f,0x65754e,0x8c8860],.11,.30,.22,0],
+ dunes:       [0xd5b477,0xcfa264,0xb99a70,0xe7d4ab,[0x9b9769,0x8b8759],.008,.035,0,.08],
+ desert:      [0xc4ab80,0xb09a75,0x96826b,0xe2d3b5,[0x909568,0x777f50],.025,.15,0,.09],
+ dry:         [0xa5a075,0xb8a082,0x8c8070,0xe0d2bb,[0x66774a,0x778456,0x85905d],.17,.36,0,.04],
+ steppe:      [0xa5a76d,0xb1a07c,0x929083,0xe2e4dc,[0x78865a,0x8c9264],.07,.52,.1,0],
+ savanna:     [0xa6a56a,0xb58a5d,0xa17c5d,0xe6d5b8,[0x697d45,0x7c884a,0x85944d],.30,.78,0,.035],
+ tropical:    [0x507949,0x936f50,0x777d69,0xdce5e0,[0x315f39,0x427b43,0x60914d,0x32613c],1.35,1.2,0,.16],
+ island:      [0x668d4d,0x9e6748,0x6d7160,0xe7dfc4,[0x305b35,0x417740,0x628c43,0x77994c],1.25,1.3,0,.40],
+ volcanic:    [0x617c55,0x665a4e,0x555e60,0xd9dfdc,[0x3f7144,0x5a804e,0x768f58],.63,.75,.13,.16],
+ oceanic:     [0x7c9566,0x857b64,0x747c7d,0xe0e6e4,[0x526d49,0x66824f],.22,.65,.15,0],
+ mediterranean:[0x92965f,0xb1a080,0xb4afa2,0xe7e3d9,[0x556e40,0x637b47,0x768451],.65,.82,.35,.035],
+ temperate:   [0x78925f,0x9f8d70,0x8e918b,0xe3e8e6,[0x416b37,0x597e40,0x6c8744,0x365c37],.9,1,.28,0]
+};
+export function region(lat,lon,h=0){
+ const a=Math.abs(lat);lon=((lon+180)%360+360)%360-180;
+ const B=(s,n,w,e)=>box(lat,lon,s,n,w,e);
+ const canyon=B(30,40,-116,-106);
+ const australia=B(-44,-10,112,154),ausDry=B(-33,-18,117,141),ausWet=B(-30,-10,145,154)||B(-39,-30,149,154);const desert=B(15,34,-18,60)||ausDry||B(-31,-15,-76,-68)||B(24,36,-118,-103)||B(-30,-17,11,24)||B(35,47,48,105);
+ const dunes=B(17,30,-12,15)||B(22,32,20,32)||B(17,24,45,57)||B(-27,-20,13,17)||B(37,42,78,90);
+ const island=B(-23,-10,42,59)||B(-24,-15,-157,-147)||B(18,23,-161,-154)||B(10,24,-86,-60)||B(-19,-12,165,180)||B(-10,10,95,135)||B(5,20,118,127)||B(-6,8,70,74);
+ const volcanic=B(63,67,-25,-13)||B(27,30,-19,-13)||B(32,34,-18,-15)||B(-22,-20,55,56)||B(18,23,-161,-154);
+ const oceanic=B(49,61,-12,3)||B(61,63,-8,-6)||B(-48,-39,165,180)||B(-56,-42,-76,-69);
+ const med=a>=29&&a<45&&(B(29,45,-12,42)||B(29,42,-126,-115)||B(-45,-29,110,154)||B(-40,-29,-75,-69)||B(-36,-30,17,24));
+ const steppe=B(42,54,27,115)||B(38,54,-108,-98)||B(-54,-37,-72,-61);
+ const rainforest=B(-6,6,9,30)||B(-13,9,-79,-49)||B(-8,8,95,141);const savanna=(a>8&&a<24&&(B(-24,24,-20,42)||B(-24,-8,-65,-40)||B(-24,-10,125,145)))&&!desert&&!rainforest;
+ // Snowline is latitude-dependent; high tropical peaks and polar coasts are not equivalent.
+ const snowline=clamp(5200-a*45-Math.max(0,a-50)*48,450,5100),treeLine=snowline-850;
+ let key=a>=74||h>snowline+350?'polar':h>Math.max(450,treeLine)&&h>1200?'alpine':a>=66?'tundra':canyon?'canyon':volcanic?'volcanic':dunes&&h<1200?'dunes':desert?'desert':ausWet?(a<24?'tropical':'temperate'):australia&&a<29?'savanna':steppe?'steppe':savanna?'savanna':a<24?(island?'island':'tropical'):oceanic?'oceanic':a>=54?'boreal':med?'mediterranean':(B(23,43,-118,-97)||B(25,40,35,75)||B(-40,-24,115,145))?'dry':'temperate';
+ const [grass,soil,rock,snow,colors,trees,shrub,conifer,palm]=profiles[key];
+ return {key,lat,lon,height:h,grass:australia&&key==='desert'?0xa39768:grass,soil:australia&&key==='desert'?0xb18359:soil,rock,snow,colors,trees,shrub,conifer,palm:palmProbability(lat,lon,h,palm),snowline};
+}
+// Climate is a prior. A locally observed land-cover class is stronger evidence.
+export function coverBiome(bio,id){const arid=['desert','dunes','canyon'].includes(bio.key);if(!arid)return bio;if(id===1||id===5&&Math.abs(bio.lat||0)<35){const [grass,soil,rock,snow,colors]=profiles.dry;return {...bio,originalKey:bio.originalKey||bio.key,key:'dry',grass,soil,rock,snow,colors,trees:id===1?.85:.30,shrub:.42,conifer:0,palm:palmProbability(bio.lat||0,bio.lon||0,bio.height,.50)}}if(id===2||id===3||id===4){const [grass,soil,rock,snow,colors]=profiles.dry;return {...bio,key:'dry',grass,soil,rock,snow,colors,trees:id===2?.18:id===3?.07:.05,shrub:id===2?.55:.26,conifer:0,palm:0}}return bio}
+const bands=[0xa85f44,0xbc7852,0xd4a479,0xc08b63,0x9e5540,0xd0b18c,0xe1c7a2,0xb97955];
+// Color in linear RGB via caller's reusable THREE.Color objects. No per-vertex allocation.
+export function terrainColor(out,tmp,bio,{h=0,slope=0,id=0,noise=.5,wide=.5,detail=.5,shore=0,season=0,paintSnow=true}={}){
+ bio=coverBiome(bio,id);const k=bio.key,arid=['desert','dunes','dry','canyon'].includes(k),blend=(hex,f)=>out.lerp(tmp.setHex(hex),clamp(f));
+ if(h<.095){out.setHex(k==='island'||k==='tropical'?0x388f9e:0x397d99);return out}
+ const wet=['island','tropical','volcanic'].includes(k);
+ out.setHex(bio.grass);blend(bio.soil,arid?.48+wide*.40:wet?.07+wide*wide*.27:.09+wide*.32);
+ if(id===8){out.setHex(bio.soil).lerp(tmp.setHex(bio.rock),.4).multiplyScalar(.78);return out;}
+ if(id===6)out.setHex(bio.soil).lerp(tmp.setHex(bio.rock),.18);
+ if(id===3&&!arid){blend(openLandscapeProfile(bio).color,.45+.25*wide);blend(bio.soil,.12*Math.max(0,detail-.55));}
+ if(id===1&&!arid&&k!=='polar'){blend(bio.colors[0],.48+.29*wide);blend(bio.colors[bio.colors.length-1],.13*detail);if(slope<.22)blend(bio.soil,.06+.09*(1-wide));}
+ if(id===2)blend(bio.soil,.23);
+ if(id===4&&!arid){blend(wide>.55?bio.soil:openLandscapeProfile(bio).color,.40+noise*.30)}
+ if(id===5){blend(bio.soil,wet?.35+.35*wide:.28+.25*wide);if(!wet&&!arid)blend(0x929087,.13+detail*.10);}
+ if(id===9)blend(0x596b51,.47);
+ if(id===12){out.setHex(k==='volcanic'?0x55514c:k==='island'?0xe2d2ad:0xd1bb93);blend(bio.soil,.14);if(shore>0)blend(k==='volcanic'?0x373b3a:0xa99576,shore*.36)}if(id===13){out.setHex(k==='volcanic'?0x575958:0x9a9282);blend(bio.rock,noise*.35)}if(id===15){out.setHex(0x75634d);blend(bio.soil,.20)}
+ if(id===11)blend(bio.rock,.88);
+ const rock=clamp((slope-.12)*2.8);
+ if(k==='canyon'){const layer=Math.floor((h+wide*8)/28),band=bands[((layer%bands.length)+bands.length)%bands.length];blend(band,.23+rock*.68);blend(bio.rock,rock*.18)}
+ else {blend(bio.rock,rock*(k==='dunes'?.18:.90));if(k!=='dunes'&&id!==12&&slope>.27){const stratum=.5+.5*Math.sin(h*(k==='volcanic'?.29:.48)+wide*3+detail*.6),stoneTint=k==='volcanic'?0x494c49:k==='alpine'||k==='polar'?0xbbbdbb:k==='mediterranean'?0xc6b79c:bio.rock;blend(stoneTint,rock*.27);out.multiplyScalar(1+(stratum-.5)*rock*.24);}}
+ if(k==='dunes'&&(id===12||id===6||id===0)){blend(0xe1c18a,.22+detail*.25);blend(0xb98b52,clamp((wide-.54)*.55))}
+ if(shore>0&&id===12&&slope<.26)blend(k==='volcanic'?0x69645c:0xc2aa87,shore*.18);
+ const snow= k==='polar'?clamp(.95-rock*.48):id===7?1:clamp((h-bio.snowline+180)/430)*(1-rock*.72);
+ if(paintSnow&&snow>0)blend(bio.snow,snow);
+ return out.multiplyScalar(.86+noise*.23+.09*wide+.085*(detail-.5));
+}
+export function plantGeometry(T){
+ const trunk=new T.CylinderGeometry(.25,.5,1,9),branch=new T.CylinderGeometry(.14,.5,1,7),crown=new T.IcosahedronGeometry(.5,2),pine=new T.ConeGeometry(.5,1,10),stone=new T.IcosahedronGeometry(.5,1);
+ const sa=stone.attributes.position;for(let j=0;j<sa.count;j++){const x=sa.getX(j),y=sa.getY(j),z=sa.getZ(j),q=1+.22*Math.sin(x*11+y*15+z*9)+.09*Math.cos(z*29-x*17);sa.setXYZ(j,x*q,y*q,z*q)}stone.computeVertexNormals();const attr=crown.attributes.position;for(let j=0;j<attr.count;j++){const x=attr.getX(j),y=attr.getY(j),z=attr.getZ(j),n=1+.12*Math.sin(x*23+y*17+z*31)+.07*Math.cos(x*41-z*27);attr.setXYZ(j,x*n,y*n,z*n)}crown.computeVertexNormals();
+ const v=[],idx=[];for(let j=0;j<=12;j++){const u=j/12,w=Math.sin(Math.PI*u)*.12+.006,yy=.18*Math.sin(u*Math.PI)-.40*u*u;v.push(u-.5,yy,-w,u-.5,yy+.025,0,u-.5,yy,w);if(j){const a=(j-1)*3,b=j*3;idx.push(a,b,a+1,a+1,b,b+1,a+1,b+1,a+2,a+2,b+1,b+2)}}const frond=new T.BufferGeometry();frond.setAttribute('position',new T.Float32BufferAttribute(v,3));frond.setIndex(idx);frond.computeVertexNormals();const shrub=new T.IcosahedronGeometry(.5,1),sh=shrub.attributes.position;for(let i=0;i<sh.count;i++){const x=sh.getX(i),y=sh.getY(i),z=sh.getZ(i),n=1+.18*Math.sin(x*33+y*19+z*24);sh.setXYZ(i,x*n,y*n,z*n)}shrub.computeVertexNormals();
+ // One small indexed clump replaces many individual blades. No alpha texture or shadows.
+ function clump(fern=false){const pos=[],ids=[];for(let j=0;j<(fern?7:6);j++){const a=j*2.39996,dx=Math.cos(a),dz=Math.sin(a),w=fern?.10:.035+(j%3)*.016,h=fern?.45+(j%3)*.1:.55+(j%4)*.12,r=fern?.37:.16+(j%3)*.06,k=pos.length/3;pos.push(dx*.05-dz*w,0,dz*.05+dx*w,dx*.05+dz*w,0,dz*.05-dx*w,dx*r*.45-dz*w*.7,h*.55,dz*r*.45+dx*w*.7,dx*r*.45+dz*w*.7,h*.55,dz*r*.45-dx*w*.7,dx*r,h,dz*r);ids.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(ids);g.computeVertexNormals();return g}
+ // A thicket is one irregular low-poly cluster, instead of many separate spheres.
+ const base=new T.IcosahedronGeometry(.5,0),src=base.attributes.position;
+ function mass(tall=false,variant=0){const pos=[],colors=[],radial=[];for(let j=0;j<5;j++){const a=j*2.399963+variant*.82,rad=j===0?0:.28+(j%2)*.045+variant*.018,cx=Math.cos(a)*rad,cz=Math.sin(a)*rad,cy=j===0?.17:-.09+(j%3)*.10,rx=j===0?.80:.55+(j%2)*.11,ry=tall?(j===0?1.13:.77):(j===0?.88:.63),rz=rx*(.83+(j%3)*.12);for(let i=0;i<src.count;i++){const X=src.getX(i),Y=src.getY(i),Z=src.getZ(i),q=1+.10*Math.sin(X*18+Z*11+j);pos.push(cx+X*rx*q,cy+Y*ry*q,cz+Z*rz*q);const nx=X/rx,ny=Y/ry,nz=Z/rz,d=Math.hypot(nx,ny,nz)||1;radial.push(nx/d,ny/d,nz/d);const layer=.71+.28*(Y+.5)+.028*(j%3),pattern=.042*Math.sin(X*9+Y*11+Z*16+j*.8);colors.push(layer+pattern,layer+pattern*.4,layer-pattern*.25)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+  // Keep the five lobes' exact silhouette and triangle count. Blend their normals
+  // toward an ellipsoid so lit crowns have volume instead of hard toy-like triangles.
+  const norm=g.attributes.normal;for(let i=0;i<norm.count;i++){const k=i*3,x=norm.getX(i)*.27+radial[k]*.73,y=norm.getY(i)*.27+radial[k+1]*.73,z=norm.getZ(i)*.27+radial[k+2]*.73,d=Math.hypot(x,y,z)||1;norm.setXYZ(i,x/d,y/d,z/d)}return g}
+ function broadleaf(){const v=[],ix=[];for(let j=0;j<7;j++){const a=j*2.399963,dx=Math.cos(a),dz=Math.sin(a),l=.65+(j%3)*.17,k=v.length/3;for(let i=0;i<=4;i++){const u=i/4,r=l*u,w=Math.sin(Math.PI*u)*(.16+(j%2)*.055),y=(.98+(j%4)*.12)*u-.48*u*u;v.push(dx*r-dz*w,y,dz*r+dx*w,dx*r,y+.035,dz*r,dx*r+dz*w,y,dz*r-dx*w);if(i){const p=k+(i-1)*3,q=p+3;ix.push(p,q,p+1,p+1,q,q+1,p+1,q+1,p+2,p+2,q+1,q+2)}}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();return g}
+ const thicket=mass(),tallThicket=mass(true),canopy=mass(),canopyTall=mass(true),canopyWide=mass(false,2),canopyRagged=mass(true,3);base.dispose();
+ // Small flower clusters use a shared indexed mesh; stems and petals are separate instances for colour.
+ function blossom(){const p=[],ix=[];for(let j=0;j<5;j++){const a=j*6.283/5,x=Math.cos(a),z=Math.sin(a),k=p.length/3;p.push(0,.05,0,x*.20,0,z*.20,x*.39,.04,z*.39,x*.33,.13,z*.33);ix.push(k,k+1,k+3,k+1,k+2,k+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g}
+ const flower=blossom(),reed=clump(),log=new T.CylinderGeometry(.42,.52,1,7),cactus=new T.CylinderGeometry(.40,.50,1,7);
+ return {trunk,branch,crown,pine,stone,frond,shrub,thicket,tallThicket,canopy,canopyTall,canopyWide,canopyRagged,flower,reed,log,cactus,broadleaf:broadleaf(),tuft:clump(),fern:clump(true)}
+}
+
+// Shared ecology policy for all vegetation LODs. Explicit bare ground is not grassland.
+export function openLandscapeProfile(bio){const k=bio.key,p=landscapeField(bio.lat??0,bio.lon??0);const a=({oceanic:['Prairie océanique','oceanicMeadow',0x83a65e,.66,.025,.10],tropical:['Prairie tropicale','tropicalGrassland',0x8caa52,1.35,.035,.12],island:['Prairie insulaire','islandGrassland',0x86a75b,1.05,.035,.12],savanna:['Savane ouverte','savannaGrassland',0xb5ab59,1.18,.075,.14],steppe:['Steppe ouverte','steppeGrassland',0xb1a475,.52,.008,.065],mediterranean:['Prairie méditerranéenne','dryMeadow',0xb3aa6b,.68,.025,.09],dry:['Plaine sèche','dryGrassland',0xaf9e70,.5,.012,.07],alpine:['Prairie d’altitude','alpineMeadow',0x90a67a,.48,.008,.07],boreal:['Prairie boréale','borealMeadow',0x869b69,.65,.025,.10],tundra:['Toundra ouverte','tundraGrassland',0x91a080,.38,0,.06]})[k]||(p>.55?['Prairie haute','tallMeadow',0x93aa65,1.02,.022,.1]:['Plaine herbeuse','shortMeadow',0x86aa62,.65,.015,.07]);return {name:a[0],variant:a[1],color:a[2],height:a[3],trees:a[4],shrubs:a[5]}}
+export function vegetationProfile(bio,id,context={}){
+ bio=coverBiome(bio,id);const k=bio.key,desert=k==='desert'||k==='dunes',barren=[6,7,8,11,12,13,14,15].includes(id);
+ const grass=barren||k==='polar'?0:({dunes:.002,desert:.025,canyon:.13,dry:.22,steppe:.48,savanna:.72,mediterranean:.68,tundra:.16,alpine:.32,boreal:.62}[k]??1);
+ const tree=barren||k==='polar'||k==='tundra'?0:desert?(id===1||id===5?bio.trees*.4:0):bio.trees;
+ const shrub=barren||k==='polar'?0:desert?bio.shrub*.12:bio.shrub;
+ const density=clamp(context.density||0),urban=context.urban||density>.10,dense=context.dense||density>.23,park=id===3,forest=id===1,built=id===5,arid=desert||k==='canyon'||k==='dry';const factor=forest?1:built?(dense?.13:urban?.48:.76):park?(urban?(dense?.40:.48):openLandscapeProfile(bio).trees):id===4?0:dense?.32:urban?.68:1;const lawn=park&&urban&&!arid;return {grass:grass*(built?(dense?.10:urban?.35:.68):id===4?.48:1),tree:tree*factor,shrub:shrub*(built?(dense?.12:.42):id===4?.06:park?(urban?.32:openLandscapeProfile(bio).shrubs):1),grassColor:park&&!urban?openLandscapeProfile(bio).color:({dunes:0xa59a68,desert:0xa49a65,canyon:0xa19662,dry:0xa89d65,steppe:0x9d9a67,savanna:0xb0a16b,mediterranean:0xa39b61,tundra:0x8e907c,alpine:0x84927a,boreal:0x718367}[k]??bio.grass),height:lawn?.44:park&&!desert?openLandscapeProfile(bio).height:built&&urban?.42:desert?.30:k==='tundra'?.45:k==='dry'||k==='steppe'?.65:1,flowers:!built&&!desert&&!['polar','tundra','dry','canyon'].includes(k)};
+}
+export function inferredVegetationCover(bio,noise=.5){if(bio.key==='polar')return 7;if(bio.key==='dunes')return noise>.88?2:6;if(bio.key==='desert')return noise>.58?2:6;if(bio.key==='tundra')return noise>.65?2:6;const field=landscapeField(bio.lat??0,bio.lon??0),wet=['tropical','island','boreal'].includes(bio.key);
+ const threshold=bio.key==='tropical'?.52:bio.key==='island'?.60:bio.key==='boreal'?.44:bio.key==='temperate'?.65:bio.key==='oceanic'?.74:bio.key==='mediterranean'?.76:bio.key==='alpine'?.82:1;
+ return field>threshold?1:field>threshold-.12&&noise>.72?2:3}
+
+// A geographic approximation: mapped sand, marsh and rock always take precedence.
+export function coastalSurface(bio,id,slope,height,near,noise=.5){
+ if(!near||height<.095||height>16||[1,4,5,7,8,14].includes(id))return id;
+ if(id===9||id===15)return 15;if(id===11||slope>.30)return 11;if(id===12)return 12;
+ if(slope>.15)return 13;
+ if(height>5)return id;
+ if(bio.key==='volcanic')return noise>.58?12:11;
+ if(['tropical','island','savanna'].includes(bio.key)&&noise>.80&&height<1.6)return 15;
+ return noise>.22?12:13;
+}
+
+export function palmProbability(lat,lon,h,base){const a=Math.abs(lat),riviera=lat>=42&&lat<=44.1&&lon>=4&&lon<=8.4; if(!Number.isFinite(h)||a>45||h>1100)return 0;if(a>=40)return riviera&&h<100?base*.16:0;if(a>=33&&h>250)return 0;if(a>=28&&h>550)return 0;return base*clamp(1-h/(a<25?1600:700));}
+
+// Approximate ecoregions: observed cover takes priority over geographic priors.
+const eco={
+ rainforest:[5.6,14,34,.98,'layered',0x36592d],cloudforest:[5.8,9,22,.95,'layered',0x416443],islandforest:[6.5,9,23,.91,'layered',0x3c703a],
+ giantconifer:[8,22,55,.94,'spire',0x345840],giantbroadleaf:[8,18,42,.92,'emergent',0x385d35],taiga:[6,10,23,.91,'spire',0x365742],
+ mixedwood:[7,11,26,.88,'mixed',0x4e6d3c],deciduous:[7,12,27,.88,'round',0x597c3c],montane:[7.5,8,21,.78,'spire',0x496342],
+ mediterranean:[10,5,14,.68,'umbrella',0x697f42],drywood:[12,5,13,.63,'umbrella',0x83804a],savanna:[17,3.8,10,.48,'umbrella',0x87904e],
+ savannawood:[10,5,15,.74,'umbrella',0x718147],steppe:[23,2,6,.22,'round',0x87905c],oasis:[11,5,15,.70,'palm',0x687d42],desert:[29,1.8,4,.08,'scrub',0xa49a70],dunes:[40,1.3,3,.025,'scrub',0xb5a070],tundra:[24,1,3,0,'scrub',0x858c6a],polar:[40,0,0,0,'scrub',0xa4a8a0]
+};
+export function landscapeField(lat,lon){const x=lon*85*Math.cos(lat*Math.PI/180),z=lat*111;const wave=(a,b,c)=>Math.sin(x*a+z*b+c);return clamp(.50+.23*wave(.13,.21,.7)+.15*wave(.48,-.33,1.9)+.09*wave(1.38,.83,2.1));}
+// Visual ecoregions refine the climate prior, never the land-cover or collision classification.
+const regionalStands={
+ atlantic:[6.8,11,30,.89,'round',0x456941],continental:[7.3,10,27,.82,'mixed',0x657b43],
+ mediterraneanPine:[9,7,20,.75,'umbrella',0x506743],mediterraneanOak:[11,4,13,.65,'round',0x777e47],
+ pacific:[7.5,19,58,.94,'spire',0x345c47],eucalyptus:[9,10,32,.76,'emergent',0x73865c],
+ eastAsian:[6.5,9,24,.87,'mixed',0x476d3b],monsoon:[7.5,9,26,.86,'layered',0x4c733c],
+ amazon:[6.0,15,43,.96,'layered',0x315e37],congo:[6.6,13,38,.95,'layered',0x3b6535],
+ indianOcean:[7,7,24,.91,'layered',0x426f42],tropicalMountain:[6,6,19,.93,'layered',0x466a4d],
+ scandinavian:[7,8,24,.89,'spire',0x42664d],siberian:[8,7,21,.78,'spire',0x55714d],canadian:[6.8,9,25,.89,'spire',0x3e604a],
+ alpineWood:[8,7,24,.77,'spire',0x4c6543],southernBeech:[7,8,25,.89,'round',0x526d49],
+ caribbean:[7,7,22,.86,'layered',0x527b44],centralAmerica:[6.5,12,35,.93,'layered',0x3f6938],atlanticBrazil:[6.8,11,30,.90,'emergent',0x3b7040],westAfrica:[8,8,27,.82,'layered',0x597c3f],southeastUS:[8,9,29,.83,'mixed',0x557747],appalachian:[7.2,12,33,.88,'round',0x59713e],himalayanFoothill:[7.4,8,25,.83,'mixed',0x486b43],newZealandNorth:[7,9,30,.88,'layered',0x486f4b],japanNorth:[7,9,27,.88,'mixed',0x526c48],southeastAsia:[6.3,14,39,.94,'layered',0x37603b],atlanticIberia:[8,7,22,.80,'mixed',0x5c7542],coastalEastAfrica:[9,7,21,.78,'umbrella',0x687a42]
+};
+export function regionalStand(bio,id,baseKey,patch=landscapeField(bio.lat||0,bio.lon||0)){
+ const {key:k,lat=0,lon=0,height:h=0}=bio,a=Math.abs(lat),B=(s,n,w,e)=>box(lat,lon,s,n,w,e);
+ if(id===1&&k==='savanna'&&B(-25,-14,-50,-36))return 'atlanticBrazil';
+ if(['polar','tundra','desert','dunes','canyon','dry','steppe','savanna'].includes(k)||baseKey==='oasis'||baseKey==='drywood')return baseKey;
+ if(k==='alpine'||h>1000&&a>29)return a<29?'tropicalMountain':'alpineWood';
+ if(B(36,58,-133,-119))return 'pacific';
+ if(id===1){if(B(11,24,-85,-60)&&k==='island')return 'caribbean';if(B(7,20,-105,-85)&&['tropical','island'].includes(k))return 'centralAmerica';if(B(-25,-14,-50,-36)&&['tropical','island','savanna'].includes(k))return 'atlanticBrazil';if(B(3,10,-16,8)&&k==='tropical')return 'westAfrica';if(B(28,35,-94,-76)&&k==='temperate')return 'southeastUS';if(B(35,44,-85,-76)&&k==='temperate')return 'appalachian';if(B(25,30,78,94)&&h<1000&&k!=='dry')return 'himalayanFoothill';if(B(-39,-34,172,179))return 'newZealandNorth';if(B(40,45,138,146))return 'japanNorth';if(B(-7,12,96,120)&&['tropical','island'].includes(k))return 'southeastAsia';if(B(40,44,-10,-3))return 'atlanticIberia';if(B(-10,1,39,42)&&k==='tropical')return 'coastalEastAfrica';}
+ if(k==='boreal')return lon< -45?'canadian':lon>35&&lon<180?'siberian':'scandinavian';
+ if(B(-44,-26,112,154))return 'eucalyptus';
+ if(k==='mediterranean')return patch>.48?'mediterraneanPine':'mediterraneanOak';
+ if(a<29&&['tropical','island','volcanic'].includes(k)){
+  if(h>950)return 'tropicalMountain';
+  if(B(-23,1,39,62))return 'indianOcean';
+  if(B(-15,10,-80,-48))return 'amazon';
+  if(B(-8,8,9,32))return 'congo';
+  if(B(-10,29,69,150))return 'monsoon';
+  return baseKey;
+ }
+ if(B(-55,-39,-76,-66)||B(-48,-39,165,180))return 'southernBeech';
+ if(B(24,52,105,145))return 'eastAsian';
+ if(B(43,60,-12,12))return 'atlantic';
+ if(B(38,60,12,45)||B(35,52,-104,-68))return 'continental';
+ return baseKey;
+}
+// Stable multiscale field controls groves, gaps and age cohorts across tile boundaries.
+export function standCharacter(lat,lon){
+ const a=Number.isFinite(lat)?lat:0,b=Number.isFinite(lon)?lon:0,x=b*111000*Math.max(.12,Math.cos(a*Math.PI/180)),z=a*111000;
+ const grove=.5+.24*Math.sin(x*.0067+Math.sin(z*.0041)*1.7)+.19*Math.sin(z*.0109-x*.0031);
+ const age=.5+.24*Math.sin(x*.0014+z*.0023)+.19*Math.cos(z*.0043-x*.0021);
+ const edge=.5+.32*Math.sin(x*.021+z*.013+Math.sin(x*.009-z*.012)*1.4);
+ return {grove:clamp(grove),age:clamp(age),edge:clamp(edge)};
+}
+export function landscapeProfile(bio,id){const k=bio.key,lat=bio.lat||0,lon=bio.lon||0,h=bio.height||0,a=Math.abs(lat),patch=landscapeField(lat,lon);let key;
+ if(bio.originalKey&&['desert','dunes','canyon'].includes(bio.originalKey)&&[1,5].includes(id))key=a<35&&h<450?'oasis':'drywood';
+ else if(k==='polar'||k==='tundra'||k==='dunes'||k==='desert')key=k;
+ else if(k==='savanna')key=id===1||patch>.74?'savannawood':'savanna';
+ else if(k==='dry'||k==='canyon')key='drywood';
+ else if(k==='steppe')key='steppe';
+ else if(k==='mediterranean')key='mediterranean';
+ else if(k==='alpine')key='montane';
+ else if(k==='boreal')key='taiga';
+ else if(['tropical','island','volcanic'].includes(k)&&a<29)key=h>950?'cloudforest':k==='island'?'islandforest':patch>.76?'giantbroadleaf':'rainforest';
+ else if((lat>36&&lat<56&&lon> -132&&lon< -119)||(lat< -39&&lat> -48&&lon>165&&lon<175)||(lat< -35&&lat> -44&&lon>144&&lon<151))key=patch>.38?'giantconifer':'mixedwood';
+ else if(h>900)key='montane';else key=patch>.50?'deciduous':'mixedwood';
+ const variant=regionalStand(bio,id,key,patch),[spacing,minHeight,maxHeight,density,form,tint]=regionalStands[variant]||eco[key]||eco.mixedwood;const massive=['rainforest','cloudforest','islandforest','giantbroadleaf','giantconifer'].includes(key)||['pacific','amazon','congo','southeastAsia','centralAmerica','indianOcean','atlanticBrazil','newZealandNorth','eucalyptus'].includes(variant),wooded=!['desert','dunes','polar','tundra','steppe'].includes(key),scale=massive?1.65:wooded?1.32:1.04;return {key,variant,spacing:spacing*(massive?.88:wooded?.94:1),minHeight:minHeight*(massive?1.23:wooded?1.15:1),maxHeight:maxHeight*scale,density,form,tint,patch,massive,...standCharacter(lat,lon)};
+}
+export function treeForm(profile,r,conifer=0,palm=0){if(profile.form==='palm')return r<Math.min(.80,Math.max(0,palm)*1.65)?'palm':'umbrella';if(profile.form==='spire')return r<(profile.variant==='alpineWood'?.85:.92)?'spire':'round';if(profile.form==='layered')return r<palm*.55?'palm':r>.87?'emergent':'layered';if(profile.form==='mixed')return r<Math.max(profile.variant==='eastAsian'?.16:.25,conifer)?'spire':'round';if(profile.form==='umbrella')return r<palm?'palm':'umbrella';if(profile.form==='emergent')return r>.68?'emergent':'round';return r<conifer*.5?'spire':profile.form}
+export function canopyHeight(profile,r,forest=true){const n=clamp(r),age=profile.age??.5,grove=profile.grove??.5;const cohort=clamp(n*.81+age*.19),old=n>.88?1+(n-.88)*.62:1;return Math.min(profile.maxHeight*1.12,(profile.minHeight+(profile.maxHeight-profile.minHeight)*cohort**1.12)*old*(forest?(.90+.20*grove):.72))}
+
+const standNames={caribbean:'Forêt caribéenne',centralAmerica:'Forêt d’Amérique centrale',atlanticBrazil:'Forêt atlantique brésilienne',westAfrica:'Forêt ouest-africaine',southeastUS:'Forêt du sud-est nord-américain',appalachian:'Forêt appalachienne',himalayanFoothill:'Boisement des contreforts himalayens',newZealandNorth:'Forêt néo-zélandaise septentrionale',japanNorth:'Forêt japonaise septentrionale',southeastAsia:'Forêt tropicale sud-est asiatique',atlanticIberia:'Forêt ibérique atlantique',coastalEastAfrica:'Boisement côtier est-africain',atlantic:'Forêt atlantique',continental:'Boisement continental',mediterraneanPine:'Pinède méditerranéenne',mediterraneanOak:'Boisement méditerranéen',pacific:'Forêt de grands conifères',eucalyptus:'Forêt australienne',eastAsian:'Forêt d’Asie orientale',monsoon:'Forêt de mousson',amazon:'Forêt tropicale amazonienne',congo:'Forêt tropicale africaine',indianOcean:'Forêt insulaire de l’océan Indien',tropicalMountain:'Forêt tropicale d’altitude',scandinavian:'Forêt nordique',siberian:'Taïga continentale',canadian:'Forêt boréale nord-américaine',alpineWood:'Forêt de montagne',southernBeech:'Forêt australe',rainforest:'Forêt tropicale',cloudforest:'Forêt d’altitude',islandforest:'Forêt insulaire',giantconifer:'Forêt de grands conifères',giantbroadleaf:'Forêt tropicale haute',taiga:'Taïga',mixedwood:'Forêt mixte',deciduous:'Forêt de feuillus',montane:'Forêt de montagne',mediterranean:'Boisement méditerranéen',drywood:'Boisement sec',savanna:'Savane',savannawood:'Savane boisée',steppe:'Steppe',oasis:'Boisement en zone aride'};
+export function landscapeStory(bio,id,slope=0){
+ const p=landscapeProfile(coverBiome(bio,id),id),k=bio.key;
+ if(id===1&&vegetationProfile(bio,id).tree>0){const name=standNames[p.variant]||standNames[p.key]||'Forêt';const phrase=p.form==='spire'?'Cimes élancées et sous-bois ombragés.':p.form==='umbrella'?'Houppiers étalés et clairières lumineuses.':p.form==='layered'||p.form==='emergent'?'Canopée étagée et végétation de sous-bois.':'Bosquets, lisières et arbres de plusieurs hauteurs.';return {name,description:phrase,variant:p.variant}}
+ if([9,10,15].includes(id))return {name:'Zone humide',description:'Sol humide et végétation basse adaptée à l’eau.',variant:'wetland'};
+ if(id===7||k==='polar')return {name:'Paysage froid',description:'Végétation rare, surfaces rocheuses ou enneigées.',variant:'cold'};
+ if(id===11||id===13||slope>.45&&[6,2].includes(id))return {name:'Versant rocheux',description:'Roche exposée et éboulis au pied du relief.',variant:'rock'};
+ if(id===12)return {name:'Terrain sableux',description:'Sol minéral et végétation clairsemée.',variant:'sand'};
+ if(id===4)return {name:'Paysage agricole',description:'Champs cultivés, parcelles et végétation basse ; vergers selon les données cartographiques.',variant:'farmland'};
+ if(id===3){const p=openLandscapeProfile(bio);return {name:p.name,variant:p.variant,description:'Horizon ouvert, herbes et fleurs ; quelques arbres isolés selon la région.'}}
+ if([2,3,6].includes(id)&&['desert','dunes','canyon','dry','steppe','savanna','tundra','alpine'].includes(k))return {name:({desert:'Paysage aride',dunes:'Paysage dunaire',canyon:'Relief de canyon',dry:'Paysage sec',steppe:'Steppe ouverte',savanna:'Savane ouverte',tundra:'Toundra',alpine:'Prairie d’altitude'})[k],description:'Un paysage ouvert où le relief, les sols et les plantes basses structurent l’horizon.',variant:k};
+ return null;
+}
+
+// Shared low-poly morphology: no new draw calls or textures; stable regional stand.
+export function canopyProxyDimensions(profile,id,step,level,r=.5){const height=canopyHeight(profile,r,id===1),style=regionalPlantStyle(profile,r),forest=id===1,scale=forest?.78:id===2?.37:id===5?.20:.30;return {height,radius:Math.min(level===14?18:level===12?65:180,(id===3||id===4?height*.27:Math.max(height*.22,step*scale))*style.width),coverage:forest?.995:Math.min(.88,profile.density*(id===2?.85:.57))};}
+export function regionalPlantStyle(profile,r=.5){const x=clamp(r),v=profile.variant;const tall=['pacific','southeastAsia','amazon','centralAmerica'].includes(v),open=['coastalEastAfrica','mediterraneanPine','mediterraneanOak','savanna','savannawood'].includes(v),broad=['caribbean','indianOcean','atlanticBrazil','newZealandNorth','westAfrica'].includes(v),needle=['japanNorth','scandinavian','siberian','canadian','alpineWood'].includes(v);return {width:(open?1.17:tall?.84:broad?1.13:needle?.83:1)*(.87+.26*x),crownHeight:open?.78:tall?1.12:broad?.94:needle?1.10:1,bark:needle?0x786052:tall?0x805a46:broad?0x806d56:0x79634e,ground:open?'tuft':broad?'broadleaf':needle?'fern':x>.65?'fern':'tuft'};}

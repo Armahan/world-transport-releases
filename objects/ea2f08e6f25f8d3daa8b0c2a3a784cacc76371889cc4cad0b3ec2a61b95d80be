@@ -1,0 +1,35 @@
+// Stable regional styling; mapped restrictions win over inferred decoration.
+export function roadsideProfile(meta={},geo={},context={}){
+ const k=meta.kind||'street',tags=meta.tags||{},side=context.side<0?'left':'right',r=Math.max(0,Math.min(.999,context.seed??.5)),urban=!!context.urban,dense=(context.density||0)>=7;
+ const mapped=String(meta['sidewalk:'+side]??tags['sidewalk:'+side]??meta.sidewalk??tags.sidewalk??'').toLowerCase();
+ const banned=['no','none','separate'].includes(mapped)||(mapped==='left'&&side==='right')||(mapped==='right'&&side==='left');
+ const explicit=['yes','both',side].includes(mapped);
+ const tropical=Math.abs(geo.lat??45)<24,arid=(geo.lat??45)>15&&(geo.lat??45)<35&&(geo.lon??0)>-18&&(geo.lon??0)<65;
+ const fast=['motorway','trunk'].includes(k),main=['primary','secondary','tertiary'].includes(k);
+ if(meta.bridge||meta.tunnel||meta.ramp||meta.roundabout||fast||k==='track'||meta.profile?.unsealed)return {type:'bare',width:0,line:false};
+ const slope=context.slope||0;
+ if(slope>.75)return {type:'bare',width:0,line:main};
+ if(slope>.38&&!urban&&!explicit)return {type:'retaining',width:.75,line:main};
+ if(!banned&&(explicit||urban&&(dense||r>.12)||!urban&&context.density>=2&&r>.65)){
+  return {type:tropical&&r<.37&&!explicit?'drain':'walk',width:dense?2.3+r*.9:1.25+r*.80,material:dense||!tropical&&r>.7?'paving':tropical?'warmconcrete':'concrete',line:false,verge:!dense&&r>.63};
+ }
+ if(tropical&&r>.48&&context.density>0)return {type:'drain',width:.65+r*.3,material:'warmconcrete',line:main};
+ if(r<.28&&!main)return {type:'bare',width:0,line:false};
+ if(r<.52||arid)return {type:'shoulder',width:.55+r*.9,material:arid?'sand':'gravel',line:main||r>.4};
+ return {type:main?'painted':'bare',width:0,line:main||r>.83};
+}
+export function courtyardProfile(geo={},density=0,seed=.5,publicUse=false){
+ const warm=Math.abs(geo.lat??45)<24,arid=(geo.lat??45)>15&&(geo.lat??45)<35&&(geo.lon??0)>-18&&(geo.lon??0)<65;
+ if(publicUse||density>=7)return {material:seed>.6?'asphalt':'paving',fence:'rail',garden:false};
+ if(warm)return {material:seed>.55?'warmconcrete':'gravel',fence:seed>.45?'wall':'rail',garden:seed<.55};
+ if(arid)return {material:seed>.4?'sand':'warmconcrete',fence:'wall',garden:false};
+ return {material:seed>.68?'paving':seed>.37?'gravel':'garden',fence:seed>.7?'wall':seed>.35?'wood':'rail',garden:seed<.68};
+}
+export function undergrowthPolicy(bio,cover,patch,urban=false){
+ const k=bio.key,excluded=[7,8,9,11,12,13,14,15].includes(cover)||k==='polar',desert=['desert','dunes'].includes(k);
+ if(excluded)return {shrubs:0,grass:0,debris:0};
+ if(desert)return {shrubs:cover===2?.025:0,grass:0,debris:.01};
+ const wet=['tropical','island','volcanic'].includes(k),dry=['dry','canyon','steppe','savanna','mediterranean','tundra','alpine'].includes(k);
+ const cluster=Math.max(0,Math.min(1,patch));
+ return {shrubs:Math.min(.88,(wet?.72:dry?.32:.52)*(cover===1?1.30:cover===4?.06:cover===3?(urban?.30:.10):cover===5?.45:1)*(.35+cluster*1.25)*(urban?.65:1)),grass:Math.min(.95,(wet?.88:dry?.42:.76)*(.39+cluster)*(cover===4?.8:cover===5?.45:1)),debris:cover===1?.13:cover===3||cover===4?.004:urban?.005:.035};
+}
