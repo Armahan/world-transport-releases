@@ -1,0 +1,42 @@
+// Owner-authoritative visual wreck snapshots. Coordinates are relative to the aircraft's own
+// moving pose: no dependency on another client's floating origin. No remote physics solver.
+const countFor=frame=>frame==='cessna172'?603:615;
+const MAX_LINKS=8192,MAX_SCALE=1;
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function encode(bytes){let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s);}
+function decode(s){try{return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}catch{return null;}}
+function unrotate(q,x,y,z){const [a,b,c,w]=q,tx=-2*(b*z-c*y),ty=-2*(c*x-a*z),tz=-2*(a*y-b*x);return [x+w*tx-b*tz+c*ty,y+w*ty-c*tx+a*tz,z+w*tz-a*ty+b*tx];}
+export function cleanWreckPacket(v,frame){
+ const n=countFor(frame);
+ if(!v||!Number.isSafeInteger(v.id)||v.id<1||v.id>1e9||!Number.isSafeInteger(v.rev)||v.rev<1||v.rev>1e9||!Number.isInteger(v.links)||v.links<1||v.links>MAX_LINKS||!Number.isFinite(v.scale)||v.scale<.002||v.scale>MAX_SCALE||typeof v.data!=='string')return null;
+ const bytes=n*7+Math.ceil(v.links/8),length=Math.ceil(bytes/3)*4;
+ if(v.data.length!==length||!/^[A-Za-z0-9+/]+={0,2}$/.test(v.data)||!v.data.endsWith('='.repeat((3-bytes%3)%3)))return null;
+ const raw=decode(v.data);if(!raw||raw.length!==bytes)return null;
+ return {id:v.id,rev:v.rev,links:v.links,scale:v.scale,data:v.data,sleep:v.sleep===true};
+}
+let serial=0;const cache=new WeakMap();
+export function packAircraftWreck(s,now=performance.now()){
+ const c=s?.crash,frame=s?.frameId;if(!c||!Array.isArray(c.pos)||c.pos.length!==countFor(frame)||!Array.isArray(c.links)||c.links.length>MAX_LINKS||!Array.isArray(s.q)||!Array.isArray(s.p))return undefined;
+ let old=cache.get(c);if(old&&((old.revision===c.revision&&c.sleeping)||now-old.at<115))return old.packet;
+ const n=c.pos.length,local=[];let max=0;
+ for(const p of c.pos){const q=unrotate(s.q,p[0]-s.p[0],p[1]-s.p[1],p[2]-s.p[2]);if(!q.every(Number.isFinite))return old?.packet;local.push(q);max=Math.max(max,...q.map(Math.abs));}
+ const scale=Math.max(.005,Math.ceil(max/32700*10000)/10000);if(scale>MAX_SCALE)return old?.packet;
+ const bytes=new Uint8Array(n*7+Math.ceil(c.links.length/8)),view=new DataView(bytes.buffer);
+ for(let i=0;i<n;i++){for(let j=0;j<3;j++)view.setInt16(i*7+j*2,clamp(Math.round(local[i][j]/scale),-32767,32767),true);bytes[i*7+6]=Math.round(clamp(c.nodeDirt?.[i]||0,0,1)*255);}
+ for(let i=0;i<c.links.length;i++)if(c.links[i].broken)bytes[n*7+(i>>3)]|=1<<(i&7);
+ const packet={id:old?.packet.id??(++serial),rev:(old?.packet.rev||0)+1,links:c.links.length,scale,data:encode(bytes),sleep:!!c.sleeping};
+ cache.set(c,{at:now,revision:c.revision,packet});return packet;
+}
+export function updateWreckReplica(old,packet,topology,frame){
+ if(!packet)return old||null;if(old&&old.packetId===packet.id&&old.revision>=packet.rev)return old;
+ const p=cleanWreckPacket(packet,frame),n=countFor(frame);
+ if(!p||topology?.rest?.length!==n||topology.links.length!==p.links)return old||null;
+ const bytes=decode(p.data),view=new DataView(bytes.buffer),fresh=!old||old.packetId!==p.id;
+ const c=fresh?{packetId:p.id,localSpace:true,rest:topology.rest,region:topology.region,links:topology.links.map(l=>({...l})),pos:Array.from({length:n},()=>[0,0,0]),vel:Array.from({length:n},()=>[0,0,0]),groups:new Int32Array(n),nodeFracture:new Uint8Array(n),nodeDirt:new Float32Array(n)}:old;
+ const parent=Int32Array.from({length:n},(_,i)=>i),find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+ let broken=0;c.nodeFracture.fill(0);
+ for(let i=0;i<n;i++){for(let j=0;j<3;j++)c.pos[i][j]=view.getInt16(i*7+j*2,true)*p.scale;c.nodeDirt[i]=bytes[i*7+6]/255;}
+ for(let i=0;i<c.links.length;i++){const l=c.links[i];l.broken=!!(bytes[n*7+(i>>3)]&(1<<(i&7)));if(l.broken){broken++;c.nodeFracture[l.a]=c.nodeFracture[l.b]=1;}else{const a=find(l.a),b=find(l.b);if(a!==b)parent[b]=a;}}
+ for(let i=0;i<n;i++)c.groups[i]=find(i);
+ c.revision=p.rev;c.broken=broken;c.sleeping=p.sleep;return c;
+}
