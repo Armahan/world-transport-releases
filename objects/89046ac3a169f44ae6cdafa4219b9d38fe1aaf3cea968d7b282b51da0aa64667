@@ -1,0 +1,22 @@
+// Ghost block 3: immutable departure mode, observed casualties and explicit penalties.
+const list=v=>Array.isArray(v)?v:[];
+const clamp=n=>Math.min(100,Math.max(0,Number.isFinite(n)?n:0));
+export function ghostDepartureMode(roster){return list(roster).length>1?'multi':'solo';}
+export function mergeGhostRoster(roster,previous=[],observed=[]){
+ const map=new Map(list(roster).filter(p=>typeof p?.id==='string').slice(0,24).map(p=>[p.id,{id:p.id,name:p.name||p.id,status:'unknown'}]));
+ for(const p of [...list(previous),...list(observed)]){const old=map.get(p?.id);if(!old)continue;const status=old.status==='dead'?'dead':['dead','alive','disconnected','unknown'].includes(p.status)?p.status:old.status;map.set(p.id,{id:p.id,name:String(p.name||old.name).slice(0,48),status});}
+ return [...map.values()];
+}
+export function ghostResultScore(raw,mode,roster,gear=[]){
+ const rawScore=Math.round(clamp(raw)),deadIds=[...new Set(list(roster).filter(p=>p?.status==='dead').map(p=>p.id).filter(Boolean))],deathPoints=deadIds.length?(mode==='multi'?30*deadIds.length:80):0;
+ const abandoned=[...new Set(list(gear).filter(g=>g?.placed&&g.where==='world').map(g=>g.id).filter(Boolean))];
+ const afterDeaths=clamp(rawScore-deathPoints),materialPoints=abandoned.length?Math.round(afterDeaths*.4*100)/100:0;
+ return {rawScore,deathPoints,deadIds,abandoned,materialRate:abandoned.length?.4:0,materialPoints,afterDeaths,score:Math.round(clamp(afterDeaths-materialPoints))};
+}
+export function buildGhostReport(row,{mode,roster,partial=false}={}){
+ const participants=list(roster||row.roster),departureMode=mode||row.departureMode||ghostDepartureMode(participants),journal=row.investigationJournal||{},analyst=row.analyst||{},result=ghostResultScore(analyst.rawScore,departureMode,participants,journal.gear);
+ return {...row,reportVersion:2,departureMode,roster:participants,result,deaths:result.deadIds.length,amount:0,teamAmount:0,partial:!!(partial||row.partial||analyst.partial||!participants.length||participants.some(p=>p.status==='unknown'||p.status==='disconnected')),ended:row.ended||Date.now()};
+}
+export function recoverGhostReports(snapshots,archives){
+ const ids=new Set(list(archives).map(r=>r.id));return list(snapshots).filter(r=>r?.id&&!ids.has(r.id)).map(r=>buildGhostReport({...r,status:'interrupted',ended:r.at,reason:'Dernier état sauvegardé avant interruption'},{mode:r.departureMode,roster:r.roster,partial:true}));
+}

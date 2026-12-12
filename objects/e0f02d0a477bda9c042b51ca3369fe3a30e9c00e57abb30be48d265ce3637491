@@ -1,0 +1,19 @@
+import {recoverGhostReports} from './ghost-final-report.js';
+import {readInvestigationSnapshots} from './ghost-investigation-analyst.js';
+import {equipment} from './adventure-catalog.js';
+import {FIELD_LAPTOP_KIND} from './ghost-gear.js';
+import {canCarry,cleanEquipment} from './adventure-inventory.js';
+import {ghostProjection} from './ghost-map-compiler.js';
+// IDs are stable within the expedition, assigned only by the briefing authority.
+export function allocateGhostKit(plan,roster,expedition){
+ const rows=[],used={},byOwner=new Map(roster.map(p=>[p.id,[]]));let seq=0;
+ function add(p,k,where){const own=byOwner.get(p.id),v=cleanEquipment({id:'ghost:'+expedition+':'+(++seq),kind:k,where,qty:1,condition:1,tied:true,vehicle:p.vehicle});if(!v||!canCarry(own,v,where,p.vehicle).ok)return false;const row={...v,owner:p.id,revision:1};own.push(row);rows.push(row);used[k]=(used[k]||0)+1;return true;}
+ for(const p of roster){const src=plan.players?.[p.id];if(!src)return null;for(const [k,n] of Object.entries(src.bag||{}).sort(([a],[b])=>Number(b===FIELD_LAPTOP_KIND)-Number(a===FIELD_LAPTOP_KIND))){if(!equipment[k]||!Number.isSafeInteger(n)||n<0)return null;for(let i=0;i<n;i++){if((used[k]||0)>=(plan.kit?.[k]||0))return null;if(k===FIELD_LAPTOP_KIND){if(!add(p,k,'pack'))return null;continue;}const worn=i===0&&Object.values(src.worn||{}).includes(k);if(!(worn&&add(p,k,'worn'))&&!add(p,k,'pack')&&!add(p,k,'cargo'))return null;}}}
+ let cursor=0;for(const [k,n] of Object.entries(plan.kit||{})){if(!equipment[k]||!Number.isSafeInteger(n)||n<0||n>(k===FIELD_LAPTOP_KIND?roster.length:8))return null;for(let i=used[k]||0;i<n;i++){let ok=false;for(let j=0;j<roster.length;j++){const pos=(cursor+j)%roster.length;if(add(roster[pos],k,'cargo')){cursor=(pos+1)%roster.length;ok=true;break;}}if(!ok)return null;}}
+ return rows;
+}
+export function ghostExtraction(map){const p=map.route.points[0];return ghostProjection(map.origin).geo(p);}
+export function createGhostBenchmark(){let count=0,total=0,max=0,hitches=0,calls=0,triangles=0,peakTiles=0,loadMs=null;const bins=new Uint32Array(1001);return {loaded(ms){if(Number.isFinite(ms))loadMs=Math.round(ms);},sample(ms,r={},tiles=0){if(!Number.isFinite(ms)||ms<=0||ms>1000)return;count++;total+=ms;max=Math.max(max,ms);if(ms>50)hitches++;bins[Math.min(1000,Math.ceil(ms))]++;calls=Math.max(calls,r.calls||0);triangles=Math.max(triangles,r.triangles||0);peakTiles=Math.max(peakTiles,tiles||0);},snapshot(){let p95=0,n=0;for(let i=0;i<bins.length;i++){n+=bins[i];if(n>=count*.95){p95=i;break;}}return {loadMs,frames:count,fps:count?Math.round(count*10000/total)/10:null,p95Ms:count?p95:null,maxMs:count?Math.round(max):null,hitches,peakCalls:calls,peakTriangles:triangles,peakTiles};}};}
+export function readGhostArchives(storage,activeId=null){try{const a=JSON.parse(storage.getItem('wt-ghost-results-v1')||'[]');const rows=Array.isArray(a)?a.slice(0,40):[];return [...recoverGhostReports(readInvestigationSnapshots(storage).filter(s=>s.id!==activeId),rows),...rows].slice(0,40);}catch{return [];}}
+export function saveGhostArchive(storage,row){if(!row?.id)return false;try{const rows=readGhostArchives(storage,row.id).filter(q=>q.id!==row.id);const next=[row,...rows].slice(0,40);let serialized=JSON.stringify(next);while(serialized.length>3500000&&next.length>1){next.pop();serialized=JSON.stringify(next);}if(serialized.length>3500000)return false;storage.setItem('wt-ghost-results-v1',serialized);return true;}catch{return false;}}
+export function memoryStorage(){const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};}
