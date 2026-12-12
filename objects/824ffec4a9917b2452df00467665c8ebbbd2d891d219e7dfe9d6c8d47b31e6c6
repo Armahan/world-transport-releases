@@ -1,0 +1,27 @@
+// Shared road orbit, with context-specific collision constraints.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function createRoadActionRig(T){return {pos:new T.Vector3(),aim:new T.Vector3(),heading:0,roll:0,fov:65,time:0,manualUntil:0,offset:new T.Vector3(),lastTarget:new T.Vector3(),mode:null,heave:0,heaveV:0,bounce:0,bounceV:0,rollV:0};}
+export function zoomRoadDistance(distance,delta,walking=false){return clamp(distance*Math.exp(delta*.0014),walking?1.8:.65,walking?35:420);}
+export function roadActionFrame(T,roadCamera,rig,{roadCameraMode=2,footMode=false,marineMode=false,dt=0,look,roadCamSnap=false,roadDistance=8,roadPitch=.23,yaw=0,camAngle=0,state={},manualVehicle=false,groundHeight=()=>0,blocked=()=>false,constrain=null,feelRoll=0,shakeX=0,feelPitch=0,shakeY=0,feelHeave=0,buzz=0,feel=true,fs=0}={}){
+ const cinematic=roadCameraMode===2,walking=footMode,mode=(walking?'foot':marineMode?'marine':'road')+roadCameraMode,step=clamp(Number(dt)||0,0,.05),blend=k=>1-Math.exp(-step*k),target=look.clone(),snap=roadCamSnap||rig.mode!==mode||rig.lastTarget.distanceTo(target)>Math.max(100,roadDistance*2);
+ const baseDist=clamp(roadDistance,walking?1.8:.65,walking?35:420),pitch=clamp(roadPitch,walking?-.20:-.04,walking?1.15:1.42);
+ rig.time+=step;
+ if(snap){rig.heading=yaw;rig.roll=0;rig.bounce=0;rig.mode=mode;}
+ const manual=performance.now()<rig.manualUntil;
+ if(!walking){const err=Math.atan2(Math.sin(yaw-rig.heading),Math.cos(yaw-rig.heading));rig.heading+=err*blend(cinematic?(manual?0:2.1):14)}
+ const angle=walking?camAngle:rig.heading+camAngle,sign=walking?1:-1;
+ const desired=new T.Vector3(sign*Math.sin(angle)*Math.cos(pitch)*baseDist,Math.sin(pitch)*baseDist+(walking?.35:Math.min(1.3,.25+baseDist*.12)),sign*Math.cos(angle)*Math.cos(pitch)*baseDist);
+ // Keep the orbit radius independent of acceleration and the fixed-step vehicle simulation.
+ // Smooth only the relative offset, never a world-space position that trails the target.
+ if(snap){rig.offset.copy(desired);rig.aim.copy(target);rig.fov=walking?(cinematic?77:68):cinematic?(manualVehicle?80:76):72;}
+ else{rig.offset.lerp(desired,blend(manual?22:cinematic?7:14));rig.aim.copy(target)}
+ rig.lastTarget.copy(target);
+ let corrected=rig.offset.clone();
+ if(walking){const end=target.clone().add(corrected);end.y=Math.max(end.y,groundHeight(end.x,end.z)+.45);corrected.copy(end).sub(target);for(let i=1;i<=12;i++){const q=target.clone().addScaledVector(corrected,i/12);if(q.y<groundHeight(q.x,q.z)+.3||blocked(q)){corrected.multiplyScalar(Math.max(.15,(i-1)/12));break}}}
+ else{let required=corrected.y;for(let i=1;i<=8;i++){const t=i/8,q=target.clone().addScaledVector(corrected,t),floor=groundHeight(q.x,q.z)+.65;required=Math.max(required,(floor-target.y)/t)}corrected.y=required;}
+ // Terrain avoidance is an output constraint, not a feedback term in the orbit integrator.
+ if(constrain)corrected=constrain(target,corrected);rig.pos.copy(target).add(corrected);roadCamera.position.copy(rig.pos);roadCamera.position.y=Math.max(roadCamera.position.y,groundHeight(rig.pos.x,rig.pos.z)+(walking?.35:.85));
+ if(cinematic&&!walking&&!manual){rig.bounce+=(clamp(Number(state.pitch)||0,-.2,.2)*.35-rig.bounce)*blend(4);roadCamera.position.y+=rig.bounce;}
+ roadCamera.lookAt(target);rig.roll+=((cinematic&&!walking&&!manual?clamp(-(Number(state.latG)||0)*.035-(Number(state.r)||0)*.06,-.09,.09):0)-rig.roll)*blend(4);roadCamera.rotateZ(rig.roll+feelRoll*.42+shakeX*.75);roadCamera.rotateX(feelPitch*.32+shakeY*.55);roadCamera.position.y+=feelHeave*.4+buzz*.4+shakeY*.8;
+ const fov=(walking?(cinematic?77:68):cinematic?(manualVehicle?80:76):72)+(feel?Math.min(cinematic?5:2.5,fs*.06):0);rig.fov+=(fov-rig.fov)*blend(5);roadCamera.fov=rig.fov;roadCamera.near=walking?.04:baseDist<5?.06:.35;roadCamera.updateProjectionMatrix();roadCamera.updateMatrixWorld();
+}
