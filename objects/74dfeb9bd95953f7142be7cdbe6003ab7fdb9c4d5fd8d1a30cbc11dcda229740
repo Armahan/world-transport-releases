@@ -1,0 +1,19 @@
+// Door state is already replicated for every road vehicle. No new network event.
+export function roadDomeTarget(doors,{manual=false,enabled=true}={}){
+ return enabled&&(manual||(doors||[]).some(d=>d&&!d.detached&&(d.target===true||Math.abs(Number(d.angle)||0)>.065)))?1:0;
+}
+export function createRoadDomeLight(T,root,chassis,profile,kind,stableLights){
+ // Keep the L580's authored light rather than adding a second fixture.
+ let native=null;if(kind==='luxury')root.traverse(o=>{if(o.isPointLight&&o.name==='L580_Cabin_Point')native=o;});
+ const lights=[];
+ if(native){lights.push({light:native,level:Math.max(.9,Math.min(1.2,native.intensity||1.2)),owned:false});}
+ else{
+  const eye=chassis.userData.driverEye,heavy=kind==='coach',truck=kind==='truck',length=profile.length||3.2,height=profile.height||1.2;
+  const locations=heavy?[length*.26,0,-length*.28]:truck?[eye?.z??length*.16]:[Math.max(-length*.12,Math.min(length*.16,(eye?.z??0)*.35))];
+  for(const z of locations){const light=new T.PointLight(0xffead4,0,heavy?2.8:1.75,2);light.name='Road automatic cabin dome';light.castShadow=false;light.position.set(0,Math.min(height*.9,Math.max(height*.65,(eye?.y??height*.68)+height*.11)),z);chassis.add(light);lights.push({light,level:heavy?1.8:2.4,owned:true});}
+ }
+ for(const {light} of lights){light.visible=true;stableLights?.track(light,88);}
+ let amount=0;
+ return {update(doors,{manual=false,enabled=true,dt=0}={}){const target=roadDomeTarget(doors,{manual,enabled});amount=!enabled?0:dt>0?amount+(target-amount)*(1-Math.exp(-Math.min(.1,dt)*(target?14:7))):target;if(amount<.005)amount=0;for(const {light,level} of lights){light.visible=true;light.intensity=amount*level;}return amount;},
+ dispose(){for(const {light,owned} of lights){stableLights?.untrack(light);if(owned){light.removeFromParent();light.dispose?.();}}}};
+}
