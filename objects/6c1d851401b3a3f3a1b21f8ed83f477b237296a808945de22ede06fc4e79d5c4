@@ -1,0 +1,17 @@
+// Conservative cargo floor layout in authored MAN TGE coordinates (metres).
+const finite=(...v)=>v.every(Number.isFinite),overlap=(a,b)=>a.x0<b.x1-.001&&a.x1>b.x0+.001&&a.z0<b.z1-.001&&a.z1>b.z0+.001,round=n=>Math.round(n*1000)/1000;
+export function cleanManCargoPose(p){return p&&finite(p.x,p.z)&&Math.abs(p.x)<1&&p.z>=-3.49&&p.z<=.561&&(p.yaw===0||p.yaw===Math.PI/2)?{x:round(p.x),z:round(p.z),yaw:p.yaw}:null;}
+function bounds(p,size,qty=1){if(!p||!Array.isArray(size)||size.length!==3||!finite(...size)||size.some(v=>v<=0))return null;const [w,h,l]=size,x=(p.yaw?l:w)/2+.025,z=(p.yaw?w:l)/2+.025;return {x0:p.x-x,x1:p.x+x,z0:p.z-z,z1:p.z+z,top:.57+h*Math.max(1,qty)+.025};}
+export function manCargoFits(p,size,qty=1,used=[]){const b=bounds(cleanManCargoPose(p),size,qty);if(!b||b.top>2.65||b.z0< -3.455||b.z1>.525||b.x0<-.84||b.x1>.84)return false;
+ if(b.x0<.275&&b.x1>-.275)return false; // continuous central aisle
+ if(b.x0<0&&b.z1>-.86)return false; // sliding doorway
+ if(b.z0< -1.72&&b.z1> -2.77&&(b.x0<-.66||b.x1>.66))return false;
+ return !used.some(q=>overlap(q,b));}
+export function packManCargo(items,defs){const rows=items.filter(i=>i.where==='cargo'&&i.vehicle==='man_tge').slice().sort((a,b)=>Number(!!b.cargoPose)-Number(!!a.cargoPose)||String(a.id).localeCompare(String(b.id))),used=[],poses=new Map(),unplaced=[];
+ for(const item of rows){const size=defs[item.kind]?.size,qty=item.qty||1;let p=cleanManCargoPose(item.cargoPose);if(!manCargoFits(p,size,qty,used)){p=null;for(const yaw of [0,Math.PI/2]){if(p)break;for(let z=-3.43;z<=.50&&!p;z+=.055)for(let x=-.82;x<=.82&&!p;x+=.055){const v={x:round(x),z:round(z),yaw};if(manCargoFits(v,size,qty,used))p=v;}}}if(p){poses.set(item.id,p);used.push(bounds(p,size,qty));}else unplaced.push(item.id);}return {poses,unplaced};}
+const isOpen=(doors,id)=>doors?.some(d=>d.id===id&&(d.detached||d.angle>=.98));
+export function manCargoReachLocal(dx,dz,dy,doors,speed,scale=.7){if(!finite(dx,dz,dy,speed)||Math.abs(speed)>.5||Math.abs(dy)>2.1)return false;const x=dx/scale,z=dz/scale;return isOpen(doors,'LSlide')&&x>=-2.7&&x<=-.82&&z>=-1.10&&z<=.82||isOpen(doors,'RRear')&&isOpen(doors,'LRear')&&Math.abs(x)<=1.18&&z>=-5.0&&z<=-3.25||false;}
+export function manCargoReachActor(actor,car,test=false){if(!actor||!car||car.vehicleAbsent||!Number.isFinite(car.yaw))return false;let dx,dz;if(test){dx=actor.x-car.x;dz=actor.z-car.z;}else{if(!finite(actor.lat,actor.lon,car.lat,car.lon))return false;dx=((actor.lon-car.lon+540)%360-180)*111320*Math.cos(car.lat*Math.PI/180);dz=(car.lat-actor.lat)*110574;}const c=Math.cos(car.yaw),s=Math.sin(car.yaw);return manCargoReachLocal(dx*c-dz*s,dx*s+dz*c,(actor.alt??actor.y)-(car.alt??car.y),car.doors,Math.hypot(car.vx||0,car.vz||0));}
+// Restore poses only; never recreate inventory objects from a saved layout.
+export function readManLayout(storage,mode){if(!['open_world','ghost'].includes(mode))return [];try{const raw=JSON.parse(storage?.getItem('wt-man-tge-layout-v1:'+mode)||'[]');return Array.isArray(raw)?raw.slice(0,128).filter(i=>typeof i.id==='string'&&typeof i.kind==='string'&&cleanManCargoPose(i.pose)):[];}catch{return [];}}
+export function saveManLayout(storage,mode,items,poses){if(!['open_world','ghost'].includes(mode))return false;try{storage?.setItem('wt-man-tge-layout-v1:'+mode,JSON.stringify(items.filter(i=>poses.has(i.id)).map(i=>({id:i.id,kind:i.kind,pose:poses.get(i.id)}))));return true;}catch{return false;}}
