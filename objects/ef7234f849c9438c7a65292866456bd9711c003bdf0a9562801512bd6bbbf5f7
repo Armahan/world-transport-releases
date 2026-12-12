@@ -1,0 +1,107 @@
+// Host/solo Ghost: perception and search independent of manifestation authorization.
+const finite=p=>p&&Number.isFinite(p.x+p.z),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),unit=x=>Number.isFinite(x)?Math.max(0,Math.min(1,x)):0;
+// Navigation envelope, independent of sensory evidence and attack permissions.
+export const GHOST_CONTEXT_RANGE=Object.freeze({returnAt:48,settleAt:32,hard:60,goal:45});
+export function ghostContextDistance(p,anchors){return (anchors||[]).reduce((d,q)=>finite(q)?Math.min(d,dist(p,q)):d,Infinity);}
+export function updateGhostContext(s,a,anchors){
+ const live=(anchors||[]).filter(q=>finite(q)&&!q.protected&&!q.incapacitated);
+ const nearest=live.reduce((best,q)=>!best||dist(a,q)<dist(a,best)?q:best,null),distance=ghostContextDistance(a,live);
+ return s.guard={anchors:live.map(q=>({id:q.id,x:q.x,z:q.z})),id:nearest?.id??null,distance,returning:!!nearest&&(distance>=48||!!s.guard?.returning&&distance>32),limit:60};
+}
+export function ghostContextMotionAllowed(s,from,to){
+ const anchors=s?.guard?.anchors;if(!anchors?.length)return true;
+ return ghostContextDistance(to,anchors)<=Math.max(60,ghostContextDistance(from,anchors))+1e-5;
+}
+function contextReturnGoal(s,r,a,now,valid){
+ const anchor=s.guard.anchors.reduce((best,q)=>!best||dist(a,q)<dist(a,best)?q:best,null),d=dist(a,anchor),progress=q=>dist(q,anchor)<d-1.5&&valid(q);
+ s.mode=r.mode='return';s.reason='Garde-fou : retour prioritaire dans le contexte';s.patrol=null;
+ s.visit={id:anchor.id,point:{x:anchor.x,z:anchor.z},kind:'présence territoriale',until:now+120,step:0};
+ if(r.goal&&s.goalProgress?.goal!==r.goal)s.goalProgress={goal:r.goal,best:dist(a,r.goal),at:now};
+ const p=s.goalProgress;
+ if(r.goal&&!r.arrived&&p&&dist(a,r.goal)<p.best-.75){p.best=dist(a,r.goal);p.at=now;s.blockedSince=null;}
+ const stuck=!!r.goal&&(r.blocked||p&&now-p.at>8);
+ if(r.goal&&!r.arrived&&!stuck&&dist(a,r.goal)>1.4&&progress(r.goal))return r.goal;
+ if(stuck){s.blockedSince??=now;s.failed.push({...r.goal,until:now+30});s.failed=s.failed.slice(-8);}
+ r.goal=null;r.arrived=false;r.blocked=false;r.holdUntil=0;s.goalProgress=null;s.failed=s.failed.filter(q=>now<q.until);
+ if(now<(s.returnRetry??0))return null;
+ const bearing=Math.atan2(anchor.x-a.x,anchor.z-a.z);
+ for(const length of [48,28,16,8,4])for(const offset of [0,.38,-.38,.75,-.75,1.1,-1.1,1.4,-1.4]){
+  const step=Math.min(length,Math.max(4,d-24)),angle=bearing+offset,q={x:a.x+Math.sin(angle)*step,z:a.z+Math.cos(angle)*step};
+  if(!progress(q)||s.failed.some(v=>dist(v,q)<5))continue;
+  r.goal=q;r.serial=(r.serial??0)+1;s.goalProgress={goal:q,best:dist(a,q),at:now};return q;
+ }
+ s.blockedSince??=now;r.blocked=true;s.returnRetry=now+1.5;s.reason='Garde-fou : retour bloqué, recherche de détour';return null;
+}
+export function createGhostSearch(){return {clues:new Map(),nextSample:0,nextVisit:0,visit:null,serial:0,mode:'patrol',reason:'Exploration du territoire',goalProgress:null,failed:[],lastCue:null,visible:null,patrol:null,motionSamples:new Map(),territorial:new Map()};}
+export function ghostDetect(a,t,roll,clear,beam=0){
+ if(!finite(a)||!finite(t)||t.protected||t.incapacitated||!['foot','road'].includes(t.kind))return null;
+ const d=dist(a,t),dy=Math.abs((a.y||0)-(t.y||0)),u=unit(roll),speed=Math.max(0,t.body?.speed??t.speed??0),car=t.kind==='road',forest=t.body?.medium==='forest';
+ if(clear&&d<=85&&dy<12)return {x:t.x,z:t.z,kind:'vue',error:0,confidence:1};
+ const range=car&&(speed>.65||t.engineOn===true)?Math.min(120,48+speed*3):!car&&speed>.45?Math.min(42,16+speed*5+(forest?4:0)):0;
+ if(dy<35&&range&&d<=range*(clear?1:.72)&&u<.72){const error=Math.max(5,d*.19),bearing=u*17.71;return {x:t.x+Math.sin(bearing)*error,z:t.z+Math.cos(bearing)*error,kind:car?'moteur entendu':'pas entendus',error,confidence:.62};}
+ if(d<=70&&dy<25&&beam>.12){const error=Math.max(7,d*.22);return {x:t.x+Math.sin(u*19)*error,z:t.z+Math.cos(u*19)*error,kind:'lumière perçue',error,confidence:.7};}
+ return null;
+}
+export function rememberGhostClue(s,id,c,now){if(!finite(c)||!Number.isFinite(now))return;const old=s.clues.get(id);if(old&&now-old.at<8&&old.kind==='vue'&&c.kind!=='vue')return;if(old&&old.kind===c.kind&&dist(old,c)<5&&now-old.at<3)return;const same=old&&dist(old,c)<18;const row={...c,id,at:now,visits:same&&now-old.lastVisit<180?old.visits||0:0,lastVisit:same?old.lastVisit??-Infinity:-Infinity};s.clues.delete(id);s.clues.set(id,row);while(s.clues.size>12)s.clues.delete(s.clues.keys().next().value);s.lastCue=row;}
+export function sampleGhostSearch(s,a,targets,gear,now,{clear,beam,valid,roll,territorialTargets=[],strength=1,validTerritory=valid}){
+ if(now<s.nextSample)return;s.nextSample=now+1.6;s.visible=null;
+ for(const [id,q] of s.clues)if(now-q.at>900)s.clues.delete(id);
+ // Territorial awareness is separate from sensory evidence; never a direct contact authorization.
+ const former=s.territorial??new Map(),current=new Map();
+ for(const t of territorialTargets.filter(t=>finite(t)&&t.id&&!t.protected&&!t.incapacitated&&validTerritory(t)).slice(0,12)){
+  const prev=former.get(t.id),d=dist(a,t),power=unit(strength),error=(1-power)*Math.min(35,5+d*.05),angle=roll('territory:'+t.id)*Math.PI*2;
+  const point={x:t.x+Math.sin(angle)*error,z:t.z+Math.cos(angle)*error};
+  const q=validTerritory(point)?point:{x:t.x,z:t.z};const elapsed=prev?Math.max(.1,now-prev.at):1.6;
+  const moved=prev?dist(prev,q)/elapsed:0,stationary=prev&&moved<.4?prev.stationary+elapsed:0;
+  current.set(t.id,{...q,id:t.id,at:now,entered:prev?.entered??now,stationary,moved,kind:'présence territoriale',error,confidence:power,distance:d,clear:false});
+ }
+ s.territorial=current;
+ const near=(targets||[]).filter(t=>finite(t)&&!t.protected&&!t.incapacitated&&dist(a,t)<=130).sort((x,y)=>dist(a,x)-dist(a,y)).slice(0,4);
+ for(const t of near){const d=dist(a,t),previous=s.motionSamples.get(t.id),elapsed=previous?now-previous.at:0,measured=elapsed>.2&&elapsed<4?Math.min(t.kind==='road'?45:8,dist(t,previous)/elapsed):0;s.motionSamples.set(t.id,{x:t.x,z:t.z,at:now});while(s.motionSamples.size>12)s.motionSamples.delete(s.motionSamples.keys().next().value);const sensed={...t,body:{...t.body,speed:Math.max(t.body?.speed??t.speed??0,measured)}},sight=d<=85&&clear(a,t),light=d<=70&&!sight?beam(t):0,c=ghostDetect(a,sensed,roll('sense:'+t.id+':'+Math.floor(now/2)),sight,light);if(c&&valid(c)){rememberGhostClue(s,t.id,c,now);if(c.kind==='vue'&&!s.visible)s.visible={...c,id:t.id};}}
+ for(const q of (gear||[]).slice(0,12)){if(finite(q)&&dist(a,q)<24&&clear(a,q)&&valid(q))rememberGhostClue(s,'gear:'+String(q.id||Math.round(q.x)+':'+Math.round(q.z)),{x:q.x,z:q.z,kind:'équipement aperçu',error:2,confidence:.5},now);}
+}
+export function ghostSearchGoal(s,r,a,now,age,{roll,valid,center=a.origin||a,patrolRadius=420,curiosity=.65,quiet=false,engaged=false,initiative=0,viewPoint=null,contextAnchors=null,tactical=null}){
+ const guard=updateGhostContext(s,a,contextAnchors??[...(s.territorial?.values()||[])]);
+ if(guard.returning){s.interceptUntil=0;return contextReturnGoal(s,r,a,now,valid);}
+ if(guard.anchors.length){const priorValid=valid;valid=q=>priorValid(q)&&ghostContextDistance(q,guard.anchors)<=45;if(r.goal&&!valid(r.goal)){r.goal=null;r.arrived=false;r.holdUntil=0;s.goalProgress=null;}s.patrol=null;}
+ // A short, physically reached flanking destination, based exclusively on a fresh prediction.
+ if(s.interceptUntil>now&&r.goal&&!r.blocked&&!r.arrived&&valid(r.goal)&&dist(a,r.goal)>1.4){if(!s.interceptProgress||dist(a,r.goal)<s.interceptProgress.d-.6)s.interceptProgress={d:dist(a,r.goal),at:now};if(now-s.interceptProgress.at<5){s.mode=r.mode='intercept';s.reason='Interception tactique d’une trajectoire observée';return r.goal;}}
+ if(s.interceptUntil){s.interceptUntil=0;s.interceptProgress=null;if(r.mode==='intercept'){r.goal=null;r.arrived=false;r.blocked=false;}}
+ if(engaged&&!quiet&&initiative>.36&&tactical&&finite(tactical.point)&&finite(tactical.witness)&&now>=(s.nextIntercept??0)){s.nextIntercept=now+12+roll('intercept-gap:'+Math.floor(now/4))*18;const p=tactical.point,w=tactical.witness,dx=p.x-w.x,dz=p.z-w.z,len=Math.hypot(dx,dz);if(len>1.3&&len<=9&&roll('intercept-choice:'+Math.floor(now/4))<.55){const ux=dx/len,uz=dz/len;for(const side of [roll('intercept-side:'+Math.floor(now/4))<.5?-1:1,0,1,-1]){const q={x:p.x+ux*7+uz*side*6,z:p.z+uz*7-ux*side*6};if(!valid(q)||dist(a,q)<4||dist(a,q)>28||s.failed.some(v=>dist(v,q)<6))continue;r.goal=q;r.arrived=false;r.blocked=false;r.holdUntil=0;r.serial++;s.goalProgress=null;s.interceptUntil=now+10;s.interceptProgress={d:dist(a,q),at:now};s.mode=r.mode='intercept';s.reason='Interception tactique d’une trajectoire observée';return q;}}}
+ const u=unit(curiosity),near=s.visible&&dist(a,s.visible)<85,territorial=[...(s.territorial?.values()||[])].sort((a,b)=>a.distance-b.distance),clues=[...s.clues.values()].filter(q=>now-q.at<900&&now-q.lastVisit>40&&q.visits<5).sort((x,y)=>(y.confidence-(now-y.at)/1200-y.visits*.12)-(x.confidence-(now-x.at)/1200-x.visits*.12));
+ if(s.visit?.kind==='présence territoriale'&&!s.territorial?.has(s.visit.id)){s.visit=null;r.goal=null;r.arrived=false;s.nextVisit=now;}if(territorial.length&&initiative>.65&&!s.visit)s.nextVisit=Math.min(s.nextVisit,now);if(s.visit&&now>=s.visit.until){s.visit=null;s.nextVisit=now+(territorial.length?8:25)+roll('rest:'+s.serial)*(territorial.length?16:55);r.goal=null;r.arrived=false;r.observingId=null;}
+ if(guard.anchors.length&&(!s.visit||!guard.anchors.some(q=>q.id===s.visit.id))){const q=territorial.find(q=>q.id===guard.id)||guard.anchors.find(q=>q.id===guard.id);s.visit={id:q.id,point:{x:q.x,z:q.z},kind:'présence territoriale',until:now+120,step:0};s.lastTerritoryId=q.id;r.goal=null;r.arrived=false;r.observingId=null;s.nextVisit=now;}
+ if(!s.visit&&now>=s.nextVisit&&clues.length&&!territorial.length){const q=clues[0],chance=.28+u*.48+(near?.12:0);if(roll('curiosity:'+s.serial+':'+Math.floor(now/8))<chance){q.visits++;q.lastVisit=now;s.visit={id:q.id,point:{x:q.x,z:q.z},kind:q.kind,until:now+60+roll('search-length:'+s.serial)*65,step:0};r.goal=null;r.arrived=false;r.observingId=null;}else s.nextVisit=now+12+roll('later:'+s.serial)*24;}
+ // Only fresh sensed evidence can update the remembered destination.
+ if(s.visit){const fresh=s.territorial?.get(s.visit.id)||s.clues.get(s.visit.id);if(fresh&&now-fresh.at<5&&dist(s.visit.point,fresh)>(fresh.kind==='présence territoriale'?8:16)){s.visit.point={x:fresh.x,z:fresh.z};s.visit.kind=fresh.kind;if(fresh.kind==='présence territoriale')s.visit.until=Math.max(s.visit.until,now+Math.max(45,fresh.distance/2+20));r.goal=null;r.arrived=false;}}
+ const mode=s.visit?(near&&s.visible.id===s.visit.id?'observe':'search'):'patrol';if(s.visit&&initiative>.6&&dist(a,s.visit.point)<12&&r.goal&&dist(r.goal,s.visit.point)<14){r.goal=null;r.arrived=false;r.holdUntil=0;}
+ if(r.goal&&s.goalProgress?.goal!==r.goal)s.goalProgress={goal:r.goal,best:dist(a,r.goal),at:now};
+ if(r.goal&&!r.arrived){const d=dist(a,r.goal),p=s.goalProgress;if(p&&d<p.best-1.3){p.best=d;p.at=now;s.blockedSince=null;}if(r.blocked||p&&now-p.at>12&&d>2){s.blockedSince??=now;if(s.patrol)s.patrol.failures++;s.failed.push({x:r.goal.x,z:r.goal.z,until:now+80});s.failed=s.failed.slice(-8);r.goal=null;r.arrived=false;r.blocked=false;r.blockedSince=null;r.holdUntil=0;s.goalProgress=null;s.reason='Itinéraire abandonné, recherche d’un détour';}}
+ if(r.goal&&!r.arrived&&dist(a,r.goal)>1.4){if(now>=(s.goalCheckAt??0)){s.goalCheckAt=now+.8;if(!valid(r.goal)){r.goal=null;s.goalProgress=null;}}if(r.goal){s.mode=mode;return r.goal;}}
+ if(r.goal&&!r.arrived){r.arrived=true;r.holdUntil=age+(mode==='observe'?3:2)+roll('hold:'+s.serial)*(mode==='observe'?8:7);}
+ if(r.arrived&&age<r.holdUntil&&!(initiative>.7&&s.visit&&dist(a,s.visit.point)<12)){s.mode=mode;return null;}
+ if(now<(s.retryAt||0))return null;
+ const serial=++s.serial;r.serial++;r.goal=null;r.arrived=false;r.blocked=false;r.observingId=null;r.observedAnchor=null;s.failed=s.failed.filter(q=>now<q.until);
+ const acceptable=q=>finite(q)&&dist(a,q)>4&&valid(q)&&!s.failed.some(v=>dist(v,q)<6);
+ const choose=(base,bearing,radii,preferView=false)=>{let fallback=null;for(const rad of radii)for(const off of [0,.45,-.45,.95,-.95,1.65,-1.65,Math.PI]){const angle=bearing+off,q={x:base.x+Math.sin(angle)*rad,z:base.z+Math.cos(angle)*rad};if(acceptable(q)){if(!preferView||!viewPoint||viewPoint(q))return q;fallback??=q;}}return fallback;};
+ let q=null;if(s.visit){const v=s.visit,base=v.point,step=v.step++,d=dist(a,base),bearing=mode==='observe'?Math.atan2(a.x-base.x,a.z-base.z):roll('search-angle:'+serial)*Math.PI*2;
+ if(d>(v.kind==='présence territoriale'?32:65))q=choose(a,Math.atan2(base.x-a.x,base.z-a.z),[Math.min(48,d-15),Math.min(28,d-12),16,8]);else q=choose(base,bearing,mode==='observe'||v.kind==='présence territoriale'?[18,24,14,30]:[Math.min(75,12+step*8),24,40,8],initiative>.35&&v.kind==='présence territoriale');
+ if(q&&mode==='observe'){r.observingId=s.visible.id;r.observedAnchor={x:base.x,z:base.z};}
+ s.reason=mode==='observe'?(quiet&&!engaged?'Observation discrète pendant le retrait':'Observation volontaire, sans manifestation'):'Recherche autour d’un indice '+v.kind;
+ }else{const home=finite(center)?center:a.origin||a;if(!s.patrol||now>=s.patrol.until||dist(a,s.patrol.point)<24||s.patrol.failures>=3){const index=(s.patrolIndex??0)+1;s.patrolIndex=index;const angle=index*2.399963+roll('patrol:'+index)*.7,rad=65+roll('patrol-radius:'+index)*Math.max(30,Math.min(700,patrolRadius)-65);s.patrol={point:{x:home.x+Math.sin(angle)*rad,z:home.z+Math.cos(angle)*rad},until:now+95+roll('patrol-time:'+index)*65,failures:0};}const far=s.patrol.point;q=choose(a,Math.atan2(far.x-a.x,far.z-a.z),[Math.min(70,Math.max(26,dist(a,far))),44,24,12]);s.reason='Patrouille indépendante dans le territoire';}
+ if(!q){q=choose(a,roll('detour:'+serial)*Math.PI*2,[14,8,5]);if(q)s.reason='Détour local';}
+ if(!q){r.arrived=true;r.holdUntil=age+3;r.blocked=true;r.blockedSince??=now*1000;s.blockedSince??=now;s.mode='blocked';s.reason='Aucun point praticable chargé';s.retryAt=now+3;return null;}
+ r.goal=q;s.goalCheckAt=now+.8;r.mode=mode==='observe'?'observe':mode==='search'?'search':'wander';s.mode=mode;s.goalProgress={goal:q,best:dist(a,q),at:now};return q;
+}
+export function archiveGhostSearch(s,geo,now){if(!s)return null;return [...s.clues.values()].filter(q=>now-q.at<900).map(q=>({id:q.id,geo:geo(q.x,q.z),kind:q.kind,error:q.error,confidence:q.confidence,at:q.at,visits:q.visits,lastVisit:q.lastVisit}));}
+export function restoreGhostSearch(rows,project,now){const s=createGhostSearch();for(const q of (rows||[]).slice(-12)){if(!q.geo||now-q.at>900)continue;const p=project(q.geo.lat,q.geo.lon);if(finite(p))s.clues.set(q.id,{...q,x:p.x,z:p.z});}return s;}
+export function ghostSearchDebug(s,a,now){return s?{mode:s.mode,reason:s.reason,guard:s.guard?{id:s.guard.id,distance:ghostContextDistance(a,s.guard.anchors),returning:s.guard.returning,limit:s.guard.limit,participants:s.guard.anchors.length,blockedFor:s.blockedSince==null?0:Math.max(0,now-s.blockedSince)}:null,territorial:[...(s.territorial?.values()||[])].map(q=>({id:q.id,distance:dist(a,q),stationary:q.stationary,dwell:Math.max(0,now-q.entered),error:q.error,confidence:q.confidence})),clues:[...s.clues.values()].map(q=>({kind:q.kind,age:Math.max(0,now-q.at),distance:dist(a,q),error:q.error,visits:q.visits})).sort((x,y)=>x.age-y.age),visit:s.visit?{kind:s.visit.kind,distance:dist(a,s.visit.point),remaining:Math.max(0,s.visit.until-now)}:null,failed:s.failed.length,patrol:s.patrol?dist(a,s.patrol.point):null}:null;}
+
+// Local technical escape only after sustained lack of progress; never use a player's position.
+export function ghostSearchRecovery(s,a,now,{valid,observed,ground,roll}){
+ if(!s||s.blockedSince==null||now-s.blockedSince<25||now<(s.recoverAt||0))return null;
+ s.recoverAt=now+15;if(observed(a))return null;
+ const bearing=roll('recover:'+Math.floor(now/15))*Math.PI*2;
+ for(const d of [4,7,10,12])for(let i=0;i<8;i++){const angle=bearing+i*Math.PI/4,x=a.x+Math.sin(angle)*d,z=a.z+Math.cos(angle)*d,y=ground(x,z),q={x,y,z,yaw:angle};if(Number.isFinite(y)&&valid(q)&&!observed(q)){s.blockedSince=null;s.goalProgress=null;s.failed=[];s.reason='Déblocage technique local, sans connaissance du joueur';return q;}}
+ return null;
+}
