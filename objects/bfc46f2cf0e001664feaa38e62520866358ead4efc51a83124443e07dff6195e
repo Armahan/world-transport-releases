@@ -1,0 +1,16 @@
+const KEY='meridian-session-v1';
+const vector=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite);
+export function validSession(s){return !!s&&s.version===1&&['cybertruck','escalade_v','wrangler_rubicon','man_tge','motorcycle','bicycle','scooter','skateboard','coach','sport','luxury','truck','offroad','race','boat','aircraft','cessna172'].includes(s.kind)&&Number.isFinite(s.lat)&&Math.abs(s.lat)<=84&&Number.isFinite(s.lon)&&Math.abs(s.lon)<=180&&Number.isFinite(s.alt)&&Number.isFinite(s.yaw)&&(!s.test||vector(s.local,2))&&(!['aircraft','cessna172'].includes(s.kind)||vector(s.air?.q,4)&&Math.hypot(...s.air.q)>.8&&vector(s.air?.v,3)&&vector(s.air?.w,3))}
+export function loadSession(storage){try{const s=JSON.parse((storage||localStorage).getItem(KEY)||'null');return validSession(s)?s:null}catch{return null}}
+export function storeSession(s,storage){if(!validSession(s))return false;try{(storage||localStorage).setItem(KEY,JSON.stringify(s));return true}catch{return false}}
+
+// Keep current vehicle geometry and identifiers, restore only dynamic door fields.
+export function restoreSavedDoors(current,saved){
+ if(!Array.isArray(current))return [];
+ const byId=new Map((Array.isArray(saved)?saved:[]).filter(d=>d&&typeof d.id==='string').map(d=>[d.id,d]));
+ const bounded=(v,f,a,b)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):f;
+ return current.map(d=>{const q=byId.get(d.id);if(!q)return d;
+ const detached=typeof q.detached==='boolean'?q.detached:d.detached;
+ return {...d,angle:bounded(q.angle,d.angle,0,Math.PI),omega:bounded(q.omega,d.omega,-12,12),target:!detached&&(typeof q.target==='boolean'?q.target:d.target),latched:!detached&&(typeof q.latched==='boolean'?q.latched:d.latched),hinge:bounded(q.hinge,d.hinge,0,1),latch:bounded(q.latch,d.latch,0,1),panel:bounded(q.panel,d.panel,0,1),detached,slam:0,load:0};
+ });
+}

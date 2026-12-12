@@ -1,0 +1,13 @@
+import {manSteeringAngle} from './man-tge-runtime.js';
+// Shared model-local radians, driver-facing HUD degrees and cursor command.
+import {ACTOR_SCALE} from './actor-scale.js';
+import {wranglerSteeringAngle} from './wrangler-runtime.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),num=v=>Number.isFinite(v)?v:0;
+export function steeringVisualAngle(kind,steer){steer=num(steer);if(kind==='man_tge')return manSteeringAngle(steer);if(kind==='wrangler_rubicon')return wranglerSteeringAngle(steer);if(kind==='cybertruck')return clamp(steer/.55,-1,1)*2.96706;return (['coach','truck','escalade_v'].includes(kind)?1:-1)*clamp(steer,-.60,.60)*(['coach','escalade_v'].includes(kind)?7.854:6.283)/.57;}
+// Model axes differ; positive road rack means left for every road vehicle.
+export function roadWheelHudAngle(kind,steer){return -Math.sign(num(steer))*Math.abs(steeringVisualAngle(kind,steer))*180/Math.PI;}
+export function roadWheelRackMax(kind){return Math.atan(ACTOR_SCALE*Math.tan(kind==='man_tge'?.48:kind==='wrangler_rubicon'?.55:.57));}
+export function roadWheelLock(kind){return Math.abs(roadWheelHudAngle(kind,roadWheelRackMax(kind)));}
+export function roadWheelDragAngle(kind,current,delta){const lock=roadWheelLock(kind);return clamp(num(current)+num(delta),-lock,lock);}
+export function roadWheelDragInput(kind,degrees,state){const max=roadWheelRackMax(kind),limit=Number.isFinite(state?.steeringCommandLimit)?Math.max(0,state.steeringCommandLimit):max;return limit>1e-6?clamp(-num(degrees)/roadWheelLock(kind)*max/limit,-1,1):0;}
+export function roadWheelDisplayAngle(kind,state,dragDegrees){return Number.isFinite(dragDegrees)?dragDegrees:roadWheelHudAngle(kind,state?.steer);}
