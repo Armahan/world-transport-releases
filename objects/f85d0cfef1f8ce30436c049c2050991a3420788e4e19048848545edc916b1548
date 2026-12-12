@@ -1,0 +1,22 @@
+// Durable energy balances, one per vehicle model, independent of world checkpoints.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),KEY='wt-vehicle-energy-v1';
+const known=new Set(['sport','luxury','coach','truck','offroad','race','escalade_v','cybertruck','wrangler_rubicon','man_tge','motorcycle','scooter']);
+export function createEnergyLedger(storage){
+ let rows={};try{const raw=JSON.parse(storage?.getItem(KEY)||'{}');for(const k of known)if(Number.isFinite(raw?.[k])&&raw[k]>=0)rows[k]=raw[k];}catch{}
+ try{const old=JSON.parse(storage?.getItem('meridian-session-v1')||'null');const k=old?.kind,v=k==='scooter'?old.bicycle?.battery:k==='motorcycle'?old.bicycle?.fuel:old?.road?.fuel;if(known.has(k)&&!Object.hasOwn(rows,k)&&Number.isFinite(v)&&v>=0)rows[k]=v;}catch{}
+ let dirty=true;const hydrated=new WeakSet();
+ function get(k,capacity,fallback=capacity){return clamp(Number.isFinite(rows[k])?rows[k]:Number.isFinite(fallback)?fallback:capacity,0,capacity);}
+ function write(k,v,capacity){if(!known.has(k)||!Number.isFinite(v)||!Number.isFinite(capacity)||capacity<=0)return false;const n=clamp(v,0,capacity);if(rows[k]!==n){rows[k]=n;dirty=true;}return true;}
+ function restore(k,s,capacity,field='fuel'){if(!s||!known.has(k))return;s[field]=get(k,capacity,s[field]);hydrated.add(s);write(k,s[field],capacity);}
+ function prepare(k,s,capacity,field='fuel'){if(!s||!known.has(k))return;if(!hydrated.has(s)||!Number.isFinite(s[field]))restore(k,s,capacity,field);else write(k,s[field],capacity);}
+ function flush(){if(!dirty)return true;try{storage?.setItem(KEY,JSON.stringify(rows));dirty=false;return !!storage;}catch{return false;}}
+ return {get,write,restore,prepare,flush,has:k=>Object.hasOwn(rows,k)};
+}
+export const FUEL_COVER=Object.freeze({premium:85,discount:.25,period:30*86400000});
+export function coveredEnergyPrice(price,until,now=Date.now()){return Number.isFinite(price)&&price>0?price*(Number.isFinite(until)&&until>now?1-FUEL_COVER.discount:1):0;}
+export function deliveredEnergyQuote(fuel,capacity,price,electric=false){
+ if(![fuel,capacity,price].every(Number.isFinite)||capacity<=0||price<=0)return null;
+ const missing=clamp(capacity-fuel,0,capacity);if(missing<.001)return {missing:0,cost:0,delivery:0,unitPrice:price};
+ const delivery=electric?25:45,unitPrice=price*3;
+ return {missing,cost:Math.ceil((missing*unitPrice+delivery)*100)/100,delivery,unitPrice};
+}
