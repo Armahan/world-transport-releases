@@ -1,0 +1,90 @@
+{
+  "man-tge-780.wav": {
+    "source": 425394,
+    "offset_s": 7.0,
+    "estimated_rpm": 839,
+    "target_rpm": 780,
+    "pitch_ratio": 0.929,
+    "sha256": "014d33633ec141ad7afc3966551252efe1400bffbde4e4cedeba4d9e11e24458"
+  },
+  "man-tge-1600.wav": {
+    "source": 425396,
+    "offset_s": 8.0,
+    "estimated_rpm": 1579,
+    "target_rpm": 1600,
+    "pitch_ratio": 1.013,
+    "sha256": "f495df400dcc674bc885253d0a822becad79f019091b5debf59fea5c56604917"
+  },
+  "man-tge-2800.wav": {
+    "source": 425396,
+    "offset_s": 41.5,
+    "estimated_rpm": 2791,
+    "target_rpm": 2800,
+    "pitch_ratio": 1.003,
+    "sha256": "aeeeca8a654e47024d1176f7388974489e2bd5576d033467efeea610b2fa4bbe"
+  },
+  "man-tge-4000.wav": {
+    "source": 425396,
+    "offset_s": 26.0,
+    "estimated_rpm": 3529,
+    "target_rpm": 4000,
+    "pitch_ratio": 1.133,
+    "sha256": "621a0b36fdc1344f8877726c10929515f2a2ffe1663e4f8072b84dcbe31aeefb"
+  },
+  "man-tge-start.wav": {
+    "source": 425394,
+    "offset_s": 1.4,
+    "sha256": "42b45a700cae298650e29bc9d12cdf05fba557b0320510d08029163771abc837",
+    "note": "automatically selected transient; listening review required"
+  },
+  "man-tge-stop.wav": {
+    "source": 425394,
+    "offset_s": 65.3,
+    "sha256": "38c9ba64ad97f1372988ea8e884e0c2f6f9670de0b065643a01801ede3384c84",
+    "note": "automatically selected transient; listening review required"
+  },
+  "wrangler-rubicon-800.wav": {
+    "source": 828777,
+    "offset_s": 31.5,
+    "estimated_rpm": 1290,
+    "target_rpm": 800,
+    "pitch_ratio": 0.62,
+    "sha256": "69e0d707f3789bf1db8231c938796d99023fd385c0698fb28d6fa20be5420111"
+  },
+  "wrangler-rubicon-1800.wav": {
+    "source": 828777,
+    "offset_s": 40.5,
+    "estimated_rpm": 1714,
+    "target_rpm": 1800,
+    "pitch_ratio": 1.05,
+    "sha256": "45e0400408a79b165ab0418d4cefce3cc91668c82221127eac4e8565f94af20c"
+  },
+  "wrangler-rubicon-3200.wav": {
+    "source": 828777,
+    "offset_s": 40.5,
+    "estimated_rpm": 1714,
+    "target_rpm": 3200,
+    "pitch_ratio": 1.867,
+    "sha256": "22dde01c99a9d3e8b4ebd2cd203a93ff458d272411be9318f1889b703bc68f4a"
+  },
+  "wrangler-rubicon-5000.wav": {
+    "source": 828777,
+    "offset_s": 40.5,
+    "estimated_rpm": 1714,
+    "target_rpm": 5000,
+    "pitch_ratio": 2.917,
+    "sha256": "e7d001c8db7b4cefe28e81616d8c898c5a13763c8d9726f6760b05b324d81a43"
+  },
+  "wrangler-rubicon-start.wav": {
+    "source": 828777,
+    "offset_s": 0.4,
+    "sha256": "9802a9183b2287ce2b04789efc3778a2d15b4d39e8cfeeac27e4c971f99cf097",
+    "note": "automatically selected transient; listening review required"
+  },
+  "wrangler-rubicon-stop.wav": {
+    "source": 828777,
+    "offset_s": 33.0,
+    "sha256": "cca93695069c6daa7f6f21579c190f875a26659e33620c1853470af9784aae75",
+    "note": "automatically selected transient; listening review required"
+  }
+}
