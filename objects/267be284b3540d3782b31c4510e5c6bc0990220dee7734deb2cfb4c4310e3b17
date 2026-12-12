@@ -1,0 +1,60 @@
+// Shared visual-only weather state. No additional render targets or textures.
+const unit=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+export const visualWeather={rain:{value:0},wet:{value:0},day:{value:1},time:{value:0}};
+export function updateVisualWeather({rain=0,wet=0,day=1,time=0,snow=false}={}){
+ visualWeather.rain.value=snow?0:unit(rain);visualWeather.wet.value=unit(wet);visualWeather.day.value=unit(day);visualWeather.time.value=Number.isFinite(time)?time%4096:0;
+}
+const glassStates=new WeakMap(),roots=new WeakMap();
+export function glassMoisture(previous,dt,rain,temperatureDifference,defrost,wiping){
+ const d=Math.min(.25,Math.max(0,Number.isFinite(dt)?dt:0)),r=unit(rain),fogTarget=unit((Math.abs(Number.isFinite(temperatureDifference)?temperatureDifference:0)-5)/22)*(.22+.78*r)*(defrost?.05:1);
+ return {clear:unit(previous.clear+((wiping?1:0)-previous.clear)*(1-Math.exp(-d*(wiping?3:.42)))),fog:unit(previous.fog+(fogTarget-previous.fog)*(1-Math.exp(-d*(defrost?1.8:.12))))};
+}
+// Transparent single-pass glazing: no transmission framebuffer or opaque white overlay.
+export function configureClearVehicleGlass(m,T,{tint=0xdce9ed,opacity=.026}={}){
+ m.userData={...m.userData,vehicleGlass:true,garagePaint:false};m.color?.setHex(tint);
+ m.transparent=true;m.opacity=opacity;m.depthWrite=false;m.depthTest=true;m.side=T.DoubleSide;m.forceSinglePass=true;m.alphaTest=0;
+ for(const key of ['map','alphaMap','normalMap','roughnessMap','metalnessMap','transmissionMap','thicknessMap'])if(key in m)m[key]=null;
+ if('roughness'in m)m.roughness=.045;if('metalness'in m)m.metalness=0;if('transmission'in m)m.transmission=0;if('thickness'in m)m.thickness=0;
+ if('ior'in m)m.ior=1.5;if('specularIntensity'in m)m.specularIntensity=1;if('clearcoat'in m)m.clearcoat=0;if('envMapIntensity'in m)m.envMapIntensity=.6;if('emissiveIntensity'in m)m.emissiveIntensity=0;
+ m.fog=false;m.vertexColors=false;m.needsUpdate=true;
+ if(m.isMeshStandardMaterial&&!glassOptics.has(m)){
+  glassOptics.add(m);const before=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(s){
+   before.call(this,s);s.uniforms.wtGlassDay=visualWeather.day;
+   s.fragmentShader='uniform float wtGlassDay;\n'+s.fragmentShader;
+   s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
+   float wtFacing=clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
+   float wtFresnel=.04+.96*pow(1.-wtFacing,5.);
+   vec3 wtReflection=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+   vec3 wtSky=mix(vec3(.012,.019,.032),mix(vec3(.18,.24,.31),vec3(.46,.60,.79),smoothstep(-.15,.85,wtReflection.y)),wtGlassDay);
+   outgoingLight=mix(outgoingLight,wtSky,.42*wtFresnel);
+   diffuseColor.a=clamp(diffuseColor.a+wtFresnel*.16,0.,.24);
+   #include <opaque_fragment>`);
+  };m.customProgramCacheKey=()=>key+'-clear-vehicle-glass-v2';m.needsUpdate=true;
+ }return m;
+}
+const glassOptics=new WeakSet();
+export function installWeatherGlass(m,name=''){
+ if(!m||glassStates.has(m))return m;const state={clear:{value:0},fog:{value:0},front:{value:/windshield|windscreen|pare.?brise|front.?glass|glass.?front/i.test(name)?1:0}};
+ glassStates.set(m,state);const before=m.onBeforeCompile,key=m.customProgramCacheKey();m.onBeforeCompile=function(s){
+ before.call(this,s);s.uniforms.wvRain=visualWeather.rain;s.uniforms.wvTime=visualWeather.time;s.uniforms.wvDay=visualWeather.day;s.uniforms.wvClear=state.clear;s.uniforms.wvFog=state.fog;s.uniforms.wvFront=state.front;
+ s.vertexShader='varying vec3 wvGlassP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwvGlassP=position;');
+ s.fragmentShader='varying vec3 wvGlassP; uniform float wvRain,wvTime,wvDay,wvClear,wvFog,wvFront;\nfloat wvHash(vec2 p){p=fract(p*vec2(.1031,.11369));p+=dot(p,p.yx+19.19);return fract(p.x*p.y);}\n'+s.fragmentShader;
+ s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ if(wvRain>.012||wvFog>.008){
+ vec2 wvP=vec2(wvGlassP.x+wvGlassP.z*.81,wvGlassP.y)*23.;
+ float wvFoot=max(length(dFdx(wvP)),length(dFdy(wvP)));
+ float wvFade=1.-smoothstep(.20,1.1,wvFoot);
+ float wvSeed=wvHash(floor(wvP));vec2 wvCell=fract(wvP+vec2(0.,wvTime*(.32+wvSeed*.48)))-.5;
+ float wvDist=length(wvCell*vec2(1.0,.62));
+ float wvDrop=(1.-smoothstep(.10,.24,wvDist))*step(.42,wvSeed)*wvFade*wvRain*(1.-wvFront*wvClear*.86);
+ float wvRim=(1.-smoothstep(.035,.095,abs(wvDist-.17)))*wvDrop;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.35,.43,.50),wvFog*.12+wvDrop*.12);
+ diffuseColor.rgb+=vec3(.16,.19,.22)*wvRim*(.25+.75*wvDay);
+ diffuseColor.a=clamp(diffuseColor.a+wvDrop*.065+wvFog*.025,0.,.14);
+ }`);
+ };m.customProgramCacheKey=()=>key+'-weather-glass-v1';m.needsUpdate=true;return m;
+}
+export function updateCabinGlass(root,dt,{powered=false,wipers=0,defrost=false,temperature=22,outside=22}={}){
+ if(!root)return;let entry=roots.get(root);if(!entry){const list=new Set();root.traverse(o=>{if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(glassStates.has(m))list.add(glassStates.get(m))});entry={list,clear:0,fog:0};roots.set(root,entry)}
+ const next=glassMoisture(entry,dt,visualWeather.rain.value,temperature-outside,powered&&defrost,powered&&wipers>0);entry.clear=next.clear;entry.fog=next.fog;for(const s of entry.list){s.clear.value=entry.clear;s.fog.value=entry.fog}
+}
