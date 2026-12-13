@@ -1,0 +1,270 @@
+import { random } from './ghost-domestic-plan.js'
+const tau = 2 * Math.PI
+function surface(w, h) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  return canvas.getContext('2d')
+}
+function tools(c) {
+  return {
+    rect: (x, y, w, h, color) => {
+      c.fillStyle = color
+      c.fillRect(x, y, w, h)
+    },
+    dot: (x, y, w, h, color) => {
+      c.fillStyle = color
+      c.beginPath()
+      c.ellipse(x, y, w, h, 0, 0, tau)
+      c.fill()
+    },
+    text: (s, x, y, px, color = '#fff') => {
+      c.font = 'bold ' + px + 'px sans-serif'
+      c.fillStyle = color
+      c.fillText(s, x, y)
+    },
+  }
+}
+function pattern(c, key, seed) {
+  const { rect, dot } = tools(c),
+    base = random(seed + key),
+    ink = '#60452530'
+  rect(0, 0, 128, 128, '#fcfaf3')
+  for (let i = 0; i < 128; i++) {
+    const u = random(key + i + seed)
+    if (key === 'wood' || key === 'metal' || key === 'cloth' || key === 'rug' || key === 'carpet') {
+      c.beginPath()
+      c.strokeStyle = 'rgba(65,39,28,' + u * (key === 'wood' ? 0.12 : 0.085) + ')'
+      for (let x = 0; x <= 128; x += 4)
+        c.lineTo(x, i + (key === 'wood' ? Math.cos(x * 0.049 + base * 5) * Math.sin(i * 0.22) * 1.7 + u * .65 : 0))
+      c.stroke()
+      if (key === 'cloth' || key === 'rug' || key === 'carpet') rect(i, 0, 0.7, 128, i % 3 ? '#4435270f' : ink)
+    }
+    if (key === 'marble' || key === 'stone') {
+      c.beginPath()
+      c.strokeStyle = i % 18 ? '#79504006' : ink
+      for (let x = 0; x <= 128; x++)
+        c.lineTo(x, i + Math.sin(x * 0.09 + i * 0.07) * 6 + Math.cos(x * 0.12) * 3 + Math.sin(i + x * 3))
+      c.stroke()
+    }
+    if (key === 'gradient') rect(0, i, 128, 1, 'rgba(70,50,37,' + i / 400 + ')')
+  }
+  if (key === 'rug') {
+    for (let i = 2; i < 15; i += 3) {
+      c.strokeStyle = i % 2 ? '#f4cd83' : '#4a2d29'
+      c.lineWidth = 2
+      c.strokeRect(i, i, 128 - i * 2, 128 - i * 2)
+    }
+  }
+  if (key === 'tile')
+    for (let i = 0; i <= 128; i += 32) {
+      rect(i, 0, 1.3, 128, ink)
+      rect(0, i, 128, 1.3, ink)
+    }
+  if (['rug', 'geo', 'flower'].includes(key))
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++) {
+        c.save()
+        c.translate(i * 32 + 16, j * 32 + 16)
+        c.rotate(Math.PI / 4)
+        if (key === 'flower') {
+          for (let k = 0; k < 6; k++) {
+            c.rotate(tau / 6)
+            dot(0, 6, 2.4, 5, '#91433336')
+          }
+          dot(0, 0, 3, 3, '#90593860')
+          rect(0, 10, 1, 25, ink)
+        } else {
+          c.strokeStyle = key === 'rug' ? '#9063389a' : ink
+          c.lineWidth = 2
+          c.strokeRect(-9, -9, 18, 18)
+          rect(-4, -4, 8, 8, ink)
+        }
+        c.restore()
+      }
+  let r = (base * 2147483647) | 0
+  const rand = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296
+  for (let i = 0; i < 1600; i++)
+    rect(
+      rand() * 128,
+      rand() * 128,
+      key === 'leather' ? 2 : 1,
+      key === 'concrete' ? 3 : 1,
+      ['ceramic', 'plastic'].includes(key) ? '#36222207' : '#44261117',
+    )
+}
+function art(c, o, h) {
+  const { rect, dot, text } = tools(c),
+    v = o.v,
+    kind = o.art || 'holiday',
+    palette = ['#986041', '#4b746f', '#c88d47', '#3a4962', '#bc5d40'],
+    accent = palette[Math.floor(v * 5)]
+  rect(0, 0, 128, 128, '#efe0ba')
+  if (['calendar', 'certificate', 'map', 'drawing'].includes(kind)) {
+    if (kind === 'certificate') {
+      c.strokeStyle = accent
+      c.lineWidth = 3
+      c.strokeRect(7, 7, 114, 114)
+      text('ACADÉMIE', 21, 36, 16, accent)
+      text(h.members[0].name, 43, 59, 13, '#43362b')
+      dot(91, 91, 12, 12, accent)
+      for (let y = 72; y < 91; y += 5) rect(17, y, 48, 2, accent)
+    }
+    if (kind === 'calendar') {
+      rect(0, 0, 128, 32, accent)
+      text('OCTOBRE', 18, 24, 17)
+      for (let i = 0; i < 31; i++) text(i + 1, 7 + (i % 7) * 17, 48 + ~~(i / 7) * 16, 9, accent)
+    }
+    if (kind === 'drawing') {
+      dot(97, 22, 12, 12, '#efaa26')
+      rect(28, 66, 54, 38, '#a8c68a')
+      rect(43, 78, 13, 26, accent)
+      c.beginPath()
+      c.moveTo(20, 66)
+      c.lineTo(55, 30)
+      c.lineTo(89, 66)
+      c.strokeStyle = '#c23229'
+      c.lineWidth = 5
+      c.stroke()
+      text(h.members.at(-1).name, 70, 119, 12, accent)
+    }
+    if (kind === 'map') {
+      for (let i = 0; i < 35; i++) {
+        dot(random('l' + i) * 120, random('t' + i) * 125, 12, 16, '#7c905358')
+        rect(i * 6, 0, 1, 128, '#8a69362a')
+        rect(0, i * 6, 128, 1, '#8a69362a')
+      }
+      c.beginPath()
+      c.moveTo(0, 20)
+      c.bezierCurveTo(45, 28, 90, 120, 125, 89)
+      c.lineWidth = 4
+      c.strokeStyle = '#4999be'
+      c.stroke()
+      text('N ↑', 8, 116, 14, accent)
+    }
+  } else if (kind === 'abstract') {
+    for (let i = 0; i < 11; i++) {
+      c.save()
+      c.translate(64, 64)
+      c.rotate(i * 2.35 + v)
+      rect(0, 0, 66, 14, palette[i % 5])
+      c.restore()
+    }
+    dot(64, 64, 16, 16, accent)
+  } else {
+    rect(0, 0, 128, 128, v > 0.5 ? '#a2c6cb' : '#dfaa87')
+    dot(20 + v * 80, 31, 16, 16, '#ffdea2')
+    for (let i = 0; i < 3; i++) {
+      c.beginPath()
+      c.moveTo(-2, 130)
+      for (let x = -2; x < 132; x += 5) c.lineTo(x, 49 + i * 26 + Math.sin(x * 0.07 + i + v * 7) * 13)
+      c.lineTo(130, 130)
+      c.fillStyle = ['#7b8698', '#587468', accent][i]
+      c.fill()
+    }
+    if (kind !== 'landscape') {
+      const group = kind === 'portrait' ? [h.members[0]] : h.members
+      group.forEach((f, i) => {
+        const s = Math.min(1.6, 2.7 / group.length) * (f.age < 15 ? 0.79 : 1),
+          x = 64 + (i - (group.length - 1) / 2) * 41 * s
+        c.save()
+        c.translate(x, 128 - 52 * s)
+        c.scale(s, s)
+        dot(0, 46, 26, 30, f.shirt)
+        rect(-5, 12, 10, 13, f.skin)
+        dot(0, -2, 16, 21, f.hair)
+        dot(0, 2, 14, 18, f.skin)
+        dot(-3, -11, 14, 7, f.hair)
+        for (const a of [-5, 5]) dot(a, 1, 1.5, 2, '#2d2424')
+        rect(-3, 11, 6, 1.4, '#803726')
+        c.restore()
+      })
+    } else text('RIVIERA', 8, 117, 17)
+  }
+  if (h.era === 'ancien' || v < 0.18) {
+    const t = surface(128, 128)
+    t.drawImage(c.canvas, 0, 0)
+    c.filter = v < 0.18 ? 'grayscale(1)' : 'sepia(.88)'
+    c.drawImage(t.canvas, 0, 0)
+    c.filter = 'none'
+  }
+  c.globalAlpha = o.wear * 0.56
+  rect(0, 0, 128, 128, '#d7c698')
+  for (let i = 0; i < 16; i++) rect(random('p' + i) * 128, random('r' + i) * 128, 1, 19, '#fff')
+  c.globalAlpha = 1
+}
+export function atlas(T, plan) {
+  const resources = [],
+    tiles = new Map(),
+    paint = surface(1024, 1024),
+    tv = surface(512, 256)
+  function texture(c) {
+    const t = new T.CanvasTexture(c.canvas)
+    t.colorSpace = T.SRGBColorSpace
+    resources.push(t)
+    return t
+  }
+  const color = texture(paint),
+    live = texture(tv)
+  live.minFilter = T.LinearFilter
+  live.generateMipmaps = false
+  const kinds =
+    'plastic wood metal cloth leather rug tile marble stone concrete carpet ceramic flower geo gradient'.split(' ')
+  const squares = kinds.map((k) => {
+    const c = surface(128, 128)
+    pattern(c, k, plan.seed)
+    return c
+  })
+  function put(i, c) {
+    paint.drawImage(c.canvas, (i % 8) * 128, ~~(i / 8) * 128)
+  }
+  squares.forEach((c, i) => put(i, c))
+  let idx=16
+  const portraits=new Map()
+  for (const o of plan.items)
+    if(o.k==='photo'){
+      const kind=o.art||'holiday',key=kind+':'+Math.min(3,Math.floor(o.v*4))
+      if(!portraits.has(key)){
+        // Bounded atlas: never overwrite a tile already referenced by another frame.
+        if(idx>=64){const fallback=[...portraits].find(([k])=>k.startsWith(kind+':'));o.tile=fallback?.[1]??16;continue}
+        const c=surface(128,128);art(c,o,plan.story);portraits.set(key,idx);put(idx,c);idx++;
+      }
+      o.tile=portraits.get(key)
+    }
+  function wall(k) {
+    if (!tiles.has(k)) {
+      const t = texture(squares[kinds.indexOf(k)])
+      t.wrapS = t.wrapT = T.RepeatWrapping
+      t.repeat.set(2, 2)
+      tiles.set(k, t)
+    }
+    return tiles.get(k)
+  }
+  // One shared low-resolution signal atlas, no UI, videos or text.
+  const signal=tv.createImageData(512,256), pixels=signal.data;
+  function programs(t) {
+    let seed=(Math.floor(t*12)+145213)>>>0;
+    const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>24);
+    const frame=Math.floor(t*12),shift=(frame*7)%128,colors=[[190,70,100],[58,130,170],[135,180,77],[151,72,178],[200,145,59]];
+    for(let y=0;y<256;y++)for(let x=0;x<512;x++){
+      const i=(x+y*512)*4,tile=(x>>7)+4*(y>>7),u=x&127,v=y&127,r=rnd(),scan=v%3===0?.73:1;
+      let a=0,b=0,c=0;
+      if(tile===0){a=11;b=13;c=15;}
+      else if(tile===1||tile===3||tile===5){a=b=c=(r>128?220:22)*scan;if(tile===3&&((v+shift)%128)<13)a=b=c=100+r*.42;}
+      else if(tile===2||tile===6){const band=((u>>4)+(v>>4)+Math.floor(frame/4))%colors.length,p=colors[band];a=(p[0]+r*.25)*scan;b=(p[1]+r*.20)*scan;c=(p[2]+r*.25)*scan;if((v+shift)%31<3){a=r;b=255-r;c=r>>1;}}
+      else if(tile===4){const p=colors[(Math.floor(frame/8)+((v+shift)>>4))%colors.length];a=p[0]*.55+r*.32;b=p[1]*.55+r*.32;c=p[2]*.55+r*.32;}
+      else {a=b=c=20+r*.26;if(Math.abs(v-64)<2)a=b=c=170;}
+      pixels[i]=a;pixels[i+1]=b;pixels[i+2]=c;pixels[i+3]=255;
+    }
+    tv.putImageData(signal,0,0);live.needsUpdate=true;
+  }
+  programs(0)
+  return {
+    color,
+    live,
+    wall,
+    programs,
+    index: (k) => (typeof k === 'number' ? k : Math.max(0, kinds.indexOf(k))),
+    dispose: () => resources.forEach((t) => t.dispose()),
+  }
+}

@@ -1,0 +1,292 @@
+import { contains } from './ghost-procedural-architecture.js'
+const samples = {
+  wood: 'wood-hit-1.ogg',
+  cloth: 'cloth-1.ogg',
+  metal: 'metal-tick-1.ogg',
+  glass: 'glass-1.ogg',
+  door: 'door-creak.mp3',
+  tap: 'window-tap.mp3',
+  water: 'step-water-1.ogg',
+  wind: 'amb-wind.ogg',
+  rain: 'amb-rain.ogg',
+  creak: 'amb-creak.ogg',
+}
+// Bake the room graph once, update its paths only when a portal changes.
+export function bakeDomesticAcoustics(plan,m) {
+ const rooms=plan.rooms,ids=new Map(rooms.map((r,i)=>[r.id,i])),n=rooms.length,edges=[];
+ for(const d of m.doors){const a=ids.get(d.a),b=ids.get(d.b);if(a!==undefined&&b!==undefined)edges.push({a,b,id:d.id,open:d.missing||['open','arch'].includes(d.kind)});}
+ for(const st of [...m.stairs,...m.ladders]){
+  const x=(st.x0+st.x1)/2,z=(st.z0+st.z1)/2;
+  const a=rooms.findIndex(r=>r.level===st.lower&&contains(r,x,z,.5)),b=rooms.findIndex(r=>r.level===st.upper&&contains(r,x,z,.5));
+  if(a>=0&&b>=0)edges.push({a,b,vertical:true,openVoid:st.opening==='mezzanine'});
+ }
+ const profiles=rooms.map(r=>({rt:Math.max(.22,Math.min(1.75,(r.ambience==='tile'?.68:.39)+Math.sqrt(r.area||8)*.055-(r.absorbers||0)*.055)),delay:Math.min(.12,.018+Math.sqrt(r.area||8)*.007)}));
+ let cacheKey=null,paths=[];
+ function update(open={}){
+  const key=edges.map(e=>e.open||open[e.id]?'1':'0').join('');if(key===cacheKey)return;cacheKey=key;
+  paths=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:0));
+  for(const e of edges){const w=e.vertical?(e.openVoid?.62:.26):(e.open||open[e.id])?.68:.095;paths[e.a][e.b]=paths[e.b][e.a]=Math.max(paths[e.a][e.b],w);}
+  for(let k=0;k<n;k++)for(let i=0;i<n;i++)for(let j=0;j<n;j++)paths[i][j]=Math.max(paths[i][j],paths[i][k]*paths[k][j]);
+ }
+ function transmission(a,b){if(a===b)return 1;if(a==null||b==null)return .045;return Math.max(.008,paths[ids.get(a)]?.[ids.get(b)]||0);}
+ return {update,transmission,profile:id=>profiles[ids.get(id)]};
+}
+export function acoustics(plan, m) {
+  const ctx = globalThis.AudioContext ? new AudioContext() : null,
+    buffers = {},
+    voices = new Map(),
+    events = new Set(),
+    baked = bakeDomesticAcoustics(plan,m)
+  let bed=null,bedGain=null,bedFilter=null,
+    silent = true,
+    next = 0,
+    ambient = 6,
+    clock = 0,
+    doors = {},
+    rain = false,
+    listener = null,
+    dead = false
+  const roomAt = (p) => plan.rooms.find((r) => p.y >= r.y - 0.05 && p.y < r.y + 2.74 && contains(r, p.x, p.z))
+  const ready = ctx
+    ? Promise.all(
+        Object.entries(samples).map(async ([k, file]) => {
+          try {
+            const res = await fetch(new URL('./assets/immersion/audio/ghost-audio-' + file, import.meta.url))
+            if (res.ok && !dead) buffers[k] = await ctx.decodeAudioData(await res.arrayBuffer())
+          } catch {}
+        }),
+      )
+    : Promise.resolve()
+  function transmit(p) {
+    const source = roomAt(p),
+      a = source?.id,
+      b = listener?.id
+    return baked.transmission(a,b)
+  }
+  function atmosphere(){
+    if(bed||!ctx)return;
+    const len=ctx.sampleRate*8,buf=ctx.createBuffer(1,len,ctx.sampleRate),out=buf.getChannelData(0);
+    let low=0,seed=43129;
+    for(let i=0;i<len;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;low=.998*low+.002*(seed/2147483648-1);const t=i/ctx.sampleRate;out[i]=low*2+.09*Math.sin(t*2*Math.PI*47)+.035*Math.sin(t*2*Math.PI*71);}
+    for(let i=0;i<512;i++){const w=i/511;out[len-512+i]=out[len-512+i]*(1-w)+out[i]*w;}
+    bed=ctx.createBufferSource();bed.buffer=buf;bed.loop=true;
+    bedFilter=ctx.createBiquadFilter();bedFilter.type='lowpass';bedFilter.frequency.value=135;
+    bedGain=ctx.createGain();bedGain.gain.value=0;bed.connect(bedFilter).connect(bedGain).connect(ctx.destination);bed.start();
+  }
+  function voice(p, level) {
+    const pan = ctx.createPanner(),
+      eq = ctx.createBiquadFilter(),
+      gain = ctx.createGain(),
+      echo = ctx.createDelay(0.3),
+      wet = ctx.createGain()
+    pan.refDistance = 0.85
+    pan.rolloffFactor = 1.35
+    pan.panningModel = 'equalpower'
+    eq.type = 'lowpass'
+    eq.connect(pan).connect(gain).connect(ctx.destination)
+    gain.connect(echo).connect(wet).connect(ctx.destination)
+    const sources = []
+    let volume=1
+    const aim = (point) => {
+      const t = transmit(point),
+        r = listener || roomAt(point),
+        soft = r?.absorbers || 0
+      pan.positionX.value = point.x
+      pan.positionY.value = point.y
+      pan.positionZ.value = point.z
+      eq.frequency.value = 500 + 13500 * t * t
+      gain.gain.setTargetAtTime(silent ? 0 : level * t * volume, ctx.currentTime, 0.018)
+      const profile=baked.profile(r?.id)
+      echo.delayTime.setTargetAtTime(profile?.delay||.025,ctx.currentTime,.08)
+      wet.gain.setTargetAtTime(listener ? Math.min(.38,(profile?.rt||.3)*.25)/(1+.18*soft) : .015,ctx.currentTime,.08)
+    }
+    gain.gain.value = 0
+    aim(p)
+    function add(src) {
+      src.connect(eq)
+      src.start()
+      sources.push(src)
+    }
+    function stop() {
+      for (const src of sources) {
+        try {
+          src.stop()
+        } catch {}
+        src.disconnect()
+      }
+      for (const node of [eq, gain, wet, echo, pan]) node.disconnect()
+    }
+    return { aim, add, stop, sources, point:p, setVolume(v){volume=v} }
+  }
+  function play(type, p, level = 0.22, pre = false, impact = null) {
+    if (!ctx || dead || !p || (silent && !pre) || events.size > 12) return
+    const point={x:p.x,y:p.y,z:p.z};const v = voice(point, level)
+    events.add(v)
+    let s
+    if (buffers[type]) {
+      s = ctx.createBufferSource()
+      s.buffer = buffers[type]
+      if(impact)s.playbackRate.value=Math.max(.65,Math.min(1.45,1.12-Math.log2(1+impact.mass)*.075+impact.speed*.025));
+      v.add(s)
+      s.stop(ctx.currentTime + Math.min(s.buffer.duration, 3))
+    } else {
+      s = ctx.createOscillator()
+      s.frequency.value = type==='alarm'?880:type === 'piano' ? 329 : (impact?Math.max(45,180-Math.log2(1+impact.mass)*16+impact.speed*5):118)
+      v.add(s)
+      s.stop(ctx.currentTime + (type==='alarm'?1.2:type === 'piano' ? 0.38 : 0.038))
+    }
+    s.onended = () => {
+      v.stop()
+      events.delete(v)
+    }
+  }
+  let staticBuffer=null;
+  function interference(){if(staticBuffer||!ctx)return staticBuffer;const n=ctx.sampleRate*2;staticBuffer=ctx.createBuffer(1,n,ctx.sampleRate);const out=staticBuffer.getChannelData(0);let seed=17319,low=0;for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const white=seed/2147483648-1;low=.90*low+.10*white;out[i]=.32*white+.28*low+.025*Math.sin(i/ctx.sampleRate*2*Math.PI*100);}return staticBuffer;}
+  function loop(n) {
+    const { o } = n,
+      k = o.k,
+      p = n.b.position,
+      media = ['tv', 'crt', 'radio', 'speaker','computer','console','player'].includes(k),
+      water = ['shower', 'sink', 'basin', 'bath', 'toilet'].includes(k),
+      wind = k === 'pane'
+    const v = voice(p, wind ? 0.085 : water ? 0.12 : media ? 0.039 : 0.014),
+      buf = ['tv','crt','computer'].includes(k)?interference():buffers[water ? 'water' : wind ? (rain ? 'rain' : 'wind') : k === 'washer' ? 'cloth' : '']
+    if (buf) {
+      const src = ctx.createBufferSource()
+      src.buffer = buf
+      src.loop = true
+      v.add(src)
+    } else {
+      const s = ctx.createOscillator()
+      s.type = media ? 'triangle' : 'sine'
+      s.frequency.value = media ? 220 : k === 'fan' ? 86 : 55
+      v.add(s)
+    }
+    v.media = media
+    v.ch = o.channel
+    return v
+  }
+  const waterScale=o=>['sink','basin','shower','bath','toilet'].includes(o.k)?(o.settings?.flow||1)/2:1
+  function tick(time, cam, dir, open, nodes, enabled) {
+    if (!ctx || time < next) return
+    next = time + 0.1
+    silent = !enabled
+    doors = open
+    const l = ctx.listener,
+      p = cam.position
+    listener = roomAt(p)
+    baked.update(open||{})
+    atmosphere()
+    const profile=baked.profile(listener?.id)
+    bedGain.gain.setTargetAtTime(enabled&&listener ? .13 + Math.min(.055,(profile?.rt||0)*.035) : 0,ctx.currentTime,.35)
+    bedFilter.frequency.setTargetAtTime(listener?.ambience==='tile'?155:105,ctx.currentTime,.3)
+    for(const v of events)v.aim(v.point)
+    if (l.positionX) {
+      for (const c of ['X', 'Y', 'Z']) {
+        l['position' + c].value = p[c.toLowerCase()]
+        l['forward' + c].value = dir[c.toLowerCase()]
+      }
+    }
+    const near = enabled
+      ? nodes
+          .filter(
+            (n) =>
+              !n.o.shattered &&
+              ((n.o.active &&
+                [
+                  'tv',
+                  'crt',
+                  'radio',
+                  'computer','console','player',
+                  'washer',
+                  'dryer',
+                  'hood',
+                  'freezer',
+                  'kettle',
+                  'speaker',
+                  'printer',
+                  'maker',
+                  'microwave',
+                  'boiler',
+                  'fan',
+                  'fridge',
+                  'oven',
+                  'shower',
+                  'sink',
+                  'basin',
+                  'bath',
+                  'toilet',
+                  'clock',
+                ].includes(n.o.k)) ||
+                (n.o.k === 'pane' && (n.angle > 0.1 || rain))) &&
+              p.distanceToSquared(n.b.position) < 225,
+          )
+          .sort((a, b) => p.distanceToSquared(a.b.position) - p.distanceToSquared(b.b.position))
+          .slice(0, 9)
+      : []
+    for (const [n, v] of voices)
+      if (!near.includes(n) || v.ch !== n.o.channel) {
+        v.stop()
+        voices.delete(n)
+      }
+    for (const n of near) {
+      if (n.o.k === 'clock') {
+        if (time > clock) {
+          play('metal', n.b.position, 0.06)
+          clock = time + 1
+        }
+        continue
+      }
+      if (!voices.has(n)) voices.set(n, loop(n))
+      const v = voices.get(n)
+      if(n.o.k==='fan'&&v.sources[0]?.frequency)v.sources[0].frequency.setTargetAtTime(35+25*n.o.settings.speed,ctx.currentTime,.12)
+      v.setVolume(v.media?(n.o.settings?.volume??2)/2:waterScale(n.o));v.aim(n.b.position)
+      if (v.media && v.sources[0]?.frequency) {
+        const s = v.sources[0],
+          ch = n.o.channel || 0
+        s.frequency.setTargetAtTime(
+          ch === 2 ? 60 + Math.random() * 180 : [196, 247, 294, 220, 165, 196, 247, 330][(~~(time * 3) + ch) % 8],
+          ctx.currentTime,
+          0.04,
+        )
+      }
+    }
+    if (enabled && time > ambient) {
+      ambient = time + 11 + Math.random() * 19
+      const n = nodes.find((n) => n.o.room === listener?.id)
+      if (n) play(n.o.k === 'boiler' ? 'metal' : listener?.ambience === 'tile' ? 'water' : 'creak', n.b.position, 0.065)
+    }
+  }
+  return {
+    play,
+    ready,
+    tick,
+    transmission(a,b,states){baked.update(states);return baked.transmission(a,b)},
+    suspend(){silent=true;if(bedGain)bedGain.gain.setTargetAtTime(0,ctx.currentTime,.12);for(const v of voices.values())v.stop();voices.clear();for(const v of events)v.aim(v.point);},
+    resume() {
+      if (ctx?.state === 'suspended') ctx.resume().catch(() => {})
+    },
+    rain(on) {
+      rain = on
+      for (const [n, v] of voices)
+        if (n.o.k === 'pane') {
+          v.stop()
+          voices.delete(n)
+        }
+    },
+    warm(p) {
+      if(ctx&&!dead){baked.update({});atmosphere();interference();}
+      ready.then(() => {
+        if (!dead) for (const k of Object.keys(samples)) play(k, {x:p.x,y:p.y??0,z:p.z}, 0, true)
+      })
+    },
+    dispose() {
+      dead = true
+      if(bed){try{bed.stop()}catch{}bed.disconnect();bedFilter.disconnect();bedGain.disconnect();}
+      for (const v of [...voices.values(), ...events]) v.stop()
+      voices.clear()
+      events.clear()
+      ctx?.close().catch(() => {})
+    },
+  }
+}
