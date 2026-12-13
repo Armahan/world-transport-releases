@@ -1,0 +1,25 @@
+// Piper neural waveform synthesis. eSpeak is only a phonetic front end, never audible.
+const base=new URL('./vendor/ghost-piper/',self.location.href);
+const asset=name=>new URL(name,base).href;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+async function get(name,kind){const r=await fetch(asset(name));if(!r.ok)throw Error('Piper resource unavailable: '+name);return kind==='json'?r.json():r.arrayBuffer();}
+let active=false;
+self.onmessage=async({data})=>{if(data?.type!=='prepare'||active)return;active=true;let session=null;try{
+ const texts=data.texts;if(!Array.isArray(texts)||!texts.length||texts.length>1000||texts.some(t=>typeof t!=='string'||!t.trim()||t.length>600))throw Error('Invalid dialogue plan');
+ importScripts(asset('ort/ort.wasm.min.js'),asset('phonemize/piper_phonemize.js'));
+ ort.env.wasm.wasmPaths=asset('ort/');ort.env.wasm.numThreads=1;
+ const [cfg,...parts]=await Promise.all([get('model.json','json'),...Array.from({length:5},(_,i)=>get('model-'+i+'.bin'))]);
+ if(cfg.num_speakers!==125||cfg.audio?.sample_rate!==22050||!cfg.phoneme_id_map?.['$'])throw Error('Invalid French Piper model');
+ const total=parts.reduce((n,x)=>n+x.byteLength,0);if(total!==76733750)throw Error('Incomplete neural model');
+ const model=new Uint8Array(total);let cursor=0;for(const part of parts){model.set(new Uint8Array(part),cursor);cursor+=part.byteLength;}
+ session=await ort.InferenceSession.create(model,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+ const phonemes=[];const phonemizer=await createPiperPhonemize({noInitialRun:true,print:line=>{try{const q=JSON.parse(line);if(q&&Array.isArray(q.phoneme_ids))phonemes.push(q);}catch{}},printErr:()=>{},locateFile:name=>asset('phonemize/'+(name.endsWith('.data')?'piper_phonemize.bin':name))});
+ const rc=phonemizer.callMain(['--espeak_data','/espeak-ng-data','--language',cfg.espeak.voice,'--input',JSON.stringify(texts.map(text=>({text})))]);
+ if((rc!==0&&rc!==undefined)||phonemes.length!==texts.length)throw Error('French phonemization incomplete: '+phonemes.length+'/'+texts.length);
+ const params=data.params||{},speaker=clamp(Math.round(Number(params.speaker)||0),0,cfg.num_speakers-1),inf=cfg.inference||{},rate=clamp((Number(params.rate)||165)/165,.78,1.25),scales=new Float32Array([inf.noise_scale??.667,(inf.length_scale??1)/rate,0]),sr=cfg.audio.sample_rate,eos=cfg.phoneme_id_map['$'][0];let done=0;
+ for(let i=0;i<texts.length;i++){const row=phonemes[i];if(!row.phoneme_ids.length||row.phoneme_ids.length>4000)throw Error('Invalid phonemes');let ids=[],chunks=[],length=0;
+  async function infer(){if(!ids.length)return;const input=BigInt64Array.from(ids,BigInt),feeds={input:new ort.Tensor('int64',input,[1,input.length]),input_lengths:new ort.Tensor('int64',BigInt64Array.of(BigInt(input.length)),[1]),scales:new ort.Tensor('float32',scales,[3]),sid:new ort.Tensor('int64',BigInt64Array.of(BigInt(speaker)),[1])};const output=await session.run(feeds),data=output.output.data;if(!data.length||data.length>sr*60)throw Error('Invalid neural waveform');const pcm=new Int16Array(data.length);for(let n=0;n<data.length;n++){const v=data[n];if(!Number.isFinite(v))throw Error('Nonfinite neural waveform');pcm[n]=Math.round(clamp(v,-1,1)*32767);}chunks.push(pcm);length+=pcm.length;ids=[];}
+  for(const id of row.phoneme_ids){ids.push(id);if(id===eos)await infer();}await infer();if(!length||length>sr*60)throw Error('Invalid dialogue duration');const pcm=new Int16Array(length);let off=0;for(const q of chunks){pcm.set(q,off);off+=q.length;}self.postMessage({type:'pcm',text:texts[i],sampleRate:sr,pcm,done:++done,total:texts.length},[pcm.buffer]);
+ }
+ self.postMessage({type:'done',total:done,engine:'piper-mls',speaker});
+}catch(e){self.postMessage({type:'error',message:String(e?.message||e)});}finally{try{await session?.release();}catch{}active=false;}};

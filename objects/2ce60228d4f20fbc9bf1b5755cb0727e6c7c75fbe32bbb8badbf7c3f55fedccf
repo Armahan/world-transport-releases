@@ -1,0 +1,9 @@
+import {NARRATIVE_DIALOGUE} from './ghost-narrative-dialogue.js';
+const rooms={hall:'le couloir',living:'le salon',kitchen:'la cuisine',bedroom:'la chambre',bathroom:'la salle de bain',entrance:'l’entrée'};
+const objects={sofa:'le canapé',table:'la table',counter:'le plan de travail',fridge:'le réfrigérateur',bed:'le lit',wardrobe:'l’armoire',sink:'le lavabo',toilet:'les toilettes'};
+const claims={noise:'des coups derrière une cloison',steps:'des pas dans une pièce vide',sighting:'une silhouette immobile'};
+const leads=['','Bon… ','Vous savez, ','Enfin… '];
+export function narrativeVoiceSlots(story,extra={}){return {room:rooms[story.testimony.room],object:objects[story.testimony.object],claim:claims[story.testimony.claim],...extra};}
+export function voiceSegments(line){let t=String(line?.text||'').trim().normalize('NFC');const lead=leads[Number(String(line?.id||'').split('.').at(-1))];if(lead&&t.startsWith(lead)){t=t.slice(lead.length);return [lead.trim(),t.charAt(0).toUpperCase()+t.slice(1)];}return t?[t]:[];}
+export function voicePlan(story){const lines=new Set();for(const q of Object.values(NARRATIVE_DIALOGUE).flat()){for(const room of Object.values(rooms)){const slots=narrativeVoiceSlots(story,{room}),text=q.text.replace(/\{(\w+)\}/g,(_,k)=>slots[k]||'cet endroit');for(const t of voiceSegments({...q,text}))lines.add(t);}}return [...lines].sort();}
+export function voiceParameters(v={}){return {rate:Math.round(165*Math.max(.78,Math.min(1.25,v.rate||1))),pitch:Math.round(50*Math.max(.65,Math.min(1.5,v.pitch||1))),range:Math.round(45*Math.max(.75,Math.min(1.25,v.tone||1))),speaker:Math.max(0,Math.min(124,Math.round(Number(v.speaker)||0)))};}
