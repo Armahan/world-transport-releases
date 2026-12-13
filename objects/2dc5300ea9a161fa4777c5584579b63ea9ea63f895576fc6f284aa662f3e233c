@@ -1,0 +1,6 @@
+# Pocket TTS — crédits
+- Kyutai, Pocket TTS, https://github.com/kyutai-labs/pocket-tts — poids et états de voix : CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+- ONNX français (6 couches, INT8 pour le modèle principal), conversion lineofflight : https://huggingface.co/lineofflight/pocket-tts-onnx/tree/ce39866d523c9267070bfbd6a76f6a9d2ae66be5 ; modifications : découpage des fichiers de distribution, sans retouche acoustique.
+- États de voix : https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/tree/a7056f505a4a8ca72d8b5fb1440071d6f1a35739 ; Marius (don Selfie.wav), Estelle (unmute-prod-website/developpeuse-3.wav), Alba Mackenna (alba-mackenna/casual.wav), https://huggingface.co/kyutai/tts-voices ; respecter les attributions et licences d'origine (Marius/Estelle CC0, Alba CC BY 4.0).
+- Inference worker et tokenizer : vlapky, https://github.com/vlapky/pocket-tts-js (MIT, licence distribuée). Adaptés au worker Ghost, au stockage local signé et au PCM mono.
+- ONNX Runtime Web 1.20.0 : Microsoft (MIT).
