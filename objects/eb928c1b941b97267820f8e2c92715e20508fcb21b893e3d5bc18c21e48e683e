@@ -1,0 +1,52 @@
+import {createArchitectureScene} from './ghost-architecture-preview.js';
+import {attachInterior} from './ghost-domestic.js';
+import {collisionBoxes,canMove,doorLeaf,contains,floorAt,center} from './ghost-procedural-architecture.js';
+// Field adapter deliberately has no narrative actor or paranormal director.
+export function createProceduralTourRuntime(T,scene,g,env){
+ const t=g.geography.tour,m=t.m,model=createArchitectureScene(T,m,true,true),home=attachInterior(T,m,model,'auto',false),root=new T.Group(),actor={root:new T.Group()},states={},registered=[],doorRegs=new Map(),boxes=collisionBoxes(m,false).filter(q=>!q.gate);
+ root.name='Ghost procedural field house';root.position.set(t.x,t.base,t.z);root.add(model.root,home.view.root,...model.lightPool);scene.add(root);root.visible=false;
+ const aimRay=new T.Raycaster(),aimBox=new T.Box3(),aimHit=new T.Vector3(),cam=new T.PerspectiveCamera(60,1,.04,300),origin=new T.Vector3(),direction=new T.Vector3(),local=(x,y,z)=>({x:x-t.x,y:y-t.base,z:z-t.z}),inside=(x,z,pad=0)=>x>=t.plot.x0-pad&&x<=t.plot.x1+pad&&z>=t.plot.z0-pad&&z<=t.plot.z1+pad,levelRooms=m.levels.flatMap(l=>l.rooms.map(q=>({...q,y:l.y})));
+ const roomAt=(x,z,y=t.base+.1)=>{const p=local(x,y,z);return levelRooms.find(q=>p.y>=q.y-.2&&p.y<q.y+2.8&&contains(q,p.x,p.z))?.id||null;};
+ const indoor=(x,z,y=t.base+.1)=>!!roomAt(x,z,y);
+ // Fixed wall / floor / ceiling sample positions prepared at house construction.
+ const acousticRooms=new Map(levelRooms.map(q=>{const x=(q.x0+q.x1)/2,z=(q.z0+q.z1)/2,y=q.y+1.35;return [q.id,[[q.x0+.08,y,z],[q.x1-.08,y,z],[x,y,q.z0+.08],[x,y,q.z1-.08],[x,q.y+.08,z],[x,q.y+2.67,z]].map(v=>[v[0]+t.x,v[1]+t.base,v[2]+t.z])]}));
+ function reflections(p){return acousticRooms.get(roomAt(p[0],p[2],p[1]))||[];}
+ function ground(x,z,ref=t.base+.2){if(!inside(x,z,2))return env.ground?.(x,z)??t.base;const h=floorAt(m,x-t.x,z-t.z,ref-t.base);return Number.isFinite(h)?t.base+h:Math.min(t.base-2.8,ref-.4);}
+ function safe(x,z,y,height=1.65){if(!inside(x,z,3))return true;const p=local(x,y,z);return canMove(m,boxes,states,p.x,p.z,p.y,height,.18)&&!home.physics.obstacles(p.x,p.y,p.z,.18);}
+ // Long walls are subdivided for the eight-metre world obstacle index.
+ function register(q,list){if(!q||q.y1-q.y0<.08)return;const nx=Math.max(1,Math.ceil((q.x1-q.x0)/3)),nz=Math.max(1,Math.ceil((q.z1-q.z0)/3));for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const w=(q.x1-q.x0)/nx,d=(q.z1-q.z0)/nz;if(w<=0||d<=0)continue;const a=env.register?.({x:t.x+q.x0+(i+.5)*w,z:t.z+q.z0+(j+.5)*d,y:t.base+q.y0,w,d,h:q.y1-q.y0,mesh:root});if(a)list.push(a);}}
+ for(const q of boxes)if(q.y0>=-.05&&q.y1-q.y0>.28)register(q,registered);
+ function syncDoor(d){for(const a of doorRegs.get(d.id)||[])env.remove?.(a);const rows=[];if(d.y>=0)register(doorLeaf(d,!!states[d.id]),rows);doorRegs.set(d.id,rows);}
+ for(const d of m.doors)syncDoor(d);
+ function syncCamera(view){if(view){cam.position.copy(view.position).sub(root.position);cam.quaternion.copy(view.quaternion);cam.updateMatrixWorld(true);return;}const a=env.aim?.();if(!a)return;cam.position.set(a.origin[0]-t.x,a.origin[1]-t.base,a.origin[2]-t.z);direction.set(...a.direction);cam.lookAt(origin.copy(cam.position).add(direction));cam.updateMatrixWorld(true);}
+ function hint(){const p=env.walker();if(!p||!inside(p.x,p.z,3))return null;syncCamera();if(home.seated||home.physics.held){const a=home.aim(cam);return a&&{kind:'home',id:a.n.o.id,label:a.text.replaceAll('G saisir','Alt+G saisir').replaceAll('R pivoter','Alt+R pivoter').replaceAll('X lancer','Alt+X lancer').replaceAll('T renverser','Alt+T renverser').replaceAll('C ','Alt+F '),action:a};}const dir=cam.getWorldDirection(direction);aimRay.set(cam.position,dir);let best=null,score=2.6;
+ const offer=(kind,id,label,d)=>{if(Number.isFinite(d)&&d>=0&&d<score){score=d;best={kind,id,label,rayDistance:d};}};
+ for(const w of boxes){aimBox.min.set(w.x0,w.y0,w.z0);aimBox.max.set(w.x1,w.y1,w.z1);if(aimRay.ray.intersectBox(aimBox,aimHit))score=Math.min(score,cam.position.distanceTo(aimHit)+.018);}
+ const structural=new T.Raycaster(cam.position.clone().add(root.position),dir,0,score);
+ root.updateMatrixWorld(true);
+ for(const [id,q] of model.groups.doors){
+  const target=q.leaf||q.pivot,d=q.d;
+  if(!target)continue;
+  if(target.visible){const hits=structural.intersectObject(target,true);if(hits.length)offer('door',id,states[id]?'Fermer':'Ouvrir',hits[0].distance);}
+  else if(states[id]&&d.kind==='slide'){
+    // A fully retracted leaf is operated from its physical jamb, not its old centre.
+    const u=d.slideDir>0?d.to:d.from,x=d.axis==='x'?u:d.fixed,z=d.axis==='x'?d.fixed:u;
+    aimBox.min.set(x-.12,d.y+.8,z-.12);aimBox.max.set(x+.12,d.y+1.2,z+.12);
+    if(aimRay.ray.intersectBox(aimBox,aimHit))offer('door',id,'Fermer',cam.position.distanceTo(aimHit));
+  }
+ }
+ for(const q of model.groups.switches.values()){const a=q.f.switch;aimBox.min.set(a.x-.09,a.y-.12,a.z-.09);aimBox.max.set(a.x+.09,a.y+.12,a.z+.09);if(aimRay.ray.intersectBox(aimBox,aimHit))offer('light',q.f.id,q.on?'Éteindre':'Allumer',cam.position.distanceTo(aimHit));}
+ const a=home.aim(cam);if(a&&(!best||(a.rayDistance??Infinity)<score))return {kind:'home',id:a.n.o.id,label:a.text.replaceAll('G saisir','Alt+G saisir').replaceAll('R pivoter','Alt+R pivoter').replaceAll('X lancer','Alt+X lancer').replaceAll('T renverser','Alt+T renverser').replaceAll('C ','Alt+F '),action:a};return best;}
+ let seatAt=null;
+ function interact(key='KeyE'){const p=env.walker();if(!p)return false;const a=hint();if(!a)return false;if(key!=='KeyE'){if(a.kind!=='home')return false;home.interact(a.action,key,cam,{targetYaw:p.heading,targetPitch:0});return true;}if(a.kind==='home'){home.interact(a.action,key,cam,{targetYaw:p.heading,targetPitch:0});seatAt=home.seated?{x:p.x,z:p.z}:null;return true;}if(a.kind==='light'){home.light(a.id);model.invalidate();env.invalidateLighting?.();return true;}if(a.kind==='door'){const d=m.doors.find(d=>d.id===a.id),q=doorLeaf(d,false),l=local(p.x,p.y,p.z);if(states[d.id]&&q&&l.y<q.y1&&l.y+1.2>q.y0&&contains(q,l.x,l.z,.32))return false;states[d.id]=!states[d.id];syncDoor(d);model.invalidate();env.invalidateLighting?.();return true;}return false;}
+ function acoustic(a,b){if(Math.max(a[0],b[0])<t.plot.x0-2||Math.min(a[0],b[0])>t.plot.x1+2||Math.max(a[2],b[2])<t.plot.z0-2||Math.min(a[2],b[2])>t.plot.z1+2)return {blocked:0,reflectors:[]};const p=local(a[0],a[1],a[2]),q=local(b[0],b[1],b[2]);let blocked=0;for(let i=1;i<12;i++){const u=i/12,x=p.x+(q.x-p.x)*u,y=p.y+(q.y-p.y)*u,z=p.z+(q.z-p.z)*u;if(boxes.some(w=>y>w.y0&&y<w.y1&&contains(w,x,z))||m.doors.some(d=>{const w=doorLeaf(d,states[d.id]);return w&&y>w.y0&&y<w.y1&&contains(w,x,z);}))blocked=Math.min(.92,blocked+.22);}const ra=roomAt(a[0],a[2],a[1]),rb=roomAt(b[0],b[2],b[1]);if(ra!==rb)blocked=Math.max(blocked,1-home.sound.transmission(ra,rb,states));return {blocked:Math.min(.97,blocked),reflectors:reflections(a)};}
+ const state=()=>({doors:{...states},lights:Object.fromEntries([...model.groups.switches].map(([id,q])=>[id,!!q.request]))});
+ function apply(s){for(const d of m.doors){states[d.id]=!!s?.doors?.[d.id];syncDoor(d);}for(const [id,q] of model.groups.switches)q.request=!!s?.lights?.[id];home.refresh();}
+ let last=0,night=null,disposed=false;
+ function tick(now){if(disposed)return;const dt=last?Math.min(.08,Math.max(0,(now-last)/1000)):0;last=now;const p=env.listener();root.visible=!!p&&Math.hypot(p.x-t.x,p.z-t.z)<170;if(!root.visible){for(const l of model.lightPool)l.intensity=0;home.sound.suspend();return;}const next=!!env.night?.();if(next!==night){night=next;home.night(night);}syncCamera();const walker=env.walker();if(seatAt&&(!walker||Math.hypot(walker.x-seatAt.x,walker.z-seatAt.z)>.4)){home.clear();seatAt=null;}model.animate(dt,states);home.tick(dt,cam,walker?'visit':'outside','',states);const l=local(p.x,p.y??t.base,p.z);model.illuminate(l,'visit','');if(model.lightPool.some(q=>q.shadow.needsUpdate))env.invalidateLighting?.();}
+ function posture(view,dt){if(!home.seated)return;syncCamera(view);home.posture(cam,dt);view.position.copy(cam.position).add(root.position);view.quaternion.copy(cam.quaternion);view.updateMatrixWorld(true);}
+ async function preload(view,draw){const saved=state(),visible=root.visible;try{model.scene.add(model.root,home.view.root,...model.lightPool);home.warm(env.renderer,cam);root.add(model.root,home.view.root,...model.lightPool);root.visible=true;for(const q of model.groups.switches.values())q.request=true;home.refresh();for(const l of m.levels){const room=l.rooms[0],p=center(room),c=view.clone();c.position.set(t.x+p.x,t.base+l.y+1.35,t.z+p.z);c.lookAt(t.x+p.x+.7,t.base+l.y+1.15,t.z+p.z+.7);c.updateMatrixWorld(true);model.illuminate({x:p.x,y:l.y,z:p.z},'visit',l.id);await draw(root,c);}return [{mode:'procedural-field-house-interactions',ok:true}];}finally{root.add(model.root,home.view.root,...model.lightPool);apply(saved);root.visible=visible;}}
+ const first=m.levels.find(l=>l.n===0).rooms.find(q=>q.kind==='living')||m.levels.find(l=>l.n===0).rooms[0],a=center(first),story={anchors:{living:{x:t.x+a.x,z:t.z+a.z}}};
+ const site={root,tour:true,model,home,indoor,inside,roomAt,ground,canMove:safe,acoustic,reflections,outsideOpening:p=>indoor(p.x,p.z,p.y)?.12:1,state,apply,lightOn:id=>model.groups.switches.get(id)?.on??false,dispose(){for(const q of registered)env.remove?.(q);for(const rows of doorRegs.values())for(const q of rows)env.remove?.(q);home.view.root.removeFromParent();home.dispose();model.dispose();root.removeFromParent();}};
+ return {tour:true,site,story,actor,paranormal:null,clientState:()=>null,target:()=>null,receive(){},perceive(){},injury(){return false;},release(){},prepareVoice:async()=>({ok:true,reason:'Visite sans PNJ'}),hint,interact,tick,posture,preload,dispose(){disposed=true;site.dispose();}};
+}
