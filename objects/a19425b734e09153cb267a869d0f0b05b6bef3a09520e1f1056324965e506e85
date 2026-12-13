@@ -1,0 +1,16 @@
+// Temporary solo field-tour contract: no changes to saved geography manifests.
+import {generate} from './ghost-procedural-architecture.js';
+import {ghostGeneratedHeight} from './ghost-geography.js';
+export const GHOST_FIELD_HOUSE_TOUR=true;
+export function prepareTourGeography(g){
+ if(!g||!GHOST_FIELD_HOUSE_TOUR||g.tour)return g;
+ const hash=[...g.seed].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261),m=generate(g.seed+':field-house',{slope:'flat',atticAccess:'stairs',abandonment:1+hash%10,construction:false});
+ const routes=m.site.routes.filter(r=>r.kind==='entry'||r.kind==='drive'||r.kind==='service'),entry=routes.find(r=>r.kind==='entry')||routes[0],gate=entry?.points.at(-1)||{x:m.entry.x,z:m.road.z-3};
+ const x=g.parking.x-gate.x,z=g.parking.z-g.parking.d/2-5-gate.z,base=ghostGeneratedHeight(g,g.parking.x,g.parking.z)+.075,translate=p=>({x:x+p.x,z:z+p.z}),plot={x0:x+m.site.plot.x0,x1:x+m.site.plot.x1,z0:z+m.site.plot.z0,z1:z+m.site.plot.z1};
+ const cuts=m.excavation.map(q=>({x0:x+q.x0,x1:x+q.x1,z0:z+q.z0,z1:z+q.z1}));
+ const paths=g.paths.filter(p=>p.kind==='driveway').map(p=>({...p,points:p.points.map(q=>({...q}))}));
+ for(const r of routes){const last=r.points.at(-1),end=translate(last),p={x:g.parking.x,z:g.parking.z-g.parking.d/2+.5},mid={x:end.x,z:Math.min(p.z,end.z+3)};const points=[p,mid,end].filter((q,i,a)=>!i||Math.hypot(q.x-a[i-1].x,q.z-a[i-1].z)>.15);if(points.length>1)paths.push({kind:r.kind==='drive'?'driveway':'footway',width:r.kind==='drive'?4:Math.max(1.3,r.width),points});}
+ const legacy=g.buildings[0],b={...legacy,x:(plot.x0+plot.x1)/2,z:(plot.z0+plot.z1)/2,w:plot.x1-plot.x0,d:plot.z1-plot.z0};
+ return {...g,paths,buildings:[b],tour:{m,x,z,base,plot,cuts,entry:translate(m.entry)}};
+}
+export function tourHeight(g,x,z){const h=ghostGeneratedHeight(g,x,z),t=g.tour;if(!t)return h;const p=t.plot,d=Math.max(p.x0-x,x-p.x1,p.z0-z,z-p.z1,0),u=Math.max(0,Math.min(1,(d-9)/45)),w=u*u*(3-2*u);return (t.base-.075)*(1-w)+h*w;}
