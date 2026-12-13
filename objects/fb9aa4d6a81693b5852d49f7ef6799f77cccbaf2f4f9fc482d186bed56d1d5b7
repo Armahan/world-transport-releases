@@ -1,0 +1,246 @@
+import { contains } from './ghost-procedural-architecture.js'
+const samples = {
+  wood: 'wood-hit-1.ogg',
+  cloth: 'cloth-1.ogg',
+  metal: 'metal-tick-1.ogg',
+  glass: 'glass-1.ogg',
+  door: 'door-creak.mp3',
+  tap: 'window-tap.mp3',
+  water: 'step-water-1.ogg',
+  wind: 'amb-wind.ogg',
+  rain: 'amb-rain.ogg',
+  creak: 'amb-creak.ogg',
+}
+export function acoustics(plan, m) {
+  const ctx = globalThis.AudioContext ? new AudioContext() : null,
+    buffers = {},
+    voices = new Map(),
+    events = new Set()
+  let silent = true,
+    next = 0,
+    ambient = 6,
+    clock = 0,
+    doors = {},
+    rain = false,
+    listener = null,
+    dead = false
+  const roomAt = (p) => plan.rooms.find((r) => p.y >= r.y - 0.05 && p.y < r.y + 2.74 && contains(r, p.x, p.z))
+  const ready = ctx
+    ? Promise.all(
+        Object.entries(samples).map(async ([k, file]) => {
+          try {
+            const res = await fetch(new URL('./assets/immersion/audio/ghost-audio-' + file, import.meta.url))
+            if (res.ok && !dead) buffers[k] = await ctx.decodeAudioData(await res.arrayBuffer())
+          } catch {}
+        }),
+      )
+    : Promise.resolve()
+  function transmit(p) {
+    const source = roomAt(p),
+      a = source?.id,
+      b = listener?.id
+    if (a === b) return 1
+    if (source && listener && source.level !== listener.level) return 0.055
+    const gap = m.doors.find((d) => (d.a === a && d.b === b) || (d.a === b && d.b === a))
+    if (!gap) return 0.12
+    return doors[gap.id] || gap.missing || gap.kind === 'open' || gap.kind === 'arch' ? 0.64 : 0.23
+  }
+  function voice(p, level) {
+    const pan = ctx.createPanner(),
+      eq = ctx.createBiquadFilter(),
+      gain = ctx.createGain(),
+      echo = ctx.createDelay(0.3),
+      wet = ctx.createGain()
+    pan.refDistance = 0.85
+    pan.rolloffFactor = 1.35
+    pan.panningModel = 'equalpower'
+    eq.type = 'lowpass'
+    eq.connect(pan).connect(gain).connect(ctx.destination)
+    gain.connect(echo).connect(wet).connect(ctx.destination)
+    const sources = []
+    const aim = (point) => {
+      const t = transmit(point),
+        r = roomAt(point),
+        soft = r?.absorbers || 0
+      pan.positionX.value = point.x
+      pan.positionY.value = point.y
+      pan.positionZ.value = point.z
+      eq.frequency.value = 500 + 13500 * t * t
+      gain.gain.setTargetAtTime(silent ? 0 : level * t, ctx.currentTime, 0.018)
+      echo.delayTime.value = Math.min(0.14, 0.028 + Math.sqrt(r?.area || 8) * 0.008)
+      wet.gain.value = (r?.ambience === 'tile' ? 0.32 : 0.2) / (1 + 0.51 * soft)
+    }
+    gain.gain.value = 0
+    aim(p)
+    function add(src) {
+      src.connect(eq)
+      src.start()
+      sources.push(src)
+    }
+    function stop() {
+      for (const src of sources) {
+        try {
+          src.stop()
+        } catch {}
+        src.disconnect()
+      }
+      for (const node of [eq, gain, wet, echo, pan]) node.disconnect()
+    }
+    return { aim, add, stop, sources }
+  }
+  function play(type, p, level = 0.22, pre = false) {
+    if (!ctx || dead || !p || (silent && !pre) || events.size > 12) return
+    const v = voice(p, level)
+    events.add(v)
+    let s
+    if (buffers[type]) {
+      s = ctx.createBufferSource()
+      s.buffer = buffers[type]
+      v.add(s)
+      s.stop(ctx.currentTime + Math.min(s.buffer.duration, 3))
+    } else {
+      s = ctx.createOscillator()
+      s.frequency.value = type === 'piano' ? 329 : 118
+      v.add(s)
+      s.stop(ctx.currentTime + (type === 'piano' ? 0.38 : 0.038))
+    }
+    s.onended = () => {
+      v.stop()
+      events.delete(v)
+    }
+  }
+  function loop(n) {
+    const { o } = n,
+      k = o.k,
+      p = n.b.position,
+      media = ['tv', 'crt', 'radio', 'speaker'].includes(k),
+      water = ['shower', 'sink', 'basin', 'bath', 'toilet'].includes(k),
+      wind = k === 'pane'
+    const v = voice(p, wind ? 0.085 : water ? 0.12 : media ? 0.039 : 0.014),
+      buf = buffers[water ? 'water' : wind ? (rain ? 'rain' : 'wind') : k === 'washer' ? 'cloth' : '']
+    if (buf) {
+      const src = ctx.createBufferSource()
+      src.buffer = buf
+      src.loop = true
+      v.add(src)
+    } else {
+      const s = ctx.createOscillator()
+      s.type = media ? 'triangle' : 'sine'
+      s.frequency.value = media ? 220 : k === 'fan' ? 86 : 55
+      v.add(s)
+    }
+    v.media = media
+    v.ch = o.channel
+    return v
+  }
+  function tick(time, cam, dir, open, nodes, enabled) {
+    if (!ctx || time < next) return
+    next = time + 0.1
+    silent = !enabled
+    doors = open
+    const l = ctx.listener,
+      p = cam.position
+    listener = roomAt(p)
+    if (l.positionX) {
+      for (const c of ['X', 'Y', 'Z']) {
+        l['position' + c].value = p[c.toLowerCase()]
+        l['forward' + c].value = dir[c.toLowerCase()]
+      }
+    }
+    const near = enabled
+      ? nodes
+          .filter(
+            (n) =>
+              !n.o.shattered &&
+              ((n.o.active &&
+                [
+                  'tv',
+                  'crt',
+                  'radio',
+                  'computer',
+                  'washer',
+                  'dryer',
+                  'hood',
+                  'freezer',
+                  'kettle',
+                  'speaker',
+                  'printer',
+                  'maker',
+                  'microwave',
+                  'boiler',
+                  'fan',
+                  'fridge',
+                  'oven',
+                  'shower',
+                  'sink',
+                  'basin',
+                  'bath',
+                  'toilet',
+                  'clock',
+                ].includes(n.o.k)) ||
+                (n.o.k === 'pane' && (n.angle > 0.1 || rain))) &&
+              p.distanceToSquared(n.b.position) < 225,
+          )
+          .sort((a, b) => p.distanceToSquared(a.b.position) - p.distanceToSquared(b.b.position))
+          .slice(0, 9)
+      : []
+    for (const [n, v] of voices)
+      if (!near.includes(n) || v.ch !== n.o.channel) {
+        v.stop()
+        voices.delete(n)
+      }
+    for (const n of near) {
+      if (n.o.k === 'clock') {
+        if (time > clock) {
+          play('metal', n.b.position, 0.06)
+          clock = time + 1
+        }
+        continue
+      }
+      if (!voices.has(n)) voices.set(n, loop(n))
+      const v = voices.get(n)
+      v.aim(n.b.position)
+      if (v.media) {
+        const s = v.sources[0],
+          ch = n.o.channel || 0
+        s.frequency.setTargetAtTime(
+          ch === 2 ? 60 + Math.random() * 180 : [196, 247, 294, 220, 165, 196, 247, 330][(~~(time * 3) + ch) % 8],
+          ctx.currentTime,
+          0.04,
+        )
+      }
+    }
+    if (enabled && time > ambient) {
+      ambient = time + 11 + Math.random() * 19
+      const n = nodes.find((n) => n.o.room === listener?.id)
+      if (n) play(n.o.k === 'boiler' ? 'metal' : listener?.ambience === 'tile' ? 'water' : 'creak', n.b.position, 0.065)
+    }
+  }
+  return {
+    play,
+    tick,
+    resume() {
+      if (ctx?.state === 'suspended') ctx.resume().catch(() => {})
+    },
+    rain(on) {
+      rain = on
+      for (const [n, v] of voices)
+        if (n.o.k === 'pane') {
+          v.stop()
+          voices.delete(n)
+        }
+    },
+    warm(p) {
+      ready.then(() => {
+        if (!dead) for (const k of ['metal', 'door', 'water', 'wood']) play(k, p, 0, true)
+      })
+    },
+    dispose() {
+      dead = true
+      for (const v of [...voices.values(), ...events]) v.stop()
+      voices.clear()
+      events.clear()
+      ctx?.close().catch(() => {})
+    },
+  }
+}

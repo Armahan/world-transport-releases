@@ -1,0 +1,443 @@
+import * as C from './ghost-cannon.js'
+import { collisionBoxes, doorLeaf, terrainHeight } from './ghost-procedural-architecture.js'
+import { storage, random } from './ghost-domestic-plan.js'
+const V = C.Vec3,
+  up = new V(0, 1, 0),
+  clamp = (n, a, b) => Math.max(a, Math.min(n, b)),
+  q0 = new C.Quaternion()
+const add = (a, b) => a.vadd(b)
+export function createDynamics(m, plan, sound = () => {}) {
+  const world = new C.World({ gravity: new V(0, -9.81, 0), allowSleep: true })
+  world.broadphase = new C.SAPBroadphase(world)
+  world.solver.iterations = 8
+  world.defaultContactMaterial.friction = 0.54
+  world.defaultContactMaterial.restitution = 0.12
+  const nodes = new Map(),
+    moving = new Set(),
+    spent = new Set(),
+    doors = new Map(),
+    shards = [],
+    impacts = new Map(),
+    supports = new Map()
+  let held = null,
+    target = null,
+    time = 0,
+    carry = 0,
+    dirty = false
+  function solid(b) {
+    const { x0, y0, z0, x1, y1, z1 } = b
+    if (!(x1 > x0 && y1 > y0 && z1 > z0)) return
+    const body = new C.Body({
+      mass: 0,
+      position: new V((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2),
+      shape: new C.Box(new V((x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2)),
+    })
+    world.addBody(body)
+    return body
+  }
+  for (const b of collisionBoxes(m, false)) if (!b.gate) solid(b)
+  for (const s of m.stairs)
+    for (let i = 0; i < s.steps; i++) {
+      const dz = (s.z1 - s.z0) / s.steps,
+        y = s.y0 + ((i + 1) * (s.y1 - s.y0)) / s.steps
+      solid({ ...s, z0: s.z0 + dz * i, z1: s.z0 + dz * (i + 1), y0: y - 0.12, y1: y })
+    }
+  for (const s of m.terraces) solid({ ...s, y0: s.y - 0.1, y1: s.y })
+  const bounds = m.bounds
+  for (const t of [
+    { x0: -80, x1: bounds.x0, z0: -80, z1: 80 },
+    { x0: bounds.x1, x1: 80, z0: -80, z1: 80 },
+    { x0: bounds.x0, x1: bounds.x1, z0: -80, z1: bounds.z0 },
+    { x0: bounds.x0, x1: bounds.x1, z0: bounds.z1, z1: 80 },
+  ])
+    solid({ ...t, y0: -0.3, y1: 0 })
+  function setDoor(d, open) {
+    const old = doors.get(d.id)
+    if (old?.open === open) return
+    if (old?.body) world.removeBody(old.body)
+    const bounds = doorLeaf(d, open)
+    doors.set(d.id, { open, body: bounds && solid(bounds) })
+    dirty = true
+  }
+  function shape(b, w, h, d, x = 0, y = 0, z = 0) {
+    b.addShape(new C.Box(new V(w / 2, h / 2, d / 2)), new V(x, y, z))
+  }
+  const materials = new Map()
+  function material(type) {
+    if (!materials.has(type))
+      materials.set(
+        type,
+        new C.Material({ friction: type === 'glass' ? 0.53 : 0.79, restitution: type === 'cloth' ? 0.05 : 0.32 }),
+      )
+    return materials.get(type)
+  }
+  function register(o) {
+    const type = o.fragile
+      ? 'glass'
+      : ['bed', 'sofa', 'rug', 'toy', 'armchair', 'futon'].includes(o.k)
+        ? 'cloth'
+        : ['pan', 'washer', 'oven', 'fan', 'tool', 'fridge', 'tire'].includes(o.k)
+          ? 'metal'
+          : 'wood'
+    const b = new C.Body({
+      mass: o.fixed || o.k === 'photo' || o.inside ? 0 : o.mass,
+      material: material(type),
+      position: new V(o.x, o.y + o.h / 2, o.z),
+      angularDamping: 0.28,
+      linearDamping: 0.08,
+      sleepSpeedLimit: 0.13,
+      sleepTimeLimit: 0.45,
+    })
+    b.quaternion.setFromAxisAngle(up, o.yaw)
+    const { w, h, d } = o
+    if (['table', 'coffee', 'desk', 'workbench'].includes(o.k)) {
+      shape(b, w, 0.065, d, 0, h / 2 - 0.0325)
+      for (const x of [-1, 1])
+        for (const z of [-1, 1]) shape(b, 0.055, h - 0.065, 0.055, x * w * 0.38, -0.0325, z * d * 0.35)
+    } else if (o.k === 'bed' || o.k === 'futon' || o.k === 'chair' || o.k === 'sofa' || o.k === 'armchair') {
+      const seat = o.k === 'bed' || o.k === 'futon' ? 0.956 : 0.52
+      shape(b, w, h * seat, d, 0, (h * (seat - 1)) / 2)
+      if (o.k !== 'futon') shape(b, w, h * (1 - seat), 0.09, 0, (h * seat) / 2, -d / 2 + 0.045)
+    } else if (storage.includes(o.k)) {
+      shape(b, w, 0.08, d, 0, 0.04 - h / 2)
+      shape(b, w, 0.055, d, 0, h / 2 - 0.0275)
+      shape(b, w, h, 0.035, 0, 0, 0.0175 - d / 2)
+      for (const s of [-1, 1]) shape(b, 0.04, h, d, s * (w / 2 - 0.02))
+      if (o.drawer) shape(b, w * 0.89, h * 0.46, d * 0.9, 0, -h * 0.17)
+      else if (o.k === 'wardrobe' || o.k === 'fridge')
+        for (let j = 1; j <= 4; j++) shape(b, w * 0.92, h * 0.018, d * 0.92, 0, h * (j * 0.184 - 0.5))
+    } else shape(b, w, h, d)
+    b.updateMassProperties()
+    world.addBody(b)
+    b.sleep()
+    const n = {
+      o,
+      b,
+      type,
+      home: b.position.clone(),
+      orientation: b.quaternion.clone(),
+      initial: { on: o.on, open: o.open, broken: o.broken },
+      angle: +!!o.open,
+      changed: true,
+    }
+    nodes.set(o.id, n)
+    b.domestic = n
+    if (storage.includes(o.k)) {
+      n.leaves = []
+      for (const s of o.drawer || o.k === 'fridge' ? [0] : [-1, 1]) {
+        const leaf = new C.Body({ mass: 0, material: material(type) })
+        shape(leaf, w * (s ? 0.45 : 0.91), o.drawer ? h * 0.325 : h * 0.93, d * 0.074)
+        if (o.drawer) shape(leaf, w * 0.88, 0.032, d * 0.86, 0, -h * 0.115 - 0.016, -0.45 * d)
+        world.addBody(leaf)
+        n.leaves.push({ s, leaf })
+      }
+    }
+    if (o.support) {
+      if (!supports.has(o.support)) supports.set(o.support, [])
+      supports.get(o.support).push(n)
+    }
+    b.addEventListener('wakeup', () => {
+      if (b.mass) moving.add(n)
+    })
+    b.addEventListener('collide', (e) => {
+      const speed = Math.abs(e.contact.getImpactVelocityAlongNormal())
+      if (speed > 1.3 && time - (impacts.get(n) ?? -1) > 0.16) {
+        impacts.set(n, time)
+        sound(type, n.b.position, Math.min(0.7, speed * 0.08))
+      }
+      if (o.fragile && speed > 3.1) spent.add(n)
+    })
+    return n
+  }
+  for (const o of plan.items) {
+    const n = register(o)
+    n.collisionBodies = [n.b, ...(n.leaves || []).map((l) => l.leaf)]
+  }
+  function wake(n) {
+    if (!n || n.o.shattered || n.o.fixed) return false
+    if (!n.b.mass) {
+      n.b.type = C.Body.DYNAMIC
+      n.b.mass = n.o.mass
+      n.b.updateMassProperties()
+      n.b.updateSolveMassProperties()
+      n.o.detached = true
+    }
+    n.b.wakeUp()
+    moving.add(n)
+    return true
+  }
+  function contents(n) {
+    const { o, b, angle: t } = n
+    if (o.k === 'gate' || o.k === 'pane') {
+      const s = o.sign || -1,
+        hinge = new V(o.w * 0.5 * s, 0, 0),
+        q = new C.Quaternion()
+      b.position.copy(n.home)
+      b.quaternion.copy(n.orientation)
+      if (o.mechanism === 'swing') {
+        q.setFromAxisAngle(up, (o.k === 'gate' ? -s : 1) * 1.53 * t)
+        b.quaternion.copy(n.orientation.mult(q))
+        b.position.vadd(n.orientation.vmult(hinge).vsub(b.quaternion.vmult(hinge)), b.position)
+      } else if (o.mechanism === 'tilt') {
+        hinge.set(0, -o.h / 2, 0)
+        q.setFromAxisAngle(new V(1, 0, 0), -0.4 * t)
+        b.quaternion.copy(n.orientation.mult(q))
+        b.position.vadd(n.orientation.vmult(hinge).vsub(b.quaternion.vmult(hinge)), b.position)
+      } else if (o.mechanism === 'slide') b.position.vadd(n.orientation.vmult(new V(o.w * 0.94 * t, 0, 0)), b.position)
+      b.aabbNeedsUpdate = true
+      world.broadphase.dirty = true
+    }
+    for (const { leaf, s } of n.leaves || []) {
+      const turn = new C.Quaternion()
+      turn.setFromAxisAngle(up, o.drawer ? 0 : (s || -1) * t * 1.52)
+      const local = o.drawer
+        ? new V(0, 0.235 * o.h, (0.46 + 0.79 * t) * o.d)
+        : new V((s || -1) * 0.46 * o.w, 0, 0.47 * o.d).vadd(
+            turn.vmult(new V((s ? -0.23 * s : 0.46) * o.w, 0, -0.014 * o.d)),
+          )
+      leaf.position.copy(b.pointToWorldFrame(local))
+      leaf.quaternion.copy(b.quaternion.mult(turn))
+      leaf.aabbNeedsUpdate = true
+      world.broadphase.dirty = true
+    }
+    for (const child of supports.get(n.o.id) || [])
+      if (child.o.inside && !child.o.detached) {
+        const rel = new V(
+          0,
+          (n.o.drawer ? n.o.h * 0.62 : 0.085) + child.o.h / 2 - n.o.h / 2,
+          n.o.drawer ? n.angle * n.o.d * 0.79 : 0,
+        )
+        child.b.position.copy(n.b.pointToWorldFrame(rel))
+        child.b.quaternion.copy(n.b.quaternion)
+        child.b.aabbNeedsUpdate = true
+        child.changed = true
+        if (n.b.quaternion.vmult(up).y < 0.56 && n.angle > 0.5) wake(child)
+      }
+  }
+  function drop(v) {
+    if (!held) return
+    const n = held
+    held = null
+    target = null
+    if (v) n.b.velocity.copy(v)
+    wake(n)
+  }
+  function command(id, op, v = { x: 0, y: 0, z: 0 }) {
+    const n = nodes.get(id)
+    if (!n || n.o.fixed || n.o.shattered) return false
+    const b = n.b,
+      o = n.o,
+      vec = new V(v.x || 0, v.y || 0, v.z || 0)
+    if (o.inside && !o.detached && nodes.get(o.inside).angle < 0.65) return false
+    if (op === 'release' || op === 'throw') {
+      if (held !== n) return false
+      drop(op === 'throw' ? vec.scale(Math.min(1, Math.sqrt(9 / o.mass))) : new V())
+      return true
+    }
+    if (
+      !['grab', 'levitate', 'move', 'lift', 'rotate', 'detach', 'fall', 'tip', 'vibrate', 'impulse', 'force'].includes(
+        op,
+      ) ||
+      !wake(n)
+    )
+      return false
+    o.detached = true
+    switch (op) {
+      case 'grab':
+      case 'levitate':
+      case 'move':
+      case 'lift':
+        if (held !== n) {
+          drop()
+          held = n
+        }
+        target = op === 'lift' ? add(b.position, vec) : vec
+        break
+      case 'rotate':
+        b.angularVelocity.copy(vec)
+        break
+      case 'detach':
+      case 'fall':
+        if (held === n) drop()
+        break
+      case 'tip':
+        if (held === n) drop()
+        b.angularVelocity.set(3.9, 0, 1.4)
+        b.velocity.y = 1.6
+        break
+      case 'vibrate':
+        b.angularVelocity.set(2, 1, -2)
+        b.velocity.y = 0.6
+        break
+      case 'impulse':
+        b.applyImpulse(vec)
+        break
+      case 'force':
+        b.applyForce(vec)
+        break
+      default:
+        return false
+    }
+    return true
+  }
+  function breakObject(n) {
+    if (n.o.shattered) return
+    if (held === n) drop()
+    n.o.shattered = true
+    n.changed = true
+    moving.delete(n)
+    world.removeBody(n.b)
+    sound('glass', n.b.position, 0.8)
+    for (let i = 0; i < 5 && shards.length < 28; i++) {
+      const b = new C.Body({ mass: 0.035, position: n.b.position.clone() })
+      shape(b, 0.045, 0.02, 0.034)
+      b.velocity.set(Math.cos(i * 2.4) * 1.3, 0.7 + i * 0.23, Math.sin(i * 2.4) * 1.3)
+      b.angularVelocity.set(i, 5, 3)
+      world.addBody(b)
+      shards.push({ b, expires: time + 3 })
+    }
+  }
+  function step(dt) {
+    time += dt
+    dirty = false
+    if (!moving.size && !held && !shards.length && !spent.size) return false
+    carry = Math.min(0.06, carry + dt)
+    const delta = 1 / 90
+    while (carry >= delta) {
+      if (held && target) {
+        const b = held.b,
+          v = target.vsub(b.position).scale(13),
+          s = v.length()
+        b.velocity.copy(v.scale(Math.min(1, 5 / Math.max(0.01, s))))
+        b.angularVelocity.scale(0.82, b.angularVelocity)
+      }
+      world.step(delta)
+      carry -= delta
+      for (const n of spent) breakObject(n)
+      spent.clear()
+      for (const n of moving) {
+        const b = n.b
+        n.changed = true
+        dirty = true
+        if (b.position.y < -12 || !Number.isFinite(b.position.x + b.position.y + b.position.z)) {
+          resetOne(n)
+          continue
+        }
+        if (b.velocity.length() > 10) b.velocity.scale(10 / b.velocity.length(), b.velocity)
+        if (b.sleepState === C.Body.SLEEPING && held !== n) moving.delete(n)
+        else {
+          for (const child of supports.get(n.o.id) || [])
+            if (!child.o.inside && !child.o.detached && child.b.sleepState === C.Body.SLEEPING) {
+              child.o.detached = true
+              wake(child)
+            }
+          contents(n)
+        }
+      }
+      for (let i = shards.length - 1; i >= 0; i--)
+        if (time > shards[i].expires) {
+          world.removeBody(shards[i].b)
+          shards.splice(i, 1)
+        }
+    }
+    return dirty
+  }
+  function resetOne(n) {
+    const { o, b } = n
+    if (o.shattered) world.addBody(b)
+    Object.assign(o, n.initial, { shattered: false, detached: false, channel: 0 })
+    b.position.copy(n.home)
+    b.quaternion.copy(n.orientation)
+    b.mass = o.fixed || o.k === 'photo' || o.inside ? 0 : o.mass
+    b.type = b.mass ? C.Body.DYNAMIC : C.Body.STATIC
+    b.updateMassProperties()
+    b.aabbNeedsUpdate = true
+    b.force.setZero()
+    b.torque.setZero()
+    b.sleep()
+    moving.delete(n)
+    n.angle = +!!o.open
+    n.changed = true
+  }
+  function reset() {
+    drop()
+    carry = 0
+    impacts.clear()
+    for (const n of nodes.values()) resetOne(n)
+    for (const n of nodes.values()) contents(n)
+    for (const s of shards) world.removeBody(s.b)
+    shards.length = 0
+    spent.clear()
+    world.broadphase.dirty = true
+  }
+  function snapshot() {
+    return [...nodes].map(([id, { o, b }]) => [
+      id,
+      b.position.toArray(),
+      b.quaternion.toArray(),
+      !!o.open,
+      !!o.on,
+      !!o.shattered,
+      !!o.detached,
+      o.channel || 0,
+      !!o.broken,
+    ])
+  }
+  function restore(rows) {
+    reset()
+    for (const [id, p, q, open, on, shattered, detached, channel, broken] of rows) {
+      const n = nodes.get(id)
+      if (!n || p.length !== 3 || q.length !== 4 || ![...p, ...q].every(Number.isFinite)) continue
+      if (detached) wake(n)
+      n.b.position.set(...p)
+      n.b.quaternion.set(...q)
+      n.b.quaternion.normalize()
+      n.b.aabbNeedsUpdate = true
+      n.b.sleep()
+      moving.delete(n)
+      Object.assign(n.o, { open, on, shattered, detached, channel, broken })
+      n.angle = +open
+      if (shattered) world.removeBody(n.b)
+    }
+    for (const n of nodes.values()) contents(n)
+    world.broadphase.dirty = true
+  }
+  reset()
+  return {
+    nodes,
+    world,
+    shards,
+    moving,
+    command,
+    reset,
+    snapshot,
+    restore,
+    step,
+    contents,
+    solid,
+    setDoor,
+    get held() {
+      return held
+    },
+    drop,
+    obstacles: (x, y, z, r = 0.19) => {
+      for (const n of nodes.values()) {
+        if (n === held || n.o.shattered || n.o.k === 'rug' || n.o.mass < 2) continue
+        for (const b of n.collisionBodies) {
+          if (b.aabbNeedsUpdate) b.updateAABB()
+          const { lowerBound: a, upperBound: c } = b.aabb
+          if (a.y < y + 1.18 && c.y > y + 0.12 && x + r > a.x && x - r < c.x && z + r > a.z && z - r < c.z) return true
+        }
+      }
+      return false
+    },
+    dispose() {
+      drop()
+      for (const b of [...world.bodies]) world.removeBody(b)
+      nodes.clear()
+      moving.clear()
+      shards.length = 0
+      supports.clear()
+    },
+  }
+}

@@ -1,0 +1,594 @@
+import { furnish, devices, seats, storage, profiles } from './ghost-domestic-plan.js'
+import { collisionBoxes, doorLeaf } from './ghost-procedural-architecture.js'
+import { createDynamics } from './ghost-domestic-physics.js'
+import { interiorView } from './ghost-domestic-view.js'
+import { acoustics } from './ghost-domestic-sound.js'
+export { profiles }
+const names = {
+  outlet: 'Prise',
+  radiator: 'Radiateur',
+  toaster: 'Grille-pain',
+  sconce: 'Applique',
+  glass: 'Verre',
+  island: 'Îlot',
+  cupboard: 'Placard haut',
+  hood: 'Hotte',
+  freezer: 'Congélateur',
+  player: 'Lecteur',
+  console: 'Console',
+  printer: 'Imprimante',
+  speaker: 'Enceinte',
+  can: 'Bidon',
+  packet: 'Paquet',
+  cleaner: 'Lessive',
+  fork: 'Fourchette',
+  hose: 'Tuyau',
+  cable: 'Câble',
+  ironing: 'Planche à repasser',
+  towel: 'Serviette',
+  pot: 'Marmite',
+  pencils: 'Crayons',
+  utensils: 'Ustensiles',
+  plaster: 'Plaques',
+  tarp: 'Bâche',
+  sack: 'Sac',
+  coatRack: 'Portemanteau',
+  bust: 'Buste',
+  magazine: 'Magazine',
+  album: 'Album',
+  folder: 'Dossier',
+  train: 'Train',
+  sofa: 'Canapé',
+  chair: 'Chaise',
+  armchair: 'Fauteuil',
+  bed: 'Lit',
+  bunk: 'Lit superposé',
+  futon: 'Futon',
+  crib: 'Berceau',
+  wardrobe: 'Armoire',
+  side: 'Chevet',
+  chest: 'Commode',
+  counter: 'Placard',
+  fridge: 'Réfrigérateur',
+  media: 'Meuble TV',
+  photo: 'Cadre',
+  table: 'Table',
+  coffee: 'Table basse',
+  desk: 'Bureau',
+  book: 'Livre',
+  mail: 'Courrier',
+  clock: 'Réveil',
+  cup: 'Tasse',
+  vase: 'Vase',
+  plate: 'Assiette',
+  lamp: 'Lampe',
+  standard: 'Lampadaire',
+  fan: 'Ventilateur',
+  washer: 'Lave-linge',
+  dryer: 'Sèche-linge',
+  oven: 'Four',
+  maker: 'Cafetière',
+  boiler: 'Chaudière',
+  tv: 'Télévision',
+  crt: 'Téléviseur',
+  computer: 'Ordinateur',
+  microwave: 'Micro-ondes',
+  pane: 'Fenêtre',
+  blind: 'Rideaux',
+  radio: 'Radio',
+  sink: 'Évier',
+  basin: 'Lavabo',
+  shower: 'Douche',
+  bath: 'Baignoire',
+  toilet: 'Chasse d’eau',
+  gate: 'Portail',
+  candle: 'Bougie',
+  fireplace: 'Cheminée',
+  panel: 'Tableau',
+  piano: 'Piano',
+  toy: 'Peluche',
+  plant: 'Plante',
+  box: 'Carton',
+  bottle: 'Bouteille',
+  shelf: 'Bibliothèque',
+  remote: 'Télécommande',
+  rug: 'Tapis',
+  pack: 'Sac',
+  case: 'Valise',
+  basket: 'Panier',
+  shoes: 'Chaussures',
+  tool: 'Outil',
+  mirror: 'Miroir',
+  tire: 'Pneu',
+  bike: 'Vélo',
+  ladder: 'Échelle',
+  bucket: 'Seau',
+  keyboard: 'Clavier',
+  mouse: 'Souris',
+  soap: 'Savon',
+  bin: 'Poubelle',
+  pan: 'Casserole',
+  kettle: 'Bouilloire',
+  watering: 'Arrosoir',
+  workbench: 'Établi',
+  planks: 'Planches',
+  grill: 'Barbecue',
+}
+const water = ['sink', 'basin', 'bath', 'toilet', 'shower'],
+  media = ['tv', 'crt', 'radio', 'computer'],
+  lamps = ['lamp', 'standard', 'sconce', 'candle', 'fireplace']
+const isDevice = (k) => devices.includes(k) || water.includes(k) || lamps.includes(k)
+const hinged = (o) =>
+  storage.includes(o.k) || o.k === 'gate' || o.k === 'blind' || (o.k === 'pane' && o.mechanism !== 'fixed')
+export function household(m, plan, model, emit = () => {}) {
+  const { grid } = plan,
+    physics = createDynamics(m, plan, emit),
+    nodes = [...physics.nodes.values()],
+    initial = JSON.stringify(grid)
+  const switches = model.groups.switches,
+    fixtures = [],
+    articulated = new Set(),
+    timers = new Map()
+  let night = false,
+    time = 0,
+    dirty = true
+  for (const n of nodes) {
+    const { o } = n
+    if (lamps.includes(o.k)) {
+      const rect = plan.rooms.find((q) => q.id === o.room)
+      n.light = { domestic: true, on: false, f: { id: o.id, level: o.level, rect, room: o.room } }
+      fixtures.push(n.light)
+    }
+    if (o.k === 'blind') n.window = physics.nodes.get(o.id.slice(0, -6))
+  }
+  model.groups.domestic = fixtures
+  function power(i) {
+    const c = grid.circuits[i]
+    return grid.connected && grid.main && c.on && !c.fault
+  }
+  function refresh() {
+    for (const [id, q] of switches) if (q.on !== !!(q.request && power(0))) model.toggleLight(id)
+    for (const q of model.outdoor) {
+      q.on = night && q.f.working && power(4)
+      q.bulb.emissiveIntensity = q.on ? 1.7 : 0
+    }
+    for (const n of nodes) {
+      const { o } = n
+      if (o.k === 'panel') n.changed = true
+      if (!isDevice(o.k)) continue
+      const autonomous = water.includes(o.k) || ['clock', 'candle', 'fireplace'].includes(o.k)
+      const active = !!(
+        o.on &&
+        !o.broken &&
+        !o.shattered &&
+        (autonomous || (power(o.circuit) && !physics.nodes.get(o.socket)?.o.channel))
+      )
+      if (o.active !== active) {
+        o.active = active
+        n.changed = true
+        n.start = time
+      }
+      if (n.light) n.light.on = active
+    }
+    dirty = true
+  }
+  function breaker(i) {
+    if (i < 0) grid.main = !grid.main
+    else {
+      const c = grid.circuits[i]
+      if (!c || c.fault) return false
+      c.on = !c.on
+    }
+    refresh()
+    emit('metal', physics.nodes.get(grid.panel)?.b.position)
+    return true
+  }
+  function light(id, requested) {
+    const q = switches.get(id)
+    if (!q) return false
+    q.request = requested ?? !q.request
+    refresh()
+    emit('metal', q.f.switch, 0.14)
+    return true
+  }
+  function activate(id, secondary = false) {
+    const n = physics.nodes.get(id)
+    if (!n) return light(id)
+    const { o, b } = n,
+      k = o.k
+    if (o.shattered) return false
+    if (k === 'panel') return breaker(typeof secondary === 'number' ? secondary : -1)
+    if (k === 'outlet') {
+      o.channel = o.channel ? 0 : 1
+      refresh()
+      emit('metal', b.position)
+      return true
+    }
+    if (k === 'piano') {
+      emit('piano', b.position, 0.12)
+      return true
+    }
+    if (['player', 'console'].includes(k)) {
+      const tv = nodes.find((a) => a.o.room === o.room && ['tv', 'crt'].includes(a.o.k))
+      if (tv && power(o.circuit) && !o.broken) {
+        tv.o.channel = k === 'console' ? 3 : 0
+        tv.o.on = true
+        tv.changed = true
+      }
+    }
+    if (k === 'remote' || k === 'keyboard' || k === 'mouse') {
+      const target = nodes.find(
+        (a) => a.o.room === o.room && (k === 'remote' ? ['tv', 'crt'].includes(a.o.k) : a.o.k === 'computer'),
+      )
+      return target ? activate(target.o.id, secondary) : false
+    }
+    if (secondary && k === 'pane' && o.mechanism !== 'fixed' && !o.open) {
+      o.channel = o.channel ? 0 : 1
+      emit('metal', b.position)
+      return true
+    }
+    if (hinged(o) && !(['fridge', 'freezer'].includes(k) && secondary)) {
+      if (o.channel && k === 'pane') return false
+      o.open = !o.open
+      articulated.add(n)
+      emit(o.drawer ? 'wood' : k === 'blind' ? 'cloth' : 'door', b.position, 0.25)
+      return true
+    }
+    if (!isDevice(k) || o.broken) return false
+    if (secondary && media.includes(k)) {
+      o.channel = ((o.channel || 0) + 1) % (k === 'computer' ? 3 : 4)
+      n.changed = true
+    } else {
+      o.on = !o.on
+      if (o.on && ['toilet', 'maker', 'microwave', 'kettle', 'toaster', 'printer'].includes(k))
+        timers.set(n, time + (k === 'toilet' ? 2 : 7))
+    }
+    refresh()
+    emit(water.includes(k) ? 'water' : 'metal', b.position, 0.16)
+    return true
+  }
+  function step(dt, open = {}) {
+    time += dt
+    for (const d of m.doors) physics.setDoor(d, !!open[d.id])
+    for (const [n, end] of timers)
+      if (end <= time) {
+        n.o.on = false
+        timers.delete(n)
+        refresh()
+        emit('metal', n.b.position)
+      }
+    for (const n of articulated) {
+      n.angle += Math.sign(+n.o.open - n.angle) * Math.min(Math.abs(+n.o.open - n.angle), dt * 2.7)
+      if (Math.abs(+n.o.open - n.angle) < 0.001) {
+        n.angle = +n.o.open
+        articulated.delete(n)
+      }
+      physics.contents(n)
+      n.changed = true
+      dirty = true
+    }
+    if (physics.step(dt)) dirty = true
+    if (
+      [...model.groups.doors.values()].some((d) => Math.abs((Number(d.target) * Math.PI) / 2 - d.angle) > 0.008) ||
+      [...model.groups.hatches.values()].some((q) => Math.abs((+q.open * Math.PI) / 2 - q.angle) > 0.01)
+    )
+      dirty = true
+    for (const n of nodes) {
+      if (n.window) {
+        const wind = n.window.angle > 0.1
+        if (n.wind !== wind) n.changed = true
+        n.wind = wind
+      }
+      if (n.light) {
+        const p = n.b.position,
+          offset = n.b.quaternion.vmult({ x: 0, y: n.o.h * 0.32, z: 0 })
+        Object.assign(n.light.f, { x: p.x + offset.x, y: p.y + offset.y + 0.12, z: p.z + offset.z })
+      }
+    }
+    if (dirty) model.invalidate?.()
+    dirty = false
+  }
+  const anchors = nodes
+    .filter((n) => seats.includes(n.o.k))
+    .map((n) => ({ id: n.o.id, pose: ['bed', 'bunk', 'futon'].includes(n.o.k) ? 'sleep' : 'sit', body: n.b }))
+  function snapshot() {
+    return {
+      schema: 1,
+      seed: plan.seed,
+      profile: plan.story.type,
+      items: physics.snapshot(),
+      power: JSON.parse(JSON.stringify(grid)),
+      lights: [...switches].map(([id, q]) => [id, !!q.request]),
+      timers: [...timers].map(([n, end]) => [n.o.id, end - time]),
+    }
+  }
+  function restore(s) {
+    if (s && (s.schema !== 1 || s.seed !== plan.seed || s.profile !== plan.story.type)) throw Error('État incompatible')
+    articulated.clear()
+    timers.clear()
+    if (s) {
+      physics.restore(s.items)
+      for (const [id, delta] of s.timers || [])
+        if (physics.nodes.has(id)) timers.set(physics.nodes.get(id), time + delta)
+    } else physics.reset()
+    Object.assign(grid, JSON.parse(s ? JSON.stringify(s.power) : initial))
+    const requests = new Map(s?.lights)
+    for (const [id, q] of switches) q.request = !!requests.get(id)
+    refresh()
+  }
+  refresh()
+  return {
+    plan,
+    physics,
+    nodes,
+    anchors,
+    activate,
+    step,
+    light,
+    power,
+    refresh,
+    breaker,
+    snapshot,
+    restore,
+    night(v) {
+      night = v
+      refresh()
+    },
+    get time() {
+      return time
+    },
+  }
+}
+export function attachInterior(T, m, model, profile, empty) {
+  const plan = furnish(m, profile, empty),
+    sound = acoustics(plan, m),
+    house = household(m, plan, model, sound.play),
+    { nodes, physics } = house,
+    view = interiorView(T, model, plan, physics, m)
+  const walls = collisionBoxes(m, false).filter((q) => !q.gate),
+    ray = new T.Ray(),
+    box = new T.Box3(),
+    hit = new T.Vector3(),
+    dir = new T.Vector3(),
+    q = new T.Quaternion(),
+    seatPoint = new T.Vector3()
+  let seat = null,
+    blend = 0,
+    open = {},
+    lastDoors = {}
+  function aim(cam) {
+    if (seat) return { kind: 'home', text: 'Se relever', n: seat }
+    if (physics.held) return { kind: 'home', text: 'Relâcher · R pivoter · X lancer · T renverser', n: physics.held }
+    const p = cam.position
+    cam.getWorldDirection(dir)
+    ray.set(p, dir)
+    let dist = 2.45,
+      best = null,
+      breaker = -1,
+      container = null,
+      containerD = Infinity
+    function stop(a) {
+      if (!a) return
+      box.min.set(a.x0, a.y0, a.z0)
+      box.max.set(a.x1, a.y1, a.z1)
+      if (ray.intersectBox(box, hit)) dist = Math.min(dist, p.distanceTo(hit) + 0.015)
+    }
+    for (const a of walls) stop(a)
+    for (const d of m.doors) stop(doorLeaf(d, open[d.id]))
+    for (const n of nodes) {
+      const { o, b } = n
+      if (
+        o.shattered ||
+        o.k === 'rug' ||
+        o.k === 'trace' ||
+        p.distanceToSquared(b.position) > 25 ||
+        (o.inside && !o.detached && physics.nodes.get(o.inside).angle < 0.65)
+      )
+        continue
+      q.copy(b.quaternion).invert()
+      ray.origin.copy(p).sub(b.position).applyQuaternion(q)
+      ray.direction.copy(dir).applyQuaternion(q)
+      box.min.set(-o.w / 2, -o.h / 2, -o.d / 2)
+      box.max.set(o.w / 2, o.h / 2, o.d / 2)
+      if (!ray.intersectBox(box, hit)) continue
+      const len = hit.distanceTo(ray.origin)
+      if (len > dist) continue
+      if (o.k === 'blind' && n.angle > 0.5 && Math.abs(hit.x) < o.w * 0.36) continue
+      if (
+        n.angle > 0.58 &&
+        storage.includes(o.k) &&
+        Math.abs(hit.x) < o.w * 0.435 &&
+        hit.z > o.d * 0.4 &&
+        (!o.drawer || hit.y > o.h * 0.09)
+      ) {
+        if (len < containerD) {
+          container = n
+          containerD = len
+        }
+        continue
+      }
+      if (o.k === 'panel') breaker = hit.y > 0 ? -1 : Math.max(0, Math.min(4, Math.round(hit.x / o.w / 0.17) + 2))
+      dist = len
+      best = n
+    }
+    if (container && containerD < dist && best?.o.inside !== container.o.id) best = container
+    if (!best) return null
+    const { o } = best,
+      k = o.k,
+      label = names[k] || k,
+      movable = !o.fixed && o.mass <= 35
+    let text = hinged(o)
+      ? o.open
+        ? 'Fermer'
+        : 'Ouvrir'
+      : seats.includes(k)
+        ? ['bed', 'bunk', 'futon'].includes(k)
+          ? 'S’allonger'
+          : 'S’asseoir'
+        : isDevice(k)
+          ? o.on
+            ? 'Éteindre'
+            : 'Allumer'
+          : k === 'piano'
+            ? 'Jouer'
+            : k === 'pane'
+              ? 'Fixe'
+              : k === 'remote' || k === 'keyboard' || k === 'mouse'
+                ? 'Commander'
+                : ''
+    if (k === 'outlet') text = o.channel ? 'Rebrancher' : 'Débrancher'
+    if (k === 'panel') {
+      const c = plan.grid.circuits[breaker]
+      text =
+        (c?.name || 'Général') + ' · ' + (c?.fault ? 'défaut' : (c ? c.on : plan.grid.main) ? 'couper' : 'rétablir')
+    }
+    if (k === 'pane' && o.mechanism !== 'fixed' && !o.open)
+      text = o.channel ? 'Verrouillée · C déverrouiller' : 'Ouvrir · C verrouiller'
+    if (media.includes(k) || k === 'remote') text += ' · C programme'
+    if (k === 'fridge' || k === 'freezer') text += ' · C alimentation'
+    if (o.broken) text = hinged(o) ? text + ' · hors service' : 'Hors service'
+    else if (o.on && !o.active && devices.includes(k)) text += ' · sans courant'
+    if (!text && !movable) {
+      if (!o.fixed && o.mass <= 80) return { kind: 'home', n: best, text: label + ' · T renverser' }
+      return null
+    }
+    return { kind: 'home', n: best, breaker, text: label + (text ? ' · ' + text : '') + (movable ? ' · G saisir' : '') }
+  }
+  function interact(a, key, cam, head) {
+    sound.resume()
+    if (seat) {
+      seat = null
+      return
+    }
+    const n = physics.held || a?.n
+    if (!n) return
+    const { o } = n
+    cam.getWorldDirection(dir)
+    if (key === 'KeyX') return physics.command(o.id, 'throw', dir.multiplyScalar(8))
+    if (key === 'KeyT' && o.mass <= 80) return physics.command(o.id, 'tip')
+    if (key === 'KeyR') return physics.command(o.id, 'rotate', { x: 0, y: 6, z: 0 })
+    if (physics.held) return physics.drop()
+    if (
+      key === 'KeyG' ||
+      (!hinged(o) &&
+        !isDevice(o.k) &&
+        !seats.includes(o.k) &&
+        !['panel', 'piano', 'outlet', 'keyboard', 'mouse', 'remote'].includes(o.k))
+    ) {
+      if (o.mass <= 35) physics.command(o.id, 'grab', n.b.position)
+      return
+    }
+    if (seats.includes(o.k)) {
+      seat = n
+      head.targetYaw = 2 * Math.atan2(n.b.quaternion.y, n.b.quaternion.w)
+      head.targetPitch = 0
+      return
+    }
+    house.activate(o.id, o.k === 'panel' ? a.breaker : key === 'KeyC')
+  }
+  function posture(cam, dt) {
+    blend += (+!!seat - blend) * (1 - Math.exp(-dt * 9))
+    if (seat) {
+      const { o, b } = seat,
+        bed = ['bunk', 'bed', 'futon'].includes(o.k)
+      seatPoint
+        .set(0, bed ? (o.k === 'bunk' ? -0.25 : o.h * 0.36 + 0.17) : 0.48, bed ? -0.42 : 0.08)
+        .applyQuaternion(b.quaternion)
+        .add(b.position)
+    }
+    if (blend > 0.002) {
+      cam.position.lerp(seatPoint, blend)
+      if (seat && ['bunk', 'bed', 'futon'].includes(seat.o.k)) cam.rotation.x += 0.56 * blend
+    }
+  }
+  function tick(dt, cam, mode, level, states) {
+    open = states
+    cam.getWorldDirection(dir)
+    for (const d of m.doors)
+      if (!!lastDoors[d.id] !== !!states[d.id]) {
+        lastDoors[d.id] = !!states[d.id]
+        const u = (d.from + d.to) / 2
+        sound.play('door', { x: d.axis === 'x' ? u : d.fixed, z: d.axis === 'x' ? d.fixed : u, y: d.y + 1 }, 0.21)
+      }
+    if (physics.held) {
+      const point = dir.clone().multiplyScalar(1.32).add(cam.position)
+      physics.command(physics.held.o.id, 'move', point)
+    }
+    house.step(dt, states)
+    view.render(house.time, mode, level, cam.position, open)
+    sound.tick(house.time, cam, dir, states, nodes, mode === 'visit')
+  }
+  function clear() {
+    physics.drop()
+    seat = null
+    blend = 0
+  }
+  function warm(renderer, cam) {
+    const state = house.snapshot(),
+      doors = Object.fromEntries(m.doors.map((d) => [d.id, true])),
+      pose = cam.clone()
+    sound.warm(m.entry)
+    try {
+      for (const n of nodes) {
+        if (hinged(n.o)) house.activate(n.o.id)
+        if (isDevice(n.o.k)) {
+          n.o.on = true
+          n.o.broken = false
+        }
+      }
+      plan.grid.connected = plan.grid.main = true
+      for (const c of plan.grid.circuits) c.fault = false
+      for (const q of model.groups.switches.values()) q.request = true
+      house.refresh()
+      seat = nodes.find((n) => seats.includes(n.o.k))
+      posture(pose, 0.1)
+      const small = nodes.find((n) => n.o.fragile && !n.o.fixed && !n.o.inside) || nodes.find((n) => !n.o.fixed)
+      if (small) {
+        small.b.position.y += 0.16
+        small.b.aabbNeedsUpdate = true
+        physics.command(small.o.id, 'grab', small.b.position)
+        physics.command(small.o.id, 'throw', { x: 0, y: -9, z: 0 })
+      }
+      model.animate(0.05, doors)
+      for (let i = 0; i < 5; i++) house.step(0.04, doors)
+      pose.position.set(1, 5, 8)
+      pose.lookAt(0, 0, 0)
+      model.illuminate(m.entry, 'visit', 'level:0')
+      view.render(house.time, 'outside', '', pose.position)
+      renderer.compile(model.scene, pose)
+      renderer.render(model.scene, pose)
+    } finally {
+      clear()
+      house.restore(state)
+      for (const q of model.groups.doors.values()) q.angle = 0
+      model.animate(0.05, {})
+      house.step(0, {})
+      view.render(house.time, 'outside', '', cam.position)
+      model.invalidate()
+    }
+  }
+  return {
+    ...house,
+    view,
+    sound,
+    tick,
+    aim,
+    interact,
+    warm,
+    posture,
+    clear,
+    get seated() {
+      return !!seat
+    },
+    reset() {
+      clear()
+      house.restore()
+    },
+    dispose() {
+      clear()
+      view.dispose()
+      sound.dispose()
+      physics.dispose()
+    },
+  }
+}
