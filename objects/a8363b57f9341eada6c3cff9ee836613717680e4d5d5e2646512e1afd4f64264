@@ -1,0 +1,350 @@
+import { parts, transform, amount, accessible } from './ghost-domestic-components.js'
+import { assemble } from './ghost-domestic-models.js'
+import { atlas } from './ghost-domestic-atlas.js'
+
+export function interiorView(T, model, plan, physics, m) {
+  const maps = atlas(T, plan),
+    root = new T.Group(),
+    batches = new Map(),
+    rotation = new T.Quaternion(),
+    unit = new T.Vector3(1, 1, 1),
+    base = new T.Matrix4(),
+    local = new T.Matrix4(),
+    a = new T.Matrix4(),
+    b = new T.Matrix4(),
+    result = new T.Matrix4()
+  model.scene.add(root)
+  model.finishes?.(maps)
+  const opaque = new T.MeshLambertMaterial({ map: maps.color }),
+    glass = new T.MeshStandardMaterial({
+      color: 0xb6dce7,
+      transparent: true,
+      opacity: 0.23,
+      depthWrite: false,
+      roughness: 0.2,
+    })
+  const live = new T.MeshBasicMaterial({ map: maps.live }),
+    glow = new T.MeshBasicMaterial()
+  for (const mat of [opaque, live]) {
+    const grid = mat === live ? 'vec2(4.,2.)' : 'vec2(8.,8.)'
+    mat.customProgramCacheKey = () => grid
+    mat.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        'attribute vec2 cell;\n' +
+        shader.vertexShader.replace(
+          '#include <uv_vertex>',
+          '#include <uv_vertex>\n vMapUv = (cell + .018 + .964 * vMapUv) / ' + grid + ';',
+        )
+    }
+  }
+  const geometry = (s) => {
+    if (s === 'drum' || s === 'cone' || s === 'lit')
+      return new T.CylinderGeometry(s === 'drum' ? 0.5 : 0.31, 0.5, 1, 12)
+    if (s === 'ball') return new T.SphereGeometry(0.5, 10, 7)
+    if (s === 'ring') return new T.TorusGeometry(0.426, 0.074, 6, 16)
+    if (s === 'soft') {
+      const g = new T.BoxGeometry(1, 1, 1, 3, 3, 3),
+        pos = g.attributes.position,
+        q = new T.Vector3(),
+        v = new T.Vector3()
+      for (let i = 0; i < pos.count; i++) {
+        q.fromBufferAttribute(pos, i)
+        for (const d of ['x', 'y', 'z']) if (Math.abs(q[d]) < 0.49) q[d] = Math.sign(q[d]) * 0.402
+        v.copy(q).clampScalar(-0.4, 0.4)
+        q.sub(v).normalize().multiplyScalar(0.1).add(v)
+        pos.setXYZ(i, q.x, q.y, q.z)
+      }
+      g.computeVertexNormals()
+      return g
+    }
+    return new T.BoxGeometry()
+  }
+  const animate = new Set(),
+    screens = [],
+    nodes = [...physics.nodes.values()]
+  for (const n of nodes) {
+    const { o } = n
+    n.parts = []
+    const specs=new Map(parts(o).map(c=>[c.id,c]))
+    assemble(o, plan.story, (x, y, z, w, h, d, color, texture, shape, motion, rx, ry, rz) => {
+      const key = o.level + '/' + shape
+      if (!batches.has(key)) batches.set(key, { shape, level: o.level, parts: [] })
+      const batch = batches.get(key),
+        m = new T.Matrix4().compose(
+          new T.Vector3(x * o.w, (y - 0.5) * o.h, z * o.d),
+          new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)),
+          new T.Vector3(w * o.w, h * o.h, d * o.d),
+        )
+      const item = {
+        node: n,
+        batch,
+        idx: batch.parts.length,
+        m,
+        color: new T.Color(color).lerp(new T.Color('#998973'), (o.wear || 0) * 0.35),
+        tile: maps.index(texture),
+        motion,
+        spec:specs.get(motion),
+      }
+      batch.parts.push(item)
+      n.parts.push(item)
+      if (motion === 'screen') screens.push(n)
+      if (['spin','fanHead','fanSpin','clockMinute','clockHour','clockSecond','waterFill','stream','curtainL','curtainR'].includes(motion)) animate.add(n)
+    })
+  }
+  for (const batch of batches.values()) {
+    const { parts, shape } = batch,
+      g = geometry(shape),
+      mat = shape === 'screen' ? live : shape === 'glass' ? glass : ['lit', 'glow'].includes(shape) ? glow : opaque
+    const mesh = (batch.mesh = new T.InstancedMesh(g, mat, parts.length))
+    mesh.frustumCulled = false
+    mesh.castShadow = mat === opaque && shape !== 'cone'
+    mesh.receiveShadow = mat === opaque
+    const cells = (batch.cells = new T.InstancedBufferAttribute(new Float32Array(parts.length * 2), 2))
+    g.setAttribute('cell', cells)
+    parts.forEach(({ color, tile }, i) => {
+      mesh.setColorAt(i, color)
+      cells.setXY(i, tile % 8, 7 - ~~(tile / 8))
+    })
+    root.add(mesh)
+  }
+  const fragments = new T.InstancedMesh(
+    new T.BoxGeometry(0.045, 0.018, 0.034),
+    new T.MeshStandardMaterial({ color: '#cfddcf' }),
+    28,
+  )
+  root.add(fragments)
+  fragments.count = 0
+  fragments.frustumCulled = false
+  let next = 0,
+    lastRoom = null,
+    lastMode = null,
+    lastDoors = '',
+    lastY = null
+  const rooms = new Map(plan.rooms.map((r) => [r.id, r]))
+  function compact() {
+    for (const batch of batches.values()) {
+      let index = 0
+      const { mesh, cells, parts } = batch
+      for (const item of parts) {
+        const { node, color, tile } = item
+        if (node.hidden && !node.o.detached) {
+          item.idx = -1
+          continue
+        }
+        if (item.idx !== index) {
+          item.idx = index
+          mesh.setColorAt(index, color)
+          cells.setXY(index, tile % 8, 7 - ~~(tile / 8))
+          mesh.instanceColor.needsUpdate = cells.needsUpdate = true
+          node.changed = true
+        }
+        index++
+      }
+      mesh.count = index
+    }
+  }
+  function visibility(mode, point, open) {
+    const current =
+      mode === 'visit' &&
+      plan.rooms.find(
+        (r) =>
+          point.y >= r.y &&
+          point.y < r.y + 2.8 &&
+          point.x >= r.x0 &&
+          point.x <= r.x1 &&
+          point.z >= r.z0 &&
+          point.z <= r.z1,
+      )
+    const key = m.doors
+      .filter((d) => open[d.id])
+      .map((d) => d.id)
+      .join('|')
+    if (
+      lastRoom === current &&
+      mode === lastMode &&
+      lastDoors === key &&
+      Math.abs(lastY - point.y) < 0.8 &&
+      !nodes.some((n) => n.o.detached && n.parts[0]?.idx === -1)
+    )
+      return
+    lastRoom = current
+    lastMode = mode
+    lastDoors = key
+    lastY = point.y
+    const visible = new Set(current ? [current.id] : [])
+    if (current) {
+      for (let depth = 0; depth < 4; depth++) {
+        const prev = new Set(visible)
+        for (const d of m.doors)
+          if (prev.has(d.a) || prev.has(d.b)) {
+            if (!depth || d.missing || d.kind === 'arch' || d.kind === 'open' || open[d.id]) {
+              visible.add(d.a)
+              visible.add(d.b)
+            }
+          }
+      }
+    }
+    for (const n of nodes) {
+      const r = rooms.get(n.o.room)
+      const hidden = !!(
+        current &&
+        r &&
+        r.level === current.level &&
+        !visible.has(r.id) &&
+        Math.hypot((r.x0 + r.x1 - current.x0 - current.x1) / 2, (r.z0 + r.z1 - current.z0 - current.z1) / 2) > 9 &&
+        !['blind', 'pane'].includes(n.o.k)
+      )
+      if (n.hidden !== hidden) {
+        n.hidden = hidden
+        n.changed = true
+      }
+    }
+    compact()
+  }
+
+  const pivot = (x, y, z, angle) =>
+    a
+      .makeTranslation(x, y, z)
+      .multiply(b.makeRotationY(angle))
+      .multiply(b.makeTranslation(-x, -y, -z))
+  function update(n, time) {
+    const { o } = n
+    base.compose(n.b.position, rotation.copy(n.b.quaternion), unit)
+    for (const item of n.parts) {
+      const {batch,idx,m,motion:f}=item,t=amount(n,f)
+      if (idx < 0) continue
+      local.copy(m)
+      const spec=item.spec
+      const hidden=(n.hidden&&!o.detached)||o.shattered||((f==='power'||f==='stream')&&!o.active)||(f==='fridgeLight'&&(!o.active||n.angle<.12))||(f==='waterFill'&&o.settings.fill<.005)||(f==='ctl:read'&&!o.components.cover)
+      item.pickable=!hidden
+      if(hidden)local.makeScale(0,0,0)
+      else if(spec?.travel)local.elements[14]+=transform(o,spec,t).z
+      else if(spec?.axis){
+        const f=transform(o,spec,t)
+        const rot=f.axis==='x'?b.makeRotationX(f.angle):f.axis==='z'?b.makeRotationZ(f.angle):b.makeRotationY(f.angle)
+        local.premultiply(a.makeTranslation(f.x,f.y,f.z).multiply(rot).multiply(b.makeTranslation(-f.x,-f.y,-f.z)))
+      } else if (f.startsWith('breaker')) {
+        const i = +f.at(-1),
+          c = plan.grid.circuits[i - 1]
+        local.elements[13] += (i === 0 ? plan.grid.main : c.on && !c.fault) ? 0.026 : -0.026
+      } else if(f==='fanHead'||f==='fanSpin'){
+        const y=o.h*.107,z=0
+        if(f==='fanSpin'&&o.active)local.premultiply(a.makeTranslation(0,y,z).multiply(b.makeRotationZ(time*5*o.settings.speed)).multiply(b.makeTranslation(0,-y,-z)))
+        const yaw=o.active&&o.settings.oscillation?Math.sin(time*1.35)*.56:0
+        local.premultiply(a.makeTranslation(0,y,z).multiply(b.makeRotationY(yaw)).multiply(b.makeTranslation(0,-y,-z)))
+      } else if(f.startsWith('clock')){
+        const sec=time+(o.v||0)*36000,period=f==='clockSecond'?60:f==='clockMinute'?3600:43200
+        local.premultiply(a.makeRotationZ(-2*Math.PI*sec/period))
+      } else if(f==='waterFill'){
+        local.elements[13]-=(1-o.settings.fill)*o.h*(o.k==='bath'?.20:.09)
+        local.elements[0]*=.8+.2*o.settings.fill;local.elements[10]*=.8+.2*o.settings.fill
+      } else if (f === 'spin' && o.active) {
+        const y = o.h * (o.k === 'fan' ? 0.107 : -0.06)
+        local.premultiply(
+          a
+            .makeTranslation(0, y, 0)
+            .multiply(b.makeRotationZ(time * (o.k==='fan'?5*(o.settings?.speed||1):o.k==='washer'?[6,9,3,18][o.settings.program%4]:o.k==='dryer'?[3,5,7,10][o.settings.program%4]:10)))
+            .multiply(b.makeTranslation(0, -y, 0)),
+        )
+      } else if (f === 'stream') local.elements[0] *= (0.8 + 0.24 * Math.cos(time * 27))*(o.settings?.flow||1)/2
+      else if (f.startsWith('curtain')) {
+        const s = f === 'curtainL' ? -1 : 1
+        local.elements[0] *= 1 - 0.77 * t
+        local.elements[12] = local.elements[12] * (1 - 0.77 * t) + s * 0.385 * t * o.w
+        if (n.wind) local.elements[14] += Math.sin(time * 2 + idx) * 0.016
+      } else if (f === 'screen') {
+        const ch = o.channel || 0,
+          i = !o.active
+            ? 0
+            : time - n.start < 0.8
+              ? 7
+              : o.k === 'computer'
+                ? ch % 3 === 2
+                  ? 4
+                  : 5 + (ch % 3)
+                : 1 + (ch % 4)
+        batch.cells.setXY(idx, i % 4, 1 - ~~(i / 4))
+        batch.cells.needsUpdate = true
+        if (o.k === 'crt' && o.active) local.elements[13] += 0.002 * Math.sin(time * 45)
+      }
+      result.multiplyMatrices(base,local)
+      batch.mesh.setMatrixAt(idx,result)
+      batch.dirty = true
+    }
+    n.changed = false
+  }
+  let renderedTime=0
+  function render(time, mode, level, point, open = {}) {
+    renderedTime=time
+    visibility(mode, point, open)
+    const cut = mode === 'cut',
+      visit = mode === 'visit'
+    const movedLevels=new Set();if(visit)for(const n of nodes)if(n.o.detached&&Math.abs(n.b.position.y-point.y)<4)movedLevels.add(n.o.level)
+    for (const batch of batches.values()) {
+      if (batch.height === undefined) batch.height = m.levels.find((l) => l.id === batch.level)?.y || 0
+      batch.mesh.visible = cut
+        ? batch.level === level
+        : !visit ||
+          Math.abs(batch.height + 1.4 - point.y) < 5.2 ||
+          movedLevels.has(batch.level)
+    }
+    for (const n of animate) if ((!visit||(!n.hidden||n.o.detached)&&point.distanceToSquared(n.b.position)<225)&&(n.o.active||n.wind||n.o.k==='clock')) n.changed = true
+    if (time >= next) {
+      let playing = false
+      for (const n of screens)
+        if (
+          n.o.active &&
+          (!n.hidden || n.o.detached) &&
+          (!cut || n.o.level === level) &&
+          (!visit || point.distanceToSquared(n.b.position) < 225)
+        ) {
+          n.changed = true
+          playing = true
+        }
+      if (playing) maps.programs(time)
+      next = time + 0.125
+    }
+    for (const n of nodes) if (n.changed) update(n, time)
+    for (const batch of batches.values())
+      if (batch.dirty) {
+        batch.mesh.instanceMatrix.needsUpdate = true
+        batch.dirty = false
+      }
+    fragments.count = physics.shards.length
+    physics.shards.forEach(({ b }, i) =>
+      fragments.setMatrixAt(i, base.compose(b.position, rotation.copy(b.quaternion), unit)),
+    )
+    if (fragments.count) fragments.instanceMatrix.needsUpdate = true
+  }
+  const pickMatrix=new T.Matrix4(),inverse=new T.Matrix4(),ray=new T.Ray(),hit=new T.Vector3(),worldHit=new T.Vector3(),unitBox=new T.Box3(new T.Vector3(-.5,-.5,-.5),new T.Vector3(.5,.5,.5))
+  function pick(origin,direction,max){
+    let best=null,dist=max
+    for(const n of nodes){if(n.o.shattered||n.hidden&&!n.o.detached||n.o.k==='rug'||n.o.k==='trace'||origin.distanceToSquared(n.b.position)>25)continue
+      if(n.o.inside&&!n.o.detached&&!accessible(physics.nodes.get(n.o.inside),n.o))continue
+      if(n.changed)update(n,renderedTime)
+      for(const p of n.parts){if(!p.pickable||p.idx<0||['stream','power','fridgeLight'].includes(p.motion))continue
+        p.batch.mesh.getMatrixAt(p.idx,pickMatrix);inverse.copy(pickMatrix).invert();ray.set(origin,direction).applyMatrix4(inverse)
+        if(!ray.intersectBox(unitBox,hit))continue
+        worldHit.copy(hit).applyMatrix4(pickMatrix);const d=origin.distanceTo(worldHit)
+        if(d>dist)continue
+        const action=p.motion.startsWith('ctl:')?p.motion.slice(4):p.spec?p.motion:null
+        dist=d;best={n,component:action,motion:p.motion,distance:d}
+      }
+    }
+    return best
+  }
+  return {
+    pick,
+    render,
+    root,
+    dispose() {
+      model.scene.remove(root)
+      for (const m of root.children) {
+        m.dispose()
+        m.geometry.dispose()
+      }
+      for (const m of [opaque, live, glow, glass, fragments.material]) m.dispose()
+      maps.dispose()
+    },
+  }
+}
