@@ -1,0 +1,11 @@
+// Native browser TTS is requested only during gameplay. No prebuild, no network endpoint imposed.
+export function createNarrativeVoice({enabled=()=>true,volume=()=>.65,onSubtitle=()=>{},listener=()=>null,acoustic=()=>({blocked:0}),preview=false}={}){
+ let disposed=false,line=null,actor=null,utterance=null,started=false,voiceProfile={},lastText='',lastCheck=-Infinity,lastAcoustic=-Infinity,blocked=0;
+ const synth=globalThis.speechSynthesis;
+ function subtitle(t){if(t!==lastText){lastText=t;onSubtitle(t);}}
+ function cancel(){if(utterance){utterance.onend=utterance.onerror=null;try{synth?.cancel();}catch{}utterance=null;}}
+ function stop(){cancel();line=null;actor=null;started=false;subtitle('');}
+ function update(p=actor,q=listener()){actor=p;if(!line||!p||!q)return;const d=Math.hypot(q.x-p.x,q.z-p.z),a=[q.x,(q.y??0)+1.1,q.z],b=[p.x,p.y??a[1],p.z];const now=performance.now();if(now-lastAcoustic>150){lastAcoustic=now;blocked=preview?0:acoustic(a,b).blocked||0;}const hear=preview||d<14&&blocked<.78;subtitle(hear?line.text:'');if(!enabled()||!hear){if(utterance)cancel();return;}if(started||!synth||!globalThis.SpeechSynthesisUtterance)return;if(now-lastCheck<250)return;lastCheck=now;const voices=synth.getVoices().filter(v=>v.localService&&/^fr(?:-|_)/i.test(v.lang));if(!voices.length)return;const v=voices[0];const u=new SpeechSynthesisUtterance(line.text);u.voice=v;u.lang=v.lang;u.rate=Math.max(.75,Math.min(1.25,voiceProfile.rate||1));u.pitch=Math.max(.65,Math.min(1.5,voiceProfile.pitch||1));u.volume=Math.max(0,Math.min(1,(Number(volume())||0)*(preview?1:1/(1+(d/3)**1.5)*(1-blocked*.85))));if(u.volume<.025)return;utterance=u;started=true;u.onend=u.onerror=()=>{if(utterance===u)utterance=null;};try{synth.speak(u);}catch{utterance=null;}}
+ function play(next,p,voice={}){if(disposed)return;stop();line=next;actor=p;voiceProfile=voice;lastCheck=lastAcoustic=-Infinity;update();}
+ return {play,update,stop,dispose(){stop();disposed=true;}};
+}
