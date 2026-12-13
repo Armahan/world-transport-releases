@@ -1,0 +1,119 @@
+// Ghost-only camcorder sensor. No CPU readback, video encoding or second world draw.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function lensFov(aspect,zoom=1,horizontal=125){return 2*Math.atan(Math.tan(clamp(horizontal,105,135)*Math.PI/360)/(Math.max(.5,aspect)*clamp(zoom,1,4)))*180/Math.PI}
+export function zoomTarget(value,delta){return clamp(value*Math.exp(-clamp(delta,-280,280)*.0024),1,4)}
+export function approachLens(value,target,dt){return value+(target-value)*(1-Math.exp(-clamp(dt,0,.1)*8))}
+export function sensorDimensions(width,height,strength=1){const scale=Math.min(1,Math.min(1,.70+.30*(1-strength)),(540+540*(1-strength))/Math.max(1,height),(960+960*(1-strength))/Math.max(1,width));return [Math.max(2,Math.round(width*scale)),Math.max(2,Math.round(height*scale))]}
+const vertex='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const meterShader=`
+varying vec2 vUv;
+uniform sampler2D sourceColor,sourceDepth,previous;
+uniform vec2 nearFar;
+uniform float dt,valid,motor;
+float lum(vec3 c){return dot(max(c,vec3(0.)),vec3(.2126,.7152,.0722));}
+float depth(vec2 p){float z=texture2D(sourceDepth,p).x;return nearFar.x*nearFar.y/max(.0001,nearFar.y-z*(nearFar.y-nearFar.x));}
+float code(float d){return log2(1.+clamp(d,.18,100.))/7.;}
+float unpackDepth(vec2 p){return (floor(p.x*255.+.5)*256.+floor(p.y*255.+.5))/65535.;}
+void main(){
+ float a=depth(vec2(.5,.5)),b=depth(vec2(.47,.5)),c=depth(vec2(.53,.5));
+ float mid=max(min(a,b),min(max(a,b),c));
+ float focus=code(mid);
+ float light=lum(texture2D(sourceColor,vec2(.5)).rgb)*.32;
+ light+=lum(texture2D(sourceColor,vec2(.23,.36)).rgb)*.17;
+ light+=lum(texture2D(sourceColor,vec2(.77,.36)).rgb)*.17;
+ light+=lum(texture2D(sourceColor,vec2(.3,.72)).rgb)*.17;
+ light+=lum(texture2D(sourceColor,vec2(.7,.72)).rgb)*.17;
+ vec4 old=texture2D(previous,vec2(.5));
+ float speed=mix(1.7,4.5,smoothstep(.025,.25,light))*(1.-.60*motor);
+ float ev=clamp(log2(.18/max(.025,light)),-1.7,.30);
+ float targetExposure=(ev+2.)/3.;
+ float f=mix(focus,mix(unpackDepth(old.rg),focus,1.-exp(-dt*speed)),valid);
+ float e=mix(targetExposure,mix(old.b,targetExposure,1.-exp(-dt*(targetExposure<old.b?7.:1.65))),valid);
+ float p=floor(clamp(f,0.,1.)*65535.+.5);
+ float hunt=valid*clamp(abs(focus-unpackDepth(old.rg))*6.+motor*.8,0.,1.);
+ gl_FragColor=vec4(floor(p/256.)/255.,mod(p,256.)/255.,e,hunt);
+}`;
+const displayShader=`
+varying vec2 vUv;
+uniform sampler2D currentFrame,previousFrame,reading;
+uniform vec2 videoTexel;
+uniform float amount,comfort,time,history,motion,motor,hasMeter,displayGamma;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+vec3 src(vec2 p){return max(texture2D(currentFrame,clamp(p,videoTexel*.5,1.-videoTexel*.5)).rgb,vec3(0.));}
+void main(){
+ vec2 uv=vUv, px=uv/videoTexel;
+ vec3 rgb=src(uv);
+ vec3 old=max(texture2D(previousFrame,uv).rgb,vec3(0.));
+ // Real prior-frame persistence, bounded to one frame and only during movement.
+ // Unaligned temporal blending caused doubled objects. Keep the current frame only.
+ vec4 data=texture2D(reading,vec2(.5));
+ float exposure=hasMeter>.5?exp2(data.b*3.-2.):1.;
+ // Contiguous low-resolution lens blur while AF is travelling; no history blending.
+ float hunt=hasMeter>.5?data.a:0.;
+ float defocus=clamp(max(hunt,motor*.8),0.,1.)*comfort*amount;
+ if(defocus>.035){vec2 k=videoTexel*(.5+2.6*defocus);vec3 sum=rgb*4.;
+ for(int j=0;j<8;j++){float ang=float(j)*.78539816;vec2 d=vec2(cos(ang),sin(ang));sum+=src(uv+d*k*.6)*.8+src(uv+d*k)*.4;}
+ rgb=mix(rgb,sum/13.6,defocus);}
+ rgb*=mix(1.,exposure,amount);
+ // Optical halation: only neighboring highlights, not an ambient lift.
+ if(amount>.001){
+  vec2 k=videoTexel*3.2;
+  vec3 a=src(uv+vec2(k.x,k.y)),b=src(uv-vec2(k.x,k.y));
+  rgb+=amount*.09*(a*smoothstep(.8,2.2,lum(a))+b*smoothstep(.8,2.2,lum(b)))*.5;
+ }
+ gl_FragColor=vec4(rgb,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ rgb=clamp(gl_FragColor.rgb,0.,1.);
+ float y=lum(rgb),shadow=1.-smoothstep(.08,.58,y),gain=clamp(exposure,.8,1.4);
+ // A low-resolution color channel, fine sensor noise, dark-region read noise and video quantization.
+ vec2 block=(floor(px/4.)*4.+2.)*videoTexel;
+ vec3 chroma=src(block);chroma=chroma/(1.+chroma);
+ vec3 chromaDelta=(chroma-vec3(lum(chroma)));
+ rgb=mix(rgb,vec3(y)+chromaDelta*.63,amount*.32);
+ rgb=mix(rgb,vec3(lum(rgb)),amount*.36);
+ // Preserve a true black input; lift only already visible low-mid signals.
+ float lift=amount*.065*smoothstep(.001,.035,y)*(1.-smoothstep(.12,.48,y));
+ rgb+=vec3(lift);
+ float tint=smoothstep(.035,.18,y)*(1.-smoothstep(.60,.95,y));
+ rgb*=mix(vec3(1.),vec3(.92,.99,.95),amount*.52*tint);
+ rgb=mix(rgb,vec3(lum(rgb)),amount*.20*(1.-smoothstep(.035,.18,y)));
+ float n=hash(floor(px)+floor(time*29.)*vec2(13.,47.))-.5;
+ float n2=hash(floor(px/2.)+floor(time*17.)*vec2(37.,3.))-.5;
+ float macro=hash(floor(px/12.)+floor(time*11.)*vec2(17.,29.))-.5;
+ float signalGate=smoothstep(.005,.055,y);
+ float readNoise=n*(.020+.095*shadow)+n2*.055*shadow+macro*.035*shadow;
+ rgb+=amount*gain*readNoise*(.22+.78*signalGate);
+ // Chroma noise is correlated over small clusters, unlike white RGB speckles.
+ vec2 chromaCell=floor(px/2.5),chromaWide=floor(px/5.);
+ float u=(hash(chromaCell+floor(time*14.)*vec2(13.,5.))-.5)*.72+(hash(chromaWide+floor(time*9.)*vec2(7.,19.))-.5)*.28;
+ float v=(hash(chromaCell-floor(time*13.)*vec2(3.,17.))-.5)*.72+(hash(chromaWide-floor(time*8.)*vec2(23.,3.))-.5)*.28;
+ rgb+=amount*gain*shadow*(.18+.82*signalGate)*.1615*vec3(1.40*v,-.34*u-.71*v,1.77*u);
+ rgb=mix(rgb,floor(clamp(rgb,0.,1.)*47.+.5)/47.,amount*.55);
+ // Video black floor remains dark; bright zones roll off instead of flattening to white.
+ rgb=mix(rgb,rgb/(.88+.20*rgb),amount*.24);
+ rgb*=1.-amount*.19*smoothstep(.15,.55,dot(uv-.5,uv-.5));
+ gl_FragColor=vec4(pow(clamp(rgb,0.,1.),vec3(1./clamp(displayGamma,.75,2.))),1.);
+}`;
+export function createHeadcamVideo(T,renderer){
+ const scene=new T.Scene(),camera=new T.Camera(),quad=new T.Mesh(new T.PlaneGeometry(2,2));quad.frustumCulled=false;scene.add(quad);
+ const size=new T.Vector2(),neutral=new T.DataTexture(new Uint8Array([0,0,170,0]),1,1);neutral.needsUpdate=true;
+ let frames=[],meters=[],frameIndex=0,meterIndex=0,frameValid=false,meterValid=false,w=0,h=0,display=null,meter=null,displayWarm=null;
+ function reset(){frameValid=meterValid=false;}
+ function ensure(strength=1){renderer.getDrawingBufferSize(size);const [ww,hh]=sensorDimensions(size.x,size.y,strength);
+  if(!display){const gl=renderer.getContext(),hdr=renderer.capabilities.isWebGL2&&!!gl.getExtension('EXT_color_buffer_float');
+   frames=Array.from({length:2},()=>new T.WebGLRenderTarget(ww,hh,{type:hdr?T.HalfFloatType:T.UnsignedByteType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter}));
+   meters=Array.from({length:2},()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter}));
+   display=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:displayShader,depthTest:false,depthWrite:false,toneMapped:true,uniforms:{currentFrame:{value:null},previousFrame:{value:null},reading:{value:neutral},videoTexel:{value:new T.Vector2()},amount:{value:1},comfort:{value:1},time:{value:0},history:{value:0},motion:{value:0},motor:{value:0},hasMeter:{value:0},displayGamma:{value:1}}});
+   meter=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:meterShader,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{sourceColor:{value:null},sourceDepth:{value:null},previous:{value:neutral},nearFar:{value:new T.Vector2()},dt:{value:.033},valid:{value:0},motor:{value:0}}});
+  }
+  if(w!==ww||h!==hh){w=ww;h=hh;for(const f of frames)f.setSize(w,h);display.uniforms.videoTexel.value.set(1/w,1/h);reset();}
+ }
+ function read(color,depth,view,s){if(!display||!depth)return neutral;const saved=renderer.getRenderTarget(),u=meter.uniforms,next=1-meterIndex;u.sourceColor.value=color;u.sourceDepth.value=depth;u.previous.value=meterValid?meters[meterIndex].texture:neutral;u.nearFar.value.set(view.near,view.far);u.dt.value=clamp(s.dt||.033,.001,.1);u.valid.value=meterValid&&!s.cut?1:0;u.motor.value=s.motor||0;quad.material=meter;try{renderer.setRenderTarget(meters[next]);renderer.render(scene,camera);meterIndex=next;meterValid=true;return meters[meterIndex].texture;}finally{renderer.setRenderTarget(saved);}}
+ function draw(s,renderWorld,destination=renderer.getRenderTarget()){ensure(s.amount);const saved=renderer.getRenderTarget(),next=1-frameIndex;const u=display.uniforms;if(s.cut)reset();try{renderer.setRenderTarget(frames[next]);renderer.clear();renderWorld();u.currentFrame.value=frames[next].texture;u.previousFrame.value=frameValid?frames[frameIndex].texture:frames[next].texture;u.reading.value=meterValid?meters[meterIndex].texture:neutral;u.hasMeter.value=meterValid?1:0;u.amount.value=s.amount;u.displayGamma.value=s.gamma||1;u.comfort.value=s.comfort;u.time.value=s.time;u.history.value=0;u.motion.value=s.motion;u.motor.value=s.motor||0;quad.material=display;renderer.setRenderTarget(destination);renderer.render(scene,camera);frameIndex=next;frameValid=true;}finally{renderer.setRenderTarget(saved);}}
+ function warm(s,renderWorld){ensure(s.amount);if(!displayWarm)displayWarm=new T.WebGLRenderTarget(2,2,{depthBuffer:false});draw(s,renderWorld,displayWarm);draw(s,renderWorld,displayWarm);quad.material=display;const saved=renderer.getRenderTarget();try{renderer.setRenderTarget(null);renderer.compile(scene,camera);}finally{renderer.setRenderTarget(saved);reset();}}
+ function release(){for(const f of [...frames,...meters])f.dispose();displayWarm?.dispose();display?.dispose();meter?.dispose();displayWarm=display=meter=null;frames=[];meters=[];w=h=0;reset();}
+ renderer.domElement.addEventListener('webglcontextrestored',reset);
+ return {read,draw,warm,reset,release,dimensions:()=>[w,h]}
+}

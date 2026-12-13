@@ -1,0 +1,44 @@
+import {steerClient} from './ghost-client-motion.js';
+// A solo client's temporary seat reservation; no generic duplicate passenger.
+export function createClientVehicleRefuge(env){
+ let phase='',seat=null,at=0,next=0,opened=false;
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ function cancel(){if(opened&&seat!=null)env.door(seat,false);phase='';seat=null;opened=false;}
+ function release(){cancel();}
+ function step(p,dt,time,players,busy){
+  if(!phase){if(busy||time<next||p.activity==='touch'||p.activity==='switch')return false;
+   next=time+18;const q=env.candidate(p);if(!q||dist(p,q.door)>10)return false;seat=q.id;phase='approach';at=time;}
+  const q=env.pose(seat);
+  if(!q||(!q.available&&phase!=='seated')){cancel();delete p.vehicleSeat;delete p.seatY;delete p.vehicleYaw;p.activity=null;return false;}
+  if(phase==='approach'){
+   if(!q.stationary||time-at>18){cancel();return false;}
+   p.activity=null;p.speed=1.2;
+   if(dist(p,q.door)>.30){steerClient(p,q.door,dt,env.canMove,players,false);return true;}
+   p.moving=false;p.moveVX=p.moveVZ=0;if(!q.open){if(!env.door(seat,true)){cancel();return false;}opened=true;}phase='door';at=time;return true;
+  }
+  if(phase==='door'){
+   if(!q.stationary||time-at>5){cancel();return false;}if(!q.open)return true;
+   phase='enter';at=time;return true;
+  }
+  if(phase==='enter'){
+   if(!q.stationary||!q.open){cancel();return false;}
+   const a=Math.min(1,(time-at)/1.1);p.x=q.door.x+(q.eye.x-q.door.x)*a;p.z=q.door.z+(q.eye.z-q.door.z)*a;p.heading=q.yaw;p.lookYaw=q.yaw;p.moving=false;p.activity='sit';p.vehicleSeat=seat;p.vehicleYaw=q.yaw;p.seatY=q.door.y+(q.eye.y-q.door.y)*a;
+   if(a>=1){phase='seated';at=time;if(opened)env.door(seat,false);opened=false;}
+   return true;
+  }
+  if(phase==='seated'){
+   p.x=q.eye.x;p.z=q.eye.z;p.seatY=q.eye.y;p.vehicleYaw=q.yaw;p.heading=q.yaw;p.lookYaw=q.yaw;p.moving=false;p.activity='sit';p.vehicleSeat=seat;
+   // Remain safely seated while moving; leave only once parked and a door can open.
+   if(time-at>45&&q.stationary&&q.available&&env.door(seat,true)){opened=true;phase='exitDoor';at=time;}
+   return true;
+  }
+  if(phase==='exitDoor'){if(!q.stationary){phase='seated';return true;}if(q.open&&env.canMove(q.door.x,q.door.z)){phase='exit';at=time;}else if(time-at>5){phase='seated';at=time;}return true;}
+  if(phase==='exit'){
+   if(!q.stationary){phase='seated';return true;}
+   const a=Math.min(1,(time-at)/1.1);p.x=q.eye.x+(q.door.x-q.eye.x)*a;p.z=q.eye.z+(q.door.z-q.eye.z)*a;p.seatY=q.eye.y+(q.door.y-q.eye.y)*a;
+   if(a>=1){delete p.vehicleSeat;delete p.seatY;delete p.vehicleYaw;p.activity=null;p.anchor='parking';cancel();next=time+90;}return true;
+  }
+  return false;
+ }
+ return {step,cancel,release,reserved:id=>seat===id&&!!phase};
+}
