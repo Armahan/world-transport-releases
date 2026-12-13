@@ -1,0 +1,7 @@
+# Ghost bodycam audio
+- Zoom: stephan, Pocket camera start and shut down, public domain, https://commons.wikimedia.org/wiki/File:Pocket_camera_start_and_shut_down.ogg
+- Focus: Lycopene579, Camera focus, CC0, https://commons.wikimedia.org/wiki/File:Camera_focus.oga
+- Breathing: hugh, Breathing man, public domain, https://commons.wikimedia.org/wiki/File:Breathing_man.ogg
+- Static: Oreocooke, Static B, CC0, https://commons.wikimedia.org/wiki/File:Static_B.wav
+- Cloth: Federico_Casazza, Coat Rustle, CC0, https://freesound.org/people/Federico_Casazza/sounds/538930/ (public preview if available).
+- Original files cached separately; runtime uses local assets with procedural fallback. No remote playback.
