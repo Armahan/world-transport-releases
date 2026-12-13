@@ -1,0 +1,25 @@
+// Three r160 uses the viewing camera's layers for shadow casters, not the
+// shadow camera's layers. Separate the existing shadow-map passes instead.
+export function installOwnedHeadlightShadowExclusion(shadowMap,enabled,owner,headlights){
+ const original=shadowMap.render;
+ const suppressed=[];
+ shadowMap.render=function(lights,scene,camera){
+  if(!enabled()||!this.enabled||(!this.autoUpdate&&!this.needsUpdate))return original.call(this,lights,scene,camera);
+  const own=headlights(),root=owner();
+  const local=lights.filter(l=>own.includes(l));
+  if(!root||!local.some(l=>l.shadow?.autoUpdate||l.shadow?.needsUpdate))return original.call(this,lights,scene,camera);
+  const ordinary=lights.filter(l=>!own.includes(l));
+  // Other lights see the vehicle normally (sun, torch, room and peer lights).
+  if(ordinary.length)original.call(this,ordinary,scene,camera);
+  // Three clears the global needsUpdate flag at the end of each pass.
+  this.needsUpdate=true;
+  try{
+   root.traverse(o=>{if(o.castShadow){suppressed.push(o);o.castShadow=false;}});
+   return original.call(this,local,scene,camera);
+  }finally{
+   for(const o of suppressed)o.castShadow=true;
+   suppressed.length=0;
+  }
+ };
+ return ()=>{shadowMap.render=original;};
+}
