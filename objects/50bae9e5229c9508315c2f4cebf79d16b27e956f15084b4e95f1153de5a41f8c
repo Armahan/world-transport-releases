@@ -1,0 +1,14 @@
+import {createCabinPeople} from './cabin-people.js';
+import {applyAvatar,clearAvatar} from './avatar-model.js';
+import {createStandingRagdoll,stepPlayerRagdoll} from './player-ragdoll.js';
+// Adapter to the existing shared player rig; owns its own resources in the isolated draft.
+export function createNarrativeActor(T,scene,story,space,{visible= p=>Math.abs(p.x)<50&&Math.abs(p.z+12)<50}={}){
+ const people=createCabinPeople(T),rig=people.createStanding(scene);applyAvatar(T,rig,story.client.avatar);let rag=null,last=null;
+ function update(s,dt){
+  const p=s.client,y=space.surface(p.x,p.z).h,fallen=!p.alive||p.mode==='down'||p.mode==='captured';
+  if(fallen){if(!rag){const pose=last?people.ragdollSeed(rig,{...p,y}):null;rag=createStandingRagdoll({...p,y,pose,vx:p.moveVX||0,vz:p.moveVZ||0});}rag.unconscious=!p.alive||p.mode==='captured';for(let t=0;t<Math.min(dt,.1);t+=.02)stepPlayerRagdoll(rag,.02,space.surface,space.ragContact);people.standing(rig,{...p,y,dt,ragdollPoints:rag.points},false);}
+  else{rag=null;const phase=s.time*4,gesture=p.gesture==='point'?{right:[.19,-.30,.65]}:p.gesture==='talk'?{right:[.23,-.52+Math.sin(phase)*.12,.32],left:[-.20,-.61+Math.cos(phase)*.08,.24]}:p.gesture==='guard'?{right:[.23,-.18,.34],left:[-.23,-.18,.34]}:p.activity==='phone'?{right:[.18,-.34,.32]}:p.activity==='drink'?{right:[.16,-.19,.25]}:null;const q={...p,y,grounded:true,lookYaw:p.lookYaw,lookPitch:0,playerGaze:true,dt,activityPose:gesture,groundSample:(x,z)=>space.surface(x,z).h};if(p.activity==='sit'&&!p.moving&&story.anchors[p.anchor]?.kind==='sofa'){const seat=story.anchors[p.anchor];people.boardingRig(rig,{...q,x:seat.seatX,z:seat.seatZ,y:y+.10,heading:seat.yaw,seated:1},dt,false);}else people.standing(rig,q,false);}
+  last=p;rig.root.visible=visible(p);
+ }
+ return {update,root:rig.root,dispose(){clearAvatar(rig);rig.root.removeFromParent();for(const q of Object.values(people.geo))q.dispose();for(const q of Object.values(people.mats))q.dispose();}};
+}

@@ -1,0 +1,33 @@
+import {ghostBuildingWalls,ghostGeneratedHeight} from './ghost-geography.js';
+import {createNarrativeSpace} from './ghost-narrative-space.js';
+// Shared live geometry, interaction points and collision registration. No independent renderer.
+export function createClassicSite(T,scene,m,env={}){
+ const b=m.buildings[0],Y=ghostGeneratedHeight(m,b.x,b.z),root=new T.Group(),geo=new T.BoxGeometry(1,1,1),mats=new Map(),colliders=[],doors=new Map(),lights=new Map(),space=createNarrativeSpace(m);root.name='Ghost classic site';scene.add(root);
+ const mat=(color,opacity=1)=>{const k=color+':'+opacity;if(!mats.has(k))mats.set(k,new T.MeshStandardMaterial({color,roughness:.88,transparent:opacity<1,opacity,depthWrite:opacity===1}));return mats.get(k);};
+ function box(x,y,z,w,h,d,color,solid=false,opacity=1){const o=new T.Mesh(geo,mat(color,opacity));o.position.set(x,y,z);o.scale.set(w,h,d);o.receiveShadow=true;o.castShadow=opacity===1;root.add(o);if(solid){const c=env.register?.({x,z,w,d,y:y-h/2,h,mesh:o});if(c)colliders.push(c);}return o;}
+ const floor=Y+.22,wallColor=0xd4c9b5;box(b.x,Y+.10,b.z,b.w,.20,b.d,0x948267);for(const q of b.rooms)box(b.x+q.x,floor-.015,b.z+q.z,q.w-.025,.03,q.d-.025,q.id==='bathroom'?0x999e9d:0xb8a78d);
+ for(const q of ghostBuildingWalls(b)){const along=(q.from+q.to)/2,l=q.to-q.from,h=q.top-q.bottom;box(b.x+(q.axis==='x'?along:q.fixed),floor+q.bottom+h/2,b.z+(q.axis==='z'?along:q.fixed),q.axis==='x'?l:q.thickness,h,q.axis==='z'?l:q.thickness,wallColor,true);}
+ // The roof is opaque from outside, and hidden only in close third-person indoor view.
+ const roof=box(b.x,floor+2.76,b.z,b.w+.5,.22,b.d+.5,0x444747,true);
+ for(const w of b.windows){box(b.x+w.x,floor+1.48,b.z+w.z,.045,1.15,w.width,0xaec9ce,true,.35);}
+ for(const f of b.furniture){const x=b.x+f.x,z=b.z+f.z,tall=['wardrobe','fridge'].includes(f.kind),h=tall?1.7:f.kind==='bed'?.48:.76;if(f.kind==='sofa'){const side=Math.sign(f.x);box(x,floor+.19,z,f.w,.38,f.d,0x776b59,true);box(x+side*(f.w/2-.09),floor+.56,z,.18,.78,f.d,0x776b59);for(const dz of [-1,1])box(x,floor+.30,z+dz*(f.d/2-.07),f.w,.42,.14,0x776b59);}else box(x,floor+h/2,z,f.w,h,f.d,tall?0x8e7760:0x7f6852,true);}
+ for(const d of b.doors){const x=b.x+d.x,z=b.z+d.z,outer=d.a==='outside',pivot=new T.Group(),leaf=new T.Mesh(geo,mat(0x69523b));pivot.position.set(x-(outer?d.width/2:0),floor,z-(outer?0:d.width/2));leaf.position.set(outer?d.width/2:0,1.03,outer?0:d.width/2);leaf.scale.set(outer?d.width:.06,2.06,outer?.06:d.width);leaf.castShadow=leaf.receiveShadow=true;pivot.add(leaf);root.add(pivot);doors.set(d.id,{id:d.id,x,z,width:d.width,outer,pivot,leaf,open:!outer,angle:!outer?Math.PI/2:0,collider:null});}
+ function syncDoor(d){d.pivot.rotation.y=d.angle;if(d.collider){env.remove?.(d.collider);d.collider=null;}if(!d.open){d.collider=env.register?.({x:d.x,z:d.z,w:d.outer?d.width:.08,d:d.outer?.08:d.width,y:floor,h:2.06,mesh:d.leaf});}}
+ for(const d of doors.values())syncDoor(d);
+ for(const q of b.rooms){const light=new T.PointLight(0xffe6bd,0,9,2);light.position.set(b.x+q.x,floor+2.35,b.z+q.z);root.add(light);box(b.x+q.x,floor+2.56,b.z+q.z,.28,.08,.28,0xddd4c6);lights.set(q.id,{id:q.id,x:b.x+q.x,z:b.z+q.z,light,on:false});}
+ function indoor(x,z){return Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2;}
+ function ground(x,z){return indoor(x,z)?floor:env.ground?.(x,z)??ghostGeneratedHeight(m,x,z);}
+ function doorBlocked(a,c){for(const d of doors.values())if(!d.open){const dx=c.x-a.x,dz=c.z-a.z,t=Math.max(0,Math.min(1,((d.x-a.x)*dx+(d.z-a.z)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(a.x+dx*t-d.x,a.z+dz*t-d.z)<d.width*.54)return true;}return false;}
+ function canSee(a,c){return space.canSee(a,c)&&!doorBlocked(a,c);}
+ function canMove(x,z,p){if(!space.canMove(x,z))return false;for(const d of doors.values())if(!d.open&&Math.abs(x-d.x)<(d.outer?d.width/2:.06)+.15&&Math.abs(z-d.z)<(d.outer?.06:d.width/2)+.15)return false;return env.ready?.(x,z)!==false;}
+ function setDoor(id,open){const d=doors.get(id);if(!d||d.open===!!open)return false;d.open=!!open;syncDoor(d);return true;}
+ function setLight(id,on){const l=lights.get(id);if(!l||l.on===!!on)return false;l.on=!!on;return true;}
+ function autoDoor(p,target){if(!target)return;for(const d of doors.values())if(!d.open&&Math.hypot(p.x-d.x,p.z-d.z)<1.1&&Math.hypot(target.x-d.x,target.z-d.z)<2.2)setDoor(d.id,true);}
+ function nearest(p){if(!p)return null;const rows=[...Array.from(doors.values()).map(d=>({kind:'door',id:d.id,x:d.x,z:d.z,label:d.open?'Fermer la porte':'Ouvrir la porte'})),...Array.from(lights.values()).map(l=>({kind:'light',id:l.id,x:l.x,z:l.z,label:l.on?'Éteindre la lumière':'Allumer la lumière'}))];return rows.map(q=>({...q,distance:Math.hypot(p.x-q.x,p.z-q.z)})).filter(q=>q.distance<(q.kind==='door'?1.65:1.9)&& (q.kind==='door'||indoor(p.x,p.z)&&canSee(p,q))).sort((a,b)=>a.distance-b.distance)[0]||null;}
+ function interact(p,kind,id){const q=nearest(p);if(!q||q.kind!==kind||q.id!==id)return false;return kind==='door'?setDoor(id,!doors.get(id).open):setLight(id,!lights.get(id).on);}
+ function update(dt,listener,third=false){root.visible=!!listener&&Math.hypot(listener.x-b.x,listener.z-b.z)<170;roof.visible=!(third&&listener&&indoor(listener.x,listener.z));for(const d of doors.values()){const a=d.open?Math.PI/2:0;d.angle+=(a-d.angle)*(1-Math.exp(-dt*12));d.pivot.rotation.y=d.angle;}const room=listener&&indoor(listener.x,listener.z)?b.rooms.find(q=>Math.abs(listener.x-b.x-q.x)<q.w/2&&Math.abs(listener.z-b.z-q.z)<q.d/2):null;for(const l of lights.values())l.light.intensity=root.visible&&l.on&&(room?.id===l.id||room?.id==='hall'||l.id==='hall'||!room)?12:0;}
+ function state(){return {doors:Object.fromEntries([...doors].map(([id,d])=>[id,d.open])),lights:Object.fromEntries([...lights].map(([id,l])=>[id,l.on]))};}
+ function apply(raw){for(const [id,v] of Object.entries(raw?.doors||{}))if(typeof v==='boolean')setDoor(id,v);for(const [id,v] of Object.entries(raw?.lights||{}))if(typeof v==='boolean')setLight(id,v);}
+ function ragContact(q,old){if(!canMove(q.x,q.z)&&canMove(old[0],old[2])){q.x=old[0];q.z=old[2];}}
+ return {root,ground,indoor,canMove,canSee,surface:(x,z)=>({h:ground(x,z)}),ragContact,autoDoor,nearest,interact,update,state,apply,dispose(){for(const q of colliders)env.remove?.(q);for(const d of doors.values())if(d.collider)env.remove?.(d.collider);root.removeFromParent();geo.dispose();for(const q of mats.values())q.dispose();}};
+}
