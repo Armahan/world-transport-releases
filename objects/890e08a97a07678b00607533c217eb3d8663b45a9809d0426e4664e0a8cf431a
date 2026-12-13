@@ -1,0 +1,10 @@
+import {GHOST_BIOMES} from './ghost-geography.js';
+export function drawClassicTerrainMap(ctx,m,{W,H,center,scale,X,Z,coverAt}){
+ const snow=m.biome==='snow',forest=GHOST_BIOMES[m.biome]?.cover==='forest',bg=snow?'#8a9b9f':forest?'#263f35':'#52624b';
+ ctx.save();ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ const step=12; // bounded by screen pixels, independent of terrain size
+ for(let j=0;j<H;j+=step)for(let i=0;i<W;i+=step){const x=center.x+(i+step/2-W/2)/scale,z=center.z+(j+step/2-H/2)/scale,id=coverAt?.(x,z);if(id===1||id===2||id===3||id===9){ctx.fillStyle=snow?'#596e65':'#365744';ctx.fillRect(i,j,step,step);}else if(id===5||id===6){ctx.fillStyle=snow?'#aab4b4':'#687451';ctx.fillRect(i,j,step,step);}}
+ for(const b of m.buildings){ctx.fillStyle='#b8a88a';ctx.strokeStyle='#514b40';ctx.lineWidth=1;ctx.fillRect(X(b.x-b.w/2),Z(b.z-b.d/2),b.w*scale,b.d*scale);ctx.strokeRect(X(b.x-b.w/2),Z(b.z-b.d/2),b.w*scale,b.d*scale);}
+ const p=m.parking;ctx.fillStyle='#8c8f89';ctx.fillRect(X(p.x-p.w/2),Z(p.z-p.d/2),p.w*scale,p.d*scale);
+ ctx.restore();
+}

@@ -1,0 +1,7 @@
+import {NARRATIVE_DIALOGUE} from './ghost-narrative-dialogue.js';
+const slots={room:['le couloir','le salon','la cuisine','la chambre','la salle de bain','l’entrée'],object:['le canapé','la table','le plan de travail','le réfrigérateur','le lit','l’armoire','le lavabo','les toilettes'],claim:['un bruit étrange','des bruits de pas','une silhouette']};
+const leads=['','Écoutez,','Bon…','Je vous le dis :'];
+export const normalizeGhostVoice=s=>String(s||'').trim().normalize('NFC');
+export function ghostVoiceKey(text){let n=2166136261;for(const c of normalizeGhostVoice(text))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return 'fr-'+n.toString(16).padStart(8,'0');}
+export function ghostVoiceSegments(line){let t=normalizeGhostVoice(line?.text),i=Number(String(line?.id||'').split('.').at(-1));if(!t)return [];const lead=leads[i];if(lead&&t.startsWith(lead+' ')){t=t.slice(lead.length+1);t=t.charAt(0).toUpperCase()+t.slice(1);return [lead,t];}return [t];}
+export function ghostVoiceTexts(){const out=new Set(leads.filter(Boolean));function expand(t){const m=t.match(/\{(\w+)\}/);if(!m){out.add(normalizeGhostVoice(t));return;}for(const v of slots[m[1]]||['cet endroit'])expand(t.replace(m[0],v));}for(const lines of Object.values(NARRATIVE_DIALOGUE))for(const q of lines)if(q.id.endsWith('.0'))expand(q.text);return [...out].sort();}

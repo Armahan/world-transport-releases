@@ -1,0 +1,17 @@
+// GVP1: deterministic bounded groups of individually decodable WAV files.
+const KEY=/^fr-[0-9a-f]{8}$/,MAX_WAV=700000,MAX_PACK=32*1024*1024;
+export function ghostVoiceShard(key){if(!KEY.test(key))throw Error('Invalid voice key');return key[3];}
+export function encodeGhostVoicePack(rows){
+ const sorted=[...rows].sort((a,b)=>a.key.localeCompare(b.key)),count=sorted.length,header=8+16*count;
+ if(!count||count>4096)throw Error('Invalid voice pack count');
+ let length=header;const seen=new Set();for(const row of sorted){if(!KEY.test(row.key)||seen.has(row.key)||!(row.bytes instanceof Uint8Array)||row.bytes.length<12||row.bytes.length>MAX_WAV)throw Error('Invalid voice pack entry');seen.add(row.key);length+=row.bytes.length;}
+ if(length>MAX_PACK)throw Error('Voice pack oversized');const bytes=new Uint8Array(length),v=new DataView(bytes.buffer);bytes.set([71,86,80,49]);v.setUint32(4,count,true);let offset=header;
+ sorted.forEach((row,i)=>{const j=8+i*16;v.setUint32(j,parseInt(row.key.slice(3),16),true);v.setUint32(j+4,offset,true);v.setUint32(j+8,row.bytes.length,true);bytes.set(row.bytes,offset);offset+=row.bytes.length;});return bytes;
+}
+export function readGhostVoicePack(buffer,key){
+ if(!KEY.test(key)||!(buffer instanceof ArrayBuffer)||buffer.byteLength<24||buffer.byteLength>MAX_PACK)throw Error('Invalid voice pack');const v=new DataView(buffer);
+ if(v.getUint32(0)!==0x47565031)throw Error('Invalid voice pack header');const count=v.getUint32(4,true),header=8+count*16;
+ if(!count||count>4096||header>buffer.byteLength)throw Error('Invalid voice pack index');const wanted=parseInt(key.slice(3),16);let cursor=header,result=null,previous=-1;
+ for(let i=0;i<count;i++){const j=8+i*16,k=v.getUint32(j,true),offset=v.getUint32(j+4,true),length=v.getUint32(j+8,true);if(k<=previous||offset!==cursor||length<12||length>MAX_WAV||offset+length>buffer.byteLength)throw Error('Invalid voice pack bounds');if(k===wanted)result={offset,length};cursor+=length;previous=k;}
+ if(cursor!==buffer.byteLength||!result)throw Error('Missing or invalid voice segment');return buffer.slice(result.offset,result.offset+result.length);
+}

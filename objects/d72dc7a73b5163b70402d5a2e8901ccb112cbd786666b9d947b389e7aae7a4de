@@ -1,0 +1,13 @@
+import {ghostBuildingWalls,ghostGeneratedHeight} from './ghost-geography.js';
+// Same draft wall openings and furniture used for NPC navigation and perception.
+export function createNarrativeSpace(m){
+ const b=m.buildings[0],walls=ghostBuildingWalls(b).filter(w=>w.bottom<.55).map(w=>({x:b.x+(w.axis==='x'?(w.from+w.to)/2:w.fixed),z:b.z+(w.axis==='z'?(w.from+w.to)/2:w.fixed),w:w.axis==='x'?w.to-w.from:w.thickness,d:w.axis==='z'?w.to-w.from:w.thickness}));
+ const furniture=b.furniture.map(f=>({...f,x:b.x+f.x,z:b.z+f.z})),solids=[...walls,...furniture];
+ const inside=(x,z,q,r=0)=>Math.abs(x-q.x)<q.w/2+r&&Math.abs(z-q.z)<q.d/2+r;
+ const canMove=(x,z)=>!solids.some(q=>inside(x,z,q,.15));
+ function canSee(a,c){const d=Math.hypot(a.x-c.x,a.z-c.z);if(d>18)return false;const n=Math.max(1,Math.ceil(d/.08));for(let i=1;i<n;i++){const t=i/n,x=a.x+(c.x-a.x)*t,z=a.z+(c.z-a.z)*t;if(walls.some(q=>inside(x,z,q)))return false;}return true;}
+ function surface(x,z){const h=ghostGeneratedHeight(m,x,z);return {h:h+(Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2?.23:0)};}
+ function ragContact(q,old){if(!canMove(q.x,q.z)&&canMove(old[0],old[2])){q.x=old[0];q.z=old[2];}}
+ function touchTarget(p){const yaw=p.heading||0,fx=Math.sin(yaw),fz=Math.cos(yaw);let best=null;for(const w of walls){const x=Math.max(w.x-w.w/2,Math.min(w.x+w.w/2,p.x)),z=Math.max(w.z-w.d/2,Math.min(w.z+w.d/2,p.z)),dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d<.17||d>.45||dx*fx+dz*fz<-.10||best&&d>=best.distance)continue;best={x,y:surface(p.x,p.z).h+.82,z,distance:d,side:dx*fz-dz*fx>=0?'right':'left'};}return best;}
+ return {canMove,canSee,surface,ragContact,touchTarget};
+}
