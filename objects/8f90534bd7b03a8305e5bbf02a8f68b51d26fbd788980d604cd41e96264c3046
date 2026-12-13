@@ -1,0 +1,782 @@
+// Coordinates are in architectural metres. Local +Z is the front of a furnishing.
+import { center, contains, overlaps, terrainHeight } from './ghost-procedural-architecture.js'
+export function random(key) {
+  let h = 2166136261
+  for (const c of key) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d)
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+const pick = (a, t) => a[Math.floor(t * a.length)],
+  pi = Math.PI
+export const profiles = {
+  auto: 'Foyer généré',
+  family: 'Famille',
+  retired: 'Retraite',
+  student: 'Étudiant',
+  collector: 'Collectionneur',
+  music: 'Musiciens',
+  couple: 'Couple',
+  moving: 'Déménagement',
+}
+export function story(m, choice = 'auto') {
+  const R = (s) => random(m.seed + ':occupants:' + s),
+    type = choice === 'auto' ? pick(Object.keys(profiles).slice(1), R('profil')) : choice
+  const children = type === 'family' ? 1 + Math.floor(R('enfants') * 3) : 0
+  const adults = ['family', 'couple', 'moving'].includes(type) ? 2 : 1,
+    age =
+      type === 'retired' ? 68 + ~~(R('age') * 20) : type === 'student' ? 19 + ~~(R('age') * 8) : 31 + ~~(R('age') * 26)
+  const years = 1 + ~~(R('years') * (age - 17)),
+    money = R('money') * 0.72 + (['manor', 'castle'].includes(m.config.style) ? 0.28 : 0)
+  const members = Array.from({ length: adults + children }, (_, i) => ({
+    name: pick(['Lou', 'Charlie', 'Noa', 'Mika', 'Ari', 'Eli', 'Ren', 'Alex', 'Kai', 'Cami'], R('name' + i)),
+    age: i < adults ? age + i * 3 : 1 + ~~(R('child' + i) * 14),
+    skin: pick(['#9b6145', '#e2ad81', '#704836', '#db9069'], R('skin' + i)),
+    hair: pick(['#392920', '#b08250', '#7b442a', '#291f20'], R('hair' + i)),
+    shirt: pick(['#47758b', '#bf6044', '#5b8465', '#b3873a'], R('shirt' + i)),
+  }))
+  const decay = (m.config.abandonment - 1) / 9,
+    exit = type === 'moving' ? 'progressif' : pick(['soudain', 'progressif', 'héritage', 'travaux'], R('exit'))
+  return {
+    type,
+    members,
+    children,
+    years,
+    money,
+    order: R('order'),
+    style: m.config.style,
+    era: m.history.age > 55 && R('renew') > 0.35 ? 'ancien' : 'récent',
+    renovated: R('renew') < 0.35,
+    job:
+      type === 'music'
+        ? 'musique'
+        : type === 'student'
+          ? 'études'
+          : pick(['botanique', 'écriture', 'mécanique', 'photographie'], R('job')),
+    hobby: type === 'collector' ? 'collection' : pick(['jardin', 'lecture', 'cuisine', 'photo'], R('hobby')),
+    exit,
+    vacant: Math.round(decay * decay * 38),
+    decay,
+    keepsake: pick(['photo', 'clock', 'radio'], R('keepsake')),
+    progress: R('work'),
+  }
+}
+export const sizes = {
+  hood: [0.69, 0.36, 0.38, 16],
+  cupboard: [0.88, 0.62, 0.34, 31],
+  island: [1.62, 0.92, 0.82, 80],
+  toaster: [0.24, 0.21, 0.17, 2],
+  freezer: [0.79, 0.93, 0.64, 51],
+  fork: [0.034, 0.014, 0.17, 0.04],
+  glass: [0.065, 0.13, 0.065, 0.18],
+  packet: [0.12, 0.24, 0.093, 0.24],
+  cloth: [0.17, 0.036, 0.13, 0.15],
+  utensils: [0.11, 0.26, 0.11, 0.4],
+  cleaner: [0.095, 0.27, 0.078, 0.37],
+  pot: [0.24, 0.19, 0.24, 1.3],
+  speaker: [0.14, 0.24, 0.14, 1.7],
+  player: [0.29, 0.052, 0.2, 1.1],
+  console: [0.19, 0.055, 0.16, 1.4],
+  magazine: [0.18, 0.013, 0.21, 0.16],
+  printer: [0.45, 0.29, 0.34, 7],
+  folder: [0.22, 0.04, 0.29, 0.53],
+  pencils: [0.092, 0.15, 0.092, 0.17],
+  towel: [0.48, 0.61, 0.09, 0.38],
+  ironing: [1.24, 0.87, 0.41, 6],
+  hose: [0.49, 0.46, 0.18, 2],
+  can: [0.22, 0.32, 0.15, 4],
+  radiator: [0.86, 0.51, 0.12, 31],
+  sack: [0.61, 0.23, 0.37, 25],
+  cable: [0.48, 0.1, 0.48, 4],
+  plaster: [1.21, 0.12, 0.65, 21],
+  tarp: [0.72, 0.17, 0.46, 3],
+  bust: [0.3, 0.52, 0.29, 14],
+  sconce: [0.38, 0.22, 0.13, 1],
+  train: [0.24, 0.145, 0.11, 0.29],
+  album: [0.21, 0.056, 0.25, 0.5],
+  coatRack: [0.46, 1.69, 0.45, 10],
+  sofa: [2.08, 0.88, 0.87, 68],
+  chair: [0.47, 0.9, 0.48, 6],
+  armchair: [0.83, 0.9, 0.82, 25],
+  table: [1.58, 0.75, 0.91, 38],
+  coffee: [1.1, 0.42, 0.6, 13],
+  desk: [1.3, 0.75, 0.66, 31],
+  bed: [1.52, 0.62, 2, 58],
+  crib: [0.83, 0.9, 1.31, 26],
+  bunk: [1, 1.71, 2, 65],
+  futon: [1.3, 0.22, 1.96, 9],
+  side: [0.48, 0.54, 0.42, 12],
+  chest: [1.12, 0.87, 0.49, 46],
+  wardrobe: [1.2, 1.99, 0.64, 98],
+  shelf: [1.2, 1.94, 0.37, 61],
+  media: [1.5, 0.51, 0.51, 33],
+  tv: [1.08, 0.67, 0.23, 13],
+  crt: [0.61, 0.51, 0.45, 29],
+  computer: [0.62, 0.49, 0.22, 7],
+  radio: [0.32, 0.2, 0.16, 2],
+  clock: [0.16, 0.13, 0.09, 0.4],
+  lamp: [0.24, 0.39, 0.24, 1.2],
+  standard: [0.38, 1.56, 0.38, 5],
+  fan: [0.37, 0.48, 0.23, 3],
+  plant: [0.37, 0.66, 0.37, 4],
+  sink: [0.94, 0.91, 0.61, 60],
+  fridge: [0.76, 1.81, 0.69, 88],
+  oven: [0.66, 0.9, 0.64, 66],
+  counter: [1.28, 0.91, 0.62, 47],
+  microwave: [0.48, 0.32, 0.4, 14],
+  maker: [0.24, 0.34, 0.26, 3],
+  kettle: [0.19, 0.25, 0.19, 1],
+  pan: [0.28, 0.12, 0.27, 2],
+  washer: [0.65, 0.91, 0.64, 65],
+  dryer: [0.65, 0.91, 0.64, 58],
+  basket: [0.42, 0.51, 0.39, 3],
+  bath: [1.57, 0.58, 0.76, 112],
+  shower: [0.84, 2, 0.84, 61],
+  toilet: [0.44, 0.79, 0.69, 30],
+  basin: [0.72, 0.87, 0.5, 30],
+  workbench: [1.51, 0.9, 0.58, 54],
+  boiler: [0.73, 1.68, 0.64, 75],
+  tire: [0.65, 0.65, 0.24, 12],
+  bike: [1.64, 1, 0.41, 14],
+  ladder: [0.48, 1.95, 0.32, 9],
+  box: [0.56, 0.43, 0.45, 7],
+  case: [0.69, 0.45, 0.25, 9],
+  planks: [1.81, 0.24, 0.46, 24],
+  bucket: [0.31, 0.33, 0.31, 3],
+  bin: [0.4, 0.62, 0.39, 5],
+  grill: [0.78, 0.93, 0.56, 22],
+  fireplace: [1.42, 1.25, 0.44, 170],
+  piano: [1.38, 1.25, 0.57, 160],
+  cup: [0.09, 0.105, 0.09, 0.29],
+  plate: [0.22, 0.033, 0.22, 0.52],
+  bottle: [0.085, 0.27, 0.085, 0.57],
+  book: [0.18, 0.038, 0.24, 0.54],
+  mail: [0.17, 0.012, 0.1, 0.03],
+  toy: [0.2, 0.26, 0.15, 0.4],
+  mouse: [0.065, 0.041, 0.105, 0.09],
+  keyboard: [0.43, 0.031, 0.13, 0.72],
+  remote: [0.055, 0.028, 0.16, 0.12],
+  candle: [0.065, 0.17, 0.065, 0.24],
+  vase: [0.17, 0.29, 0.17, 1],
+  soap: [0.082, 0.16, 0.065, 0.21],
+  tool: [0.28, 0.05, 0.083, 0.9],
+  shoes: [0.27, 0.14, 0.29, 1],
+  pack: [0.34, 0.42, 0.21, 2],
+  rug: [1.9, 0.012, 1.24, 4],
+  photo: [0.67, 0.51, 0.044, 2],
+  mirror: [0.61, 0.67, 0.045, 4],
+  panel: [0.51, 0.65, 0.12, 7],
+  outlet: [0.115, 0.09, 0.035, 0.16],
+  blind: [1, 1, 0.06, 2],
+  mailbox: [0.44, 1.2, 0.32, 9],
+  watering: [0.36, 0.33, 0.2, 1],
+  coat: [0.47, 0.92, 0.16, 1],
+}
+export const devices =
+  'lamp standard tv crt computer radio clock fan fridge oven microwave maker washer dryer boiler hood freezer toaster kettle sconce printer speaker player console'.split(
+    ' ',
+  )
+export const storage = 'wardrobe side chest counter fridge media cupboard freezer'.split(' ')
+export const seats = 'sofa chair armchair bed bunk futon'.split(' ')
+export const channels = ['Éclairage', 'Prises', 'Cuisine', 'Services', 'Extérieur']
+export const local = (o, x, z) => ({
+  x: o.x + Math.cos(o.yaw) * x + Math.sin(o.yaw) * z,
+  z: o.z - Math.sin(o.yaw) * x + Math.cos(o.yaw) * z,
+})
+export function footprint(o, pad = 0) {
+  const a = Math.abs(Math.cos(o.yaw)),
+    b = Math.abs(Math.sin(o.yaw)),
+    x = (a * o.w + b * o.d) / 2 + pad,
+    z = (b * o.w + a * o.d) / 2 + pad
+  return { x0: o.x - x, x1: o.x + x, z0: o.z - z, z1: o.z + z }
+}
+const rect = (x, z, a, b) => ({ x0: x - a, x1: x + a, z0: z - b, z1: z + b })
+export function corridors(m, l, r) {
+  const reserves = [],
+    c = center(r),
+    line = (a, b, t) =>
+      reserves.push(rect((a.x + b.x) / 2, (a.z + b.z) / 2, Math.abs(a.x - b.x) / 2 + t, Math.abs(a.z - b.z) / 2 + t))
+  for (const d of m.doors.filter((d) => d.level === l.id && (d.a === r.id || d.b === r.id))) {
+    const u = (d.from + d.to) / 2,
+      a = d.axis === 'x' ? { x: u, z: d.fixed } : { x: d.fixed, z: u },
+      b = d.axis === 'x' ? { x: u, z: c.z } : { x: c.x, z: u }
+    line(a, b, 0.31)
+    line(b, c, 0.31)
+    if (!['arch', 'open', 'slide', 'fold'].includes(d.kind))
+      reserves.push(
+        rect(
+          a.x,
+          a.z,
+          d.axis === 'x' ? d.width / 2 + 0.18 : Math.min(1.2, d.width + 0.12),
+          d.axis === 'x' ? Math.min(1.2, d.width + 0.12) : d.width / 2 + 0.18,
+        ),
+      )
+  }
+  for (const s of [...m.stairs, ...m.ladders])
+    if (s.lower === l.id || s.upper === l.id)
+      reserves.push({ ...s, x0: s.x0 - 0.42, x1: s.x1 + 0.42, z0: s.z0 - 1, z1: s.z1 + 1 })
+  for (const f of m.lights) if (f.room === r.id) reserves.push(rect(f.switch.ax, f.switch.az, 0.36, 0.36))
+  if (r.kind === 'garage') reserves.push(rect(c.x, c.z, 1.58, (r.z1 - r.z0) / 2))
+  for (const h of l.holes) reserves.push(h)
+  return reserves
+}
+const againstWall = new Set('wardrobe shelf chest media fridge freezer counter sink basin oven washer dryer boiler fireplace piano workbench radiator cupboard hood toilet bath shower coatRack'.split(' '))
+const catalog = {
+  living: 'sofa media coffee armchair standard shelf plant fireplace',
+  reception: 'sofa fireplace armchair coffee standard piano shelf',
+  library: 'shelf desk chair shelf armchair standard',
+  gallery: 'chest plant armchair',
+  chapel: 'chair chair side',
+  kitchen: 'sink fridge oven counter counter bin table',
+  dining: 'table chest chair shelf plant',
+  study: 'desk chair shelf chest standard',
+  studio: 'desk chair shelf armchair',
+  bath: 'basin toilet bath shower basket',
+  utility: 'washer dryer sink basket shelf ironing freezer',
+  bedroom: 'bed side wardrobe chest chair',
+  dressing: 'wardrobe chest basket shoes',
+  hall: 'chest plant shoes coatRack',
+  technical: 'boiler workbench shelf bucket',
+  cellar: 'shelf workbench box case',
+  storage: 'box shelf case box',
+  garage: 'workbench tire bike shelf ladder bin can hose',
+  attic: 'case box chest chair box',
+  veranda: 'table chair plant armchair',
+  annex: 'workbench shelf box',
+  tower: 'armchair shelf side',
+  terrace: 'table chair plant grill watering hose',
+}
+export function furnish(m, choice = 'auto', empty = false) {
+  const h = { ...story(m, choice), cause: m.history.cause, maintenance: m.history.maintenance },
+    items = [],
+    rooms = [],
+    R = (s) => random(m.seed + ':' + s),
+    construction = m.config.construction
+  const grid = {
+    wiring: construction ? 'chantier' : h.renovated ? 'rénové' : h.era,
+    connected: !(h.decay > 0.64 && R('grid:feed') < h.decay * 0.58),
+    main: true,
+    circuits: channels.map((name, i) => ({
+      name,
+      id: 'breaker:' + i,
+      on: true,
+      fault:
+        (construction && i > 0 && i !== 3 && h.progress < 0.62) || (h.decay > 0.45 && R('grid:' + i) < h.decay * 0.23),
+    })),
+  }
+  let panel = false,
+    bedNo = 0
+  const levels = m.levels.slice().sort((a, b) => Math.abs(a.n) - Math.abs(b.n))
+  for (const l of levels)
+    for (const r of [...l.rooms, ...(l.n === 0 ? m.terraces.map((t) => ({ ...t, kind: 'terrace' })) : [])].sort(
+      (a, b) => Number(b.kind === 'hall') - Number(a.kind === 'hall'),
+    )) {
+      const id = r.id,
+        c = center(r),
+        W = r.x1 - r.x0,
+        D = r.z1 - r.z0,
+        res = corridors(m, l, r),
+        used = [],
+        wallArt = [],
+        area = W * D,
+        wet = ['bath', 'utility', 'kitchen'].includes(r.kind)
+      const art = R('art:' + id),
+        kids = r.kind === 'bedroom' && bedNo++ > 0 && bedNo <= h.children + 1
+      const room = {
+        ...r,
+        level: l.id,
+        y: l.y,
+        kids,
+        area,
+        ambience: wet ? 'tile' : r.kind === 'bedroom' ? 'soft' : 'wood',
+        absorbers: 0,
+        res,
+      }
+      rooms.push(room)
+      const facades = m.windows.filter((w) => w.room === id),
+        doors = m.doors.filter((d) => d.a === id || d.b === id)
+      function make(k, key, x, z, y, yaw, dims = {}, support = null) {
+        const [w, height, d, mass] = sizes[k],
+          uid = id + '/' + key,
+          v = R('form:' + uid),
+          circuit =
+            r.kind === 'terrace'
+              ? 4
+              : ['lamp', 'standard'].includes(k)
+                ? 0
+                : r.kind === 'kitchen'
+                  ? 2
+                  : ['washer', 'dryer', 'boiler'].includes(k)
+                    ? 3
+                    : 1
+        const o = {
+          id: uid,
+          k,
+          room: id,
+          level: l.id,
+          x,
+          z,
+          y,
+          yaw,
+          w,
+          h: height,
+          d,
+          mass,
+          v,
+          circuit,
+          wear: Math.min(
+            1,
+            h.decay *
+              ((h.maintenance === 'careful' ? 0.23 : 0.38) +
+                (r.wear?.damp || 0) * (h.cause === 'damp' ? 1.32 : 0.55) +
+                R('wear:' + uid) * 0.46) +
+              h.years * 0.002,
+          ),
+          support,
+          fixed:
+            'panel outlet mirror shower toilet sink basin bath boiler counter fireplace blind coat hood cupboard radiator towel sconce'
+              .split(' ')
+              .includes(k) ||
+            (k === 'wardrobe' && v < 0.64),
+          fragile: ['plate', 'bottle', 'vase', 'cup', 'mirror', 'glass'].includes(k),
+          on: k === 'fridge' || k === 'freezer' || k === 'clock',
+          open: false,
+          broken: devices.includes(k) && R('fault:' + uid) < h.decay * h.decay * 0.24,
+          ...dims,
+        }
+        items.push(o)
+        return o
+      }
+      function valid(o, wall = false) {
+        const box = footprint(o, 0.04)
+        if (box.x0 < r.x0 + 0.11 || box.x1 > r.x1 - 0.11 || box.z0 < r.z0 + 0.11 || box.z1 > r.z1 - 0.11) return false
+        if (!wall && res.some((a) => overlaps(a, box))) return false
+        if (wall && m.lights.some((f) => f.room === id && contains(box, f.switch.x, f.switch.z, 0.16))) return false
+        if (used.some((a) => a.y < o.y + o.h && a.y + a.h > o.y && overlaps(footprint(a, 0.055), box))) return false
+        for (const a of [...doors, ...facades]) {
+          const e = (a.from + a.to) / 2,
+            b =
+              a.axis === 'x'
+                ? rect(e, a.fixed, (a.to - a.from) / 2 + 0.09, 0.23)
+                : rect(a.fixed, e, 0.23, (a.to - a.from) / 2 + 0.09)
+          if (
+            overlaps(b, box) &&
+            (wall || !a.bottom || (o.h > a.bottom - 0.06 && !['sofa', 'bed', 'desk', 'armchair'].includes(o.k)))
+          )
+            return false
+        }
+        return true
+      }
+      function place(k, key, prefer = null, wall = false, high = 0, mod = {}) {
+        const [w, height, d] = sizes[k],
+          v = R('form:' + id + '/' + key),
+          scale = ['table', 'sofa', 'bed', 'desk', 'shelf', 'chest', 'photo'].includes(k) ? 0.84 + 0.31 * v : 1
+        const o = { k, w: w * scale, h: height, d, y: l.y + high, ...mod }
+        const anchored = wall || againstWall.has(k)
+        const cand = prefer ? [prefer] : []
+        if (r.kind === 'kitchen' && ['oven', 'counter', 'fridge', 'bin'].includes(k)) {
+          for (const base of used.filter((a) => ['sink', 'oven', 'counter'].includes(a.k)).reverse())
+            for (const s of [-1, 1])
+              cand.push({ ...local(base, s * ((base.w + o.w) / 2 + 0.098), (o.d - base.d) / 2), yaw: base.yaw })
+        }
+        if (k === 'media' && prefer)
+          for (const step of [0.4, -0.4, 0.84, -0.84]) cand.push({ ...local(prefer, step, 0), yaw: prefer.yaw })
+        for (let j = 0; j < 4; j++) {
+          const side = (j + Math.floor(R('position:' + id + key) * 4)) % 4,
+            yaw = (side * pi) / 2
+          const a = (side % 2 ? D : W) - o.w - 0.45
+          for (const t of [0, 0.5, -0.5, 0.25, -0.25, .375, -.375, .125, -.125]) {
+            const dx = side % 2 ? (W - o.d) / 2 - 0.175 : a * t,
+              dz = side % 2 ? a * t : (D - o.d) / 2 - 0.175
+            cand.push({ yaw, x: c.x + (side === 1 ? -dx : dx), z: c.z + (side === 0 ? -dz : dz) })
+          }
+        }
+        if (!anchored)
+          for (const rot of [0, pi / 2])
+            for (const a of [-0.25, 0.25, 0])
+              for (const b of [-0.25, 0.25, 0])
+                cand.push({ x: c.x + a * W, z: c.z + b * D, yaw: rot + (a > 0 ? pi : 0) })
+        const pos = cand.find(
+          (p) =>
+            valid({ ...o, ...p }, wall) &&
+            (!anchored || (() => {
+              const back = local(p,0,-o.d/2), dx=Math.sin(p.yaw), dz=Math.cos(p.yaw)
+              const gap=Math.abs(dx)>.5?(dx>0?back.x-r.x0:r.x1-back.x):(dz>0?back.z-r.z0:r.z1-back.z)
+              return gap>=.10&&gap<=.29
+            })()) &&
+            (!wall || !wallArt.some((b) => overlaps(footprint(b, 0.12), footprint({ ...o, ...p })))),
+        )
+        if (!pos) return null
+        const q = make(k, key, pos.x, pos.z, o.y, pos.yaw, o)
+        used.push(q)
+        if (wall) wallArt.push(q)
+        return q
+      }
+      if (!panel && l.n === 0 && r.kind !== 'terrace') {
+        const a = place('panel', 'power', null, true, 0.88)
+        if (a) {
+          panel = true
+          grid.panel = a.id
+        }
+      }
+      if (empty) continue
+      if (r.kind === 'terrace' && h.hobby !== 'jardin' && art < 0.45) continue
+      let list = (
+        construction
+          ? h.progress < 0.55
+            ? 'planks bucket ladder sack plaster cable tarp box'
+            : 'box workbench bucket planks standard sack tarp cable'
+          : catalog[r.kind] || 'box'
+      ).split(' ')
+      if (!construction) {
+        if (kids)
+          list = [
+            h.members.at(-1).age < 3 ? 'crib' : h.children > 1 ? 'bunk' : 'bed',
+            'desk',
+            'chair',
+            'pack',
+            'side',
+            'toy',
+            'wardrobe',
+          ]
+        else if (r.kind === 'bedroom' && h.style === 'japanese') list[0] = 'futon'
+        if (r.kind === 'hall' && art < 0.5) list = list.slice(1)
+        if (r.kind === 'kitchen') {
+          list = ['sink', 'oven', 'counter', 'counter', 'fridge', 'bin', area > 21 ? 'island' : 'table']
+        }
+        if (r.kind === 'study' && h.job === 'écriture') list.splice(2, 0, 'side')
+        if (r.kind === 'living' && h.job === 'musique') list.splice(2, 0, 'piano')
+        if (r.kind === 'living' && h.type === 'collector') list.splice(2, 0, 'shelf', 'shelf')
+        if (r.kind === 'bath') list = [R('bath' + id) < 0.5 ? 'shower' : 'bath', 'toilet', 'basin', 'basket']
+        if (area >= 12) {
+          const extra={living:'side plant armchair standard',reception:'side armchair plant chest',bedroom:'side chest basket',dining:'chest plant',study:'shelf plant side',library:'shelf side',hall:'coatRack chest',utility:'basket shelf',bath:'basket bin',garage:'box shelf',attic:'box case',storage:'box shelf',cellar:'box shelf',studio:'side shelf',gallery:'chest plant',tower:'side standard'}[r.kind]
+          if(extra)list.push(...extra.split(' ').slice(0,area>=20?4:2))
+        }
+        if (h.type === 'moving' || (h.decay > 0.35 && h.exit === 'progressif')) list.push('box', 'case')
+      }
+      const by = {},
+        on = (base, k, n, x = 0, z = 0, extra = {}) => {
+          if (!base) return
+          const [w, , d] = sizes[k]
+          if (Math.abs(x) + w / 2 > base.w / 2 || Math.abs(z) + d / 2 > base.d / 2) return
+          const pt = local(base, x, z)
+          return make(
+            k,
+            base.id.split('/').pop() + '-' + n,
+            pt.x,
+            pt.z,
+            base.y + base.h + 0.002,
+            base.yaw,
+            { ...extra },
+            base.id,
+          )
+        }
+      for (const [i, kind] of list.entries()) {
+        const key = 'slot' + i,
+          roll = R('departure:' + id + key),
+          v = R('form:' + id + '/' + key)
+        let k = kind
+        if (
+          !construction &&
+          !['panel', 'sink', 'toilet', 'bath', 'basin', 'boiler', 'shower'].includes(k) &&
+          roll < h.decay ** 1.5 * (h.exit === 'progressif' ? 0.88 : h.exit === 'soudain' ? 0.12 : 0.42)
+        )
+          continue
+        if (
+          i > 2 &&
+          !['fridge', 'side', 'counter', 'toilet'].includes(k) &&
+          roll > 0.91 + h.money * 0.08 &&
+          h.order > 0.44
+        )
+          continue
+        let pref,
+          mod = {}
+        if (k === 'sofa') {
+          mod.w = Math.min(1.6 + v * 0.78, Math.max(W, D) * 0.46)
+          mod.d = 0.78
+        }
+        if (k === 'bed') mod.w = kids || h.type === 'student' ? 1 : 1.45 + h.money * 0.34
+        if (k === 'media' && by.sofa) {
+          const s = by.sofa,
+            dist = (s.yaw % pi ? W : D) - s.d / 2 - 0.62
+          pref = { ...local(s, 0, dist), yaw: s.yaw + pi }
+        }
+        if (k === 'coffee' && by.sofa) pref = { ...local(by.sofa, 0, 1.13), yaw: by.sofa.yaw }
+        if(k==='side'&&by.bed)pref={...local(by.bed,(by.side?-1:1)*(by.bed.w/2+.39),-.63),yaw:by.bed.yaw}
+        if(k==='side'&&by.sofa)pref={...local(by.sofa,(by.side?-1:1)*(by.sofa.w/2+.34),-.12),yaw:by.sofa.yaw}
+        if(k==='armchair'&&by.coffee)pref={...local(by.coffee,by.coffee.w/2+.64,.05),yaw:by.coffee.yaw-pi/2}
+        if(k==='standard'&&by.sofa)pref={...local(by.sofa,-by.sofa.w/2-.28,-.16),yaw:by.sofa.yaw}
+        if (k === 'chair' && by.desk) pref = { ...local(by.desk, 0, 0.72), yaw: by.desk.yaw + pi }
+        if (k === 'island') {
+          const s = by.sink
+          if (s) pref = { ...local(s, 0, 1.81), yaw: s.yaw + pi }
+        }
+        if (k === 'table' || (k === 'coffee' && !pref)) pref = { ...c, yaw: W > D ? 0 : pi / 2 }
+        if (k === 'table' && h.style === 'japanese' && r.kind === 'veranda') mod.h = 0.39
+        let a = place(k, key, pref, false, 0.016, mod)
+        if (!a && ['sofa', 'basin', 'toilet', 'bath', 'media', 'bed', 'shower', 'desk', 'sink'].includes(k)) {
+          if (k === 'bath') k = 'shower'
+          a = place(k, key, null, false, 0.016, {
+            w: { sofa: 1.35, bed: 0.9, shower: 0.68, media: 1.15, desk: 1.03 }[k] || sizes[k][0] * 0.85,
+            d: k === 'shower' ? 0.68 : sizes[k][2] * 0.86,
+          })
+        }
+        if (!a) continue
+        by[k] = a
+        if (k === 'oven' || k === 'counter') {
+          const q = k === 'oven' ? 'hood' : 'cupboard',
+            [w, height, d] = sizes[q],
+            pt = { ...local(a, 0, (d - a.d) / 2), yaw: a.yaw }
+          const test = { ...pt, w, h: height, d, y: l.y + 1.53 }
+          if (valid(test, true)) {
+            const up = make(q, key + 'high', pt.x, pt.z, test.y, a.yaw)
+            used.push(up)
+            if (q === 'cupboard')
+              make('packet', key + 'food', pt.x, pt.z, up.y + 0.085, up.yaw, { inside: up.id }, up.id)
+          }
+        }
+        if (k === 'island') {
+          on(a, 'toaster', 'toaster', -0.52)
+          on(a, 'pot', 'pot')
+          on(a, 'utensils', 'forks', 0.53)
+        }
+        if (k === 'washer') on(a, 'cleaner', 'wash', -0.13)
+        if (k === 'side' && r.kind === 'study') {
+          on(a, 'printer', 'printer')
+          continue
+        }
+        if (k === 'chest' && ['gallery', 'reception'].includes(r.kind)) {
+          on(a, 'bust', 'bust', 0.04)
+          a.display = true
+        }
+        if (k === 'shelf' && r.kind === 'attic') on(a, 'album', 'album')
+        if (k === 'box' && construction) on(a, 'tool', 'tool')
+        if (k === 'workbench') on(a, 'can', 'can', 0, -0.12)
+        if (seats.includes(k)) room.absorbers += 1
+        if (k === 'table') {
+          // A vase does not replace dining chairs.
+          for (const [j, side] of [-1, 1].entries())
+            for (const x of [-0.32, 0.32]) {
+              const pt = { ...local(a, x, side * (a.d / 2 + 0.35)), yaw: a.yaw + (side === 1 ? pi : 0) }
+              const b = { ...pt, w: 0.47, h: 0.9, d: 0.48, y: a.y }
+              if (valid(b)) used.push(make('chair', key + 'chair' + j + x, pt.x, pt.z, a.y, pt.yaw))
+              if (h.members.length >= j * 2 + (x < 0 ? 1 : 2) && art > 0.16) {
+                on(a, 'plate', j + 'p' + x, x, side * 0.26)
+                on(a, h.money > 0.49 ? 'glass' : 'cup', j + 'c' + x, x + 0.18, side * 0.26)
+                on(a, 'fork', j + 'f' + x, x - 0.155, side * 0.26)
+              }
+            }
+          on(a, art > 0.5 ? 'vase' : 'candle', 'centre')
+        }
+        if (k === 'media') {
+          const screen = a.d < 0.45 ? 'tv' : h.era === 'ancien' || h.money < 0.28 ? 'crt' : 'tv'
+          on(a, screen, 'screen')
+          if (screen === 'crt') {
+            on(a, 'speaker', 'speaker', -0.49)
+            on(a, h.children ? 'console' : 'player', 'box', 0.49)
+          }
+        }
+        if (k === 'desk') {
+          on(a, kids ? 'toy' : 'computer', 'desk', 0, -0.15)
+          on(a, kids ? 'train' : 'pencils', 'pencils', 0.41, -0.09)
+          on(a, kids ? 'book' : 'keyboard', 'keys', 0, 0.15)
+          on(a, 'mouse', 'mouse', 0.32, 0.14)
+          on(a, 'lamp', 'light', -0.41, 0)
+        }
+        if(k==='side'){on(a,kids||v>.24?'lamp':'clock','light',-.09,-.04);on(a,kids?'toy':'book','reading',.12,.09)}
+        if (k === 'bed' && h.order < 0.32) on(a, kids ? 'toy' : 'cloth', 'left', 0.18, 0.27)
+        if (k === 'workbench' && h.order < 0.5) on(a, 'folder', 'file', -0.55, 0.08)
+        if (k === 'chest' && !a.display) {
+          on(
+            a,
+            h.job === 'musique' || (h.keepsake === 'radio' && art > 0.5)
+              ? 'radio'
+              : pick(['radio', 'vase', 'fan', 'clock'], v),
+            'personal',
+            -0.22,
+          )
+          on(a, 'mail', 'mail', 0.23)
+        }
+        if (k === 'coffee') {
+          on(a, 'remote', 'remote', 0.3)
+          on(a, v > 0.5 ? 'magazine' : 'book', 'book', -0.21)
+          if (h.order < 0.72) on(a, 'cup', 'cup', 0.04)
+        }
+        if (k === 'counter') {
+          on(a, i === 2 ? 'microwave' : 'maker', 'device', -0.29)
+          on(a, i === 2 ? 'kettle' : 'toaster', 'kettle', 0.27)
+        }
+        if (k === 'basin' || k === 'sink') on(a, 'soap', 'soap', -0.26, -0.23)
+        if (k === 'oven') on(a, 'pan', 'pan', 0.15, 0.15)
+        if (k === 'workbench') {
+          on(a, 'tool', 'tool', -0.29)
+          on(a, 'radio', 'radio', 0.28)
+        }
+        if (k === 'box' && r.kind === 'attic') on(a, v > 0.5 ? 'toy' : 'album', 'toy')
+        if (storage.includes(k)) {
+          a.drawer = ['chest', 'side', 'media'].includes(k)
+          a.open = h.decay > 0.43 && v < h.decay * 0.52
+          const pt = local(a, 0, 0),
+            thing = pick(
+              a.drawer ? ['mail', 'book', 'remote'] : k === 'fridge' ? ['bottle', 'cup'] : ['book', 'toy', 'bottle'],
+              R('contents:' + a.id),
+            )
+          make(thing, key + 'inside', pt.x, pt.z, a.y + (a.drawer ? a.h * 0.62 : 0.085), a.yaw, { inside: a.id }, a.id)
+        }
+        if (devices.includes(k) || ['desk', 'media', 'counter', 'side', 'chest'].includes(k)) {
+          const pt = local(a, 0, -a.d / 2 - 0.06)
+          if (Math.min(pt.x - r.x0, r.x1 - pt.x, pt.z - r.z0, r.z1 - pt.z) < 0.22)
+            make('outlet', key + 'socket', pt.x, pt.z, l.y + 0.27, a.yaw, { circuit: a.circuit, device: a.id })
+        }
+      }
+      if (!construction) {
+        if (by.sofa || by.bed || by.table || by.basin) {
+          const a = by.sofa || by.bed || by.table || by.basin,
+            pt = local(a, 0, a.d * 0.5 + 0.52),
+            rug = { x: pt.x, z: pt.z, yaw: a.yaw, w: Math.min(1.92, a.w + 0.28), d: 1.01 }
+          const b = footprint(rug)
+          if (
+            b.x0 > r.x0 + 0.13 &&
+            b.x1 < r.x1 - 0.13 &&
+            b.z0 > r.z0 + 0.13 &&
+            b.z1 < r.z1 - 0.13 &&
+            !l.holes.some((t) => overlaps(b, t))
+          ) {
+            make('rug', 'rug', pt.x, pt.z, l.y + 0.014, a.yaw, { ...rug, fixed: true })
+            room.absorbers++
+          }
+        }
+        if (r.kind !== 'terrace' && r.kind !== 'garage') {
+          if (r.kind === 'kitchen' && by.sink) {
+            const pt = local(by.sink, 0, -0.235)
+            place('sconce', 'task', { ...pt, yaw: by.sink.yaw }, true, 1.66)
+          }
+          const frame = place(wet ? 'mirror' : 'photo', 'art', null, true, 1.33)
+          if (frame && h.decay > 0.53 && art < 0.21) {
+            frame.k = 'trace'
+            frame.fixed = true
+            frame.mass = 0.01
+          }
+          if (frame)
+            frame.art = kids
+              ? 'drawing'
+              : h.keepsake === 'photo' && r.kind === 'bedroom'
+                ? 'family'
+                : pick(['family', 'landscape', 'abstract', 'map', 'family', 'certificate', 'calendar', 'portrait'], art)
+          if (art > 0.62 || h.type === 'collector') place('photo', 'art2', null, true, 1.34)
+          if (r.kind === 'bath') {
+            place('towel', 'towel', null, true, 0.83)
+            if (frame) place('sconce', 'sconce', { x: frame.x, z: frame.z, yaw: frame.yaw }, true, 2.1)
+          }
+          if (['living', 'bedroom'].includes(r.kind) && h.era === 'ancien') place('radiator', 'heat', null, false, 0.17)
+          if (r.kind === 'hall') place('coat', 'coat', null, true, 0.86)
+        }
+      }
+    }
+  if (!construction)
+    for (const w of m.windows) {
+      if (w.broken) continue
+      const r = rooms.find((q) => q.id === w.room),
+        u = (w.from + w.to) / 2,
+        x = w.axis === 'x' ? u : w.fixed,
+        z = w.axis === 'x' ? w.fixed : u
+      const yaw = w.axis === 'x' ? (z < center(r).z ? 0 : pi) : x < center(r).x ? pi / 2 : -pi / 2,
+        v = R('window:' + w.id)
+      const mechanism =
+        w.kind === 'bath' ? 'tilt' : v < 0.17 ? 'fixed' : v < 0.5 || h.style === 'japanese' ? 'slide' : 'swing'
+      const pane = {
+        id: w.id,
+        level: w.level,
+        room: w.room,
+        k: 'pane',
+        x,
+        z,
+        y: w.y + w.bottom + 0.032,
+        yaw,
+        w: w.to - w.from - 0.065,
+        h: w.top - w.bottom - 0.064,
+        d: 0.047,
+        mass: 11,
+        fixed: true,
+        v,
+        wear: h.decay,
+        mechanism,
+        frosted: w.kind === 'bath' || w.kind === 'dressing',
+      }
+      if (mechanism === 'slide') {
+        for (const sign of [-1, 1])
+          items.push({
+            ...pane,
+            ...local(pane, (sign * pane.w) / 4, sign * 0.028),
+            w: pane.w / 2,
+            id: pane.id + (sign > 0 ? '_fixed' : ''),
+            mechanism: sign > 0 ? 'fixed' : 'slide',
+          })
+      } else items.push(pane)
+      if (!empty && ['bedroom', 'living', 'reception', 'dining', 'study'].includes(r.kind) && v > h.decay * 0.58)
+        items.push({ ...pane, ...local(pane, 0, 0.165), d: 0.04, k: 'blind', id: w.id + '_blind', open: true, mass: 1 })
+    }
+  const gates = new Set()
+  for (const { gate: g } of m.site.blocks)
+    if (g && !gates.has(g.a)) {
+      gates.add(g.a)
+      for (const sign of [-1, 1]) {
+        const w = (g.b - g.a) / 2
+        items.push({
+          id: 'gate/' + g.a + '/' + sign,
+          room: 'garden',
+          level: 'level:0',
+          k: 'gate',
+          x: (g.a + g.b) / 2 + (sign * w) / 2,
+          y: 0.08,
+          z: g.front,
+          w,
+          h: g.height - 0.1,
+          d: 0.075,
+          mass: 35,
+          yaw: 0,
+          v: 0.35,
+          wear: h.decay,
+          fixed: true,
+          sign,
+          open: true,
+          mechanism: 'swing',
+        })
+      }
+    }
+  // Derive connections from the supporting run, not the current room of a moved appliance.
+  for (const outlet of items.filter((o) => o.k === 'outlet')) {
+    for (const a of items)
+      if (devices.includes(a.k) && (a.support === outlet.device || a.id === outlet.device)) {
+        a.socket = outlet.id
+        if (a.k !== 'lamp') a.circuit = outlet.circuit
+      }
+  }
+  if (!empty && !construction) {
+    const s = m.site.entry
+    for (const [i, k] of ['mailbox', 'bin'].entries()) {
+      const x = s.x + (i ? 1.65 : -1.6),
+        z = s.z + 0.65,
+        y = terrainHeight(m, x, z)
+      if (!m.levels.find((l) => l.n === 0).rooms.some((r) => contains(r, x, z, 0.4)))
+        items.push({
+          id: 'outside/' + k,
+          room: 'garden',
+          level: 'level:0',
+          k,
+          x,
+          y,
+          z,
+          yaw: 0,
+          w: sizes[k][0],
+          h: sizes[k][1],
+          d: sizes[k][2],
+          mass: 10,
+          v: R(k),
+          fixed: true,
+          wear: h.decay,
+        })
+    }
+  }
+  return { seed: m.seed, rooms, items, grid, story: h }
+}
