@@ -1,0 +1,7 @@
+// Native TTS does not expose a WebAudio signal. Distance gain is an approximation, not 3D panning.
+export function createNarrativeVoice({speech=globalThis.speechSynthesis,Utterance=globalThis.SpeechSynthesisUtterance,enabled=()=>true,volume=()=>.65,onSubtitle=()=>{},listener=()=>null,locale=()=> 'fr-FR'}={}){
+ let active=null,disposed=false;
+ function stop(){if(active){speech?.cancel();active=null;}onSubtitle('');}
+ function play(line,actor,voice={}){if(disposed)return;stop();const q=listener(),d=q?Math.hypot(q.x-actor.x,q.z-actor.z):0,gain=Math.max(0,1-d/14);if(gain<=0)return;onSubtitle(line.text);if(!enabled()||!speech||!Utterance)return;const u=new Utterance(line.text);u.lang=locale();u.rate=voice.rate||1;u.pitch=voice.pitch||1;u.volume=Math.max(0,Math.min(1,Number(volume())||0))*gain;active=u;u.onend=u.onerror=()=>{if(active===u)active=null;};speech.speak(u);}
+ return {play,stop,dispose(){stop();disposed=true;}};
+}
