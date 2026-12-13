@@ -1,0 +1,217 @@
+import {generate,validate,wallPieces,collisionBoxes,canMove,doorLeaf,contains,terrainHeight,floorAt,center,names,H,TH} from './ghost-procedural-architecture.js';
+import {physicalWalkingInput,createCrouchToggle} from './player-controls.js';
+import {newFootMotion,turnFoot,tickFoot,stepDismounted} from './pedestrian-camera.js';
+import {postureHeight} from './pedestrian-posture.js';
+import {actorMetres} from './actor-scale.js';
+import {headcamVerticalFov} from './ghost-headcam.js';
+
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const labels={rectangle:'Rectangle',L:'En L',U:'En U',asym:'Asymétrique',none:'Absent',partial:'Partiel',full:'Complet',attached:'Attenant',detached:'Indépendant',closed:'Fermé',accessible:'Accessible',terrace:'Terrasse',veranda:'Véranda',annex:'Annexe',small:'Petite',medium:'Moyenne',large:'Grande',flat:'Plat',slope:'En pente'};
+const options={shape:['rectangle','L','U','asym'],storeys:[1,2,3],basement:['none','partial','full'],garage:['none','attached','detached'],attic:['none','closed','accessible'],extension:['none','terrace','veranda','annex'],size:['small','medium','large'],slope:['flat','slope']};
+const titles={shape:'Empreinte',storeys:'Niveaux hors sol',basement:'Sous-sol',garage:'Garage',attic:'Grenier',extension:'Extension',size:'Taille',slope:'Terrain'};
+const el=(tag,txt)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;return e};
+const randomSeed=()=>globalThis.crypto?.randomUUID?.().slice(0,12)||String(Date.now());
+const levelName=n=>n===0?'RDC':n<0?'Sous-sol '+(-n):'Étage '+n;
+const inside=(q,x,z)=>contains(q,x,z);
+export function createArchitectureScene(T,m){
+ const scene=new T.Scene();scene.background=new T.Color(0x9ca9b1);scene.fog=new T.Fog(0x9ca9b1,60,150);
+ const root=new T.Group();scene.add(root);const boxGeo=new T.BoxGeometry(1,1,1),geos=new Set([boxGeo]),mats=new Set();
+ const mat=(color,extra={})=>{const a=new T.MeshStandardMaterial({color,roughness:.88,...extra});mats.add(a);return a};
+ const exterior=mat(m.colors[0]), interior=mat('#d6d1c4'), floor=mat(m.colors[1]), roof=mat(m.colors[2]), trim=mat('#44494b'), glass=mat('#8eb6c5',{transparent:true,opacity:.32,depthWrite:false,roughness:.2}), wood=mat('#77634b'), concrete=mat('#85837e'), grass=mat('#61704e'), road=mat('#414449'), path=mat('#a3a29b'), marker=mat('#e6c06e');
+ const groups={doors:new Map(),roof:[],markers:[]};let count=0,activeLevel=null,role='site';const tag=o=>{o.userData.archLevel=activeLevel;o.userData.archRole=role;return o};
+ function box(x0,y0,z0,x1,y1,z1,material,parent=root,shadow=true){if(x1-x0<.0001||y1-y0<.0001||z1-z0<.0001)return null;const o=new T.Mesh(boxGeo,material);o.scale.set(x1-x0,y1-y0,z1-z0);o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);if(parent===root)tag(o);count++;return o}
+ function b(q,y0,y1,material,parent=root){return box(q.x0,y0,q.z0,q.x1,y1,q.z1,material,parent)}
+ function line(axis,fixed,from,to,y0,y1,thickness,material,parent=root){return axis==='x'?box(from,y0,fixed-thickness/2,to,y1,fixed+thickness/2,material,parent):box(fixed-thickness/2,y0,from,fixed+thickness/2,y1,to,material,parent)}
+ // Exact excavation boundaries inserted into the terrain tessellation.
+ const minX=Math.floor(m.bounds.x0-38),maxX=Math.ceil(m.bounds.x1+38),minZ=Math.floor(m.bounds.z0-35),maxZ=Math.ceil(m.road.z+35);
+ const axis=(a,b,extra)=>[...new Set([a,b,...extra,...Array.from({length:Math.ceil((b-a)/3)},(_,i)=>a+i*3)])].filter(v=>v>=a&&v<=b).sort((a,b)=>a-b);
+ const xx=axis(minX,maxX,m.excavation.flatMap(q=>[q.x0,q.x1])),zz=axis(minZ,maxZ,m.excavation.flatMap(q=>[q.z0,q.z1])),verts=[];
+ for(let i=1;i<xx.length;i++)for(let j=1;j<zz.length;j++){const a=xx[i-1],b=xx[i],c=zz[j-1],d=zz[j];if(m.excavation.some(q=>inside(q,(a+b)/2,(c+d)/2)))continue;const p=[a,terrainHeight(m,a,c)-.018,c],q=[b,terrainHeight(m,b,c)-.018,c],r=[b,terrainHeight(m,b,d)-.018,d],s=[a,terrainHeight(m,a,d)-.018,d];verts.push(...p,...s,...q,...q,...s,...r)}
+ const terrainGeo=new T.BufferGeometry();terrainGeo.setAttribute('position',new T.Float32BufferAttribute(verts,3));terrainGeo.computeVertexNormals();geos.add(terrainGeo);const terrain=new T.Mesh(terrainGeo,grass);terrain.receiveShadow=true;root.add(tag(terrain));
+ // Foundation / retaining walls use exactly the exterior basement wall geometry.
+ role='floor';for(const s of m.slabs){activeLevel=s.level;b(s,s.y-TH,s.y,s.y<0?concrete:floor);}
+ role='wall';for(const w of m.walls){activeLevel=w.level;for(const p of wallPieces(m,w))b(p,p.y0,p.y1,w.y<0?concrete:p.exterior?exterior:interior);
+  if(w.rooms.length===1&&w.y===0)line(w.axis,w.fixed,w.from,w.to,-.26,0,.24,concrete);
+ }
+ // A distinct, thick and visibly pitched roof; lower setbacks retain flat
+ // waterproof caps, not intersecting roofs that cut through upper walls.
+ const roofCover=mat('#41464b',{roughness:.93}),fascia=mat('#303538'),gable=mat(m.colors[0],{side:T.DoubleSide});
+ role='roof';
+ for(const s of m.roofs){
+  activeLevel=s.level;const l=m.levels.find(q=>q.id===s.level),w=s.x1-s.x0,d=s.z1-s.z0;
+  if(s.y<=0)continue;
+  const ceiling=b(s,s.y-TH,s.y,roof);groups.roof.push(ceiling);
+  const isService=l.rooms.some(q=>['garage','annex','veranda'].includes(q.kind)&&Math.abs(q.x0-s.x0)<.01&&Math.abs(q.x1-s.x1)<.01&&Math.abs(q.z0-s.z0)<.01&&Math.abs(q.z1-s.z1)<.01);
+  const higher=m.levels.some(q=>q.n>l.n);
+  if(isService||higher||w<2||d<2){
+   const cap=box(s.x0,s.y,s.z0,s.x1,s.y+.15,s.z1,roofCover);groups.roof.push(cap);
+   for(const z of [s.z0,s.z1])groups.roof.push(line('x',z,s.x0,s.x1,s.y-.02,s.y+.13,.09,fascia));
+   for(const x of [s.x0,s.x1])groups.roof.push(line('z',x,s.z0,s.z1,s.y-.02,s.y+.13,.09,fascia));
+   continue;
+  }
+  // Ridge along the longer axis. Solid panels with thickness and closed gables.
+  const alongZ=d>=w,span=alongZ?w:d,len=alongZ?d:w,half=span/2,rise=Math.min(2.35,Math.max(.7,half*.48)),pitch=Math.atan2(rise,half);
+  const cx=(s.x0+s.x1)/2,cz=(s.z0+s.z1)/2;
+  for(const sign of [-1,1]){
+   const panel=new T.Mesh(boxGeo,roofCover);panel.scale.set(Math.hypot(half,rise),.15,len);
+   panel.position.set(sign*half/2,s.y+rise/2,0);panel.rotation.z=-sign*pitch;
+   const pivot=new T.Group();pivot.position.set(cx,0,cz);pivot.rotation.y=alongZ?0:Math.PI/2;pivot.add(panel);root.add(tag(pivot));panel.castShadow=true;panel.receiveShadow=true;groups.roof.push(pivot);count++;
+  }
+  const geo=new T.BufferGeometry(),v=[-half,0,0,half,0,0,0,rise,0];geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.computeVertexNormals();geos.add(geo);
+  for(const sign of [-1,1]){const mesh=new T.Mesh(geo,gable),pivot=new T.Group();pivot.position.set(cx,s.y,cz);pivot.rotation.y=alongZ?0:Math.PI/2;mesh.position.z=sign*len/2;pivot.add(mesh);root.add(tag(pivot));mesh.castShadow=true;mesh.receiveShadow=true;groups.roof.push(pivot);count++;}
+ }
+ role='window';for(const w of m.windows){activeLevel=w.level;const a=w.from,c=w.to,y=w.y+w.bottom,t=w.y+w.top;
+  line(w.axis,w.fixed,a,c,y,t,.055,glass);line(w.axis,w.fixed,a,c,y,y+.065,.12,trim);line(w.axis,w.fixed,a,c,t-.065,t,.12,trim);
+  for(const p of [a,(a+c)/2,c])line(w.axis,w.fixed,p-.035,p+.035,y,t,.12,trim);
+ }
+ role='door';for(const d of m.doors){activeLevel=d.level;const {axis,fixed,from,to,y,height,kind}=d;
+  for(const x of [from,to])line(axis,fixed,x-.035,x+.035,y,y+height,.19,trim);
+  line(axis,fixed,from,to,y+height-.055,y+height+.03,.19,trim);
+  if(kind==='arch')continue;
+  const pivot=new T.Group();root.add(tag(pivot));
+  if(kind==='garage'){pivot.position.set((from+to)/2,y+height,fixed);box(-d.width/2,-height, -.035,d.width/2,0,.035,trim,pivot);
+   for(let i=1;i<5;i++)box(-d.width/2,-height*i/5-.012,-.048,d.width/2,-height*i/5+.012,.048,concrete,pivot);
+  }else if(axis==='x'){pivot.position.set(from,y,fixed);box(0,0,-.045,d.width,height,.045,wood,pivot);box(d.width-.16,.92,-.075,d.width-.07,1.02,.075,trim,pivot)}
+  else{pivot.position.set(fixed,y,from);box(-.045,0,0,.045,height,d.width,wood,pivot);box(-.075,.92,d.width-.16,.075,1.02,d.width-.07,trim,pivot)}
+  groups.doors.set(d.id,{d,pivot,angle:0,target:false});
+ }
+ role='stair';for(const s of m.stairs){activeLevel=s.lower;const dz=(s.z1-s.z0)/s.steps,dy=(s.y1-s.y0)/s.steps;
+  for(let i=0;i<s.steps;i++){const y=s.y0+(i+1)*dy;box(s.x0,y-dy,s.z0+i*dz,s.x1,y,s.z0+(i+1)*dz,wood); // actual tread, not a visual-only ramp
+   box(s.x0,y-.025,s.z0+i*dz,s.x1,y,s.z0+i*dz+.035,trim);
+  }
+  // Slim handrails remain outside the usable lane.
+  for(const x of [s.x0-.04,s.x1+.04]){const a=new T.Vector3(x,s.y0+.9,s.z0),c=new T.Vector3(x,s.y1+.9,s.z1),v=c.clone().sub(a);const o=new T.Mesh(boxGeo,trim);o.scale.set(.045,v.length(),.045);o.position.copy(a).lerp(c,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());root.add(tag(o))}
+ }
+ role='rail';for(const q of m.rails){activeLevel=q.level;line(q.axis,q.fixed,q.from,q.to,q.y+.89,q.y+.97,.075,trim);const n=Math.ceil((q.to-q.from)/.75);for(let i=0;i<=n;i++){const p=q.from+(q.to-q.from)*i/n;line(q.axis,q.fixed,p-.025,p+.025,q.y,q.y+.9,.05,trim)}}
+ activeLevel=null;role='site';for(const q of m.terraces)b(q,-.13,0,wood);
+ for(const q of m.walkways)b(q,-.025,-.005,path);
+ box(minX,-.035,m.road.z-3,maxX,-.008,m.road.z+3,road);
+ box(-4,-.035,m.parking.z-2.5,4,-.005,m.parking.z+3,path);
+ role='marker';for(const q of m.levels)for(const d of m.doors.filter(d=>d.level===q.id)){activeLevel=q.id;const x=d.axis==='x'?(d.from+d.to)/2:d.fixed,z=d.axis==='x'?d.fixed:(d.from+d.to)/2;const o=box(x-.10,d.y+.02,z-.10,x+.10,d.y+.06,z+.10,marker);groups.markers.push(o)}
+ const ambient=new T.HemisphereLight(0xe5edf5,0x6a655b,2.1);scene.add(ambient);const sun=new T.DirectionalLight(0xfff0d7,2.4);sun.position.set(-25,38,19);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-25,right:25,top:25,bottom:-25,near:1,far:90});sun.shadow.bias=-.0002;sun.shadow.normalBias=.035;scene.add(sun);
+ const cabin=new T.Group();root.add(cabin);cabin.userData.archRole='vehicle';
+ // A measurable TGE-sized calibration envelope, not a second vehicle implementation.
+ const vanW=actorMetres(2.06),vanL=actorMetres(5.99),vanH=actorMetres(2.55);
+ box(-vanW/2,.25,-vanL/2,vanW/2,vanH,vanL/2,concrete,cabin);box(-vanW*.46,.9,-vanL*.505,vanW*.46,1.55,-vanL*.49,glass,cabin);
+ for(const x of [-vanW*.43,vanW*.43])for(const z of [-vanL*.32,vanL*.32])box(x-.15,0,z-.28,x+.15,.5,z+.28,trim,cabin);
+ cabin.visible=false;
+ function lights(neutral){ambient.intensity=neutral?2.1:.20;sun.intensity=neutral?2.4:.22;scene.background.set(neutral?0x9ca9b1:0x101923);scene.fog.color.copy(scene.background)}
+ function animate(dt,states){for(const [id,q] of groups.doors){q.target=!!states[id];q.angle+=(Number(q.target)*Math.PI/2-q.angle)*(1-Math.exp(-dt*13));if(q.d.kind==='garage')q.pivot.rotation.x=-q.angle;else q.pivot.rotation.y=q.angle*(q.d.swing||1)}}
+ function inspect(levelId=null,showMarks=false,showVehicle=false){for(const o of root.children){const {archLevel:l,archRole:r}=o.userData;if(r==='vehicle')o.visible=showVehicle;else if(r==='marker')o.visible=showMarks&&(!levelId||l===levelId);else if(levelId)o.visible=l===levelId&&r!=='roof';else o.visible=true;}sun.shadow.needsUpdate=true;}
+ function dispose(){for(const g of geos)g.dispose();for(const a of mats)a.dispose();sun.shadow.dispose();root.clear()}
+ return {scene,root,groups,lights,animate,inspect,dispose,cabin,vanW,vanL,vanH,get meshes(){return count}};
+}
+function drawPlan(canvas,m,level,player){const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height,b=m.bounds,scale=Math.min((w-28)/(b.x1-b.x0),(h-28)/(b.z1-b.z0)),X=x=>w/2+(x-(b.x0+b.x1)/2)*scale,Z=z=>h/2+(z-(b.z0+b.z1)/2)*scale;c.fillStyle='#182127';c.fillRect(0,0,w,h);
+ const l=m.levels.find(q=>q.id===level);if(!l)return;
+ for(const q of l.rooms){c.fillStyle=q.kind==='hall'?'#43565e':'#33444d';c.fillRect(X(q.x0),Z(q.z0),(q.x1-q.x0)*scale,(q.z1-q.z0)*scale);c.strokeStyle='#b4c0c3';c.strokeRect(X(q.x0),Z(q.z0),(q.x1-q.x0)*scale,(q.z1-q.z0)*scale);c.fillStyle='#e2e8e7';c.font='10px system-ui';c.fillText(q.label,X(q.x0)+5,Z(q.z0)+14,Math.max(1,(q.x1-q.x0)*scale-10))}
+ for(const q of m.stairs.filter(q=>q.lower===l.id||q.upper===l.id)){c.fillStyle='#b59363';c.fillRect(X(q.x0),Z(q.z0),(q.x1-q.x0)*scale,(q.z1-q.z0)*scale);c.fillStyle='#fff';c.fillText(q.lower===l.id?'↑':'↓',X(q.x0)+3,Z(q.z0)+14)}
+ for(const d of m.doors.filter(q=>q.level===l.id)){c.strokeStyle='#e4c57c';c.lineWidth=3;c.beginPath();c.moveTo(X(d.axis==='x'?d.from:d.fixed),Z(d.axis==='x'?d.fixed:d.from));c.lineTo(X(d.axis==='x'?d.to:d.fixed),Z(d.axis==='x'?d.fixed:d.to));c.stroke();c.lineWidth=1}
+ if(Math.abs(player.y-l.y)<1.25){c.fillStyle='#78c9ff';c.beginPath();c.arc(X(player.x),Z(player.z),4,0,Math.PI*2);c.fill()}
+}
+// Neutral, isolated architecture viewer. Three explicit modes; no career writes.
+export function openGhostArchitecturePreview(T,{approach=2,gamepad=()=>({})}={}){
+ if(document.querySelector('dialog[data-architecture][open]'))return;
+ const dialog=el('dialog');dialog.dataset.architecture='2';dialog.setAttribute('aria-label','Inspection des maisons Ghost');
+ const css=el('style');css.textContent=
+ 'dialog[data-architecture]{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;background:#15191c!important;color:#edf0ef!important;box-sizing:border-box;font:14px system-ui;overflow:hidden!important;touch-action:auto}'+
+ 'dialog[data-architecture][open]{display:flex!important;flex-direction:column}'+
+ '[data-architecture] *{box-sizing:border-box} [data-architecture] button,[data-architecture] select,[data-architecture] input{font:inherit;color:#edf0ef;background:#292f33;border:1px solid #495158;border-radius:4px;padding:8px 11px;min-height:34px;cursor:pointer}'+
+ '[data-architecture] button:hover{background:#3a444b} [data-architecture] button[data-primary]{background:#e2e8e8;color:#182023;font-weight:650;border-color:#e2e8e8} [data-architecture] button[aria-pressed=true]{background:#485e67;border-color:#91a9b0} [data-architecture] button:disabled{opacity:.42;cursor:default}'+
+ '[data-architecture] .ga-header{display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap;border-bottom:1px solid #343a40} [data-architecture] .ga-header strong{font-size:17px} [data-architecture] .ga-grow{flex:1}'+
+ '[data-architecture] .ga-main{display:flex;flex:1;min-height:0;position:relative} [data-architecture] .ga-view{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;background:#15191c;touch-action:none}'+
+ '[data-architecture] .ga-view>canvas{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important;outline:none}'+
+ '[data-architecture] .ga-side{width:300px;max-width:38vw;overflow:auto;padding:16px;background:#1c2125;border-left:1px solid #343a40} [data-architecture] .ga-side h3{margin:0 0 12px;font-size:15px}'+
+ '[data-architecture] .ga-side label{display:grid;gap:5px;margin:12px 0;color:#aab8bf;font-size:12px} [data-architecture] .ga-side select,[data-architecture] .ga-side input{width:100%} [data-architecture] .ga-side input[type=checkbox]{width:auto;min-height:0}'+
+ '[data-architecture] .ga-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center} [data-architecture] .ga-info{color:#bdc9ce;font-size:12px;line-height:1.55} [data-architecture] .ga-info strong{color:#edf0ef}'+
+ '[data-architecture] .ga-bottom{padding:9px 16px;min-height:40px;border-top:1px solid #343a40;color:#c0ccd0;display:flex;gap:12px;align-items:center;font-size:12px}'+
+ '[data-architecture] .ga-float{position:absolute;z-index:3;top:14px;left:14px;display:flex;gap:7px;flex-wrap:wrap;max-width:calc(100% - 28px)}'+
+ '[data-architecture] .ga-cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white;font:18px monospace;text-shadow:0 1px 3px black;pointer-events:none;z-index:2}'+
+ '[data-architecture] .ga-prompt{position:absolute;left:50%;top:57%;transform:translateX(-50%);background:#15191cdd;padding:9px 14px;color:#fff;z-index:4;text-align:center;pointer-events:none;white-space:nowrap}'+
+ '[data-architecture] [hidden]{display:none!important}';
+ const header=el('header');header.className='ga-header';const title=el('strong','GHOST / Maisons');const badge=el('span','');badge.className='ga-info';const stretch=el('div');stretch.className='ga-grow';
+ const random=el('button','Nouvelle maison');random.dataset.primary='1';const settings=el('button','Paramètres');const close=el('button','Quitter');header.append(title,badge,stretch,random,settings,close);
+ const body=el('main');body.className='ga-main';const view=el('div');view.className='ga-view';
+ const toolbar=el('div');toolbar.className='ga-float';const outside=el('button','1 · Extérieur'),cut=el('button','2 · Plan 3D'),visit=el('button','3 · Visiter');toolbar.append(outside,cut,visit);view.append(toolbar);
+ const cross=el('span','+');cross.className='ga-cross';cross.hidden=true;const prompt=el('div');prompt.className='ga-prompt';prompt.hidden=true;view.append(cross,prompt);
+ const side=el('aside');side.className='ga-side';const infoPanel=el('section'),configPanel=el('section');configPanel.hidden=true;side.append(infoPanel,configPanel);
+ const titleInfo=el('h3','Maison actuelle'),facts=el('div');facts.className='ga-info';const levelBox=el('section'),levelTitle=el('h3','Choisir un étage'),level=el('select');level.setAttribute('aria-label','Niveau à inspecter');const plan=el('canvas');plan.width=360;plan.height=310;plan.style.cssText='display:block;width:100%;height:auto;margin:10px 0;cursor:pointer';const room=el('select');room.setAttribute('aria-label','Pièce à visiter');const roomGo=el('button','Aller dans cette pièce');roomGo.style.width='100%';
+ levelBox.append(levelTitle,level,plan,room,roomGo);const actions=el('div');actions.className='ga-row';const zoomIn=el('button','Zoom +'),zoomOut=el('button','Zoom −'),fit=el('button','Recentrer'),front=el('button','Façade');actions.append(zoomIn,zoomOut,fit,front);
+ const misc=el('div');misc.className='ga-row';misc.style.marginTop='12px';const reset=el('button','Revenir à l’entrée'),allDoors=el('button','Ouvrir les portes');misc.append(reset,allDoors);
+ const advanced=el('details');advanced.style.marginTop='18px';advanced.append(el('summary','Outils de test'));const drive=el('button','Tester l’accès garage'),copy=el('button','Copier le diagnostic');const neutral=el('input');neutral.type='checkbox';neutral.checked=true;const nl=el('label',' Éclairage de jour');nl.style.display='flex';nl.prepend(neutral);const marks=el('input');marks.type='checkbox';const ml=el('label',' Repères des portes');ml.style.display='flex';ml.prepend(marks);advanced.append(nl,ml,drive,copy);
+ const detail=el('pre');detail.className='ga-info';detail.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;font:11px system-ui';advanced.append(detail);infoPanel.append(titleInfo,facts,el('hr'),actions,levelBox,misc,advanced);
+ const cfgTitle=el('h3','Construire une maison'),cfgHelp=el('p','Choisis les caractéristiques ou laisse le générateur décider.');cfgHelp.className='ga-info';configPanel.append(cfgTitle,cfgHelp);
+ const seed=el('input');seed.value=randomSeed();seed.maxLength=80;const field=(label,control)=>{const p=el('label');p.append(el('span',label),control);configPanel.append(p)};field('Seed (identifiant reproductible)',seed);const selects={};
+ for(const [k,values] of Object.entries(options)){const s=el('select');s.add(new Option('Aléatoire','auto'));for(const q of values)s.add(new Option(k==='storeys'?(q===1?'Plain-pied':q===2?'RDC + 1 étage':'RDC + 2 étages'):labels[q]||String(q),String(q)));selects[k]=s;field(titles[k],s)}
+ const same=el('button','Générer avec ces paramètres');same.dataset.primary='1';same.style.width='100%';const back=el('button','Retour à l’inspection');back.style.cssText='width:100%;margin-top:8px';configPanel.append(same,back);
+ const footer=el('footer');footer.className='ga-bottom';const help=el('span',''),footSpacer=el('div'),status=el('span','');footSpacer.className='ga-grow';footer.append(help,footSpacer,status);body.append(view,side);dialog.append(css,header,body,footer);document.body.append(dialog);dialog.showModal();
+ let renderer=null,model=null,m=null,boxes=[],states={},p=null,head=null,crouch=createCrouchToggle(),mode='outside',azimuth=Math.PI/2,elevation=.48,distance=30,raf=0,last=0,frameAt=0,fps=0,frameCount=0,fpsAt=performance.now(),disposed=false,drag=null,diag='',roomList=[],showConfig=false,lastVisitLevel=null;
+ const keys=new Set(),camera=new T.PerspectiveCamera(48,1,.04,180);camera.rotation.order='YXZ';
+ function release(){keys.clear();drag=null;if(document.pointerLockElement===renderer?.domElement)document.exitPointerLock()}
+ function dispose(){if(disposed)return;disposed=true;release();cancelAnimationFrame(raf);model?.dispose();renderer?.dispose();renderer?.forceContextLoss?.();window.removeEventListener('keydown',down,true);window.removeEventListener('keyup',up,true);window.removeEventListener('blur',release);document.removeEventListener('mousemove',move);document.removeEventListener('pointerlockchange',lockChanged);dialog.remove()}
+ close.onclick=()=>dialog.close();dialog.addEventListener('close',dispose,{once:true});dialog.addEventListener('cancel',e=>{e.preventDefault();release();if(mode==='visit'||mode==='drive'){keys.clear();}else dialog.close()});
+ try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.domElement.tabIndex=0;view.prepend(renderer.domElement)}catch(e){status.textContent='WebGL indisponible : '+e.message;dialog.removeEventListener('close',dispose);dialog.addEventListener('close',()=>dialog.remove(),{once:true});renderer?.dispose();return}
+ function configOpen(open){showConfig=open;configPanel.hidden=!open;infoPanel.hidden=open;settings.setAttribute('aria-pressed',String(open));if(open)release()}
+ settings.onclick=()=>configOpen(!showConfig);back.onclick=()=>configOpen(false);
+ function spawn(point=m.entry,yaw=Math.PI){p={x:point.x,y:point.y,z:point.z,heading:yaw,yaw,vy:0,grounded:true,moveVX:0,moveVZ:0,phase:0};head=newFootMotion(yaw,0);crouch.reset();}
+ function activeLevel(){return m?.levels.find(q=>q.id===level.value)}
+ function fitCamera(){if(!m)return;const b=m.bounds,span=Math.hypot(b.x1-b.x0,b.z1-b.z0),height=Math.max(2.8,m.levels.at(-1).y+H+2),aspect=Math.max(.35,view.clientWidth/Math.max(1,view.clientHeight)),half=Math.min(24*Math.PI/180,Math.atan(Math.tan(24*Math.PI/180)*aspect));distance=clamp(Math.max(span*.53,height*.72)/Math.tan(half),12,125);azimuth=Math.PI/2;elevation=mode==='cut'?1.05:.47}
+ function updateVisibility(){if(model)model.inspect(mode==='cut'?level.value:null,marks.checked,mode==='drive')}
+ function showRooms(){const l=activeLevel();roomList=l?.rooms||[];room.replaceChildren(...roomList.map(q=>new Option(q.label+' · '+Math.round((q.x1-q.x0)*(q.z1-q.z0))+' m²',q.id)));roomGo.disabled=!roomList.length}
+ function updatePlan(){if(m&&p)drawPlan(plan,m,level.value,p)}
+ function setMode(next){if(!m)return;release();configOpen(false);mode=next;lastVisitLevel=null;for(const [button,k] of [[outside,'outside'],[cut,'cut'],[visit,'visit']])button.setAttribute('aria-pressed',String(k===mode));
+  actions.hidden=mode==='visit'||mode==='drive';levelBox.hidden=mode==='outside'||mode==='drive';misc.hidden=mode==='outside';cross.hidden=mode!=='visit';prompt.hidden=true;
+  drive.textContent=mode==='drive'?'Quitter le véhicule de test':'Tester l’accès garage';
+  if(mode==='outside'||mode==='cut'){fitCamera();help.textContent='Glisser pour tourner · molette pour zoomer · Recentrer pour revenir à la vue complète.'}
+  else if(mode==='visit'){help.textContent='ZQSD / WASD : marcher · souris : regarder · E / clic : porte · Maj : courir · Échap : libérer le regard.';prompt.textContent='Cliquer ici pour prendre le contrôle';prompt.hidden=false;}
+  else help.textContent='Z / W et S : avancer / reculer · Q / A et D : diriger · E : garage. Gabarit de test uniquement.';
+  updateVisibility();updatePlan();renderer.domElement.focus({preventScroll:true});
+ }
+ function lock(){renderer.domElement.focus({preventScroll:true});try{if(!renderer.domElement.requestPointerLock){prompt.textContent='Maintenir le clic et glisser pour regarder';return}const p=renderer.domElement.requestPointerLock();p?.catch?.(()=>{prompt.textContent='Maintenir le clic et glisser pour regarder';prompt.hidden=false})}catch{prompt.textContent='Maintenir le clic et glisser pour regarder';prompt.hidden=false}}
+ function apply(){release();try{
+  const c=Object.fromEntries(Object.entries(selects).map(([k,s])=>[k,k==='storeys'&&s.value!=='auto'?Number(s.value):s.value]));const t=performance.now(),next=generate(seed.value.trim(),c),newModel=createArchitectureScene(T,next);model?.dispose();model=newModel;m=next;boxes=collisionBoxes(m);states={};allDoors.textContent='Ouvrir les portes';spawn();level.replaceChildren(...m.levels.map(q=>new Option(q.n===m.config.storeys?'Grenier':levelName(q.n),q.id)));level.value='level:0';showRooms();model.lights(neutral.checked);diag='Validation : '+(validate(m).join(', ')||'OK')+(m.diagnostic.fallback?' · REPLI':'');renderer.compile(model.scene,camera);
+  const total=m.levels.reduce((n,q)=>n+q.rooms.length,0);badge.textContent=labels[m.config.shape]+' · '+m.config.storeys+' niveau(x) · '+total+' espaces';facts.textContent='Forme : '+labels[m.config.shape]+' / '+labels[m.config.size]+'\n'+(m.config.basement==='none'?'Sans sous-sol':'Sous-sol : '+labels[m.config.basement])+' · '+(m.config.garage==='none'?'Sans garage':'Garage : '+labels[m.config.garage])+'\n'+total+' espaces · '+m.stairs.length+' escalier(s)';facts.style.whiteSpace='pre-line';drive.disabled=m.config.garage==='none';status.textContent='Maison prête · '+Math.round(performance.now()-t)+' ms';setMode('outside');
+ }catch(e){status.textContent='Impossible de générer : '+e.message}}
+ function summary(){return m?['Seed : '+m.seed,'Algorithme : '+m.version,'Approche : '+approach,diag,m.diagnostic.attempts+' tentative(s)',model.meshes+' maillages · '+fps+' FPS',p?'Position : '+[p.x,p.y,p.z].map(q=>q.toFixed(2)).join(', '):''].join('\n'):''}
+ same.onclick=apply;random.onclick=()=>{seed.value=randomSeed();apply()};copy.onclick=async()=>{if(!m)return;const payload=JSON.stringify({seed:m.seed,version:m.version,config:m.config,diagnostic:m.diagnostic,validation:validate(m),fps,meshes:model.meshes},null,2);try{await navigator.clipboard.writeText(payload);status.textContent='Diagnostic copié'}catch{const t=el('textarea');t.value=payload;advanced.append(t);t.select();status.textContent='Copie manuelle du diagnostic'}};
+ outside.onclick=()=>setMode('outside');cut.onclick=()=>setMode('cut');visit.onclick=()=>{if(mode==='drive')spawn();setMode('visit');lock()};reset.onclick=()=>{spawn();level.value='level:0';showRooms();setMode('visit');lock()};fit.onclick=fitCamera;front.onclick=()=>{azimuth=Math.PI/2;elevation=mode==='cut'?1.05:.24};zoomIn.onclick=()=>{distance=clamp(distance*.8,7,125)};zoomOut.onclick=()=>{distance=clamp(distance*1.25,7,125)};
+ neutral.onchange=()=>model?.lights(neutral.checked);marks.onchange=updateVisibility;
+ level.onchange=()=>{showRooms();if(mode==='cut')updateVisibility();updatePlan()};
+ function safeRoom(q,l){const o=center(q),open=Object.fromEntries(m.doors.map(d=>[d.id,true]));const candidates=[o];for(let z=q.z0+.45;z<q.z1-.4;z+=.4)for(let x=q.x0+.45;x<q.x1-.4;x+=.4)candidates.push({x,z});candidates.sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)-Math.hypot(b.x-o.x,b.z-o.z));return candidates.find(a=>!l.holes.some(h=>contains(h,a.x,a.z,.23))&&Math.abs(floorAt(m,a.x,a.z,l.y)-l.y)<.04&&canMove(m,boxes,open,a.x,a.z,l.y,actorMetres(1.65)))}
+ roomGo.onclick=()=>{const l=activeLevel(),q=roomList.find(a=>a.id===room.value);if(!q||!l)return;const a=safeRoom(q,l);if(!a){status.textContent='Pas de point de visite sûr dans cette pièce';return}for(const d of m.doors)states[d.id]=true;model.animate(1,states);allDoors.textContent='Fermer les portes';spawn({...a,y:l.y},Math.PI);setMode('visit');lock()};
+ plan.onclick=e=>{if(!m)return;const l=activeLevel(),b=m.bounds,rect=plan.getBoundingClientRect(),w=plan.width,h=plan.height,s=Math.min((w-28)/(b.x1-b.x0),(h-28)/(b.z1-b.z0)),x=((e.clientX-rect.left)*w/rect.width-w/2)/s+(b.x0+b.x1)/2,z=((e.clientY-rect.top)*h/rect.height-h/2)/s+(b.z0+b.z1)/2,q=l?.rooms.find(q=>contains(q,x,z));if(q)room.value=q.id};
+ allDoors.onclick=()=>{const open=!m.doors.every(d=>d.kind==='arch'||states[d.id]);for(const d of m.doors)states[d.id]=open;allDoors.textContent=open?'Fermer les portes':'Ouvrir les portes';status.textContent=open?'Toutes les portes ouvertes':'Toutes les portes fermées'};
+ drive.onclick=()=>{if(!m)return;if(mode==='drive'){spawn();setMode('outside');return}const g=m.levels.find(l=>l.n===0).rooms.find(q=>q.kind==='garage');if(!g)return;spawn({x:center(g).x,y:0,z:g.z1+7});setMode('drive')};
+ function nearbyDoor(){const dir=new T.Vector3();camera.getWorldDirection(dir);let best=null,score=Infinity;for(const d of m.doors){if(d.kind==='arch'||Math.abs(d.y-p.y)>1.1)continue;const x=d.axis==='x'?(d.from+d.to)/2:d.fixed,z=d.axis==='x'?d.fixed:(d.from+d.to)/2,dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz),dot=mode==='drive'?1:(dx*dir.x+dz*dir.z)/Math.max(.01,dist);if(dist>(mode==='drive'?5:2.2)||dot<.15)continue;const n=dist+(1-dot)*2;if(n<score){score=n;best=d}}return best}
+ function toggle(){if(!m||!['visit','drive'].includes(mode))return;const d=nearbyDoor();if(!d)return;const close=!!states[d.id],q=doorLeaf(d,false);if(close&&q&&p.y<q.y1&&p.y+1.2>q.y0&&contains(q,p.x,p.z,mode==='drive'?model.vanL/2:.35))return;states[d.id]=!close;}
+ const lockChanged=()=>{if(document.pointerLockElement!==renderer?.domElement)keys.clear()};
+ const down=e=>{if(!dialog.open||e.target.matches?.('input,select,textarea')&&!document.pointerLockElement)return;if(e.code==='Escape'){if(document.pointerLockElement===renderer.domElement){release();e.stopImmediatePropagation();e.preventDefault()}return}
+  if(!['visit','drive'].includes(mode))return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','ControlLeft','ControlRight','Space','KeyE','KeyF'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();keys.add(e.code);if((e.code==='KeyE'||e.code==='KeyF')&&!e.repeat)toggle()}};
+ const up=e=>{keys.delete(e.code);if(dialog.open&&['visit','drive'].includes(mode))e.stopImmediatePropagation()};
+ const move=e=>{if(document.pointerLockElement===renderer.domElement&&mode==='visit'&&head)turnFoot(head,e.movementX,e.movementY)};
+ window.addEventListener('keydown',down,true);window.addEventListener('keyup',up,true);window.addEventListener('blur',release);document.addEventListener('mousemove',move);document.addEventListener('pointerlockchange',lockChanged);
+ const canvas=renderer.domElement;
+ canvas.addEventListener('pointerdown',e=>{if(document.pointerLockElement===canvas)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false};canvas.setPointerCapture?.(e.pointerId);e.preventDefault()});
+ canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(Math.abs(dx)+Math.abs(dy)>0)drag.moved=true;if(mode==='outside'||mode==='cut'){azimuth-=dx*.008;elevation=clamp(elevation+dy*.008,.08,1.53)}else if(mode==='visit')turnFoot(head,dx,dy)});
+ canvas.addEventListener('pointerup',e=>{const moved=drag?.moved;drag=null;if(canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);if(!moved&&mode==='visit'){if(document.pointerLockElement===canvas)toggle();else lock()}});
+ canvas.addEventListener('pointercancel',()=>{drag=null});canvas.addEventListener('contextmenu',e=>e.preventDefault());
+ canvas.addEventListener('wheel',e=>{if(mode==='outside'||mode==='cut'){e.preventDefault();distance=clamp(distance*Math.exp(e.deltaY*.0011),7,125)}},{passive:false});
+ function effectiveStates(){return Object.fromEntries([...model.groups.doors].map(([id,q])=>[id,!!states[id]&&q.angle>1.40]))}
+ function stepVehicle(dt,input,open){const old=p.heading;p.heading+=input.right*dt*1.1;head.targetYaw=p.heading;const speed=input.forward*(input.run?5:2.4),dx=Math.sin(p.heading)*speed*dt,dz=Math.cos(p.heading)*speed*dt;
+  const safe=(x,z)=>{for(const a of [-model.vanW/2,0,model.vanW/2])for(const b of [-model.vanL/2,-model.vanL/4,0,model.vanL/4,model.vanL/2]){const xx=x+Math.cos(p.heading)*a+Math.sin(p.heading)*b,zz=z-Math.sin(p.heading)*a+Math.cos(p.heading)*b;if(!canMove(m,boxes,open,xx,zz,p.y,model.vanH,.05)||Math.abs(floorAt(m,xx,zz,p.y)-p.y)>.15)return false}return true};
+  if(!safe(p.x,p.z))p.heading=old;if(safe(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz}model.cabin.position.set(p.x,p.y,p.z);model.cabin.rotation.y=p.heading;camera.position.set(p.x-Math.sin(p.heading)*5,p.y+3,p.z-Math.cos(p.heading)*5);camera.lookAt(p.x,p.y+1,p.z)}
+ function tick(now){if(disposed)return;raf=requestAnimationFrame(tick);if(!m||now-frameAt<32)return;const dt=Math.min(.05,(now-(last||now))/1000);last=now;frameAt=now;
+  const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);if(renderer.domElement.width!==Math.floor(w*renderer.getPixelRatio())||renderer.domElement.height!==Math.floor(h*renderer.getPixelRatio()))renderer.setSize(w,h,false);camera.aspect=w/h;
+  const input=physicalWalkingInput(showConfig?new Set():keys,{},showConfig?{}:gamepad()||{}),open=effectiveStates();model.animate(dt,states);
+  if(mode==='outside'||mode==='cut'){const b=m.bounds,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,cy=mode==='cut'?(activeLevel()?.y||0)+.7:(m.levels.at(-1).y+H)*.43;camera.fov=48;camera.position.set(cx+Math.cos(azimuth)*Math.cos(elevation)*distance,cy+Math.sin(elevation)*distance,cz+Math.sin(azimuth)*Math.cos(elevation)*distance);camera.lookAt(cx,cy,cz)}
+  else if(mode==='drive'){camera.fov=62;stepVehicle(dt,input,open)}
+  else{const ground=(x,z)=>floorAt(m,x,z,p.y),safe=(x,z,y)=>canMove(m,boxes,open,x,z,y,actorMetres(postureHeight(p)));
+   stepDismounted(p,{...crouch(input),yaw:head.targetYaw,first:true},dt,{ground,safe,canStand:()=>canMove(m,boxes,open,p.x,p.z,p.y,actorMetres(1.65))});
+   if(p.y<-(H+4)||!Number.isFinite(p.y))spawn();const q=tickFoot(head,p,dt,true);camera.position.set(q.x,q.y,q.z);camera.rotation.set(q.pitch,q.yaw+Math.PI,q.roll,'YXZ');camera.fov=headcamVerticalFov(camera.aspect,2.1);
+  }
+  camera.updateProjectionMatrix();renderer.render(model.scene,camera);
+  if(mode==='visit'){const locked=document.pointerLockElement===canvas,d=nearbyDoor();prompt.hidden=showConfig||locked&&!d;prompt.textContent=locked?(states[d?.id]?'E / clic · Fermer':'E / clic · Ouvrir'):'Cliquer dans la vue ou maintenir et glisser pour regarder'}
+  else prompt.hidden=true;
+  frameCount++;if(now-fpsAt>500){fps=Math.round(frameCount*1000/(now-fpsAt));frameCount=0;fpsAt=now;if(advanced.open)detail.textContent=summary();if(mode==='visit'){const l=m.levels.reduce((a,b)=>Math.abs(a.y-p.y)<Math.abs(b.y-p.y)?a:b);if(lastVisitLevel!==l.id){lastVisitLevel=l.id;level.value=l.id;showRooms()}}if(!levelBox.hidden)updatePlan();}
+ }
+ apply();raf=requestAnimationFrame(tick);
+}
