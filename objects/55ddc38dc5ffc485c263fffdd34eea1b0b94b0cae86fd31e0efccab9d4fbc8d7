@@ -1,0 +1,668 @@
+import { parts, cycles, media, water, books } from './ghost-domestic-components.js'
+import { storage, devices } from './ghost-domestic-plan.js'
+// Local coordinates are fractions of the envelope. +Z faces the room.
+// Repeated sub-assemblies are emitted into shared per-storey instance buffers.
+export function assemble(o, home, part) {
+  const { k, v, wear } = o,
+    old = home.era === 'ancien',
+    grand = ['manor', 'castle'].includes(home.style),
+    japan = home.style === 'japanese',
+    modern = !old && !grand
+  const family=o.variant||'panelled', minimal=['minimal','modular','cantilever'].includes(family), rustic=['rustic','farmhouse','heavy','carved'].includes(family), slatted=['slatted','woven','low'].includes(family)
+  const wood = family==='steel'?'#565657':family==='lightwood'||family==='woven'?'#d1b58a':family==='painted'?(v>.5?'#b4b6a2':'#eee1ca'):family==='heavy'?'#513323':modern && v < .24 ? '#ddd4c5' : modern && v > .85 ? '#414343' : grand ? '#693c24' : japan ? '#754731' : old ? '#8a5231' : v > 0.5 ? '#bf8957' : '#976443',
+    trim = old || grand ? '#cb9a51' : '#aaa7a0',
+    dark = '#292929',
+    ivory = '#fff1d2',
+    white = '#e5e4d8',
+    steel = '#969fa2',
+    accent =
+      {
+        industrial: '#966449',
+        coastal: '#498696',
+        castle: '#843c46',
+        chalet: '#b85b33',
+        manor: '#734358',
+        japanese: '#797f64',
+      }[home.style] || ['#537370', '#8d4541', '#b1854d', '#527287'][~~(v * 4)]
+  const sides = [-1, 1],
+    pi = Math.PI,
+    skin = v > 0.75 ? 'leather' : 'cloth'
+  const b = (x, y, z, w, h, d, c = wood, t = 'wood', s = 'box', motion = '', rx = 0, ry = 0, rz = 0) =>
+    part(x, y, z, w, h, d, c, t, s, motion, rx, ry, rz)
+  const round = (x, y, z, w, h, d, c = accent, t = skin, rz = 0) => b(x, y, z, w, h, d, c, t, 'soft', '', 0, 0, rz)
+  const disk = (x, y, z, w, h, d, c = steel, rx = 0, t = 'metal', motion = '') =>
+    b(x, y, z, w, h, d, c, t, 'drum', motion, rx)
+  const oval = (x, y, z, w, h, d, c = ivory, t = 'ceramic') => b(x, y, z, w, h, d, c, t, 'ball')
+  const hoop = (x, y, z, w, h, d, c = dark, rx = 0, motion = '') => b(x, y, z, w, h, d, c, 'metal', 'ring', motion, rx)
+  const bar = (x, y, z, w, h, d, c = trim, motion = '') => b(x, y, z, w, h, d, c, 'metal', 'box', motion)
+  const feet = (height = 0.42, width = 0.07) => {
+    for (const a of sides)
+      for (const e of sides)
+        b(
+          0.38 * a,
+          height / 2,
+          0.35 * e,
+          width,
+          height,
+          (width * o.w) / o.d,
+          old ? wood : dark,
+          old ? 'wood' : 'metal',
+          old ? 'drum' : 'box',
+          '',
+          0,
+          0,
+          v > 0.62 ? -a * 0.06 : 0,
+        )
+  }
+  const lamp = k === 'sconce' || k === 'lamp' || k === 'standard',
+    control = (x, y, z) => b(x, y, z, 0.075, 0.044, 0.032, '#ffb04a', 'plastic', 'glow', 'power')
+  if (k === 'trace') {
+    b(0, 0.5, -0.35, 1, 1, 0.086, '#d7cba5', 'gradient')
+    bar(0, 0.94, -0.12, 0.025, 0.034, 0.45, dark)
+  } else if (k === 'radiator' || k === 'hood') {
+    for (let i = -6; i <= 6; i++) b(i * 0.073, 0.5, 0, 0.068, 0.88, 0.86, steel, 'metal', 'soft')
+    for (const s of sides) bar(0, 0.5 + s * 0.43, 0, 1, 0.09, 1, white)
+    if (k === 'hood') {
+      b(0, 0.25, 0, 1, 0.5, 1, steel, 'metal', 'soft')
+      control(0.19, 0.28, 0.5)
+    }
+  } else if (k === 'island') {
+    b(0, 0.45, 0, 0.91, 0.9, 0.93, accent)
+    for (const s of sides) {
+      b(s * 0.22, 0.46, 0.467, 0.425, 0.78, 0.024, wood)
+      bar(s * 0.12, 0.72, 0.49, 0.11, 0.03, 0.035)
+    }
+    b(0, 0.95, 0, 1, 0.1, 1, ivory, 'marble')
+  } else if (k === 'ironing') {
+    for (const s of sides) b(0, 0.45, 0, 0.047, 1.14, 0.11, steel, 'metal', 'box', '', 0, 0, s * 0.71)
+    round(0, 0.95, 0, 1, 0.1, 1, ivory, 'cloth')
+  } else if (k === 'coatRack') {
+    disk(0, 0.04, 0, 1, 0.08, 1)
+    disk(0, 0.52, 0, 0.1, 0.96, 0.1, wood)
+    for (const a of sides) b(a * 0.2, 0.88, 0, 0.08, 0.19, 0.09, wood, 'wood', 'drum', '', 0, 0, -a * 0.67)
+  } else if (k === 'towel' || k === 'cloth' || k === 'sack' || k === 'tarp') {
+    round(0, 0.49, 0, 1, 0.98, 1, k === 'sack' ? ivory : accent, 'cloth')
+    if (k === 'towel') bar(0, 0.91, 0, 1.09, 0.05, 1.05)
+    b(0, 0.19, 0.5, 1, 0.04, 0.019, ivory, 'cloth')
+  } else if (k === 'plaster') {
+    for (let i = 0; i < 4; i++) b(0, i * 0.25 + 0.12, 0, 1, 0.23, 1, i % 2 ? white : ivory, 'concrete')
+  } else if (k === 'bust') {
+    disk(0, 0.07, 0, 0.94, 0.14, 0.95)
+    oval(0, 0.36, 0, 1, 0.41, 0.74)
+    oval(0, 0.71, 0, 0.64, 0.56, 0.76)
+    oval(0, 0.65, 0.36, 0.15, 0.13, 0.19)
+  } else if (k === 'hose' || k === 'cable') {
+    for (let i = -2; i <= 2; i++)
+      hoop(
+        0,
+        k === 'hose' ? 0.5 : 0.5 + i * 0.18,
+        k === 'hose' ? i * 0.19 : 0,
+        0.86,
+        0.86,
+        0.31,
+        k === 'hose' ? '#557356' : dark,
+        k === 'hose' ? 0 : pi / 2,
+      )
+  } else if (k === 'pot' || k === 'glass' || k === 'can' || k === 'cleaner' || k === 'utensils' || k === 'pencils') {
+    disk(0, 0.36, 0, 0.91, 0.72, 0.92, k === 'pot' ? steel : k === 'can' ? accent : white)
+    if (k === 'utensils' || k === 'pencils')
+      for (let i = -2; i <= 2; i++)
+        b(i * 0.14, 0.83, 0, 0.08, 0.38, 0.09, i % 2 ? accent : wood, 'wood', 'drum', '', 0, 0, -i * 0.08)
+    else disk(0, 0.83, 0, k === 'pot' ? 0.97 : 0.56, 0.26, 0.59, k === 'pot' ? dark : trim)
+  } else if (k === 'fork') {
+    bar(0, 0.5, 0, 0.29, 0.45, 0.91)
+    for (let i = -2; i <= 2; i++) bar(i * 0.19, 0.5, -0.35, 0.105, 0.3, 0.28)
+  } else if (k === 'train') {
+    b(0, 0.42, 0, 1, 0.49, 0.85, accent)
+    b(0.21, 0.71, 0, 0.45, 0.54, 0.81, ivory)
+    for (const a of sides) disk(0.3 * a, 0.21, 0, 0.22, 1, 0.36, dark, pi / 2)
+  } else if (['printer', 'speaker', 'console', 'player', 'toaster'].includes(k)) {
+    round(0, 0.5, 0, 1, 1, 1, k === 'printer' ? white : dark, 'plastic')
+    bar(0, 0.48, 0.48, 0.72, 0.105, 0.08, steel)
+    control(0.35, 0.18, 0.51)
+    if (k === 'speaker') disk(0, 0.56, 0.496, 0.71, 0.07, 0.45, dark, pi / 2)
+    if (k === 'printer') b(0, 0.53, 0.49, 0.7, 0.03, 0.42, white, 'cloth', 'box', 'stream')
+    if (k === 'toaster') {
+      bar(0, 0.99, 0, 0.77, 0.033, 0.25, steel)
+      b(0, 1, 0.145, 0.71, 0.03, 0.044, '#ff9944', 'plastic', 'glow', 'power')
+    }
+  } else if (k === 'pane' || k === 'gate') {
+    const gate = k === 'gate'
+    if (!gate) b(0, 0.5, 0, 1, 1, 0.6, o.frosted ? white : '#c5e0ea', 'plastic', o.frosted ? 'box' : 'glass')
+    for (const s of sides) {
+      bar(s * 0.484, 0.5, 0, 0.032, 1, 1, dark)
+      bar(0, 0.5 + s * 0.48, 0, 1, 0.04, 1, dark)
+    }
+    if (gate) for (let i = -5; i <= 5; i++) bar(i * 0.088, 0.5, 0, 0.019, 0.95, 0.81, dark)
+    if (o.mechanism !== 'fixed') bar(0.415, 0.5, 1, 0.038, 0.16, 1.3, trim)
+  } else if (k === 'blind') {
+    for (const s of sides)
+      for (let i = 0; i < 8; i++)
+        b(
+          s * (0.031 + i * 0.061),
+          0.5,
+          (i % 2) * 0.28,
+          0.067,
+          1,
+          0.62,
+          i % 2 ? ivory : '#c4b99e',
+          'cloth',
+          'box',
+          s < 0 ? 'curtainL' : 'curtainR',
+        )
+  } else if(k==='sofa'&&['chaise','corner'].includes(o.silhouette)){
+    const hand=v>.75?1:-1,n=o.silhouette==='corner'?3:2
+    round(0,.24,-.19,.99,.32,.61,accent,skin)
+    round(hand*.325,.24,.14,.35,.32,.70,accent,skin)
+    for(let j=0;j<n;j++){
+      const x=(j+.5)/n-.5
+      round(x,.45,-.18,.97/n,.19,.59,accent,skin)
+      round(x,.76,-.38,.97/n,.45,.22,accent,skin,(j%2?1:-1)*.025)
+      b(x,.46,.115,.9/n,.012,.014,ivory,'cloth')
+    }
+    round(hand*.325,.45,.24,.34,.19,.50,accent,skin)
+    round(-hand*.45,.52,-.18,.10,.46,.61,accent,skin)
+    if(o.silhouette==='corner')round(hand*.45,.62,.22,.11,.63,.54,accent,skin)
+    for(const x of [-.42,.42])for(const z of [-.43,.04])b(x,.065,z,.05,.13,.06,dark,'metal')
+    b(hand*.40,.065,.43,.05,.13,.06,dark,'metal')
+    round(-hand*.28,.69,-.22,.21,.34,.16,ivory,'cloth',.12)
+    round(hand*.27,.68,-.21,.20,.31,.16,wood,'cloth',-.14)
+  } else if (['chair', 'sofa', 'armchair'].includes(k)) {
+    const chair = k === 'chair',
+      base = chair ? 0.46 : 0.39,
+      n = chair || k === 'armchair' ? 1 : v > 0.52 ? 3 : 2
+    if(chair&&family==='cantilever'){for(const s of sides){bar(s*.36,.04,0,.07,.07,.80,dark);bar(s*.36,.23,-.35,.07,.42,.07,dark)}}else feet(chair ? 0.43 : family==='low'?.08:0.18, chair ? 0.087 : rustic?.075:.046)
+    if (!chair) {
+      round(0, 0.25, 0, 0.98, 0.23, n > 1 && !o.silhouette && v > 0.68 ? 0.69 : 0.95, wood, 'leather')
+      if (n > 1 && !o.silhouette && v > 0.68) round(-0.323, 0.26, 0.28, 0.32, 0.28, 0.45, accent)
+    }
+    for (let i = 0; i < n; i++) {
+      const x = (i + 0.5) / n - 0.5,
+        depth = n > 1 && !o.silhouette && v > 0.68 && i !== 0 ? 0.72 : 0.98
+      round(
+        x,
+        base,
+        -0.49 + depth / 2,
+        0.98 / n,
+        chair ? 0.12 : 0.21,
+        depth,
+        chair && v < 0.5 ? wood : accent,
+        chair && v < 0.5 ? 'wood' : skin,
+      )
+      if (!chair) {
+        round(x, 0.72, -0.34, 0.99 / n, 0.56, 0.31, accent, skin, (v - 0.5) * 0.045)
+        for (let z = -1; z <= 1; z++) oval(x + (z * 0.22) / n, 0.76, -0.182, 0.016, 0.028, 0.02, trim)
+        b(x, 0.415, -0.49 + depth, 0.94 / n, 0.012, 0.014, ivory, 'cloth')
+      }
+    }
+    for (const s of sides) {
+      if (chair) {
+        b(0.39 * s, 0.73, -0.42, 0.09, 0.54, 0.08)
+        if(slatted){for(let j=-2;j<=2;j++)b(j*.145,.73,-.42,.065,.43,.07,wood)}else if(family==='upholstered'||family==='carved'){round(0,.75,-.42,.79,.43,.14,accent,skin)}else for (let j = 0; j < (old||rustic ? 3 : 1); j++) b(0, 0.91 - j * 0.115, -0.42, 0.78, old||rustic ? 0.07 : 0.18, 0.075)
+      } else round(0.444 * s, 0.48, -0.03, 0.115, 0.39, 0.91, accent)
+    }
+    if (!chair && v > 0.26) {
+      round(-.26,.66,.01,.23,.36,.19,ivory,'rug',.15)
+      if(n>1&&v>.44)round(.25,.65,-.01,.22,.33,.18,v>.72?wood:ivory,'cloth',-.19)
+      for(const a of sides)round(a*.44,.65,-.02,.12,.08,.82,accent,skin)
+      if(v>.57)round(.33,.51,.26,.24,.055,.38,ivory,'rug',-.12)
+    }
+  } else if (['table', 'desk', 'coffee', 'workbench'].includes(k)) {
+    const ellipse = (k === 'table' || k === 'coffee') && v < 0.46,
+      cloth = k === 'table' && v > 0.64
+    if (ellipse) {
+      disk(0, 0.04, 0, 0.57, 0.08, 0.54, wood, 0, 'wood')
+      disk(0, 0.52, 0, 0.14, 0.95, 0.16, wood, 0, 'wood')
+    } else if(minimal||family==='steel'||family==='workshop'){for(const a of sides){bar(a*.40,.45,0,.055,.9,.82,dark);b(a*.40,.045,0,.11,.065,.86,dark,'metal')}}else if(rustic){for(const a of sides){b(a*.34,.45,0,.10,.88,.71,wood);b(a*.34,.04,0,.22,.08,.91,wood)}b(0,.27,0,.74,.10,.10,wood)}else feet(0.92, 0.053)
+    b(0, 0.95, 0, 1, 0.1, 1, cloth ? ivory : wood, cloth ? 'rug' : 'wood', ellipse ? 'drum' : 'box')
+    if (cloth) for (const a of sides) b(a * 0.486, 0.77, 0, 0.023, 0.34, 1, ivory, 'rug')
+    if(!ellipse)for(const a of sides){b(0,.84,a*.39,.89,.12,.045,wood);b(a*.43,.84,0,.045,.12,.76,wood)}
+    if (k === 'desk') {
+      b(0.3, 0.78, 0, 0.34, 0.23, 0.85)
+      bar(0.3, 0.78, 0.44, 0.12, 0.034, 0.04)
+    }
+    if (k === 'workbench') for (const s of sides) bar(0, 0.26, s * 0.35, 0.8, 0.08, 0.07, dark)
+  } else if (['bed', 'bunk', 'crib', 'futon'].includes(k)) {
+    const bunk = k === 'bunk',
+      crib = k === 'crib',
+      futon = k === 'futon'
+    if (!futon) {
+      feet(0.24, 0.065)
+      for (const s of sides) for (const a of sides) b(s * 0.46, 0.5, a * 0.47, 0.065, bunk || crib ? 1 : 0.55, 0.045)
+    }
+    if (crib) {
+      for (const s of sides) for (let i = -5; i <= 5; i++) b(s * 0.46, 0.62, i * 0.085, 0.027, 0.69, 0.023)
+      for (const s of sides) b(0.46 * s, 0.97, 0, 0.064, 0.06, 1)
+    }
+    if (!futon && !crib) b(0, 0.61, -0.467, 0.98, 0.78, 0.06, wood, 'wood', old ? 'soft' : 'box')
+    const layer = bunk ? 0.26 : crib ? 0.41 : futon ? 0.95 : 0.82
+    for (const y of bunk ? [0.21, 0.77] : [layer]) {
+      b(0, y * 0.98 - layer * 0.36, 0, 0.99, layer * 0.25, 0.96)
+      round(0, y - layer * 0.12, 0, 0.98, layer * 0.34, 0.93, ivory, 'cloth')
+      if (wear < 0.76) {
+        round(
+          0,
+          y + 0.045 * layer,
+          0.105,
+          0.995,
+          0.17 * layer,
+          0.73,
+          accent,
+          v > 0.52 ? 'rug' : 'cloth',
+          home.order < 0.35 ? 0.04 : 0,
+        )
+        for (const x of o.w > 1.3 ? [-0.236, 0.236] : [0])
+          round(x, y + 0.13 * layer, -0.31, o.w > 1.3 ? 0.425 : 0.7, 0.23 * layer, 0.21, ivory, 'cloth')
+      }
+    }
+    if(!futon&&!crib&&family==='carved'){for(const s of sides)b(s*.46,.80,-.46,.075,.39,.08,wood,'wood','drum');b(0,.92,-.46,.88,.10,.08,wood,'wood','soft')}
+    if(!futon&&!crib&&slatted){for(let j=-3;j<=3;j++)b(j*.12,.72,-.46,.06,.36,.065,wood)}
+    if(!futon&&!crib){for(const a of sides)b(a*.475,.32,0,.045,.24,.95,wood);b(0,.28,.465,.96,.20,.055,wood)}
+    if (bunk) {
+      for (const s of sides) b(0.49, 0.46, 0.18 + s * 0.11, 0.045, 0.91, 0.025)
+      for (let i = 1; i < 6; i++) b(0.49, 0.13 * i, 0.18, 0.04, 0.025, 0.22)
+    }
+  } else if(k==='counter'&&o.corner){
+    // Chamfered diagonal access, square top joins the two perpendicular worktops.
+    b(0,.965,0,1+.025/o.w,.07,1+.025/o.d,ivory,'marble')
+    b(0,.055,0,1,.11,1,wood)
+    b(0,.47,-.465,1,.84,.07,wood)
+    b(-.465,.47,0,.07,.84,1,wood)
+    b(.465,.48,-.13,.07,.81,.74,wood)
+    b(-.13,.48,.465,.74,.81,.07,wood)
+    b(0,.48,0,.87,.035,.87,wood)
+    b(.365,.50,.365,.36,.78,.045,wood,'wood','box','left',0,pi/4)
+    b(.365,.50,.365,.27,.68,.054,accent,'wood','box','left',0,pi/4)
+    b(.413,.71,.343,.035,.17,.061,trim,'metal','box','left',0,pi/4)
+  } else if (storage.includes(k) || k === 'shelf') {
+    const fridge = k === 'fridge' || k === 'freezer',
+      paint = fridge ? (v>.68?steel:white) : k === 'counter' ? (minimal?white:family==='painted'?wood:accent) : wood,
+      t = fridge ? 'metal' : 'wood'
+    b(0, 0.5, -0.47, 1, 1, 0.06, paint, t)
+    for (const s of sides) b(0.477 * s, 0.5, 0, 0.046, 1, 1, paint, t)
+    for (const y of k==='freezer'?[0.04/o.h]:[0.04 / o.h, 1 - 0.028 / o.h])
+      b(
+        0,
+        y,
+        0,
+        k==='counter'&&y>.5&&o.run?1+.025/o.w:1,
+        y < 0.5 ? 0.08 / o.h : 0.056 / o.h,
+        1,
+        k === 'counter' && y > 0.5 ? ivory : paint,
+        k === 'counter' && y > 0.5 ? 'marble' : t,
+      )
+    if(!fridge&&k!=='cupboard'){b(0,.055,0,.94,.11,.88,wood);if(old||grand)b(0,.975,0,1.00,.05,1.00,wood)}
+    if(k==='wardrobe'){bar(0,.84,-.04,.87,.018,.045,steel);for(let j=0;j<5;j++){const x=-.35+j*.13;b(x,.67,0,.10,.27,.54,[accent,ivory,wood,dark][(j+~~(v*4))%4],'cloth','soft');bar(x,.82,0,.09,.028,.14,trim)}}
+    if (k === 'shelf' || fridge || k === 'wardrobe') {
+      for (let j = 1; j <= (k === 'freezer' ? 1 : 4); j++) {
+        b(0, j * 0.184, 0, 0.93, 0.018, 0.92, fridge ? steel : paint, t)
+        // Individual contents are generated as real physical objects by the plan.
+
+      }
+    }
+    if(o.drawer){
+      for(const c of parts(o)){
+        const y=c.y,f=c.id
+        b(0,y-.105,0,.88,.032/o.h,.84,wood,'wood','box',f)
+        for(const s of sides)b(s*.44,y-.025,0,.026,.16,.84,wood,'wood','box',f)
+        b(0,y-.025,-.39,.86,.16,.035,wood,'wood','box',f)
+        b(0,y,.46,.91,.26,.066,paint,t,'box',f)
+        bar(0,y,.52,old?.10:.23,.05,.062,trim,f)
+        if(old||rustic)b(0,y,.498,.73,.19,.02,wood,t,'box',f)
+      }
+    }else if(k!=='shelf'){
+      if(!fridge&&k!=='wardrobe')b(0,.48,0,.91,.028,.88,wood,t)
+      for(const c of parts(o)){
+        const f=c.id,x=c.x,y=c.y,w=c.w,hh=c.h
+        if(k==='freezer'){b(0,.94,0,.96,.11,.98,paint,t,'box',f);bar(0,.96,.48,.42,.055,.07,trim,f);continue}
+        b(x,y,c.z,w,hh,c.d,paint,t,fridge?'soft':'box',f)
+        if(!fridge){b(x,y,.497,w*.79,hh*.81,.016,paint,t,'box',f);if(slatted)for(let j=-3;j<=3;j++)b(x+j*w*.10,y,.513,w*.023,hh*.76,.019,wood,t,'box',f)}
+        bar(fridge?.36:x>0?.06:-.06,y,.532,.035,Math.min(.23,hh*.5),.066,trim,f)
+      }
+      if(fridge)b(0,.89,-.39,.44,.035,.025,'#fff5ce','plastic','glow','fridgeLight')
+    }
+  } else if (['tv', 'crt', 'computer'].includes(k)) {
+    const crt = k === 'crt'
+    if(crt&&old){b(0,.54,-.055,1,.91,.89,wood,'wood','soft');b(0,.55,.416,.96,.85,.065,dark,'plastic','soft')}
+    if(!crt&&minimal){for(const s of sides)bar(s*.35,.045,.02,.065,.09,.81,dark)}
+    b(0, 0.55, -0.03, 1, 0.88, crt ? 0.9 : 0.24, dark, 'plastic', crt ? 'soft' : 'box')
+    bar(0, 0.12, 0, 0.14, 0.2, 0.29, dark)
+    bar(0, 0.033, 0, 0.65, 0.065, 0.85, dark)
+    b(
+      crt ? -0.055 : 0,
+      0.56,
+      crt ? 0.43 : 0.1,
+      crt ? 0.79 : 0.951,
+      crt ? 0.69 : 0.79,
+      0.045,
+      white,
+      'plastic',
+      'screen',
+      'screen',
+    )
+    if (crt) for (const y of [0.5, 0.74]) disk(0.404, y, 0.44, 0.073, 0.08, 0.086, steel, pi / 2)
+    control(0.39, 0.15, crt ? 0.44 : 0.12)
+    for(let j=0;j<5;j++)bar(-.34+j*.065,.20,crt?.44:.102,.025,.016,.018,dark)
+    if(crt)for(let j=0;j<5;j++)bar(.402,.32+j*.055,.452,.10,.012,.02,dark)
+  } else if (lamp || k === 'candle') {
+    disk(0, 0.05, 0, 0.78, 0.1, 0.78, trim)
+    disk(0, 0.46, 0, k === 'candle' ? 0.67 : 0.087, 0.86, k === 'candle' ? 0.67 : 0.087, k === 'candle' ? ivory : trim)
+    if (lamp) {
+      b(0, 0.82, 0, 1, 0.36, 1, rustic?accent:ivory, 'cloth', slatted?'drum':'cone')
+      if(slatted)for(let j=0;j<12;j++){const a=j*Math.PI/6;b(Math.cos(a)*.47,.82,Math.sin(a)*.47,.035,.37,.035,wood)}
+      b(0, 0.82, 0, 1.015, 0.365, 1.015, '#ffe2a0', 'cloth', 'lit', 'power')
+    } else b(0, 0.96, 0, 0.23, 0.17, 0.23, '#ffd374', 'plastic', 'glow', 'power')
+  } else if (['bath', 'sink', 'basin', 'shower', 'toilet'].includes(k)) {
+    const loo = k === 'toilet',
+      sh = k === 'shower',
+      bath = k === 'bath'
+    if (loo) {
+      disk(0, 0.23, 0.08, 0.71, 0.46, 0.69, white)
+      oval(0, 0.44, 0.08, 0.96, 0.29, 0.74, white)
+      hoop(0, 0.57, 0.09, 0.84, 0.68, 0.13, ivory, pi / 2)
+      round(0, 0.7, -0.35, 0.96, 0.59, 0.28, white, 'ceramic')
+      bar(0,1,-.35,.21,.03,.095,steel,'ctl:power');b(0,.59,.09,.78,.08,.72,ivory,'ceramic','soft','lid')
+    } else {
+      const top = sh ? 0.068 : bath ? 0.95 : k==='sink'&&o.run?.90:0.89
+      if (!sh && !bath) {
+        b(0, 0.4, 0, 0.99, 0.8, 0.99, accent, 'wood')
+        for (const s of sides) {
+          b(0.246 * s, 0.412, 0.493, 0.472, 0.76, 0.05, accent, 'wood')
+          b(0.246 * s, 0.412, 0.52, 0.371, 0.623, 0.02, accent, 'wood')
+          bar(0.084 * s, 0.65, 0.552, 0.035, 0.086, 0.043)
+        }
+        if(k==='sink'&&o.run){
+          for(const s of sides){b(s*.434,.968,0,.132+.0125/o.w,.064,1,ivory,'marble');b(0,.968,s*.427,.74,.064,.146,ivory,'marble')}
+          b(0,.84,0,.74,.10,.71,steel,'metal','soft')
+        }else b(0,.857,0,1,.099,1,ivory,'marble')
+        if(k==='basin'&&minimal)for(const s of sides)bar(s*.40,.09,0,.07,.18,.77,dark)
+      }
+      if(sh||bath){b(0,sh?.035:.14,0,.96,sh?.07:.28,1,white,'ceramic','soft');if(bath){for(const s of sides){b(s*.45,.58,0,.10,.80,.96,white,'ceramic','soft');b(0,.58,s*.45,.80,.80,.10,white,'ceramic','soft')}}}
+      if(!bath&&!(k==='sink'&&o.run)){b(0, top + 0.018, 0, 0.81, 0.04, 0.72, steel, 'ceramic', 'soft');b(0, top + 0.034, 0, 0.71, 0.03, 0.63, '#7c898c', 'metal', 'soft')}else disk(0,bath?.29:.90,0,.12,.02,.12,dark)
+      if (sh) {
+        for (const a of sides) bar(0.46 * a, 0.5, -0.45, 0.036, 1, 0.05)
+        bar(0, 0.98, -0.45, 0.96, 0.03, 0.05)
+        for (let i = -4; i <= -1; i++)
+          b(i*.096,.5,.45,.11,.88,.056,i%2?white:accent,'cloth','soft','curtainL')
+      }
+      const y = sh ? 0.91 : bath ? 1.18 : 1.04
+      bar(0, (y + top) / 2, -0.37, 0.043, y - top, 0.039)
+      bar(0, y, -0.235, 0.048, 0.035, 0.31)
+      disk(0, y, -0.08, sh ? 0.23 : 0.08, 0.042, sh ? 0.23 : 0.08)
+    }
+    b(
+      0,
+      loo ? 0.588 : sh ? 0.49 : bath ? 1.06 : 0.967,
+      loo ? 0.09 : -0.08,
+      loo ? 0.61 : sh ? 0.16 : 0.033,
+      loo ? 0.03 : sh ? 0.81 : bath ? 0.18 : 0.09,
+      loo ? 0.52 : 0.059,
+      '#77c3df',
+      'metal',
+      'drum',
+      'stream',
+    )
+  } else if (['washer', 'dryer', 'oven', 'microwave', 'maker', 'boiler'].includes(k)) {
+    const wash = k === 'washer' || k === 'dryer'
+    const machine=['oven','microwave','washer','dryer'].includes(k)
+    if(machine){
+      for(const s of sides)b(s*.46,.5,0,.08,1,1,white,'metal')
+      b(0,.08,0,.89,.16,1,white,'metal');b(0,.91,0,.89,.18,1,white,'metal');b(0,.48,-.46,.89,.76,.08,steel,'metal')
+      b(0,.45,-.20,.79,.64,.035,dark,'metal')
+      if(wash){hoop(0,.44,.24,.71,.53,.10,steel)}
+      else for(const y of [.23,.43,.63])b(0,y,0,.78,.025,.78,steel,'metal')
+    }else b(0,.5,0,1,1,1,k==='boiler'?steel:white,'metal','soft')
+    if (wash) {
+      b(0,.87,.51,.96,.17,.025,v>.65?dark:white,'plastic','soft')
+      if(v>.45){b(-.29,.87,.527,.31,.10,.025,steel,'plastic');bar(-.29,.84,.55,.21,.018,.02,dark)}
+      for(let j=0;j<4;j++)bar(.04+j*.065,.94,.54,.035,.022,.018,steel)
+      disk(.29,.87,.535,.15,.035,.12,steel,pi/2)
+      bar(-.24,.88,.53,.27,.035,.025,dark)
+      b(0,.44,.465,.88,.69,.07,steel,'metal','soft','door')
+      b(0,.44,.506,.70,.53,.022,dark,'plastic','glass','door')
+      hoop(0,.44,.534,.67,.5,.08,steel,0,'door')
+      b(0,.44,.15,.48,.085,.02,accent,'cloth','soft','spin')
+    } else if (k === 'boiler') {
+      for (const s of sides) {
+        bar(s * 0.29, 0.5, 0.505, 0.042, 0.94, 0.06)
+        disk(s * 0.29, 0.33, 0.56, 0.13, 0.06, 0.07, accent, pi / 2)
+      }
+    } else {
+      b(0,.45,.465,.88,.69,.07,dark,'plastic','box',machine?'door':'')
+      bar(0,.74,.54,.7,.045,.06,steel,machine?'door':'')
+      b(0, 0.47, 0.516, 0.79, 0.44, 0.021, '#dd752f', 'plastic', 'glow', 'power')
+      if (k === 'oven') {
+        for (const a of sides) for (const s of sides){disk(.235*a,1,s*.235,.32,.01,.32,dark);if(old||v>.7){for(const q of sides){bar(.235*a+q*.10,1.012,s*.235,.025,.02,.35,steel);bar(.235*a,1.012,s*.235+q*.10,.35,.02,.025,steel)}}}
+        if(minimal)bar(0,.91,.53,.42,.07,.02,dark)
+      }
+      if (k === 'maker') {
+        disk(0, 0.31, 0.52, 0.52, 0.31, 0.45, ivory)
+        b(0, 0.57, 0.56, 0.05, 0.24, 0.05, wood, 'plastic', 'drum', 'stream')
+      }
+    }
+    for (let i = -1; i < 2; i++) disk(0.16 * i, 0.9, 0.51, 0.092, 0.04, 0.081, steel, pi / 2)
+    control(0.39, 0.91, 0.51)
+  } else if (k === 'photo' || k === 'mirror') {
+    b(0, 0.5, 0, 1, 1, 0.86, grand ? trim : wood, 'wood', v < 0.22 ? 'soft' : 'box')
+    b(0, 0.5, 0.45, 0.91, 0.9, 0.1, ivory, 'cloth')
+    b(0, 0.5, 0.51, 0.82, 0.8, 0.08, k === 'photo' ? '#ffffff' : '#bfd0ce', o.tile ?? 'metal')
+  } else if (k === 'rug') b(0, 0.5, 0, 1, 1, 1, v > 0.5 ? '#b86845' : '#699495', 'rug')
+  else if (k === 'panel' || k === 'outlet') {
+    b(0, 0.5, 0, 1, 1, 0.86, white, 'plastic', 'soft')
+    if (k === 'panel')
+      for (let i = 0; i < 6; i++)
+        bar(
+          i === 0 ? 0 : (i - 3) * 0.17,
+          i === 0 ? 0.73 : 0.33,
+          0.46,
+          i === 0 ? 0.27 : 0.115,
+          0.19,
+          0.3,
+          i === 0 ? '#ab422c' : dark,
+          'breaker' + i,
+        )
+    else for (const a of sides) disk(0.17 * a, 0.5, 0.46, 0.104, 0.09, 0.132, dark, pi / 2)
+  } else if (k === 'fan') {
+    disk(0, 0.04, 0, 0.9, 0.08, 0.98)
+    bar(0, 0.41, -0.19, 0.084, 0.78, 0.12)
+    hoop(0,0.607,0,.94,.74,.12,steel,0,'fanHead')
+    for (let i = 0; i < 3; i++)
+      b(
+        0.21 * Math.cos(i * 2.094),
+        0.607 + 0.16 * Math.sin(i * 2.094),
+        0,
+        0.41,
+        0.14,
+        0.17,
+        accent,
+        'plastic',
+        'soft',
+        'fanSpin',
+        0,
+        0,
+        i * 2.094,
+      )
+    disk(0,.61,.09,.23,.16,.17,steel,pi/2,'metal','fanHead')
+    for(let i=0;i<8;i++){const a=i*pi/4;b(0,.607,.09,.012,.72,.025,steel,'metal','box','fanHead',0,0,a)}
+  } else if(k==='clock'){
+    round(0,.5,0,1,.98,1,dark,'plastic');disk(0,.5,.49,.79,.05,.79,ivory,pi/2,'ceramic')
+    for(let i=0;i<12;i++){const a=i*pi/6;b(.31*Math.sin(a),.5+.34*Math.cos(a),.53,.022,.065,.028,dark,'metal','box','',0,0,-a)}
+    b(0,.62,.55,.027,.24,.025,dark,'metal','box','clockMinute');b(0,.58,.56,.035,.16,.025,dark,'metal','box','clockHour')
+    b(0,.65,.57,.012,.3,.018,'#ad4835','metal','box','clockSecond')
+  } else if (k === 'radio') {
+    round(0, 0.5, 0, 1, 1, 1, minimal?dark:wood, 'leather')
+    if(k==='radio'&&old){for(let j=-5;j<=5;j++)bar(-.23,.48+j*.055,.51,.40,.025,.02,dark);bar(.26,.64,.52,.33,.13,.025,ivory);bar(.37,.95,-.2,.025,.42,.025,steel)}else for (const a of sides) disk(a * 0.253, 0.49, 0.5, 0.39, 0.052, 0.61, dark, pi / 2)
+    bar(0, 0.84, 0.48, 0.48, 0.062, 0.1)
+    control(0.3, 0.85, 0.53)
+  } else if (k === 'plant' || k === 'vase') {
+    b(0, 0.24, 0, 0.68, 0.48, 0.68, accent, 'ceramic', 'cone')
+    disk(0, 0.48, 0, 0.55, 0.09, 0.55, accent)
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.4,
+        r = 0.31 * Math.sin(i)
+      b(
+        Math.cos(a) * r,
+        0.68 + Math.sin(i) * 0.08,
+        Math.sin(a) * r,
+        0.24,
+        0.54,
+        0.12,
+        i % 3 ? '#47623b' : '#758947',
+        'cloth',
+        'ball',
+        '',
+        0.44 * Math.sin(a),
+        0,
+        0.55 * Math.cos(a),
+      )
+      if (k === 'vase') oval(Math.cos(a) * r, 0.91, Math.sin(a) * r, 0.22, 0.13, 0.22, i % 2 ? ivory : '#df795a')
+    }
+  } else if (k === 'fireplace' || k === 'piano') {
+    b(0, 0.53, -0.2, 1, 0.94, 0.6, wood, k === 'piano' ? 'wood' : 'stone')
+    for (const s of sides) b(s * 0.43, 0.5, 0, 0.14, 1, 1, wood, k === 'piano' ? 'wood' : 'stone')
+    b(0, 0.36, 0.12, 0.72, 0.69, 0.16, dark, 'stone')
+    b(0, 0.95, 0, 1, 0.1, 1, wood, 'marble')
+    if(k==='fireplace'&&rustic){for(let j=0;j<5;j++)for(const s of sides)b(s*.42,.10+j*.17,.46,.17,.025,.02,trim,'stone');b(0,.92,.44,.91,.06,.12,wood,'wood')}
+    if (k === 'piano') {
+      for (let i = -14; i <= 14; i++) {
+        b(i * 0.024, 0.57, 0.33, 0.022, 0.035, 0.32, ivory, 'plastic')
+        if (i % 3) b(i * 0.024 + 0.012, 0.59, 0.29, 0.011, 0.036, 0.18, dark, 'plastic')
+      }
+    } else
+      for (let i = -2; i <= 2; i++) b(0.09 * i, 0.16, 0.32, 0.08, 0.26, 0.25, '#ed803c', 'plastic', 'glow', 'power')
+  } else if (k === 'bike' || k === 'tire') {
+    for (const s of k === 'bike' ? sides : [0]) {
+      hoop(0.297 * s, s ? 0.32 : 0.5, 0, s ? 0.375 : 0.81, s ? 0.61 : 0.81, s ? 0.24 : 0.98, dark)
+      disk(0.297 * s, s ? 0.32 : 0.5, 0, 0.08, 0.38, 0.13, steel, pi / 2)
+    }
+    if (k === 'bike') {
+      for(const s of sides)for(let j=0;j<6;j++){const a=j*Math.PI/3;b(s*.297,.32,0,.012,.59,.018,steel,'metal','box','',0,0,a)}
+      b(-.10,.77,0,.22,.07,.29,dark,'leather','soft');bar(.05,.37,0,.045,.045,.72,dark)
+      bar(0, 0.41, 0, 0.61, 0.046, 0.078)
+      for (const s of sides) b(0.18 * s, 0.6, 0, 0.028, 0.68, 0.08, accent, 'metal', 'box', '', 0, 0, -s * 0.27)
+      bar(0.267, 0.93, 0, 0.058, 0.043, 0.94)
+    }
+  } else if (k === 'ladder') {
+    for (const a of sides) bar(0.45 * a, 0.5, 0, 0.086, 1, 0.22)
+    for (let i = 1; i < 8; i++) bar(0, i / 8, 0, 0.83, 0.03, 0.29)
+  } else if (k === 'grill' || k === 'mailbox') {
+    feet(0.6, 0.072)
+    round(0, 0.78, 0, 1, 0.44, 1, k === 'grill' ? dark : accent, 'metal')
+    bar(0, 0.82, 0.51, 0.68, 0.07, 0.08, dark)
+  } else if(k==='box'||k==='case'||k==='pack'){
+    const cardboard=k==='box',bag=k==='pack',color=cardboard?'#b38b58':accent
+    b(0,.47,0,.98,.92,.98,color,cardboard?'wood':bag?'cloth':'plastic',bag?'soft':'box')
+    if(cardboard){for(const s of sides){b(s*.25,.967,0,.49,.06,.99,color,'wood');b(s*.488,.48,0,.02,.88,.90,'#977348','wood')}b(0,.999,0,.13,.012,.98,'#d7bd85','cloth');b(0,.57,.504,.32,.16,.012,ivory,'cloth')}
+    else{for(const s of sides){bar(s*.37,.48,.50,.045,.80,.028,dark);b(s*.31,.89,0,.11,.08,.54,dark,'cloth','soft')}bar(0,.97,0,.33,.06,.19,dark);if(bag)round(0,.31,.43,.75,.48,.16,color,'cloth')}
+  } else if (k === 'toy') {
+    oval(0, 0.34, 0, 0.67, 0.65, 0.76, wood)
+    oval(0, 0.72, 0, 0.8, 0.53, 0.96, wood)
+    for (const a of sides) {
+      oval(a * 0.32, 0.9, 0, 0.25, 0.19, 0.24, wood)
+      oval(a * 0.16, 0.79, 0.45, 0.074, 0.061, 0.03, dark)
+      oval(a * 0.36, 0.35, 0, 0.26, 0.28, 0.54, wood)
+    }
+  } else if(k==='milk'||k==='meal'||k==='eggBox'||k==='jar'||k==='apple'||k==='shirt'){
+    if(k==='milk'){b(0,.42,0,.96,.84,.96,ivory,'cloth');b(0,.45,.485,.90,.38,.018,accent,'cloth');b(0,.88,0,.96,.14,.96,white,'cloth','soft');disk(.22,.96,-.12,.22,.07,.22,steel)}
+    else if(k==='apple'){oval(0,.43,0,.98,.90,.97,v>.5?'#b84032':'#95a34a');bar(0,.91,0,.055,.17,.055,wood);b(.18,.93,0,.31,.035,.16,'#577b44','cloth','soft','',0,.32,.28)}
+    else if(k==='jar'){disk(0,.43,0,.94,.86,.94,v>.5?'#c16f38':'#758447',0,'ceramic');disk(0,.91,0,.98,.18,.98,steel);b(0,.46,.463,.59,.42,.025,ivory,'cloth')}
+    else if(k==='shirt'){round(0,.46,0,.98,.92,.98,accent,'cloth');for(const q of sides)b(q*.27,.92,0,.20,.06,.94,ivory,'cloth');b(0,.96,-.28,.29,.035,.20,wood,'cloth')}
+    else{round(0,.42,0,.98,.81,.98,k==='meal'?ivory:'#ba9d76',k==='meal'?'plastic':'cloth');if(k==='meal'){b(0,.87,0,.96,.12,.96,accent,'plastic','soft');b(0,.95,0,.39,.025,.75,ivory,'cloth')}else for(let i=0;i<5;i++)for(const q of sides)oval((i-2)*.18,.79,q*.22,.16,.39,.35,ivory)}
+  } else if(k==='plate'||k==='pan'){
+    const color=k==='plate'?ivory:dark
+    disk(0,.15,0,.96,.30,.96,color,0,k==='plate'?'ceramic':'metal')
+    for(let i=0;i<16;i++){const a=i*pi/8;b(Math.cos(a)*.43,.57,Math.sin(a)*.43,.16,.64,.095,color,k==='plate'?'ceramic':'metal','soft','',0,-a,0)}
+    disk(0,.31,0,.72,.10,.72,k==='plate'?white:steel,0,k==='plate'?'ceramic':'metal')
+    if(k==='pan')bar(.31,.53,0,.34,.21,.10,dark)
+  } else if (['bottle', 'soap', 'cup', 'kettle', 'bin', 'watering', 'bucket', 'basket'].includes(k)) {
+    const thin = k === 'bottle' || k === 'soap',
+      c = thin ? accent : k === 'pan' ? dark : ivory
+    disk(0, thin ? 0.38 : 0.47, 0, 0.89, thin ? 0.76 : 0.94, 0.89, c, 0, 'ceramic')
+    disk(
+      0,
+      thin ? 0.85 : 0.964,
+      0,
+      thin ? 0.43 : 0.79,
+      thin ? 0.3 : 0.05,
+      thin ? 0.43 : 0.79,
+      thin ? trim : k === 'plate' ? white : wood,
+      0,
+      'ceramic',
+    )
+    if(k==='basket')for(let j=0;j<5;j++)hoop(0,.17+j*.16,0,.91,.91,.06,wood,pi/2)
+    if(k==='bottle')b(0,.43,.445,.58,.34,.024,ivory,'cloth')
+    if(k==='soap'){bar(0,.99,0,.48,.04,.16,dark);bar(0,.91,0,.11,.13,.11,steel)}
+    if (k === 'kettle') control(0.13, 0.21, 0.46)
+    if (['cup', 'kettle', 'watering'].includes(k)) hoop(0.42, 0.52, 0, 0.39, 0.53, 0.14, ivory)
+    if (k === 'pan' || k === 'watering') bar(0.53, 0.71, 0, 0.75, 0.19, 0.1, dark)
+  } else if (['book', 'magazine', 'folder', 'mail', 'keyboard', 'remote', 'album', 'packet'].includes(k)) {
+    b(
+      0,
+      0.5,
+      0,
+      1,
+      books.has(k)?.80:.98,
+      1,
+      k === 'mail' ? ivory : k === 'keyboard' || k === 'remote' ? dark : accent,
+      'plastic',
+      'soft',
+    )
+    if (k === 'keyboard' || k === 'remote') {
+      const cols=k==='keyboard'?14:3,rows=k==='keyboard'?4:7
+      for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)b((i+.5)/cols*.86-.43,1.015,(j+.5)/rows*.81-.405,.77/cols,.035,.68/rows,k==='remote'&&j===0?'#ab544b':ivory,'plastic','soft')
+    } else {
+      b(0, 0.52, 0.49, 0.9, 0.63, 0.03, ivory, 'cloth')
+      bar(0, 1.01, -0.23, 0.62, 0.034, 0.14, trim)
+    }
+  } else if (k === 'tool') {
+    bar(0, 0.47, 0, 1, 0.61, 0.34, wood)
+    bar(0.38, 0.5, 0, 0.24, 1, 1)
+  } else if (k === 'shoes') {
+    for (const a of sides) round(0.236 * a, 0.47, 0, 0.42, 0.94, 1, dark, 'leather')
+  } else if (k === 'coat') {
+    round(0, 0.49, 0, 0.61, 1, 0.73, accent)
+    for (const a of sides) round(a * 0.38, 0.51, 0, 0.21, 0.84, 0.62, accent, 'cloth', a * 0.13)
+  } else if (k === 'planks') {
+    for (let i = 0; i < 5; i++) b((i % 2) * 0.02, i * 0.2 + 0.096, 0, 0.97, 0.178, 1)
+  } else if (k === 'mouse'){oval(0,.5,0,1,1,1,dark,'plastic');bar(0,.88,.15,.035,.08,.53,steel);b(0,.91,.26,.12,.11,.17,steel,'plastic','drum')}
+  else {
+    round(0, 0.48, 0, 1, 0.96, 1, k === 'box' ? '#bc905c' : accent, k === 'box' ? 'wood' : 'cloth')
+    bar(0, 0.96, 0, 0.18, 0.035, 1, trim)
+    bar(0, 0.56, 0.5, 0.33, 0.15, 0.035, ivory)
+  }
+  const button=(id,x,y,z=.57,col=steel)=>b(x,y,z,.11,.065,.038,col,'plastic','soft','ctl:'+id)
+  if(cycles.has(k)){button('program',-.30,.88);button('duration',-.12,.88);button('start',.12,.88,.57,'#789b80');button('power',.35,.88,.57,dark)}
+  else if(media.has(k)){button('power',.36,.18,.57,dark);button('channel',.12,.18);button('volume',-.13,.18)}
+  else if(k==='fan'){button('power',-.23,.10);button('speed',0,.10);button('oscillation',.23,.10)}
+  else if(water.has(k)&&k!=='toilet'){button('power',-.13,k==='shower'?.58:.93);button('flow',.13,k==='shower'?.58:.93)}
+  else if(['fridge','freezer'].includes(k))button('power',.37,.96,.55,dark)
+  if(books.has(k)){b(0,.92,0,.94,.08,.98,accent,'cloth','box','cover');b(0,.89,0,.89,.018,.90,ivory,'cloth','box','ctl:read');for(let i=0;i<5;i++)b(0,.903,-.30+i*.14,.68,.007,.022,dark,'cloth','box','ctl:read')}
+  if(k==='clock'){button('alarm',-.24,.10);button('alarmTime',.24,.10)}
+  if(['sink','basin','bath'].includes(k)){button('drain',.32,.93);b(0,k==='bath'?.75:.91,0,.69,.012,.64,'#72b2c7','plastic','glass','waterFill')}
+  if(k==='remote'){for(const [id,z,col] of [['power',.35,'#b24a3b'],['channel',.02,steel],['volume',-.31,steel]])b(0,1.065,z,.45,.09,.16,col,'plastic','soft','ctl:'+id)}
+  if (o.broken) {
+    for (const i of [-1, 1]) b(0.11 * i, 0.59, 0.509, 0.024, 0.33, 0.02, dark, 'metal', 'box', '', 0, 0, i * 0.53)
+  }
+  if (wear > 0.56 && ['shelf', 'wardrobe', 'chest', 'desk', 'table', 'box', 'counter'].includes(k)) {
+    b(0, 1.003, 0, 0.98, 0.009, 0.99, '#ab9b85', 'concrete')
+    if (v < 0.5)
+      for (let i = 0; i < 5; i++)
+        b(-0.46 + 0.012 * i, 0.85, 0.516, 0.006, 0.28, 0.009, '#d0cbbe', 'cloth', 'box', '', 0, 0, -0.18 * i)
+  }
+  if (wear > 0.47 && k === 'sofa') for (const s of sides) b(0.22 * s, 0.54, 0.27, 0.12, 0.02, 0.094, '#493928', 'cloth')
+  if (wear > 0.38 && !o.support && o.h > 0.25 && k !== 'panel' && v < wear) {
+    for (let i = 0; i < 6; i++)
+      oval(
+        0.34 * Math.sin(i * 30),
+        0.22 + 0.16 * Math.cos(i),
+        0.503,
+        0.07 + 0.03 * i,
+        0.023,
+        0.012,
+        o.fixed ? '#636247' : '#86684f',
+        'concrete',
+      )
+    if (wear > 0.67 && v < 0.34 && ['chest', 'sofa', 'bed', 'box'].includes(k))
+      round(0, 0.98, 0, 1.02, 0.08, 1.02, '#c7bfad', 'cloth')
+  }
+}
