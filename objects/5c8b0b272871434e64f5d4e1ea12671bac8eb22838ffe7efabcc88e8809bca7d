@@ -1,0 +1,7 @@
+# Ghost TTS — Spellophone / eSpeak NG
+Version 0.2.1, GPL-3.0-or-later, distributed unmodified as an independent browser synthesis engine in its own worker. Copyright Spelling Creator and eSpeak NG contributors.
+Complete upstream source, license, dependency pins and build scripts: https://github.com/Spelling-Creator/spellophone/tree/v0.2.1
+Reproducible build instructions: https://spellophone.spellingcreator.org/project/building
+Upstream binary release: https://github.com/Spelling-Creator/spellophone/releases/download/v0.2.1/spellophone-v0.2.1.tgz
+SHA-256: 87b689c9676ad68170133a4f230302d892a036e68b38aa7c08c0219a06763544
+The game supplies authored text to the worker and receives mono PCM. No external speech service, no dialogue assets generated in CI.
