@@ -1,0 +1,141 @@
+// Pure, deterministic architectural contract. No Three.js, DOM, storage or network.
+function architectureModule(){
+const VERSION=1, H=2.8, TH=.16, EPS=1e-5;
+const SHAPES=['rectangle','L','U','asym'], BASEMENTS=['none','partial','full'], GARAGES=['none','attached','detached'];
+const roomTypes={0:['living','kitchen','dining','study','bath','utility'],1:['bedroom','bath','study','bedroom','dressing','bedroom'],2:['bedroom','bath','studio','storage','bedroom','study']};
+const names={hall:'Circulation',living:'Salon',kitchen:'Cuisine',dining:'Salle à manger',study:'Bureau',bath:'Salle d’eau',utility:'Buanderie',bedroom:'Chambre',dressing:'Dressing',studio:'Studio',storage:'Débarras',cellar:'Cave',technical:'Local technique',attic:'Grenier',garage:'Garage',annex:'Annexe',veranda:'Véranda'};
+function rng(seed){let n=2166136261;for(const c of String(seed))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return()=>{n=(n+0x6d2b79f5)|0;let t=Math.imul(n^n>>>15,1|n);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296}}
+const pick=(r,a)=>a[Math.floor(r()*a.length)], round=n=>Math.round(n*100)/100;
+const rect=(x0,z0,x1,z1)=>({x0,z0,x1,z1}), contains=(q,x,z,pad=0)=>x>=q.x0-pad&&x<=q.x1+pad&&z>=q.z0-pad&&z<=q.z1+pad, overlaps=(a,b)=>Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>EPS&&Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0)>EPS;
+const center=q=>({x:(q.x0+q.x1)/2,z:(q.z0+q.z1)/2});
+const polygon=q=>[[q.x0,q.z0],[q.x1,q.z0],[q.x1,q.z1],[q.x0,q.z1]];
+function subtract(q,h){if(!overlaps(q,h))return [q];const a=Math.max(q.x0,h.x0),b=Math.min(q.x1,h.x1),c=Math.max(q.z0,h.z0),d=Math.min(q.z1,h.z1);return [rect(q.x0,q.z0,a,q.z1),rect(b,q.z0,q.x1,q.z1),rect(a,q.z0,b,c),rect(a,d,b,q.z1)].filter(t=>t.x1-t.x0>EPS&&t.z1-t.z0>EPS)}
+function normalize(seed,options={}){if(typeof seed!=='string'||!seed.trim()||seed.length>80)throw Error('Seed : 1 à 80 caractères');const r=rng(seed+':options');const choice=(k,values)=>options[k]==null||options[k]==='auto'?pick(r,values):values.includes(options[k])?options[k]:(()=>{throw Error('Configuration invalide : '+k)})();return {shape:choice('shape',SHAPES),storeys:choice('storeys',[1,2,3]),basement:choice('basement',BASEMENTS),garage:choice('garage',GARAGES),attic:choice('attic',['none','closed','accessible']),extension:choice('extension',['none','terrace','veranda','annex']),size:choice('size',['small','medium','large']),slope:choice('slope',['flat','slope'])}}
+function edgesFor(rooms){
+ const groups=new Map();
+ for(const q of rooms)for(const e of [{axis:'x',fixed:q.z0,from:q.x0,to:q.x1,side:-1},{axis:'x',fixed:q.z1,from:q.x0,to:q.x1,side:1},{axis:'z',fixed:q.x0,from:q.z0,to:q.z1,side:-1},{axis:'z',fixed:q.x1,from:q.z0,to:q.z1,side:1}]){
+  const k=e.axis+':'+e.fixed; if(!groups.has(k))groups.set(k,[]);groups.get(k).push({...e,room:q.id});
+ }
+ const result=[];
+ for(const a of groups.values()){const points=[...new Set(a.flatMap(e=>[e.from,e.to]))].sort((a,b)=>a-b);for(let i=1;i<points.length;i++){const from=points[i-1],to=points[i],mid=(from+to)/2,rows=a.filter(e=>e.from<mid&&e.to>mid);if(rows.length)result.push({axis:rows[0].axis,fixed:rows[0].fixed,from,to,rooms:rows.map(e=>e.room),side:rows[0].side})}}
+ return result;
+}
+function build(seed,config,attempt=0){
+ const r=rng(seed+':plan:'+attempt), style=rng(seed+':style'), size={small:3.5,medium:4.7,large:6.1}[config.size];
+ const left=round(size+r()*1.5),right=round(size+r()*1.5), core=5.2;
+ const xs=[-core/2-left,-core/2,core/2,core/2+right], zs=[-round(size+2+r()*2)-3.4,-3.4,3.4,round(3.4+size+r()*1.6)];
+ const cells=[];for(let j=0;j<3;j++)for(let i=0;i<3;i++)cells.push({i,j,...rect(xs[i],zs[j],xs[i+1],zs[j+1])});
+ const mirror=r()<.5?0:2, groundCells=cells.filter(c=>config.shape==='rectangle'||config.shape==='L'&&!(c.i===mirror&&c.j<2)||config.shape==='U'&&!(c.i===1&&c.j===0)||config.shape==='asym'&&!(c.i===mirror&&c.j===0)&&!(c.i===2-mirror&&c.j===2));
+ const levels=[],stairs=[],doors=[],windows=[],walls=[],slabs=[],roofs=[],rails=[],terraces=[],walkways=[];
+ const min=config.basement==='none'?0:-1, max=config.storeys-1+(config.attic==='accessible'?1:0);
+ const bId='house', entryZ=zs[3], front=groundCells.find(c=>c.i===1&&c.j===2);
+ for(let n=min;n<=max;n++){
+  let selected=groundCells;
+  if(n===-1&&config.basement==='partial')selected=groundCells.filter(c=>c.i===1&&c.j>=1||c.i===mirror&&c.j===1);
+  if(n>0&&n<config.storeys&&r()<.65)selected=selected.filter(c=>c.i===1&&c.j>=1||c.j===1||c.j===0&&c.i!==mirror);
+  if(n>0)selected=selected.filter(c=>levels.at(-1).rooms.some(q=>q.cell===c.i+':'+c.j));
+  const attic=n===config.storeys;
+  if(attic)selected=selected.filter(c=>c.i===1&&c.j>=1);
+  const lev={id:'level:'+n,n,y:n*H,rooms:[],footprint:[],holes:[]};let types=(n<0?['cellar','technical','storage']:attic?['attic']:roomTypes[Math.min(n,2)]).slice();
+  for(const c of selected){const circulation=c.i===1&&c.j>=1,kind=circulation?'hall':types.length?types.splice(Math.floor(r()*types.length),1)[0]:n<0?'cellar':attic?'attic':n===0?'study':'bedroom';const q={id:lev.id+':'+c.i+':'+c.j,cell:c.i+':'+c.j,kind,label:names[kind],...rect(c.x0,c.z0,c.x1,c.z1)};q.polygon=polygon(q);lev.rooms.push(q);lev.footprint.push(q.polygon)}
+  if(n===0){
+   if(config.garage!=='none'){
+    // Attach to an occupied front wing; otherwise stand independently beyond it.
+    const side=groundCells.some(c=>c.i===2&&c.j===2)?1:-1, edge=side>0?xs[3]:xs[0], gap=config.garage==='detached'?2.4:0,w=4.2+r()*.8;
+    const g=side>0?rect(edge+gap,entryZ-5.8,edge+gap+w,entryZ):rect(edge-gap-w,entryZ-5.8,edge-gap,entryZ);
+    lev.rooms.push({id:'level:0:garage',kind:'garage',label:names.garage,...g,polygon:polygon(g)});lev.footprint.push(polygon(g));
+    walkways.push(rect(g.x0,entryZ,g.x1,entryZ+16));
+   }
+   const side=groundCells.some(c=>c.i===0&&c.j===2)?-1:1, wing=groundCells.find(c=>c.i===(side<0?0:2)&&c.j===2);
+   if(wing&&config.extension!=='none'){
+    let q=rect(wing.x0+.25,entryZ,wing.x1-.25,entryZ+2.7);
+    if(config.extension==='terrace')terraces.push({...q,y:0,id:'terrace'});
+    else if(config.extension==='veranda'){lev.rooms.push({id:'level:0:veranda',kind:'veranda',label:names.veranda,...q,polygon:polygon(q)});lev.footprint.push(polygon(q))}
+    else {q=rect(wing.x0+.25,entryZ+3.8,wing.x1-.25,entryZ+7.4);lev.rooms.push({id:'level:0:annex',kind:'annex',label:names.annex,...q,polygon:polygon(q)});lev.footprint.push(polygon(q));walkways.push(rect(q.x0,entryZ+7.4,q.x1,entryZ+13))}
+   }
+  }
+  levels.push(lev);
+ }
+ for(let i=1;i<levels.length;i++){
+  const lower=levels[i-1],upper=levels[i],x=i%2? -1.55:1.55;
+  const s={id:'stair:'+lower.n+':'+upper.n,lower:lower.id,upper:upper.id,y0:lower.y,y1:upper.y,...rect(x-.64,-2.65,x+.64,2.65),steps:17};
+  stairs.push(s);upper.holes.push({...rect(s.x0,s.z0,s.x1,s.z1),stair:s.id});
+ }
+ function makeDoor(l,e,a,b,width,kind='door'){const mid=(e.from+e.to)/2,qa=l.rooms.find(q=>q.id===a),qb=l.rooms.find(q=>q.id===b),target=qa?.kind==='hall'&&qb&&qb.kind!=='hall'?qb:qb?.kind==='hall'&&qa&&qa.kind!=='hall'?qa:qa||qb,side=target?Math.sign((e.axis==='x'?center(target).z:center(target).x)-e.fixed)||1:1,swing=e.axis==='x'?-side:side;const d={swing,id:l.id+':door:'+doors.length,level:l.id,y:l.y,axis:e.axis,fixed:e.fixed,from:mid-width/2,to:mid+width/2,width,height:kind==='garage'?2.35:2.08,a,b,kind,side:e.side};doors.push(d);return d}
+ for(const l of levels){
+  const edges=edgesFor(l.rooms),roomBy=new Map(l.rooms.map(q=>[q.id,q])), connected=new Set([l.rooms.find(q=>q.cell==='1:1').id]), opened=new Map();
+  // Spanning tree, then occasional loops. Hall segments use broad cased openings.
+  while(true){const candidates=edges.filter(e=>e.rooms.length===2&&e.to-e.from>1.3&&connected.has(e.rooms[0])!==connected.has(e.rooms[1]));if(!candidates.length)break;
+   candidates.sort((a,b)=>Number(b.rooms.some(id=>roomBy.get(id).kind==='hall'))-Number(a.rooms.some(id=>roomBy.get(id).kind==='hall')));
+   const top=candidates.filter(e=>e.rooms.some(id=>roomBy.get(id).kind==='hall')===candidates[0].rooms.some(id=>roomBy.get(id).kind==='hall'));
+   const e=pick(r,top);const [a,b]=e.rooms;connected.add(a);connected.add(b);const hall=e.rooms.every(id=>roomBy.get(id).kind==='hall');opened.set(e,makeDoor(l,e,a,b,hall?Math.min(e.to-e.from-.24,4.7):1.0,hall?'arch':'door'));
+  }
+  for(const e of edges){
+   if(e.rooms.length!==1)continue;const q=roomBy.get(e.rooms[0]),front=e.axis==='x'&&e.side===1;
+   if(l.n===0&&front&&(q.cell==='1:2'&&Math.abs(e.fixed-entryZ)<EPS||q.kind==='garage'||q.kind==='annex'||q.kind==='veranda')){
+    const w=q.kind==='garage'?Math.min(3.1,e.to-e.from-.4):1.15;if(e.to-e.from>w+.18)opened.set(e,makeDoor(l,e,q.id,'outside',w,q.kind==='garage'?'garage':'door'));
+   }
+  }
+  for(const e of edges){
+   const q=roomBy.get(e.rooms[0]);let opening=opened.get(e);
+   if(!opening&&e.rooms.length===1&&l.n>=0&&q.kind!=='garage'&&e.to-e.from>2.1&&(q.kind==='veranda'||r()<.83)){
+    const width=Math.min(q.kind==='veranda'?2.2:1.5,e.to-e.from-.5),mid=(e.from+e.to)/2;
+    opening={id:l.id+':window:'+windows.length,level:l.id,axis:e.axis,fixed:e.fixed,from:mid-width/2,to:mid+width/2,y:l.y,bottom:.85,top:2.12,room:q.id};windows.push(opening);
+   }
+   const w={id:l.id+':wall:'+walls.length,level:l.id,y:l.y,height:H,thickness:e.rooms.length===1?.20:.13,...e,opening:opening?.id||null};walls.push(w);
+  }
+  for(const q of l.rooms){
+   let pieces=[rect(q.x0,q.z0,q.x1,q.z1)];for(const h of l.holes)pieces=pieces.flatMap(p=>subtract(p,h));
+   for(const p of pieces)slabs.push({id:'slab:'+slabs.length,level:l.id,y:l.y,...p});
+   // Cover only portions not supporting the next level. The same partition is
+   // used for roof geometry and collision, never floating whole-roof meshes.
+   let exposed=[rect(q.x0,q.z0,q.x1,q.z1)];const above=levels.find(t=>t.n===l.n+1);
+   for(const a of above?.rooms||[])exposed=exposed.flatMap(p=>subtract(p,a));
+   for(const p of exposed)roofs.push({id:'roof:'+roofs.length,level:l.id,y:l.y+H,...p,kind:'flat'});
+  }
+  for(const h of l.holes){
+   // The +z end is the arrival; both long sides and the far end have guards.
+   rails.push({level:l.id,y:l.y,axis:'z',fixed:h.x0,from:h.z0,to:h.z1},{level:l.id,y:l.y,axis:'z',fixed:h.x1,from:h.z0,to:h.z1},{level:l.id,y:l.y,axis:'x',fixed:h.z0,from:h.x0,to:h.x1});
+  }
+ }
+ // The central hall openings and stair landings remain clear; add ground-level path.
+ walkways.push(rect(-1.15,entryZ,1.15,entryZ+16));
+ const all=levels.flatMap(l=>l.rooms),bounds=rect(Math.min(...all.map(q=>q.x0)),Math.min(...all.map(q=>q.z0)),Math.max(...all.map(q=>q.x1)),Math.max(...all.map(q=>q.z1)));
+ const basement=levels.find(l=>l.n<0),excavation=basement?basement.rooms.map(q=>rect(q.x0,q.z0,q.x1,q.z1)):[];
+ // Join adjacent coplanar roof sections, independent of room partitions.
+ for(let changed=true;changed;){changed=false;outer:for(let i=0;i<roofs.length;i++)for(let j=i+1;j<roofs.length;j++){const a=roofs[i],b=roofs[j];if(a.level!==b.level)continue;const sameX=Math.abs(a.x0-b.x0)<EPS&&Math.abs(a.x1-b.x1)<EPS,sameZ=Math.abs(a.z0-b.z0)<EPS&&Math.abs(a.z1-b.z1)<EPS;if(sameX&&(Math.abs(a.z1-b.z0)<EPS||Math.abs(b.z1-a.z0)<EPS)||sameZ&&(Math.abs(a.x1-b.x0)<EPS||Math.abs(b.x1-a.x0)<EPS)){Object.assign(a,rect(Math.min(a.x0,b.x0),Math.min(a.z0,b.z0),Math.max(a.x1,b.x1),Math.max(a.z1,b.z1)));roofs.splice(j,1);changed=true;break outer}}}
+ const roofStyle=config.attic==='closed'?'gable':style()<.5?'gable':'flat';
+ const colors=pick(style,[['#bcb3a2','#685a50','#4d4946'],['#b4bec0','#757b7a','#39474b'],['#d2c4ac','#a17d56','#61534b'],['#a8a9a0','#736c62','#464e50']]);
+ return {version:VERSION,seed,attempt,config,id:bId+':'+seed,levels,stairs,doors,windows,walls,slabs,roofs,rails,terraces,walkways,bounds,excavation,entry:{x:0,z:entryZ+2,y:0},parking:{x:0,z:entryZ+13,y:0},road:{x:0,z:entryZ+19},orientation:round(r()*Math.PI*2),roofStyle,colors};
+}
+function validate(m){
+ const errors=[], ids=new Set(),add=q=>{if(ids.has(q.id))errors.push('duplicate:'+q.id);ids.add(q.id)};
+ for(const l of m.levels){add(l);for(const q of l.rooms){add(q);if(q.x1-q.x0<1.6||q.z1-q.z0<1.6)errors.push('room-size:'+q.id);for(const a of l.rooms)if(a.id!==q.id&&overlaps(q,a))errors.push('overlap:'+q.id)}
+  const graph=new Set(l.n===0?['outside']: [l.rooms.find(q=>q.cell==='1:1')?.id]);let changed=true;
+  while(changed){changed=false;for(const d of m.doors.filter(d=>d.level===l.id)){if(graph.has(d.a)&&!graph.has(d.b)){graph.add(d.b);changed=true}if(graph.has(d.b)&&!graph.has(d.a)){graph.add(d.a);changed=true}}}
+  for(const q of l.rooms)if(!graph.has(q.id))errors.push('unreachable:'+q.id);
+  for(const h of l.holes){if(!l.rooms.some(q=>contains(q,h.x0,h.z0)&&contains(q,h.x1,h.z1)))errors.push('hole-outside:'+h.stair);if(m.slabs.some(s=>s.level===l.id&&overlaps(s,h)))errors.push('blocked-hole:'+h.stair)}
+ }
+ for(const d of [...m.doors,...m.windows]){add(d);const w=m.walls.find(w=>w.opening===d.id);if(!w||d.from<w.from+EPS||d.to>w.to-EPS)errors.push('opening:'+d.id)}
+ for(const s of m.stairs){add(s);const l=m.levels.find(l=>l.id===s.lower),u=m.levels.find(l=>l.id===s.upper);if(!l||!u||!u.holes.some(h=>h.stair===s.id)||s.y1-s.y0!==H&&Math.abs(s.y1-s.y0-H)>EPS||s.y1-s.y0>s.steps*.22||s.z1-s.z0<s.steps*.25||s.x1-s.x0<1.1)errors.push('stair:'+s.id)}
+ for(const q of [...m.walls,...m.slabs,...m.roofs])add(q);
+ return [...new Set(errors)];
+}
+function generate(seed,options={}){const config=normalize(seed,options);let failures=[];for(let attempt=0;attempt<8;attempt++){const m=build(seed,config,attempt);const errors=validate(m);if(!errors.length)return {...m,diagnostic:{attempts:attempt+1,errors:[],fallback:false}};failures=errors}
+ const m=build(seed,{...config,shape:'rectangle',storeys:1,basement:'none',garage:'none',attic:'none',extension:'none'},0);const errors=validate(m);if(errors.length)throw Error('Repli invalide : '+errors.join(', '));return {...m,diagnostic:{attempts:8,errors:failures,fallback:true,requested:config}}}
+function openingFor(m,w){return m.doors.find(d=>d.id===w.opening)||m.windows.find(d=>d.id===w.opening)}
+function wallPieces(m,w){const o=openingFor(m,w),rows=[];const add=(a,b,y0,y1)=>{if(b-a>EPS&&y1-y0>EPS){const t=w.thickness/2;rows.push({...(w.axis==='x'?rect(a,w.fixed-t,b,w.fixed+t):rect(w.fixed-t,a,w.fixed+t,b)),y0:w.y+y0,y1:w.y+y1,wall:w.id,exterior:w.rooms.length===1})}};if(!o)add(w.from,w.to,0,H);else{add(w.from,o.from,0,H);add(o.to,w.to,0,H);if(o.bottom)add(o.from,o.to,0,o.bottom);add(o.from,o.to,o.top||o.height,H)}return rows}
+function surfaces(m,x,z){const rows=[];if(!m.excavation.some(q=>contains(q,x,z)))rows.push(terrainHeight(m,x,z));for(const q of m.slabs)if(contains(q,x,z))rows.push(q.y);
+ for(const s of m.stairs)if(contains(s,x,z)){const t=Math.max(0,Math.min(1,(z-s.z0)/(s.z1-s.z0)));rows.push(s.y0+Math.ceil(t*s.steps-EPS)/s.steps*(s.y1-s.y0))}
+ for(const q of m.terraces)if(contains(q,x,z))rows.push(q.y);return rows}
+function terrainHeight(m,x,z){const b=m.bounds,dist=Math.max(b.x0-x,x-b.x1,b.z0-z,z-b.z1,0);if(m.config.slope==='flat'||dist<2||z>=b.z1&&z<m.road.z+3)return 0;return Math.max(-2,Math.min(2,x*.07))*Math.min(1,(dist-2)/8)}
+function floorAt(m,x,z,y){const valid=surfaces(m,x,z).filter(h=>h<=y+.34);return valid.length?Math.max(...valid):-Infinity}
+function doorLeaf(d,open){const y0=d.y,y1=d.y+d.height,t=.045;if(d.kind==='arch')return null;if(d.kind==='garage')return open?null:{...rect(d.from,d.fixed-t,d.to,d.fixed+t),y0,y1};if(open){const end=d.fixed+(d.axis==='x'?-1:1)*(d.swing||1)*d.width;return d.axis==='x'?{...rect(d.from-t,Math.min(end,d.fixed),d.from+t,Math.max(end,d.fixed)),y0,y1}:{...rect(Math.min(end,d.fixed),d.from-t,Math.max(end,d.fixed),d.from+t),y0,y1}}return d.axis==='x'?{...rect(d.from,d.fixed-t,d.to,d.fixed+t),y0,y1}:{...rect(d.fixed-t,d.from,d.fixed+t,d.to),y0,y1}}
+function collisionBoxes(m){return [...m.walls.flatMap(w=>wallPieces(m,w)),...m.windows.map(d=>({... (d.axis==='x'?rect(d.from,d.fixed-.04,d.to,d.fixed+.04):rect(d.fixed-.04,d.from,d.fixed+.04,d.to)),y0:d.y+d.bottom,y1:d.y+d.top})),...m.slabs.map(q=>({...q,y0:q.y-TH,y1:q.y})),...m.roofs.map(q=>({...q,y0:q.y-TH,y1:q.y})),...m.rails.map(q=>({... (q.axis==='x'?rect(q.from,q.fixed-.04,q.to,q.fixed+.04):rect(q.fixed-.04,q.from,q.fixed+.04,q.to)),y0:q.y,y1:q.y+1}))]}
+function canMove(m,boxes,doorStates,x,z,y,height=1.15,r=.18){if(Math.abs(x)>75||Math.abs(z-m.entry.z)>75)return false;const foot=floorAt(m,x,z,y),bottom=Math.max(y,foot)+.025;if(!Number.isFinite(foot))return false;
+ const hit=q=>q&&bottom<q.y1-EPS&&bottom+height>q.y0+EPS&&x+r>q.x0&&x-r<q.x1&&z+r>q.z0&&z-r<q.z1;
+ return !boxes.some(hit)&&!m.doors.some(d=>hit(doorLeaf(d,!!doorStates[d.id])))}
+return {VERSION,H,TH,SHAPES,BASEMENTS,GARAGES,names,generate,validate,wallPieces,openingFor,subtract,contains,overlaps,center,terrainHeight,surfaces,floorAt,doorLeaf,collisionBoxes,canMove};
+}
+const api=architectureModule();
+export const {VERSION,H,TH,SHAPES,BASEMENTS,GARAGES,names,generate,validate,wallPieces,openingFor,subtract,contains,overlaps,center,terrainHeight,surfaces,floorAt,doorLeaf,collisionBoxes,canMove}=api;
