@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "characters": [
+    {
+      "id": "hasshaku",
+      "generator": "meridian-hasshaku-v1"
+    },
+    {
+      "id": "dame-blanche-preview",
+      "generator": "meridian-white-lady-preview-v1"
+    }
+  ]
+}

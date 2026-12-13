@@ -1,0 +1,19 @@
+import {hasshakuFromAvatar} from './studio-hasshaku-model.js';
+export const WHITE_LADY_PREVIEW='dame-blanche-preview',WHITE_LADY_PACK='meridian-white-lady-preview-v1';
+const skin='#d2ceca',cloth='#e3ded4';
+const round=x=>Math.round(x*1e5)/1e5;
+export function whiteLadyFromAvatar(T,base){
+ const giant=hasshakuFromAvatar(T,base),joints=base.parts.filter(p=>p.shape==='joint'),by=new Map(joints.map(p=>[p.id,p])),world=new Map();
+ function frame(p){if(world.has(p.id))return world.get(p.id);const parent=by.get(p.parent),q=new T.Quaternion().setFromEuler(new T.Euler(...p.rotation)),v=new T.Vector3(...(p.role==='root'?[0,0,0]:p.position));if(parent){const a=frame(parent);v.applyQuaternion(a.q).add(a.v);q.premultiply(a.q);}const a={v,q};world.set(p.id,a);return a;}
+ const at=role=>frame(joints.find(p=>p.role===role)).v;
+ const pelvis=at('pelvis').y,shoulder=(at('shoulder.L').y+at('shoulder.R').y)/2,lower=Math.max(.35,pelvis-.045)/1.465,upper=Math.max(.22,shoulder-pelvis+.055)/1.13;
+ const parts=joints.map(p=>({...p,position:p.role==='root'?[0,0,0]:p.position.slice(),rotation:p.rotation.slice()}));
+ for(const p of base.parts.filter(p=>p.shape!=='joint')){const role=by.get(p.parent)?.role||'';if(p.role.startsWith('eye.')||p.role.startsWith('pupil.')||['torso','pelvis'].includes(role))continue;
+  const sleeve=/^(shoulder|elbow)\./.test(role),vertices=p.vertices?.slice();if(sleeve&&vertices?.length){let min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<vertices.length;i++){const k=i%3;min[k]=Math.min(min[k],vertices[i]);max[k]=Math.max(max[k],vertices[i]);}for(let i=0;i<vertices.length;i++){const k=i%3,mid=(min[k]+max[k])*.5;vertices[i]=round(mid+(vertices[i]-mid)*(k===1?1.035:1.28));}}
+  parts.push({...p,vertices,color:sleeve?cloth:role.startsWith('foot.')?'#77736d':skin,name:sleeve?'Manche longue · '+role:p.name,shadeMode:'smooth',roughness:.92});}
+ for(const p of giant.parts){if(p.id==='gown'){parts.push({...p,vertices:p.vertices.map((v,i)=>round(v*(i%3===1?(v<0?lower:upper):.82)))});}
+  else if(p.role==='hair'){parts.push({...p,vertices:p.vertices.map((v,i)=>round(v*(i%3===1?(v<-.13?.66:.83):.82)))});}
+  else if(p.id.startsWith('ghost-eye-'))parts.push({...p,color:'#e9e9df',emission:0,position:p.position.map((v,i)=>round(v*(i===1?.83:.84))),size:p.size.map(v=>round(v*.80)),name:'Œil blanc '+p.id.at(-1)});
+ }
+ return {...base,id:WHITE_LADY_PREVIEW,name:'Dame blanche',category:'character',profile:'humanoid',neutralRest:true,animationPack:WHITE_LADY_PACK,bodyPhysics:.55,parts};
+}

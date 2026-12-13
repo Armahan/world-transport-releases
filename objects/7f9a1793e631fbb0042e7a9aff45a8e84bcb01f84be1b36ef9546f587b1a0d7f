@@ -1,0 +1,6 @@
+// Ghost mission fleet only. World Transport retains its full garage.
+export const GHOST_VEHICLE='man_tge';
+export const ghostVehicles=Object.freeze({[GHOST_VEHICLE]:'MAN TGE'});
+export const ghostVehicleAllowed=kind=>kind===GHOST_VEHICLE;
+// Silently migrate old HQ records; do not carry a seat or vehicle transform from another model.
+export function enforceGhostFleet(plan){let changed=false;const players=Object.values(plan?.players||{}),replaced=new Set();for(const p of players){if(p.vehicle===GHOST_VEHICLE)continue;p.vehicle=GHOST_VEHICLE;delete p.hqCar;delete p.hqRide;replaced.add(p.id);changed=true;}for(const p of players)if(replaced.has(p.hqRide?.owner))delete p.hqRide;return changed;}
