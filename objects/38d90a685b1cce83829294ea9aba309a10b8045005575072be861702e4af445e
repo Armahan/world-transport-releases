@@ -1,0 +1,72 @@
+// Ghost fictional geography v1 — pure, bounded, no OSM, clock or network.
+export const GHOST_GENERATION_VERSION=5;
+export const GHOST_BIOMES=Object.freeze({forest:{label:'Forêt dense',density:.92,amplitude:19,frequency:1/250,cover:'forest'},woodland:{label:'Forêt de feuillus',density:.82,amplitude:18,frequency:1/270,cover:'forest'},hills:{label:'Collines boisées',density:.88,amplitude:35,frequency:1/370,cover:'forest'},snow:{label:'Montagne forestière enneigée',density:.87,amplitude:42,frequency:1/440,cover:'forest'},mountain:{label:'Massif forestier',density:.90,amplitude:49,frequency:1/490,cover:'forest'}});
+export const GHOST_SITE_KINDS=Object.freeze(['house','cemetery','forest']); // Future catalogue, only house generated.
+export const GHOST_CASE_TYPES=Object.freeze({client:'Enquête classique · client',legend:'Légendes urbaines'});
+const bands={1:[500,1000],2:[1000,3000],3:[3000,5000]};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const round=n=>Math.round(n*100)/100;
+function hash(s){let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h;}
+function rng(s){let a=hash(s);return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296;};}
+const box=(x,z,w,d)=>({x:round(x),z:round(z),w:round(w),d:round(d)});
+function house(seed,site){const r=rng(seed+':house'),w=12+Math.floor(r()*5),d=10+Math.floor(r()*4),half=w/2,back=d/2;
+ const rooms=[{id:'hall',...box(0,0,2.4,d)},{id:'living',...box(-(half+1.2)/2,-d/4,half-1.2,back)},{id:'kitchen',...box(-(half+1.2)/2,d/4,half-1.2,back)},{id:'bedroom',...box((half+1.2)/2,-d/4,half-1.2,back)},{id:'bathroom',...box((half+1.2)/2,d/4,half-1.2,back)}];
+ const doors=[{id:'entrance',a:'outside',b:'hall',x:0,z:back,width:1.2},...rooms.slice(1).map(q=>({id:'door-'+q.id,a:'hall',b:q.id,x:Math.sign(q.x)*1.2,z:q.z,width:1}))];
+ const catalog={living:['sofa','table'],kitchen:['counter','fridge'],bedroom:['bed','wardrobe'],bathroom:['sink','toilet']};
+ const furniture=rooms.slice(1).flatMap(q=>catalog[q.id].map((kind,i)=>({kind,room:q.id,...box(q.x+Math.sign(q.x)*q.w*.23,q.z+(i?1:-1)*q.d*.24,1.1,.85)})));
+ return {id:'house-main',kind:'house',x:site.x,z:site.z,w,d,floors:1,rooms,doors,furniture,windows:rooms.slice(1).map(q=>({room:q.id,x:Math.sign(q.x)*half,z:q.z,width:1.4})),power:{enabled:true,switches:rooms.map(q=>({room:q.id,x:q.x,z:q.z}))}};
+}
+// Tangent-continuous quadratic corner fillets; preserve endpoints and straight approach.
+export function roundedGhostPath(points,radius=5){if(points.length<3)return points.map(p=>({...p}));const out=[{...points[0]}];for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1],ab=dist(a,b),bc=dist(b,c),d=Math.min(radius,ab*.4,bc*.4);if(d<.15){out.push({...b});continue;}const l={x:b.x+(a.x-b.x)*d/ab,z:b.z+(a.z-b.z)*d/ab},r={x:b.x+(c.x-b.x)*d/bc,z:b.z+(c.z-b.z)*d/bc};out.push(l);const n=Math.max(4,Math.ceil(d*2));for(let j=1;j<=n;j++){const t=j/n,u=1-t;out.push({x:round(u*u*l.x+2*u*t*b.x+t*t*r.x),z:round(u*u*l.z+2*u*t*b.z+t*t*r.z)});}}out.push({...points.at(-1)});return out.filter((p,i)=>!i||dist(p,out[i-1])>.1);}
+function candidate(seed,approach,fallback=false){const r=rng(seed),[min,max]=bands[approach],length=min+(max-min)*(.3+r()*.4),segments=Math.min(248,Math.ceil(length/9)),bend=fallback?0:35+r()*90,routeStyle=fallback?'forest':['forest','winding','cliff','tunnel','ridge'][Math.floor(r()*5)];
+ const phase=r()*Math.PI*2,theta=(r()-.5)*1.1,co=Math.cos(theta),si=Math.sin(theta);
+ const routePoints=Array.from({length:segments+1},(_,i)=>{const t=i/segments,z=length*(1-t),x=(bend*Math.sin(t*Math.PI*2+phase)+(routeStyle==='winding'||routeStyle==='ridge'?Math.min(40,length*.055)*Math.sin(t*Math.PI*6+phase):0))*Math.sin(Math.PI*t);return {x:round(x*co-z*si),z:round(x*si+z*co)};});
+ // Scale the entire approach so the actual centreline length is inside its requested band.
+ const rawLength=routePoints.slice(1).reduce((s,p,i)=>s+dist(p,routePoints[i]),0),ratio=length/rawLength;
+ for(const p of routePoints){p.x=round(p.x*ratio);p.z=round(p.z*ratio);}
+ const metres=round(routePoints.slice(1).reduce((s,p,i)=>s+dist(p,routePoints[i]),0));
+ const biome=fallback?'forest':routeStyle==='cliff'||routeStyle==='ridge'?(r()<.32?'snow':'mountain'):Object.keys(GHOST_BIOMES)[Math.floor(r()*5)],climate=GHOST_BIOMES[biome],side=r()<.5?-1:1,layout=fallback?'direct':['direct','roadside','curved','walk'][Math.floor(r()*4)];
+ const site=layout==='roadside'?{x:side*24,z:-12}:layout==='curved'?{x:side*30,z:-39}:layout==='walk'?{x:side*40,z:-62}:{x:0,z:-25};
+ const parking={...(layout==='roadside'?box(side*15,4,8,12):layout==='curved'?box(side*16,-12,8,12):layout==='walk'?box(side*8,-7,8,12):box(0,-8,8,12)),yaw:0};
+ const building=house(seed,site),entrance={x:site.x,z:round(site.z+building.d/2)};building.power.switches=ghostSwitches(building);
+ const P={x:parking.x,z:parking.z},end=routePoints.at(-1),drive=layout==='curved'?[end,{x:side*7,z:-3},P]:[end,P],foot=layout==='curved'?[P,{x:site.x,z:-20},entrance]:layout==='walk'?[P,{x:side*19,z:-24},{x:site.x,z:-42},entrance]:layout==='roadside'?[P,{x:site.x,z:7},entrance]:[P,entrance];
+ const paths=[{kind:'driveway',width:4,points:roundedGhostPath(drive,5)},{kind:'footway',width:1.6,points:roundedGhostPath(foot,3)}];
+ const previous=routePoints.at(-2),dl=dist(previous,end)||1,extension={x:round((end.x-previous.x)/dl*78),z:round((end.z-previous.z)/dl*78)};
+ const roads=[{kind:'residential',width:routeStyle==='cliff'?4.2:routeStyle==='winding'?5.0:6.5,points:layout==='roadside'?[...routePoints,extension]:routePoints}];
+ const terrain={base:biome==='snow'?180:biome==='mountain'?150:biome==='hills'?85:45,amplitude:fallback?6:climate.amplitude*(.7+r()*.3),frequency:climate.frequency,phase,flattenRadius:Math.max(building.w,building.d)/2+4,siteElevation:biome==='hills'||biome==='snow'||biome==='mountain'?8+r()*4:0,routeStyle,axis:{co,si},routeLength:length,cliffSide:r()<.5?-1:1};
+ const vegetation={seed:hash(seed+':trees'),density:climate.density,clearance:4,cellSize:64,maxPerCell:72};
+ return {version:GHOST_GENERATION_VERSION,seed,approach,caseType:'client',siteKind:'house',biome,layout,id:'fiction-v'+GHOST_GENERATION_VERSION+'-'+hash(seed+':'+approach).toString(36),radius:150,route:{points:routePoints,metres,style:routeStyle,tunnel:routeStyle==='tunnel'?{start:Math.floor(segments*.20),end:Math.ceil(segments*.70)}:null,arrivalOffset:0,heading:Math.atan2(routePoints[1].x-routePoints[0].x,routePoints[1].z-routePoints[0].z)},terrain,vegetation,roads,paths,buildings:[building],parking,extraction:{...routePoints[0]},site,fictional:true};
+}
+export function ghostSwitches(b){return b.rooms.map(q=>{const door=b.doors.find(d=>d.b===q.id);if(q.id==='hall')return {room:q.id,x:1.2-.11,z:b.d/2-.65,y:1.24,side:-1};const side=Math.sign(q.x);return {room:q.id,x:side*1.2+side*.11,z:door.z+.78,y:1.24,side};});}
+export function ghostGeneratedHeight(m,x,z){const t=m.terrain,s=m.site,d=Math.hypot(x-s.x,z-s.z),blend=Math.max(0,Math.min(1,(d-t.flattenRadius)/150)),smooth=blend*blend*(3-2*blend);const raw=(xx,zz)=>t.amplitude*(.65*Math.sin(xx*t.frequency+t.phase)+.35*Math.cos(zz*t.frequency-t.phase));const hill=(t.siteElevation||0)*Math.exp(-((Math.max(0,d-t.flattenRadius)/115)**2));let relief=0;if(t.routeStyle==='cliff'||t.routeStyle==='ridge'){const along=-x*t.axis.si+z*t.axis.co,cross=x*t.axis.co+z*t.axis.si,p=m.route.points,k=Math.max(0,Math.min(p.length-1,(1-along/(t.routeLength||1))*(p.length-1))),i=Math.floor(k),j=Math.min(i+1,p.length-1),a=p[i],b=p[j],centre=(a.x*t.axis.co+a.z*t.axis.si)*(1-(k-i))+(b.x*t.axis.co+b.z*t.axis.si)*(k-i),offset=(cross-centre)*t.cliffSide,fade=Math.max(0,Math.min(1,(along-100)/150,(t.routeLength-along)/120));const q=Math.max(0,Math.min(1,(offset-4)/28));relief=-(t.routeStyle==='cliff'?28:14)*q*q*(3-2*q)*fade;}return round(t.base+raw(s.x,s.z)*(1-smooth)+raw(x,z)*smooth+hill+relief);}
+export function validateGhostGeography(m){const errors=[],band=bands[m?.approach];if(!band||m.version!==GHOST_GENERATION_VERSION||!m.fictional||m.caseType!=='client')return ['header'];
+ const p=m.route?.points||[];if(p.length<2||p.length>250||p.some(q=>!Number.isFinite(q.x+q.z)))return ['route'];
+ let len=0;for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],d=dist(a,b);len+=d;if(d<.1||d>40||Math.abs(ghostGeneratedHeight(m,a.x,a.z)-ghostGeneratedHeight(m,b.x,b.z))/d>.13)errors.push('road-grade');}
+ if(len<band[0]||len>band[1]||Math.abs(len-m.route.metres)>.1||dist(p[0],m.extraction)>.01||dist(p.at(-1),{x:0,z:0})>.01)errors.push('approach');
+ if(!GHOST_BIOMES[m.biome]||m.siteKind!=='house'||!['direct','roadside','curved','walk'].includes(m.layout))errors.push('site-profile');
+ for(const path of m.paths||[]){for(let i=1;i<path.points.length;i++){const a=path.points[i-1],b=path.points[i],d=dist(a,b);if(d<.1||Math.abs(ghostGeneratedHeight(m,a.x,a.z)-ghostGeneratedHeight(m,b.x,b.z))/d>(path.kind==='footway'?.28:.13))errors.push('access-grade');}}
+ for(const b of m.buildings||[]){const ids=new Set(['outside',...b.rooms.map(q=>q.id)]),seen=new Set(['outside']);for(const d of b.doors)if(!ids.has(d.a)||!ids.has(d.b)||d.width<.9)errors.push('door');for(let i=0;i<ids.size;i++)for(const d of b.doors){if(seen.has(d.a))seen.add(d.b);if(seen.has(d.b))seen.add(d.a);}if(seen.size!==ids.size)errors.push('disconnected');
+ for(const f of b.furniture){const q=b.rooms.find(q=>q.id===f.room);if(!q||Math.abs(f.x-q.x)+f.w/2>q.w/2||Math.abs(f.z-q.z)+f.d/2>q.d/2)errors.push('furniture');}
+ if(m.parking.w<6||m.parking.d<8||Math.hypot(b.x-m.parking.x,b.z-m.parking.z)<5)errors.push('parking');}
+ return [...new Set(errors)];}
+export function generateGhostGeography(seed,approach=2,caseType='client'){if(!bands[approach]||caseType!=='client'||typeof seed!=='string'||!seed.length||seed.length>80)throw Error('Paramètres de génération Ghost invalides.');for(let i=0;i<8;i++){const m=candidate(seed+':'+i,approach,i===7);m.requestSeed=seed;if(!validateGhostGeography(m).length)return m;}throw Error('Aucun terrain fictif valide.');}
+export function ghostGeographyManifest(m){return {version:m.version,seed:m.requestSeed,approach:m.approach,caseType:m.caseType,id:m.id};}
+export function restoreGhostGeography(raw){if(raw?.version!==GHOST_GENERATION_VERSION)return null;try{const m=generateGhostGeography(raw.seed,raw.approach,raw.caseType);return m.id===raw.id?m:null;}catch{return null;}}
+export function ghostGeographyPresentation(m){const rings=b=>[[b.x-b.w/2,b.z-b.d/2],[b.x+b.w/2,b.z-b.d/2],[b.x+b.w/2,b.z+b.d/2],[b.x-b.w/2,b.z+b.d/2]];return {...m,presentation:{roads:[...m.roads,...m.paths].map(r=>({kind:r.kind,rings:[r.points.map(p=>[p.x,p.z])]})),land:[{kind:GHOST_BIOMES[m.biome].cover,rings:[[[m.site.x-145,m.site.z-145],[m.site.x+145,m.site.z-145],[m.site.x+145,m.site.z+145],[m.site.x-145,m.site.z+145]]]}],water:[],buildings:m.buildings.map(b=>({kind:b.kind,rings:[rings(b)]})),pois:[{...m.site,name:'Maison fictive'},{x:m.parking.x,z:m.parking.z,name:'Parking TGE'}]}};}
+
+// Local wall sections are shared by rendering and future collision integration.
+// Coordinates are relative to the building centre. Door openings remain clear from ground level.
+export function ghostBuildingWalls(b){const walls=[],H=2.65;
+ function wall(axis,fixed,lo,hi,open=[]){let cursor=lo;const push=(a,z,y0=0,y1=H)=>{if(z-a>.02&&y1-y0>.02)walls.push({axis,fixed,from:a,to:z,bottom:y0,top:y1,thickness:.16});};for(const o of open.sort((a,b)=>a.center-b.center)){const a=Math.max(lo,o.center-o.width/2),z=Math.min(hi,o.center+o.width/2);if(z<=cursor)continue;push(cursor,a);push(a,z,0,o.bottom);push(a,z,o.top,H);cursor=z;}push(cursor,hi);}
+ const x=b.w/2,z=b.d/2,door=b.doors.find(d=>d.a==='outside');
+ wall('x',-z,-x,x);wall('x',z,-x,x,[{center:door.x,width:door.width,bottom:0,top:2.1}]);
+ for(const side of [-1,1]){wall('z',side*x,-z,z,b.windows.filter(q=>Math.sign(q.x)===side).map(q=>({center:q.z,width:q.width,bottom:.9,top:2.05})));
+ wall('z',side*1.2,-z,z,b.doors.filter(q=>q.a==='hall'&&Math.sign(q.x)===side).map(q=>({center:q.z,width:q.width,bottom:0,top:2.1})));
+ wall('x',0,side<0?-x:1.2,side<0?-1.2:x);}
+ return walls;}
+const pointSegment=(p,a,b)=>{const dx=b.x-a.x,dz=b.z-a.z,u=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(p.x-a.x-u*dx,p.z-a.z-u*dz);};
+export function ghostGeographyTrees(m,cx,cz){if(!Number.isInteger(cx)||!Number.isInteger(cz)||Math.abs(cx)>500||Math.abs(cz)>500)throw Error('Cellule végétale invalide');const v=m.vegetation,r=rng(m.seed+':tree:'+cx+':'+cz),out=[],sz=v.cellSize,roads=[...m.roads,...m.paths];
+ for(let i=0;i<v.maxPerCell;i++){const p={x:round((cx+r())*sz),z:round((cz+r())*sz)},height=round(4+r()*8);if(r()>v.density)continue;
+ if([m.parking,...m.buildings].some(b=>Math.abs(p.x-b.x)<b.w/2+v.clearance&&Math.abs(p.z-b.z)<b.d/2+v.clearance))continue;
+ if(roads.some(q=>q.points.slice(1).some((b,j)=>pointSegment(p,q.points[j],b)<q.width/2+v.clearance)))continue;
+ out.push({...p,y:ghostGeneratedHeight(m,p.x,p.z),height});}return out;}
