@@ -1,0 +1,305 @@
+import { random } from './ghost-domestic-plan.js'
+const tau = 2 * Math.PI
+function surface(w, h) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  return canvas.getContext('2d')
+}
+function tools(c) {
+  return {
+    rect: (x, y, w, h, color) => {
+      c.fillStyle = color
+      c.fillRect(x, y, w, h)
+    },
+    dot: (x, y, w, h, color) => {
+      c.fillStyle = color
+      c.beginPath()
+      c.ellipse(x, y, w, h, 0, 0, tau)
+      c.fill()
+    },
+    text: (s, x, y, px, color = '#fff') => {
+      c.font = 'bold ' + px + 'px sans-serif'
+      c.fillStyle = color
+      c.fillText(s, x, y)
+    },
+  }
+}
+function pattern(c, key, seed) {
+  const { rect, dot } = tools(c),
+    base = random(seed + key),
+    ink = '#60452530'
+  rect(0, 0, 128, 128, '#fcfaf3')
+  for (let i = 0; i < 128; i++) {
+    const u = random(key + i + seed)
+    if (key === 'wood' || key === 'metal' || key === 'cloth' || key === 'rug' || key === 'carpet') {
+      c.beginPath()
+      c.strokeStyle = 'rgba(65,39,28,' + u * (key === 'wood' ? 0.26 : 0.15) + ')'
+      for (let x = 0; x <= 128; x += 4)
+        c.lineTo(x, i + (key === 'wood' ? Math.cos(x * 0.049 + base * 5) * Math.sin(i * 0.22) * 4 + u * 1.5 : 0))
+      c.stroke()
+      if (key === 'cloth' || key === 'rug' || key === 'carpet') rect(i, 0, 0.7, 128, i % 3 ? '#4435270f' : ink)
+    }
+    if (key === 'marble' || key === 'stone') {
+      c.beginPath()
+      c.strokeStyle = i % 18 ? '#79504006' : ink
+      for (let x = 0; x <= 128; x++)
+        c.lineTo(x, i + Math.sin(x * 0.09 + i * 0.07) * 6 + Math.cos(x * 0.12) * 3 + Math.sin(i + x * 3))
+      c.stroke()
+    }
+    if (key === 'gradient') rect(0, i, 128, 1, 'rgba(70,50,37,' + i / 400 + ')')
+  }
+  if (key === 'rug') {
+    for (let i = 2; i < 15; i += 3) {
+      c.strokeStyle = i % 2 ? '#f4cd83' : '#4a2d29'
+      c.lineWidth = 2
+      c.strokeRect(i, i, 128 - i * 2, 128 - i * 2)
+    }
+  }
+  if (key === 'tile')
+    for (let i = 0; i <= 128; i += 32) {
+      rect(i, 0, 1.3, 128, ink)
+      rect(0, i, 128, 1.3, ink)
+    }
+  if (['rug', 'geo', 'flower'].includes(key))
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 4; j++) {
+        c.save()
+        c.translate(i * 32 + 16, j * 32 + 16)
+        c.rotate(Math.PI / 4)
+        if (key === 'flower') {
+          for (let k = 0; k < 6; k++) {
+            c.rotate(tau / 6)
+            dot(0, 6, 2.4, 5, '#91433336')
+          }
+          dot(0, 0, 3, 3, '#90593860')
+          rect(0, 10, 1, 25, ink)
+        } else {
+          c.strokeStyle = key === 'rug' ? '#9063389a' : ink
+          c.lineWidth = 2
+          c.strokeRect(-9, -9, 18, 18)
+          rect(-4, -4, 8, 8, ink)
+        }
+        c.restore()
+      }
+  let r = (base * 2147483647) | 0
+  const rand = () => (r = (Math.imul(r, 1664525) + 1013904223) >>> 0) / 4294967296
+  for (let i = 0; i < 1600; i++)
+    rect(
+      rand() * 128,
+      rand() * 128,
+      key === 'leather' ? 2 : 1,
+      key === 'concrete' ? 3 : 1,
+      ['ceramic', 'plastic'].includes(key) ? '#36222207' : '#44261117',
+    )
+}
+function art(c, o, h) {
+  const { rect, dot, text } = tools(c),
+    v = o.v,
+    kind = o.art || 'holiday',
+    palette = ['#986041', '#4b746f', '#c88d47', '#3a4962', '#bc5d40'],
+    accent = palette[Math.floor(v * 5)]
+  rect(0, 0, 128, 128, '#efe0ba')
+  if (['calendar', 'certificate', 'map', 'drawing'].includes(kind)) {
+    if (kind === 'certificate') {
+      c.strokeStyle = accent
+      c.lineWidth = 3
+      c.strokeRect(7, 7, 114, 114)
+      text('ACADÉMIE', 21, 36, 16, accent)
+      text(h.members[0].name, 43, 59, 13, '#43362b')
+      dot(91, 91, 12, 12, accent)
+      for (let y = 72; y < 91; y += 5) rect(17, y, 48, 2, accent)
+    }
+    if (kind === 'calendar') {
+      rect(0, 0, 128, 32, accent)
+      text('OCTOBRE', 18, 24, 17)
+      for (let i = 0; i < 31; i++) text(i + 1, 7 + (i % 7) * 17, 48 + ~~(i / 7) * 16, 9, accent)
+    }
+    if (kind === 'drawing') {
+      dot(97, 22, 12, 12, '#efaa26')
+      rect(28, 66, 54, 38, '#a8c68a')
+      rect(43, 78, 13, 26, accent)
+      c.beginPath()
+      c.moveTo(20, 66)
+      c.lineTo(55, 30)
+      c.lineTo(89, 66)
+      c.strokeStyle = '#c23229'
+      c.lineWidth = 5
+      c.stroke()
+      text(h.members.at(-1).name, 70, 119, 12, accent)
+    }
+    if (kind === 'map') {
+      for (let i = 0; i < 35; i++) {
+        dot(random('l' + i) * 120, random('t' + i) * 125, 12, 16, '#7c905358')
+        rect(i * 6, 0, 1, 128, '#8a69362a')
+        rect(0, i * 6, 128, 1, '#8a69362a')
+      }
+      c.beginPath()
+      c.moveTo(0, 20)
+      c.bezierCurveTo(45, 28, 90, 120, 125, 89)
+      c.lineWidth = 4
+      c.strokeStyle = '#4999be'
+      c.stroke()
+      text('N ↑', 8, 116, 14, accent)
+    }
+  } else if (kind === 'abstract') {
+    for (let i = 0; i < 11; i++) {
+      c.save()
+      c.translate(64, 64)
+      c.rotate(i * 2.35 + v)
+      rect(0, 0, 66, 14, palette[i % 5])
+      c.restore()
+    }
+    dot(64, 64, 16, 16, accent)
+  } else {
+    rect(0, 0, 128, 128, v > 0.5 ? '#a2c6cb' : '#dfaa87')
+    dot(20 + v * 80, 31, 16, 16, '#ffdea2')
+    for (let i = 0; i < 3; i++) {
+      c.beginPath()
+      c.moveTo(-2, 130)
+      for (let x = -2; x < 132; x += 5) c.lineTo(x, 49 + i * 26 + Math.sin(x * 0.07 + i + v * 7) * 13)
+      c.lineTo(130, 130)
+      c.fillStyle = ['#7b8698', '#587468', accent][i]
+      c.fill()
+    }
+    if (kind !== 'landscape') {
+      const group = kind === 'portrait' ? [h.members[0]] : h.members
+      group.forEach((f, i) => {
+        const s = Math.min(1.6, 2.7 / group.length) * (f.age < 15 ? 0.79 : 1),
+          x = 64 + (i - (group.length - 1) / 2) * 41 * s
+        c.save()
+        c.translate(x, 128 - 52 * s)
+        c.scale(s, s)
+        dot(0, 46, 26, 30, f.shirt)
+        rect(-5, 12, 10, 13, f.skin)
+        dot(0, -2, 16, 21, f.hair)
+        dot(0, 2, 14, 18, f.skin)
+        dot(-3, -11, 14, 7, f.hair)
+        for (const a of [-5, 5]) dot(a, 1, 1.5, 2, '#2d2424')
+        rect(-3, 11, 6, 1.4, '#803726')
+        c.restore()
+      })
+    } else text('RIVIERA', 8, 117, 17)
+  }
+  if (h.era === 'ancien' || v < 0.18) {
+    const t = surface(128, 128)
+    t.drawImage(c.canvas, 0, 0)
+    c.filter = v < 0.18 ? 'grayscale(1)' : 'sepia(.88)'
+    c.drawImage(t.canvas, 0, 0)
+    c.filter = 'none'
+  }
+  c.globalAlpha = o.wear * 0.56
+  rect(0, 0, 128, 128, '#d7c698')
+  for (let i = 0; i < 16; i++) rect(random('p' + i) * 128, random('r' + i) * 128, 1, 19, '#fff')
+  c.globalAlpha = 1
+}
+export function atlas(T, plan) {
+  const resources = [],
+    tiles = new Map(),
+    paint = surface(1024, 1024),
+    tv = surface(512, 256)
+  function texture(c) {
+    const t = new T.CanvasTexture(c.canvas)
+    t.colorSpace = T.SRGBColorSpace
+    resources.push(t)
+    return t
+  }
+  const color = texture(paint),
+    live = texture(tv)
+  live.minFilter = T.LinearFilter
+  live.generateMipmaps = false
+  const kinds =
+    'plastic wood metal cloth leather rug tile marble stone concrete carpet ceramic flower geo gradient'.split(' ')
+  const squares = kinds.map((k) => {
+    const c = surface(128, 128)
+    pattern(c, k, plan.seed)
+    return c
+  })
+  function put(i, c) {
+    paint.drawImage(c.canvas, (i % 8) * 128, ~~(i / 8) * 128)
+  }
+  squares.forEach((c, i) => put(i, c))
+  let idx=16
+  const portraits=new Map()
+  for (const o of plan.items)
+    if(o.k==='photo'){
+      const kind=o.art||'holiday',key=kind+':'+Math.min(3,Math.floor(o.v*4))
+      if(!portraits.has(key)){
+        // Bounded atlas: never overwrite a tile already referenced by another frame.
+        if(idx>=64){const fallback=[...portraits].find(([k])=>k.startsWith(kind+':'));o.tile=fallback?.[1]??16;continue}
+        const c=surface(128,128);art(c,o,plan.story);portraits.set(key,idx);put(idx,c);idx++;
+      }
+      o.tile=portraits.get(key)
+    }
+  function wall(k) {
+    if (!tiles.has(k)) {
+      const t = texture(squares[kinds.indexOf(k)])
+      t.wrapS = t.wrapT = T.RepeatWrapping
+      t.repeat.set(2, 2)
+      tiles.set(k, t)
+    }
+    return tiles.get(k)
+  }
+  function programs(t) {
+    const { rect, dot, text } = tools(tv)
+    for (let i = 0; i < 8; i++) {
+      tv.save()
+      tv.translate((i % 4) * 128, ~~(i / 4) * 128)
+      tv.beginPath()
+      tv.rect(0, 0, 128, 128)
+      tv.clip()
+      rect(0, 0, 128, 128, '#111922')
+      if (i === 1) {
+        rect(0, 0, 128, 128, '#8caeae')
+        dot(25, 24, 14, 14, '#ffe7a4')
+        for (let x = 0; x < 154; x += 24) dot(x - ((t * 16) % 24), 111, 31, 24 + Math.sin(x) * 14, '#346957')
+        text('VOYAGES', 7, 25, 13)
+        rect(10 + ((t * 22) % 130), 64, 29, 5, '#fff')
+      }
+      if (i === 2) {
+        rect(0, 0, 128, 90, '#304d82')
+        dot(65, 47, 38, 38, '#4273b6')
+        for (let j = 0; j < 5; j++) dot(65, 47, Math.abs(Math.sin(j + t)) * 35, 37, '#d7e8ee32')
+        rect(0, 87, 128, 22, '#ba4033')
+        text('JOURNAL 8', 8, 103, 16)
+        text('CÔTE • LE PORT ROUVRE • MÉTÉO', 128 - ((t * 32) % 340), 123, 12)
+      }
+      if (i === 3) {
+        for (let j = 0; j < 1100; j++)
+          rect(Math.random() * 128, Math.random() * 128, 5, 3, Math.random() > 0.5 ? '#b8b8b8' : '#555')
+        rect(16, 54, 96, 23, '#191919')
+        text('SANS SIGNAL', 20, 70, 12)
+      }
+      if (i === 4) {
+        text('ORBIT', 35 + Math.sin(t) * 26, 70 + Math.cos(t * 2) * 42, 18, '#8fd4cc')
+      }
+      if (i === 5 || i === 6) {
+        rect(0, 0, 128, 128, '#1b635f')
+        rect(7, 10, 114, 103, '#ece8d9')
+        rect(7, 10, 114, 19, '#293d7c')
+        text(i === 5 ? 'NOTES.TXT' : 'ALBUM', 13, 24, 12)
+        if (i === 5) {
+          text(plan.story.members[0].name, 15, 51, 13, '#42362e')
+          text('Projet / ' + plan.story.job, 15, 71, 9, '#42362e')
+          text('> ' + (t % 1 < 0.5 ? '_' : ''), 15, 96, 12, '#42362e')
+        } else tv.drawImage(paint.canvas, 0, 256, 128, 128, 20, 33, 86, 76)
+      }
+      if (i === 7) {
+        rect(19, 63, 90, 5, '#435064')
+        rect(19, 63, (t % 1) * 90, 5, '#cddcff')
+        text('BOOT', 45, 47, 13)
+      }
+      tv.restore()
+    }
+    live.needsUpdate = true
+  }
+  programs(0)
+  return {
+    color,
+    live,
+    wall,
+    programs,
+    index: (k) => (typeof k === 'number' ? k : Math.max(0, kinds.indexOf(k))),
+    dispose: () => resources.forEach((t) => t.dispose()),
+  }
+}
