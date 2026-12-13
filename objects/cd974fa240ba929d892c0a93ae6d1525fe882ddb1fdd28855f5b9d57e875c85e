@@ -1,0 +1,3 @@
+// Single road-vehicle contract for Ghost garage, HQ, solo, P2P and relay.
+export const ghostVehicles=Object.freeze({luxury:'L580',escalade_v:'Escalade-V',wrangler_rubicon:'Wrangler Rubicon',man_tge:'MAN TGE',cybertruck:'Cybertruck',truck:'S730',coach:'Tourismo'});
+export const ghostVehicleAllowed=kind=>typeof kind==='string'&&Object.hasOwn(ghostVehicles,kind);
