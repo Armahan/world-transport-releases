@@ -1,0 +1,14 @@
+// Ghost mission clock: one simulated second per three real seconds.
+export const GHOST_CLOCK_RATE=1/3;
+export const GHOST_NIGHT_END=5*3600000;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function ghostNightStart(baseUtc,longitude,expedition){
+ const shift=longitude*240000,midnight=Math.floor((baseUtc+shift)/86400000)*86400000-shift;
+ let hash=2166136261;for(const c of String(expedition)){hash=Math.imul(hash^c.charCodeAt(0),16777619)>>>0;}
+ const start=3600000+(hash%7200)*1000;
+ return {utc:midnight+start,end:midnight+GHOST_NIGHT_END};
+}
+export function ghostNightNow(clock,now=Date.now()){
+ return Math.min(clock.end,clock.utc+Math.max(0,now-(clock.epoch??now))*GHOST_CLOCK_RATE);
+}
+export function ghostNightExpired(clock,now=Date.now()){return Number.isFinite(clock.epoch)&&ghostNightNow(clock,now)>=clock.end;}
