@@ -1,0 +1,87 @@
+import { contains } from './ghost-procedural-architecture.js'
+import { DOMESTIC_BANKS,domesticSurface,domesticLoop,domesticAmbient } from './ghost-domestic-foley.js'
+// Bake the room graph once, update its paths only when a portal changes.
+export function bakeDomesticAcoustics(plan,m) {
+ const rooms=plan.rooms,ids=new Map(rooms.map((r,i)=>[r.id,i])),n=rooms.length,edges=[];
+ for(const d of m.doors){const a=ids.get(d.a),b=ids.get(d.b);if(a!==undefined&&b!==undefined)edges.push({a,b,id:d.id,open:d.missing||['open','arch'].includes(d.kind)});}
+ for(const st of [...m.stairs,...m.ladders]){
+  const x=(st.x0+st.x1)/2,z=(st.z0+st.z1)/2;
+  const a=rooms.findIndex(r=>r.level===st.lower&&contains(r,x,z,.5)),b=rooms.findIndex(r=>r.level===st.upper&&contains(r,x,z,.5));
+  if(a>=0&&b>=0)edges.push({a,b,vertical:true,openVoid:st.opening==='mezzanine'});
+ }
+ const profiles=rooms.map(r=>({rt:Math.max(.22,Math.min(1.75,(r.ambience==='tile'?.68:.39)+Math.sqrt(r.area||8)*.055-(r.absorbers||0)*.055)),delay:Math.min(.12,.018+Math.sqrt(r.area||8)*.007)}));
+ let cacheKey=null,paths=[];
+ function update(open={}){
+  const key=edges.map(e=>e.open||open[e.id]?'1':'0').join('');if(key===cacheKey)return;cacheKey=key;
+  paths=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:0));
+  for(const e of edges){const w=e.vertical?(e.openVoid?.62:.26):(e.open||open[e.id])?.68:.095;paths[e.a][e.b]=paths[e.b][e.a]=Math.max(paths[e.a][e.b],w);}
+  for(let k=0;k<n;k++)for(let i=0;i<n;i++)for(let j=0;j<n;j++)paths[i][j]=Math.max(paths[i][j],paths[i][k]*paths[k][j]);
+ }
+ function transmission(a,b){if(a===b)return 1;if(a==null||b==null)return .045;return Math.max(.008,paths[ids.get(a)]?.[ids.get(b)]||0);}
+ return {update,transmission,profile:id=>profiles[ids.get(id)]};
+}
+
+// Bounded, locally recorded Foley. Missing recordings stay silent rather than
+// substituting unrelated noises or creating generic oscillators.
+export function acoustics(plan,m) {
+ const AC=globalThis.AudioContext||globalThis.webkitAudioContext;
+ let ctx=null;try{if(AC)ctx=new AC()}catch{}
+ const buffers=new Map(),voices=new Map(),events=new Set(),clocks=new Map(),lastVariant=new Map(),baked=bakeDomesticAcoustics(plan,m);
+ const diagnostics={loaded:0,missing:[],events:0,active:0,clockCount:0,steps:0};
+ let silent=true,next=0,ambient=0,listener=null,dead=false,rain=false,weatherWind=0;
+ const roomAt=p=>plan.rooms.find(r=>p.y>=r.y-.05&&p.y<r.y+2.74&&contains(r,p.x,p.z));
+ const paths=[...new Set(Object.values(DOMESTIC_BANKS).flat())];
+ const ready=ctx?(async()=>{let index=0;async function worker(){while(!dead&&index<paths.length){const file=paths[index++];try{const r=await fetch(new URL(file,import.meta.url),{cache:'force-cache'});if(!r.ok)continue;const data=await r.arrayBuffer();if(dead||data.byteLength>4*1024*1024)continue;const b=await ctx.decodeAudioData(data);if(!dead&&b.duration>.015){buffers.set(file,b);diagnostics.loaded++}}catch{}}}await Promise.all(Array.from({length:5},worker));diagnostics.missing=Object.keys(DOMESTIC_BANKS).filter(k=>!DOMESTIC_BANKS[k].some(f=>buffers.has(f)));return diagnostics;})():Promise.resolve(diagnostics);
+ function choose(type){const all=(DOMESTIC_BANKS[type]||[]).filter(f=>buffers.has(f));const preferred=all.filter(f=>f.includes('/domestic/'));const bank=preferred.length?preferred:all;if(!bank.length)return null;const prev=lastVariant.get(type),list=bank.length>1?bank.filter(x=>x!==prev):bank;const file=list[Math.floor(Math.random()*list.length)];lastVariant.set(type,file);return buffers.get(file)}
+ function voice(p,level){
+  const pan=ctx.createPanner(),eq=ctx.createBiquadFilter(),gain=ctx.createGain(),echo=ctx.createDelay(.3),wet=ctx.createGain();
+  pan.refDistance=.85;pan.rolloffFactor=1.35;pan.panningModel='equalpower';eq.type='lowpass';eq.connect(pan).connect(gain).connect(ctx.destination);gain.connect(echo).connect(wet).connect(ctx.destination);
+  let src=null,volume=1,stopped=false;const point={x:p.x,y:p.y,z:p.z};
+  function aim(p){point.x=p.x;point.y=p.y;point.z=p.z;const source=roomAt(point),t=baked.transmission(source?.id,listener?.id),r=listener||source,soft=r?.absorbers||0;pan.positionX.value=point.x;pan.positionY.value=point.y;pan.positionZ.value=point.z;eq.frequency.value=500+13500*t*t;gain.gain.setTargetAtTime(silent?0:level*t*volume,ctx.currentTime,.018);const profile=baked.profile(r?.id);echo.delayTime.setTargetAtTime(profile?.delay||.025,ctx.currentTime,.08);wet.gain.setTargetAtTime(listener?Math.min(.38,(profile?.rt||.3)*.25)/(1+.18*soft):.015,ctx.currentTime,.08)}
+  gain.gain.value=0;aim(point);
+  function add(buffer,rate=1,loop=false){src=ctx.createBufferSource();src.buffer=buffer;src.loop=loop;src.playbackRate.value=rate;src.connect(eq);src.start();return src;}
+  function stop(){if(stopped)return;stopped=true;if(src){src.onended=null;try{src.stop()}catch{}src.disconnect()}for(const n of [eq,gain,wet,echo,pan])n.disconnect()}
+  return {point,aim,add,stop,setVolume(v){volume=v},get source(){return src}};
+ }
+ function play(type,p,level=.22,pre=false,impact=null){
+  if(!ctx||dead||!p||![p.x,p.y,p.z].every(Number.isFinite)||(silent&&!pre)||events.size>=24)return false;
+  const buffer=choose(type);if(!buffer)return false;
+  const v=voice(p,level),rate=impact?Math.max(.7,Math.min(1.35,1.10-Math.log2(1+(impact.mass||0))*.06+(impact.speed||0)*.025)):(type.startsWith('clock_')?1:.94+Math.random()*.12);
+  events.add(v);const source=v.add(buffer,rate);source.onended=()=>{events.delete(v);v.stop()};
+  diagnostics.events++;return true;
+ }
+ function loop(n,key){const buffer=choose(key);if(!buffer)return null;const k=n.o.k,p=n.b.position,level=k==='pane'?.06:['sink','basin','bath','shower'].includes(k)?.12:['tv','crt','radio','computer','speaker','console','player'].includes(k)?.025:.045;const v=voice(p,level);v.add(buffer,1,true);v.key=key;v.ch=n.o.channel;return v;}
+ function foot(p,amp=.5){if(!ctx||dead||silent)return false;const r=roomAt({x:p.x,y:p.y+.1,z:p.z});if(!r)return false;const rug=plan.items.some(o=>o.k==='rug'&&!o.shattered&&!o.settings?.rolled&&Math.abs(o.y-p.y)<.2&&Math.abs(o.x-p.x)<o.w*.5&&Math.abs(o.z-p.z)<o.d*.5);const surface=domesticSurface(m,r,rug);const played=play('step_'+surface,p,Math.min(.38,.31*amp));if(surface==='wood'&&Math.random()<domesticAmbient(m,r).wood*(.25+.06*m.config.abandonment))play('floor_creak',p,.10*amp);if(played)diagnostics.steps++;return played;}
+ function tick(time,cam,dir,open,nodes,enabled){
+  if(!ctx||dead)return;
+  silent=!enabled;
+  if(time<next)return;next=time+.075;const l=ctx.listener,p=cam.position;listener=roomAt(p);baked.update(open||{});
+  if(l.positionX)for(const axis of ['X','Y','Z']){l['position'+axis].value=p[axis.toLowerCase()];l['forward'+axis].value=dir[axis.toLowerCase()]}
+  for(const v of events)v.aim(v.point);
+  const close=enabled?nodes.filter(n=>!n.o.shattered&&p.distanceToSquared(n.b.position)<225).sort((a,b)=>p.distanceToSquared(a.b.position)-p.distanceToSquared(b.b.position)):[];
+  const clockSet=new Set(close.filter(n=>n.o.k==='clock'&&n.o.active));
+  for(const n of clocks.keys())if(!clockSet.has(n))clocks.delete(n);
+  for(const n of clockSet){
+   const beat=Math.floor(time+(n.o.v||0)*.83),prev=clocks.get(n);clocks.set(n,beat);
+   if(prev!==undefined&&beat!==prev)play(beat%2?'clock_tock':'clock_tick',n.b.position,.075);
+  }
+  diagnostics.clockCount=clockSet.size;
+  const wanted=new Map();
+  for(const n of close){const o=n.o;if(o.k==='clock')continue;let key=o.k==='pane'&&(n.angle>.10||rain)?(rain?'rain':'wind'):o.active?domesticLoop(o):o.k==='radiator'&&o.heated&&o.channel?'radiator':null;if(!key||!DOMESTIC_BANKS[key]?.some(f=>buffers.has(f)))continue;if(wanted.size>=12)break;wanted.set(n,key);}
+  for(const [n,v] of voices)if(wanted.get(n)!==v.key||v.ch!==n.o.channel){v.stop();voices.delete(n)}
+  for(const [n,key] of wanted){if(!voices.has(n)){const v=loop(n,key);if(v)voices.set(n,v)}const v=voices.get(n);if(!v)continue;const o=n.o,water=['sink','basin','bath','shower'].includes(o.k);v.setVolume(water?(o.settings?.flow||1)/2:o.k==='pane'?Math.max(.25,Math.min(1,weatherWind/12+(rain?.5:0))):['tv','crt','radio','speaker','console','player'].includes(o.k)?(o.settings?.volume??2)/2:1);if(o.k==='fan')v.source.playbackRate.setTargetAtTime(.8+.1*(o.settings?.speed||1),ctx.currentTime,.15);v.aim(n.b.position);}
+  diagnostics.active=voices.size;
+  if(enabled&&listener&&time>=ambient){const profile=domesticAmbient(m,listener);ambient=time+profile.delay[0]+Math.random()*(profile.delay[1]-profile.delay[0]);const x=listener.x0+(listener.x1-listener.x0)*Math.random(),z=listener.z0+(listener.z1-listener.z0)*Math.random();
+   if(Math.random()<profile.wood)play('timber',{x,y:listener.y+2.3,z},.055+Math.min(.05,weatherWind*.002));
+   else if(profile.stone&&rain&&Math.random()<.45)play('drain',{x,y:listener.y+.15,z},.045);
+  }
+ }
+ return {play,foot,ready,tick,diagnostics:()=>({...diagnostics,missing:[...diagnostics.missing]}),transmission(a,b,states){baked.update(states);return baked.transmission(a,b)},
+  suspend(){silent=true;for(const v of voices.values())v.stop();voices.clear();clocks.clear();for(const v of events)v.aim(v.point);},
+  resume(){if(ctx?.state==='suspended')ctx.resume().catch(()=>{})},
+  weather(on,wind=0){rain=!!on;weatherWind=Number.isFinite(wind)?wind:0;},
+  rain(on){rain=!!on;},
+  warm(p){baked.update({});return ready;},
+  dispose(){dead=true;for(const v of [...voices.values(),...events])v.stop();voices.clear();events.clear();clocks.clear();ctx?.close().catch(()=>{})}
+ };
+}

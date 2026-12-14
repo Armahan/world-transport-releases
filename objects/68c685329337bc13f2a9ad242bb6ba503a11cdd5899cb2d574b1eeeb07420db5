@@ -1,0 +1,75 @@
+// Domestic Foley catalogue. The imported recordings are local, licensed and never streamed.
+const words=s=>s.split(' ');
+const old=name=>'./assets/immersion/audio/ghost-audio-'+name;
+const fresh=name=>'./assets/audio/domestic/'+name+'.wav';
+const bank=(names,existing=[])=>[...names.map(fresh),...existing.map(old)];
+export const DOMESTIC_BANKS=Object.freeze({
+ handle:bank(['handle-1','handle-2']), door_open:bank(['door_open']), door_close:bank(['door_close'],['door-hit.mp3']), door_move:bank(['door_creak_open','door_creak_close'],['door-creak.mp3']), door_slam:bank(['door_slam'],['door-slam.mp3']),
+ metal_door:bank(['metal_door']), slide:bank(['grind_metal']), drawer_open:bank(['drawer_open']), drawer_close:bank(['drawer_close']), lock:bank(['lock']), switch_on:bank(['switch_on']), switch_off:bank(['switch_off']), button:bank(['switch_on','switch_off']),
+ wood:bank([],['wood-hit-1.ogg','wood-hit-2.ogg','wood-hit-3.ogg','wood-hit-4.ogg']), metal:bank(['clang_metal'],['metal-tick-1.ogg','metal-tick-2.ogg']), cloth:bank([],['cloth-1.ogg','cloth-2.ogg','cloth-3.ogg','cloth-4.ogg']), glass:bank(['clang_glass'],['glass-1.ogg','glass-2.ogg','glass-3.ogg']), glass_break:bank([],['glass-1.ogg','glass-2.ogg','glass-3.ogg']), ceramic:bank(['ceramic-1','ceramic-2']), plastic:bank(['plastic']), paper:bank(['turn_page','paper']), rubber:bank(['rubber']), stone:bank(['stone_hit'],['impact-1.ogg','impact-2.ogg']),
+ chair:bank(['chair_drag','chair_creak']), scrape_wood:bank(['chair_creak','floor_creak1','floor_creak2']), scrape_metal:bank(['grind_metal','chair_drag']), scrape_stone:bank(['grind_stone']), lid:bank(['drawer_close']), page:bank(['turn_page']), cut:bank(['cut']), squeeze:bank(['squeeze']), keys:bank(['pickup_keys']), pour:bank(['pour']), tap_water:bank(['tap_water']), shower:bank(['shower']), toilet_flush:bank(['toilet_flush']), drain:bank(['drain']), water:bank(['pour']), wipe:bank(['wipe']), valve:bank(['lock']),
+ clock_tick:bank(['clock-tick']), clock_tock:bank(['clock-tock']), alarm:bank(['alarm']), piano:bank(['piano-c4','piano-e5']), cycle_end:bank(['bell']),
+ fridge:bank(['fridge']), freezer:bank(['freezer','fridge']), washer:bank(['washer']), dryer:bank(['dryer']), fan:bank(['fan']), hood:bank(['hood']), boiler:bank(['boiler']), microwave:bank(['microwave']), maker:bank(['maker']), kettle:bank(['kettle']), oven:bank(['oven']), toaster:bank(['toaster']), printer:bank(['printer']), computer:bank(['computer']), static:bank([],['static.mp3']), fireplace:bank(['fireplace']), grill:bank(['grill']), radiator:bank(['radiator']),
+ step_wood:bank(['step-wood-1','step-wood-2','step-wood-3'],['step-wood-1.ogg','step-wood-2.ogg','step-wood-3.ogg','step-wood-4.ogg']), step_tile:bank(['step-tile-1','step-tile-2','step-tile-3'],['step-stone-1.ogg','step-stone-2.ogg']), step_stone:bank([],['step-stone-1.ogg','step-stone-2.ogg','step-stone-3.ogg','step-stone-4.ogg']), step_carpet:bank(['step-carpet-1','step-carpet-2','step-carpet-3']), step_concrete:bank(['step-concrete-1','step-concrete-2','step-concrete-3'],['step-stone-3.ogg','step-stone-4.ogg']), floor_creak:bank(['floor_creak1','floor_creak2','floor_creak3'],['creak-1.ogg','creak-2.ogg','floor-creak.mp3']), timber:bank(['timber'],['amb-creak.ogg']), wind:bank([],['amb-wind.ogg']), rain:bank([],['amb-rain.ogg']), window:bank(['window'],['window-tap.mp3']), match:bank(['match']),
+});
+const categories={
+ wood:words('cupboard island coatRack chair table coffee desk crib bunk side chest wardrobe shelf media counter workbench ladder planks piano board mailbox'),
+ cloth:words('cloth towel ironing sack tarp shirt sofa armchair bed futon basket toy shoes pack rug blind coat'),
+ glass:words('glass bottle carafe jar mirror pane photo'), ceramic:words('cup bowl plate vase toilet basin bath sink'),
+ metal:words('hood toaster freezer fork utensils pot speaker radiator tin fridge oven microwave kettle pan washer dryer boiler bike tool grill sconce panel gate can'),
+ paper:words('packet magazine folder mail book album eggBox box milk meal'), rubber:words('tire hose cable'), stone:words('bust plaster fireplace'), plastic:words('cleaner player console printer pencils train tv crt computer radio clock lamp standard fan plant maker bucket bin case mouse keyboard remote candle soap outlet watering apple')
+};
+const materialMap=new Map(Object.entries(categories).flatMap(([m,ks])=>ks.map(k=>[k,m])));
+export function domesticMaterial(o){return materialMap.get(typeof o==='string'?o:o?.k)||'wood';}
+export function domesticImpact(o,broken=false){return broken&&domesticMaterial(o)==='glass'?'glass_break':domesticMaterial(o);}
+export function domesticComponent(o,component,opening,phase='start'){
+ if(component.startsWith('drawer'))return phase==='end'?(opening?'wood':'drawer_close'):opening?'drawer_open':'drawer_close';
+ if(component.startsWith('curtain'))return 'cloth';
+ if(component==='cover')return 'page';
+ if(component==='flap'||component==='lid')return domesticMaterial(o);
+ if(['fridge','freezer','oven','microwave','washer','dryer','gate'].includes(o.k))return phase==='start'?'handle':phase==='end'?'metal':'metal_door';
+ if(o.k==='pane')return phase==='start'?'lock':phase==='end'?'glass':'window';
+ return phase==='start'?'handle':phase==='end'?(opening?'wood':'door_close'):'door_move';
+}
+export function domesticAction(o,action){
+ const k=o?.k;
+ if(['read','cover'].includes(action))return 'page';
+ if(['pour','empty','refill','water','drink','rinse'].includes(action))return 'pour';
+ if(action==='flow'||action==='drain')return action==='flow'?'valve':'drain';
+ if(action==='cut')return 'cut';if(action==='wipe')return 'wipe';if(action==='squeeze')return 'squeeze';if(action==='valve')return 'valve';
+ if(['hang','rollup','unroll'].includes(action))return 'cloth';
+ if(action==='stow'||action==='knock'||action==='bang'||action==='grab'||action==='release'||action==='retrieve')return domesticMaterial(o);
+ if(action==='power'&&k==='toilet')return 'toilet_flush';
+ if(action==='power'&&['sink','basin','bath','shower'].includes(k))return 'valve';
+ if(action==='power'&&['fireplace','candle','grill'].includes(k))return o.on?'match':'cloth';
+ if(action==='power')return o.on?'switch_on':'switch_off';
+ if(action==='seat'||action==='stand')return ['bed','bunk','futon','sofa','armchair'].includes(k)?'cloth':'chair';
+ if(action==='roll')return domesticMaterial(o);
+ if(action==='end')return 'cycle_end';
+ return 'button';
+}
+export function domesticDoor(d,phase,opening,style){
+ const metal=d.kind==='garage'||d.kind==='gate'||d.material==='metal';
+ if(phase==='start')return d.kind==='slide'?'lock':'handle';
+ if(phase==='move')return d.kind==='slide'?'slide':metal?'metal_door':'door_move';
+ if(opening)return d.kind==='slide'?'slide':metal?'metal':'door_open';
+ return metal?'metal':style==='castle'||d.kind==='double'?'door_slam':'door_close';
+}
+export function domesticSurface(m,r,rug=false){
+ if(rug)return 'carpet';
+ if(m.config.construction||r.y<-.1)return 'concrete';
+ if(m.config.style==='castle')return 'stone';
+ if(['bath','kitchen','utility','garage','technical'].includes(r.kind))return 'tile';
+ if(r.kind==='bedroom'||m.config.style==='japanese'&&['living','study'].includes(r.kind))return 'carpet';
+ return 'wood';
+}
+export function domesticLoop(o){
+ const k=o.k;
+ if(['sink','basin','bath'].includes(k))return 'tap_water';
+ if(k==='shower')return 'shower';
+ if(k==='toilet')return null; // actual flush is a one-shot
+ if(['tv','crt','radio','speaker','console','player'].includes(k))return 'static';
+ if(k==='computer')return 'computer';
+ return ['fridge','freezer','washer','dryer','fan','hood','boiler','microwave','maker','kettle','oven','toaster','printer','fireplace','grill','radiator'].includes(k)?k:null;
+}
+export function domesticAmbient(m,r){const style=m.config.style;return {wood:style==='chalet'? .85:style==='castle'||m.config.construction?.04:.28,wind:style==='castle'?.44:style==='chalet'?.32:.16,stone:style==='castle'||m.config.construction,delay:style==='chalet'? [9,28]:[22,65]};}
