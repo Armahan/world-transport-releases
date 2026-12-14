@@ -1,0 +1,500 @@
+import { OPTIONS } from './avatar-profile.js'
+export const families = [
+  'Imitateur',
+  'Déformé',
+  'Apparition',
+  'Sans-Visage',
+  'Rampant',
+  'Ombre',
+  'Marionnette',
+  'Flétri',
+  'Asymétrique',
+  'Métamorphe',
+]
+export function rng(seed) {
+  let x = 2166136261
+  for (const c of String(seed)) x = Math.imul(x ^ c.charCodeAt(0), 16777619)
+  return () => {
+    x = (x + 0x6d2b79f5) | 0
+    let a = Math.imul(x ^ (x >>> 15), 1 | x)
+    a ^= a + Math.imul(a ^ (a >>> 7), 61 | a)
+    return ((a ^ (a >>> 14)) >>> 0) / 4294967296
+  }
+}
+export const clamp = (a, b, c) => Math.min(c, Math.max(b, a))
+const one = (...s) => s.map((x) => [x, x])
+const sections = {
+  stature: [
+    'Silhouette',
+    {
+      height: 'Taille',
+      build: 'Corpulence',
+      spine: 'Courbure du dos',
+      shoulder: 'Déséquilibre',
+      twist: 'Torsion',
+      neck: 'Cou',
+      rib: 'Cage thoracique',
+      armL: 'Bras G',
+      armR: 'Bras D',
+      legL: 'Jambe G',
+      legR: 'Jambe D',
+      joint: 'Articulations',
+    },
+  ],
+  skull: [
+    'Crâne et reliefs',
+    {
+      width: 'Largeur',
+      length: 'Hauteur',
+      skew: 'Asymétrie',
+      hollow: 'Visage creux',
+      cheek: 'Pommettes',
+      nose: 'Nez',
+      ears: 'Oreilles',
+      chin: 'Menton',
+      brow: 'Front',
+      traits: 'Traits',
+    },
+  ],
+  gaze: [
+    'Regard',
+    {
+      eyes: ['Aspect', one('Naturels', 'Blancs', 'Noirs', 'Rouges', 'Orbites', 'Absents')],
+      eyeL: 'Œil G',
+      eyeR: 'Œil D',
+      depth: 'Profondeur',
+      tilt: 'Inclinaison',
+      pupil: 'Pupilles',
+      iris: 'Iris',
+      tint: ['Pigment', '#726141'],
+      diverge: 'Divergence',
+      glow: 'Émission',
+      blinkL: 'Clignement G',
+      blinkR: 'Clignement D',
+    },
+  ],
+  maw: [
+    'Bouche et dents',
+    {
+      mouth: ['Forme', one('Humaine', 'Rictus', 'Béante', 'Verticale', 'Pendante', 'Absente')],
+      lips: 'Lèvres',
+      span: 'Largeur',
+      open: 'Ouverture',
+      grin: 'Sourire',
+      crook: 'Commissures',
+      teeth: ['Dentition', one('Régulière', 'Inégale', 'Crocs', 'Lacunaire', 'Aucune')],
+      fang: 'Longueur',
+    },
+  ],
+  hands: [
+    'Mains et phalanges',
+    {
+      palm: 'Largeur',
+      hand: 'Paume',
+      curl: 'Flexion',
+      splay: 'Désaxement',
+      nails: ['Ongles', one('Naturels', 'Griffes', 'Crochus', 'Absents')],
+      coord: 'Synchronisation',
+    },
+  ],
+  hair: [
+    'Chevelure',
+    {
+      hair: [
+        'Coiffure',
+        [...one('Rideau', 'Errante', 'Éparse', 'Noyée', 'Ronces', 'Traîne', 'Flottante'), ...OPTIONS.hair],
+      ],
+      hairColor: ['Couleur', '#251d1c'],
+      locks: 'Longueur',
+      volume: 'Volume',
+      wind: 'Vent',
+      force: 'Suspension',
+      damping: 'Amortissement',
+    },
+  ],
+  skin: [
+    'Épiderme',
+    {
+      skin: [
+        'Peau',
+        one('Naturelle', 'Livide', 'Grise', 'Desséchée', 'Marbrée', 'Craquelée', 'Noircie', 'Translucide'),
+      ],
+      complexion: ['Teinte', '#c89978'],
+      detail: 'Marques',
+    },
+  ],
+  dress: [
+    'Vêtements',
+    {
+      top: ['Haut', [...one('Suaire', 'Robe', 'Haillons'), ...OPTIONS.top]],
+      bottom: ['Bas', OPTIONS.bottom],
+      shoes: ['Chaussures', OPTIONS.shoes],
+      cloth: ['État', one('Propre', 'Déchiré', 'Délavé', 'Humide', 'Sali', 'Vieilli')],
+      fabric: ['Étoffe', '#968775'],
+      pants: ['Bas', '#343231'],
+      wear: 'Usure',
+    },
+  ],
+  props: [
+    'Ornements',
+    {
+      hat: ['Chapeau', OPTIONS.hat],
+      glasses: ['Lunettes', OPTIONS.glasses],
+      jewelry: ['Bijoux', OPTIONS.jewelry],
+      extra: ['Accessoire', OPTIONS.extra.filter(([k]) => !['gloves', 'fingerless'].includes(k))],
+      wrist: ['Poignet', OPTIONS.wrist],
+      mask: ['Masque', one('Aucun', 'Porcelaine', 'Bandeau', 'Museau')],
+      veil: 'Voile',
+      chain: 'Chaînes',
+      wrap: 'Bandages',
+    },
+  ],
+  motion: [
+    'Métamorphose',
+    {
+      life: 'Corps actif',
+      extend: 'Extension des doigts',
+      jaw: 'Mâchoire',
+      stretch: 'Cou',
+      turn: 'Rotation de tête',
+      torsion: 'Torsion du buste',
+      tremor: 'Tremblements',
+      breath: 'Respiration',
+      pulse: 'Contractions',
+      morph: 'Mutation',
+      rate: 'Vitesse',
+    },
+  ],
+}
+export const fingers = ['Pouce', 'Index', 'Majeur', 'Annulaire', 'Auriculaire']
+for (const s of ['L', 'R'])
+  for (let i = 0; i < 5; i++) {
+    const k = s + i,
+      f = fingers[i] + (s === 'L' ? ' G' : ' D')
+    Object.assign(sections.hands[1], {
+      ['len' + k]: f + ' · longueur',
+      ['dia' + k]: f + ' · largeur',
+      ['bend' + k]: f + ' · courbe',
+      ['type' + k]: [f, one('Libre', 'Dévié', 'Absent', ...(i > 0 && i < 4 ? ['Fusionné'] : []))],
+    })
+  }
+export { sections }
+const flat = Object.assign({}, ...Object.values(sections).map((x) => x[1]))
+export function clean(raw) {
+  const out = {
+    family: families.includes(raw?.family) ? raw.family : families[0],
+    seed: String(raw?.seed || '01').slice(0, 48),
+  }
+  for (const [k, d] of Object.entries({ ...flat, intensity: 'Force' })) {
+    const t = Array.isArray(d) ? d[1] : null,
+      v = raw?.[k]
+    out[k] = !t
+      ? clamp(Number.isFinite(v) ? Math.round(v) : k === 'intensity' ? 100 : 50, 0, 100)
+      : typeof t === 'string'
+        ? /^#[0-9a-f]{6}$/i.test(v)
+          ? v
+          : t
+        : t.some((a) => a[0] === v)
+          ? v
+          : t[0][0]
+  }
+  for (const k in sections) {
+    out['mix' + k] = clamp(Number.isFinite(raw?.['mix' + k]) ? raw['mix' + k] : 100, 0, 100)
+    out['salt' + k] = String(raw?.['salt' + k] || out.seed).slice(0, 64)
+  }
+  return out
+}
+export function generate(seed, family, previous, locked = [], only = null) {
+  const r = rng(seed),
+    pick = (...a) => a[Math.floor(r() * a.length)],
+    range = (x, y) => Math.round(x + r() * (y - x))
+  const f = family || families[Math.floor(rng(seed + 'family')() * families.length)],
+    i = families.indexOf(f)
+  const human = i === 0,
+    still = i === 3,
+    thin = [2, 4, 5, 7].includes(i),
+    odd = i === 8
+  const b = clean({ family: f, seed, intensity: previous?.intensity ?? 100 })
+  for (const k in flat) if (typeof flat[k] === 'string') b[k] = range(34, 66)
+  const arm = range(42, 65),
+    leg = range(44, 59)
+  Object.assign(b, {
+    height: range(32, 79),
+    build: thin ? range(5, 32) : range(27, 80),
+    armL: arm,
+    armR: arm,
+    legL: leg,
+    legR: leg,
+    shoulder: range(41, 59),
+    twist: range(38, 62),
+    spine: range(2, 34),
+    neck: range(25, 63),
+    traits: range(75, 100),
+    eyes: pick('Blancs', 'Blancs', 'Blancs', 'Noirs', 'Orbites'),
+    eyeL: range(32, 64),
+    eyeR: range(32, 64),
+    tilt: range(42, 58),
+    glow: 0,
+    depth: range(35, 90),
+    diverge: range(0, 25),
+    // Consume the original draw so changing the gaze never reshuffles the rest of the seed.
+    pupil: range(0, 0),
+    mouth: pick('Humaine', 'Béante', 'Pendante', 'Rictus'),
+    grin: range(29, 70),
+    open: range(10, 55),
+    crook: range(38, 62),
+    teeth: pick('Inégale', 'Lacunaire', 'Aucune'),
+    splay: range(18, 54),
+    nails: pick('Crochus', 'Naturels', 'Griffes'),
+    hair: pick('Rideau', 'Errante', 'Noyée', 'Éparse', 'Ronces', 'none', 'bob', 'buzz'),
+    hairColor: pick('#191619', '#30221e', '#6c6358', '#241e18', '#292932'),
+    wind: range(4, 27),
+    force: 0,
+    complexion: pick('#996643', '#e8bc9c', '#be855d', '#72462f', '#e3c2a2'),
+    skin: pick('Livide', 'Grise', 'Marbrée', 'Craquelée'),
+    detail: range(34, 86),
+    top: pick('Robe', 'Haillons', 'Suaire', 'shirt', 'knit', 'dress', 'jacket'),
+    bottom: pick('classic', 'jeans', 'chino'),
+    shoes: pick('classic', 'boot', 'formal'),
+    cloth: pick('Déchiré', 'Vieilli', 'Sali', 'Délavé'),
+    fabric: pick('#a39780', '#3a3434', '#8d806e', '#665951', '#433335', '#726d68'),
+    mask: 'Aucun',
+    veil: 0,
+    wrap: 0,
+    chain: 0,
+    life: 74,
+    tremor: range(2, 23),
+    rate: range(16, 54),
+    pulse: range(4, 35),
+    morph: range(0, 25),
+    turn: range(8, 41),
+  })
+  const side = pick('L', 'R'),
+    v = range(75, 100)
+  const rules = [
+    {
+      skin: 'Naturelle',
+      hair: pick('crop', 'side', 'long', 'bob', 'curly', 'pony'),
+      top: pick('polo', 'jacket', 'tee', 'hoodie', 'shirt'),
+      cloth: 'Propre',
+      eyes: 'Blancs',
+      depth: 15,
+      eyeL: 48,
+      eyeR: 48,
+      teeth: 'Régulière',
+      mouth: 'Humaine',
+      open: 2,
+      span: 36,
+      grin: pick(50, 81),
+      hollow: 12,
+      nails: 'Naturels',
+      neck: 23,
+      spine: 3,
+      traits: 100,
+      detail: 4,
+      armL: 44,
+      armR: 44,
+      build: 50,
+      diverge: 2,
+      glow: 0,
+      jaw: 3,
+      morph: 0,
+      pulse: 2,
+      tremor: 0,
+      turn: 5,
+      torsion: 2,
+      extend: 3,
+      stretch: 0,
+    },
+    {
+      skew: pick(4, 94),
+      width: pick(12, 89),
+      mouth: pick('Verticale', 'Rictus'),
+      span: v,
+      open: v,
+      crook: range(65, 92),
+      teeth: 'Crocs',
+      hollow: v,
+      spine: 48,
+    },
+    {
+      hair: pick('Flottante', 'Traîne', 'Errante'),
+      force: v,
+      skin: pick('Translucide', 'Livide'),
+      top: pick('Robe', 'Suaire'),
+      veil: pick(0, 40, 70),
+      fabric: '#c1bbb1',
+      eyes: 'Blancs',
+      glow: range(2, 19),
+      mouth: pick('Humaine', 'Absente'),
+      open: 4,
+      neck: 65,
+    },
+    {
+      traits: 0,
+      eyes: 'Absents',
+      mouth: 'Absente',
+      skin: pick('Livide', 'Craquelée', 'Grise'),
+      hair: pick('none', 'swept', 'Errante'),
+      length: v,
+      neck: v,
+      wrap: pick(0, 62),
+    },
+    {
+      spine: v,
+      armL: v,
+      armR: v,
+      legL: 26,
+      legR: 26,
+      hand: v,
+      top: 'Haillons',
+      hair: pick('none', 'Éparse', 'Ronces'),
+      nails: 'Crochus',
+      mouth: pick('Béante', 'Verticale'),
+      open: 78,
+      teeth: 'Crocs',
+      joint: 79,
+    },
+    {
+      skin: 'Noircie',
+      hair: pick('none', 'Rideau', 'Flottante'),
+      eyes: pick('Blancs', 'Blancs', 'Blancs', 'Noirs', 'Rouges'),
+      glow: range(8, 56),
+      fabric: '#222129',
+      pants: '#151418',
+      top: pick('Suaire', 'Haillons', 'hoodie'),
+      height: v,
+      shoulder: 65,
+      teeth: 'Aucune',
+    },
+    {
+      mask: pick('Porcelaine', 'Aucun'),
+      eyes: pick('Blancs', 'Blancs', 'Blancs', 'Noirs'),
+      mouth: 'Rictus',
+      grin: v,
+      skin: 'Craquelée',
+      joint: v,
+      chain: v,
+      tilt: 70,
+      neck: 61,
+      hair: pick('braids', 'bob', 'none'),
+      top: pick('dress', 'vest', 'Robe'),
+      tremor: 64,
+    },
+    {
+      build: 6,
+      skin: 'Desséchée',
+      hollow: 94,
+      cheek: v,
+      depth: 90,
+      hair: pick('Éparse', 'Traîne', 'none'),
+      teeth: 'Lacunaire',
+      wrap: range(28, 85),
+      neck: 55,
+      mouth: 'Pendante',
+      spine: range(38, 73),
+    },
+    {
+      ['arm' + side]: 97,
+      ['leg' + side]: 80,
+      ['eye' + side]: v,
+      skew: side === 'L' ? 9 : 93,
+      shoulder: side === 'L' ? 88 : 12,
+      crook: 13,
+      joint: 70,
+      mask: 'Aucun',
+    },
+    {
+      morph: v,
+      stretch: v,
+      extend: v,
+      pulse: v,
+      torsion: v,
+      jaw: v,
+      turn: v,
+      mouth: pick('Verticale', 'Pendante', 'Béante'),
+      teeth: 'Inégale',
+      skin: pick('Marbrée', 'Translucide', 'Livide'),
+      hair: pick('Ronces', 'crop', 'Noyée'),
+    },
+  ]
+  Object.assign(b, rules[i])
+  for (const s of ['L', 'R'])
+    for (let j = 0; j < 5; j++) {
+      const k = s + j
+      b['len' + k] = human ? 48 : range(38, i === 4 || i === 9 ? 100 : 75)
+      b['dia' + k] = range(34, 61)
+      b['bend' + k] = range(20, human ? 45 : 80)
+      if (!human && r() < 0.083) b['type' + k] = pick('Dévié', 'Absent', j && j < 4 ? 'Fusionné' : 'Libre')
+    }
+  if (previous)
+    for (const [k, [, fields]] of Object.entries(sections)) {
+      b['mix' + k] = previous['mix' + k]
+      if (locked.includes(k) || (only && only !== k))
+        for (const n of [...Object.keys(fields), 'salt' + k]) b[n] = previous[n]
+    }
+  if (only && previous) b.seed = previous.seed
+  return clean(b)
+}
+export function resolve(raw) {
+  const b = clean(raw),
+    a = generate('normal', 'Imitateur')
+  Object.assign(a, {
+    hair: 'crop',
+    hairColor: b.hairColor,
+    top: 'tee',
+    bottom: 'classic',
+    shoes: 'classic',
+    tilt: 50,
+    eyeL: 48,
+    eyeR: 48,
+    traits: 100,
+    depth: 9,
+    neck: 21,
+    nose: 44,
+    build: 50,
+    height: 50,
+    width: 50,
+    length: 50,
+    ears: 50,
+    skew: 50,
+    cheek: 50,
+    brow: 50,
+    shoulder: 50,
+    twist: 50,
+    armL: 44,
+    armR: 44,
+    legL: 50,
+    legR: 50,
+    crook: 50,
+    grin: 50,
+    hollow: 0,
+    open: 0,
+    stretch: 0,
+    jaw: 0,
+    extend: 0,
+    torsion: 0,
+    tremor: 0,
+    pulse: 0,
+    turn: 0,
+    detail: 0,
+    wear: 0,
+    wind: 0,
+    force: 0,
+    chain: 0,
+    veil: 0,
+    wrap: 0,
+  })
+  for (const [key, [, fields]] of Object.entries(sections)) {
+    const w = (b.intensity * b['mix' + key]) / 10000
+    for (const k in fields)
+      if (typeof b[k] === 'number') b[k] = (a[k] + w * (b[k] - a[k])) / 100
+      else if (
+        w < 0.18 &&
+        ['maw', 'gaze', 'skin', 'hands', 'props', 'hair', 'dress'].includes(key) &&
+        !b[k].startsWith('#')
+      )
+        b[k] = a[k]
+  }
+  return b
+}
