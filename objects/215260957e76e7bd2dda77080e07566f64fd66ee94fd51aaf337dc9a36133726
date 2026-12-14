@@ -1,0 +1,30 @@
+// Shared, authority-independent human intention policy.
+export const HUMAN_COMMANDS=Object.freeze({follow:'Accompagne-moi',wait:'Attends ici',come:'Viens voir',together:'Restons ensemble',return:'Retour au véhicule',tour:'Fais-moi visiter'});
+export const HUMAN_GESTURES=Object.freeze(['idle','point','talk','guard','panic','nod','listen','cross-arms','stretch','yawn','watch','lean','shift','reassure','wave','refuse']);
+export function humanIntent(){return {kind:'routine',priority:0,owner:null,target:null,at:0,until:0,lastSeen:null,seenAt:-Infinity,nextPlan:0,failures:0,reason:'',gesture:'idle',gestureUntil:0,social:null,progressAt:0,progress:null};}
+export function humanPriority(o){if(!o||o.dead||o.possessed||o.incapacitated)return 100;if(o.fear>.72)return 90;if(o.emergency)return 80;if(o.command)return 60;if(o.social)return 35;return 10;}
+export function commandDecision({command,available=true,fear=0,courage=.5,principal=false,resident=false,known=false,age=25,otherOwner=false,reachable=true}){
+ if(!Object.hasOwn(HUMAN_COMMANDS,command))return 'Demande inconnue.';
+ if(!available)return 'Cette personne ne peut pas répondre.';
+ if(otherOwner)return 'Cette personne accompagne déjà quelqu’un.';
+ if(fear>.72||fear>.48&&courage<.38&&['follow','come','tour','together'].includes(command))return 'Cette personne a trop peur pour accepter.';
+ if(command==='tour'&&!principal&&!known&&!resident)return 'Cette personne ne connaît pas suffisamment les lieux.';
+ if(age<12&&['tour','return','come'].includes(command))return 'Cette personne préfère rester avec ses proches.';
+ if(!reachable)return 'Aucun passage praticable vers cette destination.';
+ return true;
+}
+export function beginHumanIntent(h,kind,owner,target,now,ttl=180,priority=60){Object.assign(h,{kind,owner,target:target?{...target}:null,at:now,until:now+ttl,nextPlan:now,failures:0,reason:'',priority,lastSeen:target?{...target}:null,seenAt:now,progress:null,progressAt:now,social:null});return h;}
+export function endHumanIntent(h,reason='',now=0){Object.assign(h,{kind:'routine',owner:null,target:null,until:0,nextPlan:now,priority:0,reason,social:null,progress:null});}
+export function updateHumanMemory(h,point,seen,heard,now){if(point&&(seen||heard)){h.lastSeen={x:point.x,y:point.y,z:point.z};h.seenAt=now;return true;}return false;}
+export function humanProgress(h,point,now,expected=true){
+ if(!expected){h.progress=null;h.progressAt=now;return false;}
+ if(!h.progress||Math.hypot(point.x-h.progress.x,point.y-h.progress.y,point.z-h.progress.z)>.19){h.progress={...point};h.progressAt=now;return false;}
+ return now-h.progressAt>2.2;
+}
+export function humanGesture(h,now,rr,options={}){
+ if(now<h.gestureUntil)return h.gesture;
+ const pool=options.social?['nod','listen','talk','point','reassure']:options.fear>.4?['guard','listen','shift','watch']:options.tired?['idle','yawn','stretch','cross-arms','shift']:['idle','idle','cross-arms','shift','watch','stretch',...(options.wall?['lean']:[])];
+ h.gesture=pool[Math.floor(rr()*pool.length)]||'idle';h.gestureUntil=now+1.6+rr()*4.5;return h.gesture;
+}
+export function validHumanIntent(q){return q==null||!!q&&['routine','follow','wait','come','together','return','tour','social','search','escape','assist','protect','regroup','investigate','retreat'].includes(q.kind)&&typeof q.reason==='string'&&q.reason.length<=120&&HUMAN_GESTURES.includes(q.gesture)&&Number.isFinite(q.priority)&&q.priority>=0&&q.priority<=100&&(q.owner==null||typeof q.owner==='string'&&q.owner.length<=100)&&(q.completedBy==null||typeof q.completedBy==='string'&&q.completedBy.length<=100)&&(q.completedAt==null||Number.isFinite(q.completedAt)&&q.completedAt>=0);}
+export function humanIntentRow(h){return {kind:h.kind,priority:h.priority,owner:h.owner,reason:String(h.reason||'').slice(0,120),gesture:h.gesture};}
