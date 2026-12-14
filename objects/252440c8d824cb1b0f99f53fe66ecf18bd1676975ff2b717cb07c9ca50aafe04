@@ -1,0 +1,72 @@
+// Procedural resident confrontation: one authority, finite episodes, no forced attack.
+const finite=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const modes=new Set(['stalk','feint','hunt','force']);
+const kinds=new Set(['strike','grip','project','cancel']);
+const validId=s=>typeof s==='string'&&s.length>0&&s.length<=100;
+export function cleanConfrontationEvent(e){
+ if(!e||!kinds.has(e.kind)||!validId(e.target)||!Number.isSafeInteger(e.serial)||e.serial<1||!Number.isSafeInteger(e.episode)||e.episode<1||!finite(e.origin)||!finite(e.point)||!Number.isFinite(e.at)||e.at<0||Math.max(Math.abs(e.origin.x),Math.abs(e.origin.z),Math.abs(e.point.x),Math.abs(e.point.z))>5e5||distance(e.origin,e.point)>8.1)return null;
+ if(!Number.isFinite(e.damage)||e.damage<0||e.damage>28||!Number.isFinite(e.duration)||e.duration<0||e.duration>2.2)return null;
+ return {kind:e.kind,target:e.target,serial:e.serial,episode:e.episode,origin:{...e.origin},point:{...e.point},at:e.at,damage:e.damage,duration:e.duration};
+}
+export function observedAttention(player,ghost,previous=null,dt=.55){
+ if(!finite(player)||!finite(ghost))return {attention:0,toward:0};
+ const dx=ghost.x-player.x,dz=ghost.z-player.z,d=Math.hypot(dx,dz),yaw=Number.isFinite(player.lookYaw)?player.lookYaw:player.heading;
+ const facing=Number.isFinite(yaw)&&d>.1?clamp((dx*Math.sin(yaw)+dz*Math.cos(yaw))/d,0,1):0;
+ const toward=finite(previous)&&dt>0?clamp((Math.hypot(ghost.x-previous.x,ghost.z-previous.z)-d)/dt/2,0,1):0;
+ return {attention:facing*(1-clamp(Math.abs(player.lookPitch||0)/1.6,0,.8)),toward};
+}
+export function chooseConfrontation(brain,target,roll){
+ if(!brain||!target||target.protected||target.incapacitated||target.alive===false)return null;
+ const c=brain.profile.capabilities,m=brain.mood,energy=brain.energy;
+ const w=[['stalk',c.stalk*(.8+m.curiosity)],['feint',c.feint*(.45+m.irritation)],['hunt',energy>=36?c.attack*(.18+m.hostility*.85+m.irritation*.7):0],['force',energy>=42?c.force*(.15+m.hostility*.65):0],['none',1.8+brain.profile.discretion+m.patience]];
+ let r=clamp(roll,0,.999999)*w.reduce((s,q)=>s+(q[1]||0),0);for(const [k,v] of w){r-=v||0;if(r<0)return k==='none'?null:k}return null;
+}
+export function createConfrontation({random=Math.random,emit=()=>{},route=()=>false,stop=()=>{},clear=()=>false,contact=()=>false}={}){
+ let state=null,serial=0,episode=0,next=0,last=null;const cooldown=new Map();
+ function send(kind,time,origin,target,damage=0,duration=0){const e=cleanConfrontationEvent({kind,serial:++serial,episode:state.id,target:state.target,origin,point:{x:target.x,y:target.y,z:target.z},at:time,damage,duration});if(e){last=e;emit(e)}return e;}
+ function end(time,reason='ended',origin=null,target=null){
+  if(!state)return false;if(state.phase==='hold'&&finite(origin)&&finite(target))send('cancel',time,origin,target);
+  cooldown.set(state.target,time+18+random()*32);while(cooldown.size>16)cooldown.delete(cooldown.keys().next().value);
+  next=time+8+random()*18;state=null;stop(reason);return true;
+ }
+ function start(mode,target,time,origin){
+  if(state||!modes.has(mode)||!validId(target?.id)||!finite(target)||!finite(origin)||target.protected||target.incapacitated||target.alive===false||time<next||time<(cooldown.get(target.id)||0)||!clear(origin,target)||distance(origin,target)>22)return false;
+  state={id:++episode,mode,target:target.id,phase:'approach',at:time,until:time+5+random()*10,lastSeen:time,replan:time,holdUntil:0,windup:0,point:{x:target.x,y:target.y,z:target.z}};return true;
+ }
+ function tick(time,origin,targets){
+  if(!state)return null;const s=state,p=targets.find(q=>q.id===s.target),ok=finite(p)&&!p.protected&&!p.incapacitated&&p.alive!==false&&finite(origin);
+  if(!ok||time>=s.until){end(time,'expired',origin,ok?p:s.point);return null;}
+  const visible=clear(origin,p),d=distance(origin,p);if(visible){s.lastSeen=time;s.point={x:p.x,y:p.y,z:p.z}}
+  if(!visible&&time-s.lastSeen>1.8||d>26){end(time,'lost',origin,p);return null;}
+  if(s.phase==='hold'){
+   if(!visible||d>8||!contact(origin,p,8)){end(time,'interrupted',origin,p);return null;}
+   if(time>=s.holdUntil){send('project',time,origin,p,random()<.58?12:0);s.phase='done';end(time,'released',origin,p);return null;}
+   return s;
+  }
+  if(s.phase==='windup'){
+   const range=s.mode==='force'?7:1.75;
+   if(!visible||d>range||!contact(origin,p,range)){end(time,'dodged',origin,p);return null;}
+   if(time<s.windup)return s;
+   if(s.mode==='force'){const duration=1.1+random()*.8;send('grip',time,origin,p,0,duration);s.phase='hold';s.holdUntil=time+duration;s.until=Math.max(s.until,s.holdUntil+.25);return s;}
+   send('strike',time,origin,p,10+Math.round(random()*18));s.phase='done';end(time,'contact',origin,p);return null;
+  }
+  const gap=s.mode==='stalk'?3.4:s.mode==='feint'?2.2:s.mode==='force'?5.4:1.3;
+  if(visible&&d<=gap+.3){
+   if(s.mode==='feint'){end(time,'feint',origin,p);return null;}
+   if(s.mode==='stalk'){if(time-s.at>3.5&&random()<.16)end(time,'withdraw',origin,p);return state;}
+   if(contact(origin,p,s.mode==='force'?7:1.75)){stop('windup');s.phase='windup';s.windup=time+(s.mode==='force'?.65:.42);return s;}
+  }
+  if(time>=s.replan){s.replan=time+.72;route(visible?p:s.point,gap,s.mode);}
+  return s;
+ }
+ return {start,tick,end,strikeFrom(origin,target,time,damage=12){if(state||!finite(origin)||!finite(target)||!validId(target.id)||target.protected||target.incapacitated||target.alive===false||distance(origin,target)>1.75||!clear(origin,target)||!contact(origin,target,1.75))return false;state={id:++episode,target:target.id,phase:'done'};const e=send('strike',time,origin,target,damage);state=null;return !!e;},active:()=>state,snapshot:()=>state?{...state,point:{...state.point}}:null,event:time=>last&&time-last.at<=2.5?last:null};
+}
+export function mayApplyConfrontation(e,{target,age,player,visible,activeEpisode=null}){
+ if(!cleanConfrontationEvent(e)||e.target!==target||!Number.isFinite(age)||age-e.at<-.25||age-e.at>1.9)return false;
+ if(e.kind==='cancel')return activeEpisode===e.episode;
+ if(!finite(player)||player.protected||player.incapacitated||player.alive===false)return false;
+ if(e.kind==='project')return activeEpisode===e.episode&&distance(player,e.origin)<=9&&visible(e.origin,player);
+ return distance(player,e.point)<=2.1&&distance(e.origin,player)<=(e.kind==='grip'?8:2.6)&&visible(e.origin,player);
+}
