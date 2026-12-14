@@ -1,0 +1,419 @@
+import { createActiveBody } from './studio-active-body.js'
+import { previewHasshaku, hasshakuPreviewMode, resetHasshakuPose } from './studio-hasshaku-model.js'
+import { bindPhantom } from './studio-phantom-motion.js'
+import { mannequin, generateModel } from './studio-phantom-model.js'
+import { createHeadcamVideo } from './ghost-headcam-video.js'
+import { createArchitectureScene } from './ghost-architecture-preview.js'
+import { generate, center } from './ghost-procedural-architecture.js'
+import { furnish } from './ghost-domestic-plan.js'
+import { createDynamics } from './ghost-domestic-physics.js'
+import { interiorView } from './ghost-domestic-view.js'
+import { clamp } from './studio-phantom-genome.js'
+import { ACTOR_SCALE } from './actor-scale.js'
+
+// Preview takes the exact native triangle soup and welds only coincident vertices for lighting.
+function build(T, model) {
+  const root = new T.Group(),
+    nodes = new Map(),
+    meshes = []
+  for (const p of model.parts) {
+    const n = new T.Group()
+    nodes.set(p.id, n)
+    n.position.fromArray(p.position)
+    n.rotation.set(...p.rotation)
+    if (p.shape === 'joint') continue
+    const g = new T.BufferGeometry(),
+      points = [],
+      indices = [],
+      seen = new Map(),
+      a = p.vertices
+    for (let i = 0; i < a.length; i += 3) {
+      const key =
+        (Math.round(a[i] * 100000) * 524288 + Math.round(a[i + 1] * 100000)) * 524288 + Math.round(a[i + 2] * 100000)
+      let id = seen.get(key)
+      if (id === undefined) {
+        id = points.length / 3
+        seen.set(key, id)
+        points.push(a[i], a[i + 1], a[i + 2])
+      }
+      indices.push(id)
+    }
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    g.computeBoundingBox()
+    g.computeBoundingSphere()
+    const mat = new T.MeshStandardMaterial({
+      color: p.color,
+      roughness: p.roughness,
+      metalness: p.metalness,
+      opacity: p.opacity,
+      transparent: p.opacity < 1,
+      depthWrite: p.opacity >= 1,
+      side: T.DoubleSide,
+      emissive: p.color,
+      emissiveIntensity: p.emission,
+    })
+    const m = new T.Mesh(g, mat)
+    n.add(m)
+    meshes.push(m)
+  }
+  for (const p of model.parts) (nodes.get(p.parent) || root).add(nodes.get(p.id))
+  root.scale.setScalar(ACTOR_SCALE)
+  return {
+    model,
+    root,
+    meshes,
+    nodes,
+    dispose() {
+      root.removeFromParent()
+      for (const m of meshes) {
+        m.geometry.dispose()
+        m.material.dispose()
+      }
+    },
+  }
+}
+export function createStage(T, host) {
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' })
+  const canvas = renderer.domElement
+  host.prepend(canvas)
+  renderer.setPixelRatio(Math.min(1.55, devicePixelRatio))
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(33, 1, 0.004, 85),
+    R = new T.Group(),
+    source = mannequin(T)
+  const V = (...a) => new T.Vector3(...a),
+    target = V(),
+    tmp = V(),
+    anchor = V(),
+    pan = V()
+  const hemi = new T.HemisphereLight(0xfff0de, 0x596068, 1.3),
+    key = new T.DirectionalLight(0xffe6cf, 2.1),
+    rim = new T.DirectionalLight(0xa6c8ff, 3.8)
+  key.position.set(-2, 3, 3)
+  rim.position.set(1, 2, -2)
+  const torch = new T.SpotLight(0xffefcf, 0, 20, 0.36, 0.6, 1.2)
+  const floor = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshStandardMaterial({ color: 0x30363c, roughness: 1 }))
+  floor.rotation.x = -Math.PI / 2
+  const shadow = new T.Mesh(
+    new T.PlaneGeometry(1.3, 0.82),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:
+        'varying vec2 v;void main(){gl_FragColor=vec4(.006,.004,.009,.73*pow(max(0.,1.-length(v-.5)*2.),2.));}',
+    }),
+  )
+  shadow.rotation.x = -Math.PI / 2
+  shadow.position.y = 0.006
+  R.add(shadow)
+  scene.add(R, hemi, key, rim, torch, torch.target, floor)
+  scene.background = new T.Color(0x252e34)
+  scene.fog = new T.FogExp2(0x252e34, 0.19)
+  const sensor = createHeadcamVideo(T, renderer),
+    buffer = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
+  const post = new T.Scene(),
+    screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  const quad = new T.Mesh(
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { src: { value: buffer.texture }, ir: { value: 0 } },
+      vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `uniform sampler2D src;uniform float ir;varying vec2 v;void main(){
+ vec3 c=texture2D(src,v).rgb;float y=sqrt(dot(c,vec3(.2126,.7152,.0722)));
+ gl_FragColor=vec4(mix(c,vec3(.71,.99,.83)*y*(1.-dot(v-.5,v-.5)),ir),1.);
+ }`,
+    }),
+  )
+  post.add(quad)
+  let built,
+    life,
+    active,
+    house,
+    room,
+    interior,
+    terrain,
+    mode = 1,
+    t = 0,
+    yaw = 0.18,
+    pitch = 0.04,
+    distance = 3.32,
+    focus = 'body',
+    env = 'studio',
+    pose = 0,
+    needsWarm = true,
+    paused = false
+  function resize() {
+    const w = Math.max(2, host.clientWidth),
+      h = Math.max(2, host.clientHeight)
+    renderer.setSize(w, h, false)
+    camera.aspect = w / h
+    camera.updateProjectionMatrix()
+    buffer.setSize(canvas.width, canvas.height)
+    sensor.reset()
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe(host)
+  resize()
+  function frameAt(k) {
+    focus = k
+    pan.setScalar(0)
+    distance = {
+      face: 0.56,
+      mouth: 0.283,
+      hair: 0.99,
+      left: 0.53,
+      right: 0.53,
+      joints: 1.65,
+      body: mode === 5 ? 2.4 : 3.32,
+    }[k]
+    if (k === 'left' || k === 'right') yaw = k === 'left' ? -0.65 : 0.65
+    else yaw = 0.16
+    pitch = k === 'hair' ? 0.32 : 0.035
+  }
+  function houseSetup() {
+    if (house) return
+    terrain = generate('house1', {
+      style: 'classic',
+      size: 'medium',
+      storeys: 1,
+      basement: 'none',
+      garage: 'attached',
+      construction: false,
+    })
+    terrain.config.abandonment = 8
+    house = createArchitectureScene(T, terrain, true)
+    const plan = furnish(terrain, 'family', false, 'pillage'),
+      physics = createDynamics(terrain, plan),
+      view = interiorView(T, house, plan, physics, terrain)
+    interior = {
+      view,
+      plan,
+      nodes: [...physics.nodes.values()],
+      dispose() {
+        view.dispose()
+        physics.dispose()
+      },
+    }
+    room = interior.plan.rooms
+      .filter((r) => !['terrace', 'garage', 'bath'].includes(r.kind) && r.level === terrain.levels[0].id)
+      .sort((a, b) => (b.x1 - b.x0) * (b.z1 - b.z0) - (a.x1 - a.x0) * (a.z1 - a.z0))[0]
+    house.lights(false)
+    const p = center(room)
+    let best = -1
+    for (let x = room.x0 + 0.75; x <= room.x1 - 0.75; x += 0.24)
+      for (let z = room.z0 + 0.65; z <= room.z1 - 1.1; z += 0.24) {
+        let gap = 1
+        for (const { o } of interior.nodes)
+          if (o.room === room.id && o.h > 0.14 && o.y < room.y + 1.66)
+            gap = Math.min(gap, Math.hypot(x - o.x, z - o.z) - 0.47 * Math.max(o.w, o.d))
+        const score = gap + 0.25 * (room.z1 - z) - 0.13 * Math.abs(x - p.x)
+        if (score > best) {
+          best = score
+          anchor.set(x, room.y + 0.022, z)
+        }
+      }
+  }
+  function lighting(k) {
+    if (k === 'house') houseSetup()
+    env = k
+    const inside = k === 'house',
+      sc = inside ? house.scene : scene,
+      dark = k === 'black',
+      lit = k === 'studio'
+    sc.add(R, hemi, key, rim, torch, torch.target)
+    R.position.copy(inside ? anchor : tmp.setScalar(0))
+    hemi.intensity = lit ? 1.32 : dark ? 0 : inside ? 0.17 : 0.09
+    key.intensity = lit ? 2.04 : 0
+    rim.intensity = lit ? 3.2 : inside ? 0.18 : 0
+    scene.background.set(lit ? 0x252e34 : 0x000000)
+    scene.fog.color.copy(scene.background)
+    floor.visible = !dark
+    sensor.reset()
+  }
+  function animate(dt = 0) {
+    if (!built) return
+    const { root, nodes } = built,
+      n = (k) => nodes.get(k)
+    if (!paused) t += Math.min(0.066, dt)
+    if (mode === 0) {
+      for (const p of built.model.parts) {
+        const o = n(p.id)
+        o.position.fromArray(p.position)
+        o.rotation.set(...p.rotation)
+      }
+      root.position.y = 0
+    } else if (!paused || dt === 0) {
+      const spec = hasshakuPreviewMode(t, mode)
+      previewHasshaku(T, built, mode === 14 ? 0 : t, mode === 14 ? 1 : mode)
+      root.position.y = spec.move === 'levitate' ? 0.22 + 0.072 * Math.sin(t * 1.7) : 0
+      active.apply(t, {
+        factor: built.model.bodyPhysics,
+        move: spec.move,
+        speed: spec.speed,
+        grounded: !['levitate', 'crawl', 'shadowstep'].includes(spec.move),
+      })
+      life.update(t, spec.mode, distance, pose)
+    }
+    root.updateWorldMatrix(true, true)
+    const head = n('head').getWorldPosition(tmp)
+    target.copy(head)
+    if (focus === 'mouth') target.copy(n('head').localToWorld(tmp.set(0, -0.055, 0.065)))
+    else if (focus === 'joints') target.copy(n('torso').getWorldPosition(tmp))
+    else if (focus === 'left' || focus === 'right')
+      target.copy(n(focus === 'left' ? 'hand_L' : 'hand_R').localToWorld(tmp.set(0, 0.098, 0)))
+    else if (focus === 'body') {
+      target.y = R.position.y + 0.46 * (head.y - R.position.y + 0.19)
+      target.z = R.position.z + 0.45 * (head.z - R.position.z)
+      target.x = R.position.x
+    }
+    target.add(pan)
+    const focal =
+      distance * (focus === 'body' ? Math.max(1, 0.73 / camera.aspect, (head.y - R.position.y + 0.21) / 1.45) : 1)
+    camera.position.setFromSphericalCoords(focal, Math.PI / 2 - pitch, yaw).add(target)
+    if (env === 'house') {
+      const p = camera.position
+      p.x = clamp(p.x, room.x0 + 0.17, room.x1 - 0.17)
+      p.z = clamp(p.z, room.z0 + 0.17, room.z1 - 0.17)
+      p.y = clamp(p.y, room.y + 0.1, room.y + 2.42)
+      interior.view.render(t, 'visit', room.level, p, {})
+      house.illuminate({ x: p.x, z: p.z, y: room.y }, 'visit', room.level)
+    }
+    camera.lookAt(target)
+    if (env === 'camera') {
+      camera.rotateZ(0.016 * sin(t * 2.7))
+      camera.rotateX(0.005 * sin(t * 4.28))
+    }
+    torch.position.copy(camera.position)
+    torch.target.position.copy(target)
+    torch.intensity = ['studio', 'black'].includes(env)
+      ? 0
+      : Math.pow(camera.position.distanceTo(target), 1.2) * (env === 'ir' ? 3.2 : 1.8)
+    const sc = env === 'house' ? house.scene : scene
+    const s = { time: t, amount: 0.83, gamma: 1, comfort: 0.65, motion: 0.12, motor: 0 }
+    const blit = () => renderer.render(post, screen)
+    if (needsWarm) {
+      renderer.compile(sc, camera)
+      sensor.warm(s, blit)
+      sensor.reset()
+      needsWarm = false
+    }
+    if (env === 'camera' || env === 'ir') {
+      renderer.setRenderTarget(buffer)
+      renderer.render(sc, camera)
+      renderer.setRenderTarget(null)
+      quad.material.uniforms.ir.value = +(env === 'ir')
+      if (env === 'camera') {
+        sensor.read(buffer.texture, buffer.depthTexture, camera, { ...s, dt: dt || 0.033 })
+        sensor.draw(s, blit, null)
+      } else {
+        renderer.render(post, screen)
+      }
+    } else renderer.render(sc, camera)
+  }
+  const sin = Math.sin
+  let drag
+  canvas.onpointerdown = (e) => {
+    canvas.setPointerCapture(e.pointerId)
+    drag = [e.clientX, e.clientY, e.button || e.shiftKey]
+  }
+  canvas.onpointermove = (e) => {
+    if (!drag) return
+    const x = e.clientX - drag[0],
+      y = e.clientY - drag[1]
+    if (drag[2]) {
+      pan.y += y * distance * 0.001
+      pan.x -= x * distance * 0.001 * Math.cos(yaw)
+      pan.z += x * distance * 0.001 * Math.sin(yaw)
+    } else {
+      yaw -= x * 0.009
+      pitch = clamp(pitch + y * 0.008, -1.47, 1.47)
+    }
+    drag[0] = e.clientX
+    drag[1] = e.clientY
+  }
+  canvas.onlostpointercapture = () => (drag = null)
+  canvas.oncontextmenu = (e) => e.preventDefault()
+  canvas.onwheel = (e) => {
+    distance = clamp(distance * Math.exp(0.001 * e.deltaY), 0.085, 12)
+    e.preventDefault()
+  }
+  return {
+    renderer,
+    animate,
+    frameAt,
+    lighting,
+    regenerate(recipe) {
+      const m = generateModel(T, source, recipe),
+        next = build(T, m)
+      const sim = bindPhantom(T, next),
+        body = createActiveBody(T, next)
+      const old = built
+      built = next
+      life = sim
+      active = body
+      R.add(built.root)
+      if (old) old.root.visible = false
+      try {
+        t = 0
+        animate()
+      } finally {
+        old?.dispose()
+      }
+      return m
+    },
+    get built() {
+      return built
+    },
+    get time() {
+      return t
+    },
+    get distance() {
+      return distance
+    },
+    set distance(v) {
+      distance = v
+    },
+    set angle(v) {
+      yaw = v
+    },
+    set pitch(v) {
+      pitch = v
+    },
+    set posture(v) {
+      pose = v
+    },
+    set paused(v) {
+      paused = v
+    },
+    set mode(v) {
+      mode = +v
+      t = 0
+      life?.reset()
+      active?.reset()
+      if (built) resetHasshakuPose(built)
+      animate()
+    },
+    dispose() {
+      observer.disconnect()
+      built?.dispose()
+      interior?.dispose()
+      house?.dispose()
+      source.dispose()
+      sensor.release()
+      canvas.removeEventListener('webglcontextrestored', sensor.reset)
+      for (const x of [quad, shadow, floor]) {
+        x.geometry.dispose()
+        x.material.dispose()
+      }
+      buffer.dispose()
+      renderer.dispose()
+      renderer.forceContextLoss()
+      canvas.remove()
+    },
+  }
+}

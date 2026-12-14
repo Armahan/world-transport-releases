@@ -1,0 +1,384 @@
+import { clean, generate, families, sections } from './studio-phantom-genome.js'
+import { createStage } from './studio-phantom-stage.js'
+import { uid } from './studio-character-core.js'
+
+const key = 'wt-studio-phantom-v1'
+const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase()
+export function openGenerator(T, { projects, save, openEditor, download, exit }) {
+  const dlg = document.createElement('dialog')
+  dlg.id = 'wtPhantom'
+  dlg.setAttribute('aria-label', 'Ghost Generator')
+  dlg.innerHTML = `<header><button data-back>← Studio</button><strong>Ghost Generator</strong><span class="pg-space"></span><button data-action="undo" title="Annuler (Ctrl Z)">↶ Annuler</button><button data-action="redo" title="Rétablir (Ctrl Maj Z)">↷ Rétablir</button><button data-action="reset">Réinitialiser</button></header>
+ <aside class="pg-nav"><small>01 &nbsp; / &nbsp; ORIGINE</small><label>Famille<select id="pg-family"></select></label>
+ <label>Graine<span class="pg-seed"><input id="pg-seed" maxlength="48" autocomplete="off"><button data-action="seed" title="Appliquer la graine">Appliquer</button></span></label>
+ <button class="pg-primary" data-action="random">Générer au hasard</button><div id="pg-strength"></div>
+ <small>02 &nbsp; / &nbsp; SÉLECTION</small><nav></nav>
+ <small>03 &nbsp; / &nbsp; ARCHIVES</small><select id="pg-presets" aria-label="Configurations locales"></select><button data-action="config">Sauver la configuration</button><button data-action="delete">Supprimer la configuration</button></aside>
+ <main><div class="pg-glass"><div><small>APERÇU &nbsp; / &nbsp; <span id="pg-code"></span></small><h2></h2></div><output></output></div><div class="pg-shot"></div></main>
+ <aside class="pg-detail"><small>PARAMÈTRES</small><h3></h3><div class="pg-buttons"><button data-action="lock"></button><button data-action="partial">Régénérer</button></div><div class="pg-controls"></div></aside>
+ <section class="pg-camera"><label>Éclairage<select id="pg-light"></select></label><label>Animation<select id="pg-clip"></select></label><button data-action="pause">Pause</button><label>Distance<input id="pg-distance" type="range" min=".09" max="9" step=".01"></label><label>Posture<input id="pg-pose" type="range" value="0" min="-.4" max=".75" step=".01"></label></section>
+ <footer><span role="status">Glisser pour tourner · Clic droit pour décaler · Molette pour zoomer</span><button data-action="export">Exporter .wtmodel</button><button data-action="save">Ajouter à Ghost Models</button><button class="pg-primary" data-action="edit">Ouvrir en 3D ↗</button></footer>`
+  document.body.append(dlg)
+  dlg.showModal()
+  const $ = (s) => dlg.querySelector(s),
+    field = $('#pg-seed'),
+    list = $('#pg-presets'),
+    status = $('[role=status]'),
+    family = $('#pg-family')
+  const button = (k) => $('[data-action="' + k + '"]')
+  const options = (sel, rows) => {
+    for (const r of rows) {
+      const [k, v] = Array.isArray(r) ? r : [r, r]
+      sel.add(new Option(v, k))
+    }
+  }
+  const initial = generate('E11', 'Déformé')
+  const past = [],
+    future = []
+  let savedId = null,
+    savedState = null,
+    tab = 'skull',
+    state = { recipe: initial, locks: [] },
+    archive = [],
+    stage,
+    schedule,
+    run,
+    paused = false,
+    changed = false,
+    last = 0,
+    nextFrame = 0,
+    frames = 0,
+    start = performance.now(),
+    closed = false
+  const feedback = (v, bad = false) => {
+    status.textContent = v
+    status.dataset.bad = String(bad)
+  }
+  try {
+    stage = createStage(T, $('main'))
+    const a = JSON.parse(localStorage.getItem(key) || '[]')
+    if (Array.isArray(a)) archive = a.filter((x) => x?.recipe?.seed && typeof x.id === 'string').slice(-48)
+  } catch (e) {
+    if (!stage) {
+      dlg.remove()
+      throw e
+    }
+    feedback('Configurations locales indisponibles.', true)
+  }
+  const items = () => [
+    ...archive,
+    ...projects.filter((p) => p.phantom).map((p) => ({ id: p.id, recipe: p.phantom, title: p.name, project: true })),
+  ]
+  function archives(selected = '') {
+    list.replaceChildren(new Option('Ouvrir une configuration…', ''))
+    options(
+      list,
+      items().map((x) => [x.id, (x.project ? 'Modèle · ' : '') + (x.title || x.recipe.family + ' · ' + x.recipe.seed)]),
+    )
+    list.value = selected
+    button('delete').disabled = !archive.some((q) => q.id === selected)
+  }
+  archives()
+  options(family, families)
+  options($('#pg-light'), [
+    ['studio', 'Studio'],
+    ['black', 'Obscurité totale'],
+    ['torch', 'Lampe torche'],
+    ['camera', 'Bodycam'],
+    ['ir', 'Infrarouge'],
+    ['house', 'Maison · nuit'],
+  ])
+  options($('#pg-clip'), [
+    [1, 'Immobilité'],
+    [12, 'Observation'],
+    [2, 'Marche'],
+    [4, 'Charge'],
+    [5, 'Rampement'],
+    [6, 'Lévitation'],
+    [9, 'Projection'],
+    [15, 'Séquence'],
+    [0, 'Pose T'],
+  ])
+  function snap() {
+    past.push(state)
+    if (past.length > 70) past.shift()
+    future.length = 0
+  }
+  function paint() {
+    clearTimeout(schedule)
+    changed = true
+    try {
+      stage.regenerate(state.recipe)
+      changed = false
+      $('h2').textContent = state.recipe.family
+      $('#pg-code').textContent = state.recipe.seed
+      if (status.dataset.bad === 'true') feedback('Modèle prêt.')
+      return true
+    } catch (e) {
+      feedback(e.message, true)
+      return false
+    }
+  }
+  function move(next, rebuild = true) {
+    snap()
+    state = next
+    sync()
+    if (rebuild) paint()
+  }
+  function shot(k) {
+    stage.frameAt(k)
+    $('#pg-distance').value = stage.distance
+    for (const a of dlg.querySelectorAll('[data-shot]')) a.setAttribute('aria-pressed', String(k === a.dataset.shot))
+  }
+  for (const [k, v] of Object.entries({
+    body: 'Corps',
+    face: 'Visage',
+    mouth: 'Bouche',
+    hair: 'Cheveux',
+    left: 'Main G',
+    right: 'Main D',
+    joints: 'Buste',
+  })) {
+    const a = document.createElement('button')
+    a.textContent = v
+    a.dataset.shot = k
+    a.onclick = () => shot(k)
+    $('.pg-shot').append(a)
+  }
+  function control(parent, k, desc) {
+    const [label, type] = Array.isArray(desc) ? desc : [desc, null]
+    const row = document.createElement('label'),
+      name = document.createElement('span'),
+      field = document.createElement(Array.isArray(type) ? 'select' : 'input'),
+      value = document.createElement('b')
+    name.textContent = label
+    name.append(value)
+    row.append(name, field)
+    if (Array.isArray(type)) options(field, type)
+    else field.type = type ? 'color' : 'range'
+    const numeric = !type
+    field.value = state.recipe[k]
+    field.dataset.value = k
+    if (numeric) value.textContent = field.value
+    let dirty = false
+    field.oninput = () => {
+      if (!dirty) {
+        snap()
+        dirty = true
+      }
+      state = { ...state, recipe: { ...state.recipe, [k]: numeric ? +field.value : field.value } }
+      if (numeric) value.textContent = field.value
+      changed = true
+      clearTimeout(schedule)
+      schedule = setTimeout(paint, 115)
+      button('undo').disabled = false
+      button('redo').disabled = true
+    }
+    field.onchange = () => {
+      dirty = false
+      if (changed) paint()
+    }
+    parent.append(row)
+  }
+  function details() {
+    const [title, fields] = sections[tab],
+      locked = state.locks.includes(tab)
+    $('h3').textContent = title
+    button('lock').textContent = locked ? 'Déverrouiller' : 'Verrouiller'
+    button('lock').setAttribute('aria-pressed', String(locked))
+    button('partial').disabled = locked
+    for (const a of dlg.querySelectorAll('[data-panel]')) {
+      a.setAttribute('aria-pressed', String(a.dataset.panel === tab))
+      a.querySelector('span').textContent = state.locks.includes(a.dataset.panel) ? '◆' : '›'
+    }
+    const host = $('.pg-controls')
+    host.replaceChildren()
+    control(host, 'mix' + tab, 'Intensité locale')
+    for (const [k, d] of Object.entries(fields)) control(host, k, d)
+    $('.pg-detail').scrollTop = 0
+  }
+  for (const [k, [name]] of Object.entries(sections)) {
+    const a = document.createElement('button')
+    a.textContent = name
+    a.dataset.panel = k
+    a.append(document.createElement('span'))
+    a.onclick = () => {
+      tab = k
+      details()
+      shot(
+        { skull: 'face', gaze: 'face', maw: 'mouth', hands: 'left', hair: 'hair', skin: 'face', props: 'joints' }[k] ||
+          'body',
+      )
+    }
+    $('nav').append(a)
+  }
+  function sync() {
+    family.value = state.recipe.family
+    field.value = state.recipe.seed
+    $('#pg-strength').replaceChildren()
+    control($('#pg-strength'), 'intensity', 'Intensité globale')
+    details()
+    button('undo').disabled = !past.length
+    button('redo').disabled = !future.length
+  }
+  function rebuild(seed, f, only) {
+    const recipe = generate(seed, f, state.recipe, state.locks, only)
+    move({ ...state, recipe })
+    if (!only) {
+      $('#pg-clip').value = recipe.family === 'Rampant' ? '5' : '1'
+      stage.mode = $('#pg-clip').value
+      shot('body')
+    }
+  }
+  family.onchange = () => rebuild(state.recipe.seed, family.value)
+  field.onkeydown = (e) => {
+    if (e.key === 'Enter') button('seed').click()
+  }
+  list.onchange = () => {
+    const p = items().find((a) => a.id === list.value)
+    button('delete').disabled = !p || !!p.project
+    if (p) move({ recipe: clean(p.recipe), locks: Array.isArray(p.locks) ? p.locks : [] })
+  }
+  $('#pg-clip').onchange = (e) => {
+    stage.mode = e.target.value
+  }
+  $('#pg-pose').oninput = (e) => {
+    stage.posture = +e.target.value
+  }
+  $('#pg-distance').oninput = (e) => (stage.distance = +e.target.value)
+  $('#pg-light').onchange = (e) => {
+    try {
+      stage.lighting(e.target.value)
+    } catch (err) {
+      feedback(err.message, true)
+      stage.lighting('studio')
+      e.target.value = 'studio'
+    }
+  }
+  function close() {
+    if (closed) return
+    closed = true
+    cancelAnimationFrame(run)
+    clearTimeout(schedule)
+    stage.dispose()
+    dlg.close()
+    dlg.remove()
+    exit()
+  }
+  dlg.oncancel = (e) => {
+    e.preventDefault()
+    close()
+  }
+  $('[data-back]').onclick = close
+  dlg.onkeydown = (e) => {
+    e.stopPropagation()
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && e.target !== field) {
+      e.preventDefault()
+      button(e.shiftKey ? 'redo' : 'undo').click()
+    }
+  }
+  dlg.onclick = async (e) => {
+    const act = e.target.closest('button')?.dataset.action
+    if (!act) return
+    try {
+      if (act === 'pause') {
+        paused = !paused
+        stage.paused = paused
+        button('pause').textContent = paused ? 'Reprendre' : 'Pause'
+        return
+      }
+      if (act === 'undo' || act === 'redo') {
+        const [src, dest] = act === 'undo' ? [past, future] : [future, past]
+        if (src.length) {
+          dest.push(state)
+          state = src.pop()
+          sync()
+          paint()
+        }
+        return
+      }
+      if (act === 'lock') {
+        move(
+          { ...state, locks: state.locks.includes(tab) ? state.locks.filter((k) => k !== tab) : [...state.locks, tab] },
+          false,
+        )
+        return
+      }
+      if (act === 'reset') {
+        move({ recipe: initial, locks: [] })
+        shot('body')
+        stage.mode = 1
+        $('#pg-clip').value = '1'
+        $('#pg-pose').value = '0'
+        stage.posture = 0
+        return
+      }
+      if (act === 'random') return rebuild(randomSeed())
+      if (act === 'seed') return rebuild(field.value.trim() || '01', family.value)
+      if (act === 'partial') return rebuild(randomSeed(), family.value, tab)
+      if (act === 'config' || act === 'delete') {
+        const id = uid()
+        const next = act === 'delete' ? archive.filter((a) => a.id !== list.value) : [...archive, { ...state, id }]
+        if (next.length > 48)
+          throw Error('48 configurations enregistrées. Supprimez une configuration pour libérer une place.')
+        localStorage.setItem(key, JSON.stringify(next))
+        archive = next
+        archives(id)
+        feedback(act === 'delete' ? 'Configuration supprimée.' : 'Configuration enregistrée sur cet appareil.')
+        return
+      }
+      if (changed && !paint()) return
+      if (!stage.built) throw Error('Aucun modèle valide.')
+      const model = { ...stage.built.model, id: savedState === state ? savedId : uid() }
+      if (act === 'export')
+        download('Ghost-' + model.id + '.wtmodel', new Blob([JSON.stringify(model)], { type: 'application/json' }))
+      if (act === 'save') {
+        button('save').disabled = true
+        const snapshot = state
+        await save(model)
+        savedId = model.id
+        savedState = snapshot
+        const found = projects.findIndex((p) => p.id === model.id)
+        const entry = { id: model.id, phantom: model.phantom, name: model.name }
+        if (found < 0) projects.push(entry)
+        else projects[found] = entry
+        archives()
+        feedback('Ajouté à Ghost Models · ' + model.name)
+      }
+      if (act === 'edit') {
+        await openEditor(model)
+        close()
+      }
+    } catch (err) {
+      feedback(err.message, true)
+    } finally {
+      button('save').disabled = false
+    }
+  }
+  function tick(now) {
+    if (closed) return
+    run = requestAnimationFrame(tick)
+    if (now + 1 < nextFrame || document.hidden) return
+    nextFrame = Math.max(now, nextFrame + 1000 / 30)
+    try {
+      stage.animate((now - last) / 1000)
+      last = now
+      frames++
+      if (now - start >= 900) {
+        $('output').textContent = Math.round((1000 * frames) / (now - start)) + ' FPS'
+        frames = 0
+        start = now
+      }
+      if (document.activeElement !== $('#pg-distance')) $('#pg-distance').value = stage.distance
+    } catch (e) {
+      cancelAnimationFrame(run)
+      feedback(e.message, true)
+    }
+  }
+  sync()
+  shot('face')
+  paint()
+  last = start = nextFrame = performance.now()
+  run = requestAnimationFrame(tick)
+  return { close }
+}

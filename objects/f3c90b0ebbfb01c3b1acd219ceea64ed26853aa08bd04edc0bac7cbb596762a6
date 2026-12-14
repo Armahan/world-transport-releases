@@ -1,0 +1,322 @@
+import { clamp, rng } from './studio-phantom-genome.js'
+const { sin, cos, sqrt, PI, abs, pow, exp } = Math
+export const mix = (a, b, t) => a + (b - a) * t
+export const shade = (hex, k) =>
+  '#' +
+  hex
+    .slice(1)
+    .match(/../g)
+    .map((s) =>
+      clamp(Math.round(parseInt(s, 16) * k), 0, 255)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')
+export function grid(u, v, f, omit) {
+  let a = Array.from({ length: u + 1 }, (_, i) => f(i / u, 0)),
+    out = []
+  for (let j = 1; j <= v; j++) {
+    const b = Array.from({ length: u + 1 }, (_, i) => f(i / u, j / v))
+    for (let i = 0; i < u; i++)
+      if (!omit?.(i, j - 1)) out.push(...a[i], ...a[i + 1], ...b[i], ...b[i], ...a[i + 1], ...b[i + 1])
+    a = b
+  }
+  return out
+}
+export function oval(x, y, z, w, h, d, n = 10, m = 7, tilt = 0) {
+  return grid(n, m, (u, v) => {
+    const a = 2 * PI * u,
+      b = PI * (v - 0.5) * 0.995,
+      X = w * sin(a) * cos(b),
+      Y = h * sin(b)
+    return [x + X * cos(tilt) - Y * sin(tilt), y + Y * cos(tilt) + X * sin(tilt), z + d * cos(a) * cos(b)]
+  })
+}
+export function loft(rows, n = 12, fold = 0, fn = null) {
+  return grid(n, rows.length - 1, (u, v) => {
+    const [y, w, d, x = 0, z = 0] = rows[Math.round(v * (rows.length - 1))],
+      a = 2 * PI * u,
+      k = 1 + fold * (cos(7 * a + 0.6 * v) + 0.36 * cos(13 * a)) * v
+    const p = [x + w * k * sin(a), y, z + d * k * cos(a)]
+    return fn ? fn(p, a, v) : p
+  })
+}
+// Sweep in a transported frame, with tapered elliptical sections.
+export function tube(path, n = 6) {
+  let ax = null
+  const cross = ([a, b, c], [d, e, f]) => [b * f - c * e, c * d - a * f, a * e - b * d],
+    unit = (v) => {
+      const l = Math.hypot(...v) || 1
+      return v.map((x) => x / l)
+    }
+  const frames = path.map((p, i) => {
+    const f = path[Math.min(path.length - 1, i + 1)],
+      b = path[Math.max(0, i - 1)],
+      d = unit([f[0] - b[0], f[1] - b[1], f[2] - b[2]])
+    if (!ax || abs(ax[0] * d[0] + ax[1] * d[1] + ax[2] * d[2]) > 0.998) ax = abs(d[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]
+    const right = unit(cross(d, ax))
+    ax = cross(right, d)
+    return [ax, right]
+  })
+  return grid(n, path.length - 1, (u, v) => {
+    let i = Math.round(v * (path.length - 1)),
+      p = path[i],
+      [a, b] = frames[i],
+      t = u * 2 * PI
+    return a.map((q, j) => p[j] + q * p[3] * cos(t) - b[j] * (p[4] ?? p[3]) * sin(t))
+  })
+}
+export function headMetrics(b) {
+  return {
+    w: 0.76 + 0.48 * b.width,
+    h: 0.73 + 0.57 * b.length,
+    z: 0.94 + 0.12 * b.brow,
+    offset: 0.034 * (b.skew - 0.5),
+  }
+}
+export function sculptHead(b, add, skin) {
+  const { w, h, z, offset } = headMetrics(b),
+    rnd = rng(b.saltmaw + 'dent'),
+    g = rng(b.saltskin + 'face'),
+    features = b.traits
+  const mute = b.mouth === 'Absente',
+    vertical = b.mouth === 'Verticale',
+    hang = b.mouth === 'Pendante'
+  const width = vertical
+    ? 0.009 + b.span * 0.014
+    : clamp(0.015 + b.span * 0.044 + (b.mouth === 'Rictus' ? 0.013 : 0), 0.014, 0.069)
+  const gap = mute
+    ? 0
+    : 0.0008 +
+      (0.008 + ({ Béante: 0.031, Verticale: 0.034, Pendante: 0.024, Rictus: 0.012 }[b.mouth] || 0.004)) * b.open
+  const lift = b.mouth === 'Rictus' ? 0.021 : 0
+  const cx = (y) => offset * (0.28 + sin(y * 22 + 0.3) * 0.74)
+  const bend = (t) => -0.047 + ((b.grin - 0.5) * 0.05 + lift) * t * t + (b.crook - 0.5) * 0.027 * t - (hang ? 0.012 : 0)
+  const lip = (t, s) => bend(t) + s * gap * pow(Math.max(0, 1 - t * t), 0.68) * (s === 1 ? 0.59 : 1.26)
+  const gauss = (v) => exp(-v * v)
+  function surface(x, y) {
+    const u = abs(x),
+      eye = gauss((u - 0.035) / 0.022),
+      rim = gauss((y - 0.016) / 0.018) * eye
+    const spread = 0.09 - 0.019 * clamp((-y - 0.03) / 0.084, 0, 1)
+    let a = 0.084 * sqrt(Math.max(0.01, 1 - (x / spread) ** 2)) - 0.018 * gauss((y + 0.113) / 0.02) + 0.005 * b.brow
+    a +=
+      features *
+      (0.014 * b.cheek * gauss((y + 0.011) / 0.017) * eye -
+        0.017 * b.hollow * gauss((u - 0.052) / 0.02) * gauss((y + 0.042) / 0.024) -
+        (0.007 + 0.022 * b.depth) * rim +
+        0.012 * b.brow * gauss((y - 0.039) / 0.012) * eye +
+        (0.006 + 0.025 * b.nose) * gauss(x / (0.008 + 0.009 * b.nose)) * gauss((y + 0.008) / 0.027) +
+        0.009 * gauss(x / 0.016) * gauss((y + 0.017) / 0.009) +
+        0.014 * b.chin * gauss((y + 0.095) / 0.014) * gauss(x / 0.032))
+    return a
+  }
+  const P = (x, y, d = surface(x, y)) => [(x + cx(y)) * w, y * h, d * z]
+  // Two lips share their outer boundary with the cheeks. Nothing spans the opening.
+  const face = (u, v, s) => {
+    const a = (u - 0.5) * 2 * PI,
+      absA = abs(a),
+      a0 = Math.asin(width / 0.086)
+    const x0 = 0.086 * sin(a),
+      t = clamp(x0 / width, -1, 1),
+      inside = absA <= a0
+    const edge = inside ? lip(t, s) : mix(bend(Math.sign(a)), -0.05, clamp((absA - a0) / 0.46, 0, 1))
+    let y = mix(edge, s > 0 ? 0.116 : -0.122, v),
+      xr = 1
+    if (y > 0.05) xr = sqrt(Math.max(0.0001, 1 - ((y - 0.05) / 0.066) ** 2))
+    if (y < -0.046) xr = pow(Math.max(0.0001, 1 - ((-y - 0.046) / 0.076) ** 2), 0.42)
+    const x = x0 * xr * (y < -0.048 ? 1 - 0.24 * clamp((-y - 0.048) / 0.06, 0, 1) : 1),
+      front = clamp(cos(a) * 2.8, 0, 1)
+    const d = (-0.008 + 0.098 * cos(a)) * xr
+    // Keep the entire lip contour identical to the recessed lining.
+    return P(x, y, mix(d, surface(x, y) * xr, front))
+  }
+  const N = 64
+  const head = [...grid(N, 18, (u, v) => face(u, v, 1)), ...grid(N, 10, (u, v) => face(u, 1 - v, -1))]
+  for (const s of [-1, 1])
+    for (let i = 0; i < N; i++)
+      head.push(
+        ...P(0, s === 1 ? 0.116 : -0.122, 0),
+        ...face((i + (s === 1 ? 1 : 0)) / N, 1, s),
+        ...face((i + (s === 1 ? 0 : 1)) / N, 1, s),
+      )
+  add('skull', 'head', skin, head, 'Visage sculpté')
+  const sep = (id, c, v, label, extras) => add(id, 'head', c, v, label, extras)
+  const dark = shade(skin, 0.35)
+  if (!mute) {
+    const rows = [],
+      lips = [],
+      teeth = [[], []]
+    for (const s of [-1, 1]) {
+      const edge = Array.from({ length: N + 1 }, (_, i) => face(i / N, 0, s)).slice(N / 4, (3 * N) / 4 + 1)
+      const bound = Math.ceil((Math.asin(width / 0.086) * N) / (2 * PI))
+      const border = edge.slice(N / 4 - bound, N / 4 + bound + 1)
+      const back = (t) => P(width * 0.58 * t, -0.052, 0.005)
+      rows.push(
+        ...grid(border.length - 1, 4, (u, v) => {
+          const p = border[Math.round((border.length - 1) * u)],
+            q = back(u * 2 - 1)
+          return p.map((c, i) => mix(c, q[i], v) + (i === 1 ? s * 0.006 * sin(PI * v) * sin(u * PI) : 0))
+        }),
+      )
+      lips.push(
+        ...tube(
+          border.map((p, i) => [...p, (0.0012 + 0.003 * b.lips) * (0.2 + 0.8 * sin((PI * i) / (border.length - 1)))]),
+          7,
+        ),
+      )
+      if (b.teeth !== 'Aucune') {
+        const count = clamp(Math.round(width * 270), 5, 16),
+          point = b.teeth === 'Crocs'
+        for (let i = 0; i < count; i++) {
+          if (b.teeth === 'Lacunaire' && rnd() < 0.41) continue
+          const t = (((i + 0.5) / count) * 2 - 1) * 0.84,
+            r = (width * 0.81) / count,
+            edgeY = lip(t, s),
+            x = width * t
+          const L =
+            Math.min(gap * (1 - t * t) * 0.86, 0.003 + 0.014 * b.fang) *
+            (b.teeth === 'Régulière' ? 0.92 : 0.45 + 0.56 * rnd())
+          if (L < 0.0007) continue
+          const [X, Y, Z] = P(x, edgeY),
+            drift = b.teeth === 'Régulière' ? 0 : r * (rnd() - 0.5)
+          const levels = [
+            [Y - s * L, r * (point ? 0.06 : 0.62), 0.001, X + drift, Z - 0.005],
+            [Y - s * L * 0.32, r * 0.84, 0.002, X, Z - 0.005],
+            [Y + s * 0.003, r * 0.92, 0.0025, X, Z - 0.004],
+          ]
+          teeth[s === 1 ? 0 : 1].push(...loft(s === 1 ? levels : levels.reverse(), 6))
+        }
+      }
+    }
+    sep('throat', '#230e16', rows, 'Voûte buccale')
+    sep('lips', shade(skin, 0.57), lips, 'Commissures')
+    sep('dental', '#d6c6a9', teeth[0], 'Dents · arcade supérieure')
+    add('jaw', 'head', skin, [], 'Articulation mandibulaire', {
+      role: 'jaw',
+      shape: 'joint',
+      position: [0, -0.038 * h, 0.004],
+    })
+    add(
+      'lower',
+      'jaw',
+      '#c0ad92',
+      teeth[1].map((x, i) => x + (i % 3 === 1 ? 0.038 * h : i % 3 === 2 ? -0.004 : 0)),
+      'Dents · arcade inférieure',
+    )
+  }
+  const hollows = [],
+    ears = [],
+    lines = [],
+    marks = []
+  for (const s of [-1, 1]) {
+    const side = s < 0 ? 'L' : 'R',
+      size = b['eye' + side]
+    const xx = 0.034 * s,
+      yy = 0.015 + s * (b.tilt - 0.5) * 0.025,
+      x = (xx + cx(yy)) * w,
+      y = yy * h,
+      deep = surface(xx, yy) * z
+    const a = (0.008 + 0.015 * size) * w,
+      r = (0.004 + 0.012 * size) * h
+    if (b.eyes !== 'Absents' && size > 0.012) {
+      const blind = b.eyes === 'Orbites',
+        Z = deep + 0.009 + 0.002 * size
+      const contour = (t, k, d) => {
+        let dx = a * cos(t) * k,
+          dy = r * sin(t) * k * (0.8 + 0.2 * abs(sin(t)))
+        return [x + dx, y + dy + 0.12 * dx * s, Math.max(deep, surface(xx + dx / w, yy + dy / h) * z) + d]
+      }
+      const sockets = grid(40, 11, (u, v) => contour(-u * 2 * PI, v * 1.36, 0.0042))
+      sep('orbit' + side, shade(skin, blind ? 0.16 : 0.45), sockets, 'Orbite ' + side)
+      for (const sign of [-1, 1])
+        lines.push(
+          ...tube(
+            Array.from({ length: 15 }, (_, j) => [
+              ...contour(((PI * j) / 14) * sign, 1.25, 0.0048),
+              0.0004 + 0.0014 * sin((PI * j) / 14),
+            ]),
+            5,
+          ),
+        )
+      if (features > 0.55)
+        lines.push(
+          ...tube(
+            Array.from({ length: 15 }, (_, j) => {
+              const xx = s * (0.013 + 0.0031 * j),
+                yy = 0.036 + 0.006 * sin(j * 0.26) + 0.005 * (b.tilt - 0.5) * s
+              return [...P(xx, yy, surface(xx, yy) + 0.0016), 0.0005 + 0.0018 * sin(j * 0.23)]
+            }),
+            5,
+          ),
+        )
+      if (!blind) {
+        const col = { Noirs: '#0b090d', Rouges: '#711c19', Blancs: '#d7d9d4' }[b.eyes] || '#e3daca'
+        const iris = Math.min(r * 0.9, a * 0.73) * (0.24 + b.iris),
+          iz = 0.0095
+        add('eye' + side, 'head', col, oval(0, 0, 0, a, r, iz, 18, 12), 'Globe ' + side, {
+          position: [x, y, Z],
+          role: 'eye.' + side,
+          emission: b.glow * 2.7,
+          roughness: 0.27,
+        })
+        const dx = b.diverge * 0.58 * s * a
+        if (b.eyes !== 'Blancs' && b.iris > 0.01) {
+          add(
+            'iris' + side,
+            'eye' + side,
+            b.eyes === 'Rouges' ? '#f23324' : b.eyes === 'Noirs' ? '#171519' : b.tint,
+            oval(dx, 0, iz * 0.87, iris, iris, 0.0018, 15),
+            'Iris ' + side,
+            { emission: b.glow * 3 },
+          )
+          if (b.pupil > 0.02)
+            add(
+              'pupil' + side,
+              'eye' + side,
+              '#0d0b10',
+              oval(dx, 0, iz * 1.06, iris * 0.83 * b.pupil, iris * 0.83 * b.pupil, 0.0008),
+              'Pupille ' + side,
+              { role: 'pupil.' + side },
+            )
+        }
+      }
+    }
+    if (features > 0.14) {
+      const y0 = -0.02,
+        dx = 0.007 * s * b.nose * 1.6
+      hollows.push(...oval(...P(dx, y0, surface(dx, y0) + 0.0001), 0.0035 * features, 0.00165, 0.002, 8, 5, s * 0.16))
+      const A = (0.084 + s * cx(0.003)) * w
+      ears.push(...oval(s * A, -0.007 * h, -0.008, 0.011 * w, 0.036 * b.ears + 0.007, 0.016, 12, 9, -s * 0.2))
+      lines.push(
+        ...tube(
+          Array.from({ length: 10 }, (_, i) => [
+            s * (A + 0.006 * sin((PI * i) / 9)),
+            (-0.018 + (0.034 * i) / 9) * h,
+            0.006,
+            0.0016,
+          ]),
+          6,
+        ),
+      )
+    }
+  }
+  sep('folds', shade(skin, 0.72), lines, 'Paupières et cartilage')
+  sep('nares', dark, hollows, 'Narines')
+  sep('ears', skin, ears, 'Pavillons')
+  if (b.detail > 0.1 && b.skin !== 'Naturelle') {
+    for (let j = 0; j < 13 * b.detail; j++) {
+      let x = (0.017 + 0.043 * g()) * (j % 2 ? 1 : -1),
+        y = j % 3 ? 0.004 : 0.079
+      const line = []
+      for (let q = 0; q < 7; q++) {
+        const X = clamp(x, -0.063, 0.063)
+        line.push([...P(X, y, surface(X, y) + 0.00064), (0.00025 + 0.00056 * g()) * (1 - q / 8)])
+        x += 0.009 * (g() - 0.5)
+        y -= 0.003 + 0.005 * g()
+      }
+      marks.push(...tube(line, 4))
+    }
+    sep('veins', shade(skin, 0.54), marks, 'Fissures et veinules')
+  }
+}

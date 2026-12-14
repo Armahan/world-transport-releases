@@ -1,0 +1,366 @@
+import { resolve, clamp } from './studio-phantom-genome.js'
+import { scaleData } from './studio-phantom-model.js'
+import { headMetrics } from './studio-phantom-sculpt.js'
+import { hasshakuCrawlTargets } from './studio-hasshaku-model.js'
+import { solveStudioIK } from './studio-character-motion.js'
+const { cos, sin, abs } = Math
+function pigment(mesh, b, skin) {
+  const m = mesh.material
+  if (Array.isArray(m) || !m?.isMeshStandardMaterial) return
+  const mode = skin
+    ? ['Naturelle', 'Livide', 'Grise', 'Desséchée', 'Marbrée', 'Craquelée', 'Noircie', 'Translucide'].indexOf(b.skin)
+    : 8
+  m.onBeforeCompile = (s) => {
+    s.uniforms.bioMode = { value: mode }
+    s.uniforms.bioAmount = { value: skin ? b.detail : b.cloth === 'Propre' ? 0 : b.wear }
+    s.vertexShader =
+      'varying vec3 bioPoint;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n bioPoint=position;')
+    s.fragmentShader =
+      `varying vec3 bioPoint;
+  uniform float bioMode,bioAmount;
+  float grain(vec2 p){vec2 q=floor(p);vec2 f=fract(p); f=f*f*(3.-2.*f);vec4 a=sin(dot(q,vec2(41.,289.))+vec4(0.,41.,289.,330.));vec4 h=fract(a*43758.54);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+  ` +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+  vec2 spot=(bioPoint.xy+bioPoint.z*vec2(.36,.42))*31.;
+  float cell=grain(spot)+.38*grain(spot*3.1)+.14*grain(spot*14.);
+  float line=abs(cell-.68);
+  float mask=1.-smoothstep(.006,.026+fwidth(cell),line);
+  vec3 skinTone=diffuseColor.rgb;
+  if(bioMode>7.5)skinTone*=1.-smoothstep(.71,1.15,cell)*.54;
+  else if(bioMode>4.5&&bioMode<5.5)skinTone*=1.-mask*.79;
+  else if(bioMode>3.5&&bioMode<4.5)skinTone=mix(skinTone,skinTone*vec3(.45,.27,.68),.85*mask+.36*cell);
+  else if(bioMode>2.5&&bioMode<3.5)skinTone*=.69+.38*grain(spot*vec2(7.,1.))-.28*mask;
+  else skinTone*=.77+.27*cell;
+  diffuseColor.rgb=mix(diffuseColor.rgb,skinTone,bioAmount);`,
+      )
+  }
+  m.customProgramCacheKey = () => 'studio-epidermis-1'
+}
+export function bindPhantom(T, built) {
+  if (!built.model.phantom) return null
+  const b = resolve(built.model.phantom),
+    { H, B, arms, legs, hip } = scaleData(b),
+    { h, w } = headMetrics(b)
+  const node = (k) => built.nodes.get(k),
+    root = built.root,
+    head = node('head'),
+    torso = node('torso'),
+    pelvis = node('pelvis')
+  if (!head || !torso || !pelvis) return null
+  const jaw = node('jaw'),
+    moving = [],
+    flex = [],
+    micro = [],
+    eyes = [],
+    fingers = []
+  const V = () => new T.Vector3(),
+    v = V(),
+    tmp = V(),
+    inv = new T.Matrix4(),
+    axis = V(),
+    base = V(),
+    collider = V()
+  for (const p of built.model.parts) {
+    const n = node(p.id),
+      m = n?.children.find((x) => x.isMesh)
+    if (!n) continue
+    if (/^eye[LR]$/.test(p.id)) eyes.push({ n, k: p.id.at(-1) })
+    if (/^digit[LR]\d\d$/.test(p.id)) fingers.push({ n, p, k: p.id.slice(-3, -1), index: +p.id.at(-1) })
+    if (!m) continue
+    if (/^(nares|folds|veins|nail|dental|lower|iris|pupil)/.test(p.id)) micro.push(m)
+    const skin = /^(skull|throatSkin|palm|digit|ears|limb)/.test(p.id)
+    if (skin || /^(chest|skirt|AvatarClothes|basin)/.test(p.id)) pigment(m, b, skin)
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox()
+    const catalogue = p.id.startsWith('AvatarHair') && m.geometry.boundingBox.min.y < -0.122
+    if (!catalogue && !/^(skull|lips|throat|veil|skirt|chain[LR]|tress\d+)$/.test(p.id)) continue
+    const attr = m.geometry.attributes.position,
+      rest = attr.array.slice(),
+      weight = new Float32Array(attr.count)
+    m.frustumCulled = false
+    const skirt = p.id === 'skirt',
+      chain = p.id.startsWith('chain')
+    const length = Math.max(0.15, -m.geometry.boundingBox.min.y)
+    for (let i = 0; i < attr.count; i++) {
+      const y = attr.getY(i),
+        z = attr.getZ(i)
+      weight[i] = clamp((-0.024 - y / h) / 0.049, 0, 1) * clamp((z + 0.027) / 0.075, 0, 1)
+    }
+    if (['skull', 'lips', 'throat'].includes(p.id)) {
+      if (jaw) flex.push({ attr, rest, weight })
+      continue
+    }
+    // Blend four angular sectors across the continuous salon mesh. Duplicate vertices keep equal weights.
+    const sectors = catalogue ? new Float32Array(attr.count) : null
+    if (catalogue)
+      for (let j = 0; j < attr.count; j++)
+        sectors[j] = (4 + (Math.atan2(rest[j * 3], rest[j * 3 + 2]) * 2) / Math.PI) % 4
+    for (let sector = 0; sector < (catalogue ? 4 : 1); sector++) {
+      const group = {
+        n,
+        attr,
+        rest,
+        skirt,
+        chain,
+        length,
+        sectors,
+        sector,
+        prev: V(),
+        speed: V(),
+        oldQ: new T.Quaternion(),
+        steps: Array.from({ length: 5 }, () => ({ offset: V(), speed: V() })),
+      }
+      moving.push(group)
+    }
+  }
+  let last = -1
+  const phase = b.rate * 1.6 + 0.32
+  function update(t, mode = 1, distance = 1, posture = 0) {
+    const dt = clamp(t - last, 0, 0.065),
+      reset = last < 0 || t < last || t - last > 0.21
+    if (!reset && last === t && mode === 0) return
+    last = t
+    const far = distance > 4.8,
+      clock = t * phase,
+      cycle = 0.5 - 0.5 * cos(clock * 1.64),
+      wave = b.morph * cycle
+    const crawl = mode === 5
+    for (const m of micro) m.visible = !far
+    const breath = 0.012 * b.breath * (sin(t * 2.7) + 0.4 * sin(t * 4.86))
+    const twitch = b.tremor * sin(t * 41) * (0.008 + 0.056 * Math.pow(Math.max(0, sin(t * 2.3)), 8))
+    const stretch = b.stretch * (0.36 + wave) * cycle
+    const neck = node('neck')
+    if (neck && node('throatSkin')) {
+      const delta = 0.8 * stretch * head.position.y
+      node('throatSkin').scale.y = 1 + 0.8 * stretch
+      head.position.y += delta
+    }
+    head.rotateY(b.turn * (0.76 + wave * 1.89) * sin(clock * 0.83) + twitch)
+    head.rotateZ(twitch + 0.09 * (b.skew - 0.5))
+    torso.rotateX((crawl ? 0 : b.spine * 0.53) + posture + breath + b.pulse * 0.16 * sin(2 * clock))
+    torso.rotateY(b.torsion * (0.26 + wave) * sin(clock * 0.84))
+    torso.scale.set(1 + 0.26 * wave + breath, 1 - 0.115 * wave + breath, 1 + 0.32 * wave + breath)
+    head.rotateX(-b.spine * 0.29 - 0.64 * posture)
+    if (jaw) {
+      const ang = b.jaw * (0.12 + wave * 0.58) * cycle
+      jaw.rotation.x = ang
+      const c = cos(ang),
+        s = sin(ang)
+      for (const { attr, rest, weight } of flex) {
+        const a = attr.array
+        for (let i = 0, j = 0; i < a.length; i += 3, j++) {
+          const y = rest[i + 1] - jaw.position.y,
+            z = rest[i + 2] - jaw.position.z
+          a[i + 1] = rest[i + 1] + weight[j] * ((c - 1) * y - s * z)
+          a[i + 2] = rest[i + 2] + weight[j] * (s * y + (c - 1) * z)
+        }
+        attr.needsUpdate = true
+      }
+    }
+    for (const { n, k } of eyes) {
+      const rate = b['blink' + k],
+        r = (t * (0.09 + 0.35 * rate) + (k === 'L' ? 0.02 : 0.025)) % 1
+      n.scale.y = rate < 0.01 ? 1 : 0.024 + 0.976 * clamp(abs(r - 0.51) / 0.029, 0, 1)
+      n.rotateY(0.15 * sin(clock * 1.6) + twitch)
+    }
+    for (const { n, p, index, k } of fingers) {
+      const f = (1 - b.coord) * (k.charCodeAt(0) + Number(k[1]) * 1.63)
+      n.scale.y = 1 + b.extend * (0.07 + 0.13 * wave) * (0.5 - 0.5 * cos(clock * 1.35 + f))
+      n.rotation.x =
+        p.rotation[0] +
+        b['bend' + k] * (0.13 + 0.84 * b.curl) * (0.55 + 0.45 * sin(clock * 1.73 + f + index * 0.17)) +
+        twitch
+    }
+    if (crawl) pelvis.position.y += 0.7 - 0.59 * hip
+    // Preserve the animated foot arc, placing the shorter limb within reach of the floor.
+    const planted = [1, 2, 3, 4, 8, 9, 12, 14].includes(mode)
+    const stride = mode >= 2 && mode <= 4
+    const difference = 0.75 * Math.abs(legs[1] - legs[0])
+    if (planted) pelvis.position.y -= difference + 0.029
+    for (const [side, s] of [
+      ['L', -1],
+      ['R', 1],
+    ]) {
+      const a = node('shoulder_' + side),
+        e = node('elbow_' + side)
+      if (a) {
+        a.rotateZ(s * (0.055 + 0.16 * B + 0.09 * wave))
+        a.rotateX((b.joint - 0.5) * 0.24 + twitch)
+      }
+      if (e) e.rotateY((b.joint - 0.5) * s * 1.42)
+      const foot = node('foot_' + side),
+        thigh = node('hip_' + side)
+      if (planted && foot && thigh && node('knee_' + side)) {
+        const local = root.worldToLocal(foot.getWorldPosition(V()))
+        const ankle = root.worldToLocal(thigh.getWorldPosition(V()))
+        const L = 0.75 * legs[s < 0 ? 0 : 1],
+          clearance = 0.059
+        const lift = stride ? Math.max(0, local.y - ankle.y + L) : 0
+        const spread = Math.max(0, L - 0.75 * Math.min(...legs))
+        const target = v.set(ankle.x, clearance + lift, ankle.z + (stride ? (local.z - ankle.z) * 0.9 : spread * 0.6))
+        const basis = root.getWorldQuaternion(new T.Quaternion())
+        if (
+          solveStudioIK(
+            T,
+            built,
+            'hip.' + side,
+            'knee.' + side,
+            'foot.' + side,
+            root.localToWorld(target),
+            axis.set(0.19 * s, 0, 1).applyQuaternion(basis),
+          )
+        ) {
+          foot.quaternion.copy(foot.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(basis))
+          foot.rotateY(0.048 * s)
+          if (stride) foot.rotateX(-lift * 0.56)
+        }
+      }
+      if (crawl) {
+        const goals = hasshakuCrawlTargets(t * 6.8, s)
+        for (const arm of [true, false]) {
+          const chain = arm ? ['shoulder', 'elbow', 'hand'] : ['hip', 'knee', 'foot'],
+            goal = arm ? goals.hand : goals.foot
+          if (!chain.every((k) => node(k + '_' + side))) continue
+          const reach = (arm ? arms : legs)[s < 0 ? 0 : 1]
+          v.set(goal[0] * B, goal[1], goal[2] * reach * 0.53)
+          solveStudioIK(
+            T,
+            built,
+            ...chain.map((k) => k + '.' + side),
+            root.localToWorld(v),
+            axis.set(s * 0.65, -0.3, arm ? -0.6 : 0.4),
+          )
+        }
+      }
+    }
+    root.updateWorldMatrix(true, true)
+    const ground = root.getWorldPosition(base).y
+    const step = Math.max(1, Math.ceil(dt * 90)),
+      delta = dt / step
+    for (let k = 0; k < moving.length; k++) {
+      const { n, prev, oldQ, speed, steps, length, attr, rest, chain, skirt, sectors, sector } = moving[k]
+      const q = n.getWorldQuaternion(new T.Quaternion()),
+        pos = n.getWorldPosition(tmp),
+        vel = pos
+          .clone()
+          .sub(prev)
+          .multiplyScalar(1 / Math.max(0.001, dt))
+      inv.copy(n.matrixWorld).invert()
+      const gravity = axis.set(0, -1, 0).applyQuaternion(q.clone().invert())
+      const impulse = vel
+        .clone()
+        .sub(speed)
+        .multiplyScalar(-0.09)
+        .clampLength(0, 0.35)
+        .applyQuaternion(q.clone().invert())
+      const turn = v.set(0, 0, 1).applyQuaternion(oldQ).applyQuaternion(q.clone().invert())
+      turn.z -= 1
+      if (reset) {
+        impulse.setScalar(0)
+        turn.setScalar(0)
+        for (const l of steps) {
+          l.offset.setScalar(0)
+          l.speed.setScalar(0)
+        }
+      }
+      prev.copy(pos)
+      oldQ.copy(q)
+      speed.copy(reset ? axis.clone().setScalar(0) : vel)
+      const weight = skirt ? 0.22 : chain ? 0.95 : 0.63
+      const target = gravity.clone()
+      target.y += 1
+      target.multiplyScalar(weight)
+      target.x += 0.115 * b.wind * sin(1.7 * t + 0.54 * k) + 0.045 * b.force * sin(4 * clock + k)
+      target.z += 0.13 * b.wind * cos(1.32 * t + 0.12 * k)
+      target.y += b.force * (0.56 + 0.16 * sin(2 * clock + k))
+      target.clampLength(0, 1.24)
+      for (let j = 1; j < steps.length; j++) {
+        const l = steps[j],
+          prior = steps[j - 1]
+        l.speed.addScaledVector(impulse, 0.67).addScaledVector(turn, 1.4)
+        for (let i = 0; i < step; i++) {
+          l.speed
+            .addScaledVector(target, 32 * delta)
+            .addScaledVector(prior.offset, 122 * delta)
+            .addScaledVector(l.offset, -154 * delta)
+            .multiplyScalar(Math.exp(-(7 + 12 * b.damping) * delta))
+          l.offset.addScaledVector(l.speed, delta).clampLength(0, 0.88)
+        }
+      }
+      if (sectors && sector !== 3) continue
+      if (far && Math.floor(t * 22) === Math.floor((t - dt) * 22)) continue
+      const a = attr.array,
+        el = n.matrixWorld.elements,
+        scale = n.getWorldScale(V()).y
+      const chest = collider.setFromMatrixPosition(torso.matrixWorld).applyMatrix4(inv)
+      const points = skirt
+        ? ['knee_L', 'knee_R', 'foot_L', 'foot_R'].map((key) => node(key)?.getWorldPosition(V()).applyMatrix4(inv))
+        : null
+      for (let i = 0; i < a.length; i += 3) {
+        let x = rest[i],
+          y = rest[i + 1],
+          z = rest[i + 2]
+        const fraction = clamp(
+            (-y - (chain || skirt ? 0 : 0.069)) / Math.max(0.08, length - (chain || skirt ? 0 : 0.069)),
+            0,
+            1,
+          ),
+          p = fraction * 3.999,
+          l = p | 0
+        if (sectors) {
+          const theta = sectors[i / 3] % 4,
+            j = theta | 0
+          const a = moving[k - 3 + j].steps,
+            b = moving[k - 3 + ((j + 1) % 4)].steps
+          v.lerpVectors(a[l].offset, a[l + 1].offset, p - l).lerp(
+            tmp.lerpVectors(b[l].offset, b[l + 1].offset, p - l),
+            theta - j,
+          )
+        } else v.lerpVectors(steps[l].offset, steps[l + 1].offset, p - l)
+        v.multiplyScalar(length * fraction)
+        x += v.x
+        y += v.y
+        z += v.z
+        if (skirt) {
+          const leg = points[x > 0 ? 1 : 0],
+            foot = points[x > 0 ? 3 : 2]
+          if (leg && foot) z += fraction * (leg.z * (1 - fraction) * 1.32 + foot.z * fraction * 0.71)
+        } else if (!chain && fraction > 0) {
+          const dx = x - chest.x,
+            dz = z - chest.z,
+            r = Math.hypot(dx, dz) || 0.001
+          if (Math.abs(y - chest.y) < 0.235 && r < 0.168 * B) {
+            const d = ((0.168 * B) / r - 1) * clamp(fraction * 6, 0, 1)
+            x += dx * d
+            z += dz * d
+          }
+        }
+        const below = ground + 0.009 - (el[1] * x + el[5] * y + el[9] * z + el[13])
+        if (below > 0 && fraction > 0.1) {
+          const correction = below / Math.max(0.01, scale)
+          x -= gravity.x * correction
+          y -= gravity.y * correction
+          z -= gravity.z * correction
+        }
+        a[i] = x
+        a[i + 1] = y
+        a[i + 2] = z
+      }
+      attr.needsUpdate = true
+    }
+  }
+  return {
+    update,
+    reset() {
+      last = -1
+      for (const m of micro) m.visible = true
+      for (const n of built.nodes.values()) n.scale.setScalar(1)
+      for (const { attr, rest } of [...moving, ...flex]) {
+        attr.array.set(rest)
+        attr.needsUpdate = true
+      }
+    },
+  }
+}
