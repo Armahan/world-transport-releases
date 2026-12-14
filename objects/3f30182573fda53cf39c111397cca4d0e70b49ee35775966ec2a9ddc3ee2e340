@@ -1,0 +1,73 @@
+// Stable component identities and common normalized geometry for render and physics.
+export const cycles=new Set(['oven','microwave','washer','dryer','maker','kettle','toaster','printer'])
+export const media=new Set(['tv','crt','radio','computer','speaker','console','player'])
+export const water=new Set(['sink','basin','bath','shower','toilet'])
+export const books=new Set(['book','magazine','album','folder','mail'])
+const hinge=(id,x,y,w,h,sign=-1,axis='y',px=-.46,py=0,pz=.47)=>({id,x,y,z:.465,w,h,d:.07,sign,axis,px,py,pz})
+export const vessels=new Set('carafe glass cup bowl pot pan bucket watering vase bottle jar kettle'.split(' '))
+export const containers=new Set('box pack case mailbox basket bin tin'.split(' '))
+export const lids=new Set('pot tin bin grill jar bottle milk meal box pack case mailbox eggBox'.split(' '))
+export function parts(o){
+ if(lids.has(o.k)){
+   const mail=o.k==='mailbox'
+   return [{...hinge('flap',0,mail?.75:.924,.96,mail?.41:.1,-1,mail?'y':'x',mail?-.43:0,.35,mail?.47:-.404),decorative:true}]
+ }
+ if(o.drawer)return [0,1,2].map(i=>({id:'drawer'+i,x:0,y:.21+i*.28,z:.46,w:.91,h:.26,d:.07,travel:.72}))
+ if(o.corner)return [{...hinge('left',.365,.5,.36,.78,-1,'y',.24,0,.50),z:.365,restYaw:Math.PI/4}]
+ if(o.k==='fridge')return [hinge('lower',0,.35,.92,.65),hinge('upper',0,.83,.92,.28)]
+ if(o.k==='freezer')return [{...hinge('upper',0,.94,.96,.11,-1,'x',0,.44,-.45),z:0,d:.98}]
+ if(['wardrobe','side','chest','counter','media','cupboard'].includes(o.k))return [hinge('left',-.23,.5,.45,.93),hinge('right',.23,.5,.45,.93,1,'y',.46)]
+ if(o.k==='oven')return [hinge('door',0,.45,.88,.69,1,'x',0,-.39,.47)]
+ if(['microwave','washer','dryer'].includes(o.k))return [hinge('door',0,.44,.88,.69)]
+ if(o.k==='blind')return ['curtainL','curtainR'].map(id=>({id,curtain:true}))
+ if(o.k==='shower')return [{id:'curtainL',curtain:true}]
+ if(o.k==='toilet')return [hinge('lid',0,.59,.78,.08,-1,'x',0,.09,-.26)]
+ if(books.has(o.k))return [hinge('cover',0,.92,.94,.08,1,'z',-.47,.42,0)]
+ return []
+}
+export function init(o,saved){
+ o.components=Object.fromEntries(parts(o).map(c=>[c.id,!!(saved?.[c.id]??o.open)]))
+ o.settings={program:0,duration:0,volume:2,speed:1,oscillation:false,flow:1,remaining:0,mode:'idle',page:0,fill:0,drain:true,alarm:0,alarmDelay:0,temperature:20,clean:false,...(o.intermittent?{phase:0}:{}),...(o.k==='plant'?{watered:false}:{}),...(o.k==='apple'?{sliced:false}:{}),...(o.k==='rug'?{rolled:false}:{}),...(['carafe','watering'].includes(o.k)?{fill:.74}:{}),...o.settings}
+ return parts(o)
+}
+export const amount=(n,id)=>n.componentAngles?.[id]??n.angle??0
+export function insidePart(parent,child){return child.insideComponent||(parent.drawer?'drawer2':parent.k==='fridge'?'lower':parent.k==='freezer'?'upper':'left')}
+export function accessible(n,child){return !!n&&(n.o.k==='shelf'||n.o.k==='basket'||n.o.k==='coatRack'||amount(n,insidePart(n.o,child))>.65)}
+export function transform(o,c,t){
+ if(c.travel)return {axis:null,angle:0,x:0,y:0,z:o.d*c.travel*t}
+ if(!c.axis)return {axis:null,angle:0,x:0,y:0,z:0}
+ return {axis:c.axis,angle:c.sign*t*1.52,x:c.px*o.w,y:c.py*o.h,z:c.pz*o.d}
+}
+export function programs(k){return k==='oven'?['100 °C','150 °C','180 °C','220 °C']:k==='microwave'?['300 W','500 W','700 W','900 W']:k==='washer'?['Rapide','Coton 40 °C','Délicat 30 °C','Essorage']:k==='dryer'?['Air froid','Délicat','Coton','Intensif']:['Éco','Normal','Fort']}
+export function duration(o){return (o.k==='oven'?[30,60,120,240]:['washer','dryer'].includes(o.k)?[25,60,120,180]:[7,15,30,60])[o.settings.duration%4]}
+export function advance(o,dt){if(!cycles.has(o.k)||o.settings?.mode!=='running'||!o.active||o.components?.door)return false;o.settings.remaining=Math.max(0,o.settings.remaining-dt);if(o.settings.remaining>0)return false;o.settings.mode='done';o.on=false;return true}
+export function description(n,id){
+ const o=n.o,s=o.settings
+ if(Object.hasOwn(o.components,id)){const label=id.startsWith('drawer')?'Tiroir '+(+id.at(-1)+1):({flap:'Couvercle',left:'Porte gauche',right:'Porte droite',upper:'Porte haute',lower:'Porte basse',door:'Porte',curtainL:'Rideau gauche',curtainR:'Rideau droit',cover:'Couverture',lid:'Abattant'}[id]||id);return label+' · '+(n.blockedComponents?.has(id)?'Bloqué · Réessayer · C inverser':o.components[id]?'Fermer':'Ouvrir')}
+ if(o.broken)return 'Hors service'
+ if(id==='program')return programs(o.k)[s.program%programs(o.k).length]+' · Régler'+(['oven','microwave','washer','dryer'].includes(o.k)?' · '+Math.round(s.temperature)+' °C simulés':'')
+ if(id==='duration')return duration(o)+' s · Régler'
+ if(id==='start')return (s.mode==='running'?'Pause · '+Math.ceil(s.remaining)+' s':s.mode==='paused'?'Reprendre · '+Math.ceil(s.remaining)+' s':s.mode==='done'?'Terminé · Redémarrer':'Démarrer')
+ if(id==='volume')return 'Volume '+s.volume+'/4'
+ if(id==='channel')return (['tv','crt','computer'].includes(o.k)?'Signal '+((o.channel||0)+1):'Programme '+((o.channel||0)+1))+' · Suivant'
+ if(id==='speed')return 'Vitesse '+s.speed+'/3'
+ if(id==='flow')return 'Débit '+s.flow+'/3'
+ if(id==='oscillation')return s.oscillation?'Arrêter oscillation':'Activer oscillation'
+ if(id==='power'&&o.k==='grill')return (o.on?'Éteindre':'Allumer')+' · '+Math.round(s.temperature)+' °C simulés'
+ if(id==='power')return (o.on?'Éteindre':'Allumer')+(o.broken?' · hors service':o.outage?' · faux contact':o.on&&!o.active?' · sans courant':'')
+ if(id==='read')return 'P. '+(s.page+1)+' — '+(o.pages?.[s.page]||'Notes personnelles')+' · Suivante'
+ if(id==='drain')return s.drain?'Fermer bonde':'Ouvrir bonde · '+Math.round(s.fill*100)+' %'
+ if(id==='alarmTime')return 'Réveil dans '+[15,30,60,120][s.alarmDelay%4]+' s'
+ if(id==='alarm')return s.alarm>0?'Annuler réveil · '+Math.ceil(s.alarm)+' s':'Armer réveil'
+ return id
+}
+
+export function fillWater(o,dt){if(!['sink','basin','bath'].includes(o.k))return false;const s=o.settings,prev=s.fill;s.fill=Math.max(0,Math.min(1,s.fill+dt*((o.active?s.flow*.035:0)-(s.drain?.23:0))));return Math.abs(prev-s.fill)>.00001}
+
+export function operatingTemperature(o,dt){
+ if(o.k==='grill'||o.k==='radiator'){
+   const s=o.settings,prev=s.temperature,target=o.k==='grill'?(o.active?195:20):(o.channel&&o.heated?55:20)
+   s.temperature=prev+(target-prev)*(1-Math.exp(-dt*.045))
+   return Math.abs(s.temperature-prev)>.02
+ }
+ if(!['oven','microwave','dryer','washer'].includes(o.k))return false;const s=o.settings,prev=s.temperature,target=o.active?(o.k==='oven'?[100,150,180,220][s.program%4]:o.k==='microwave'?[45,60,75,95][s.program%4]:o.k==='washer'?[30,40,30,20][s.program%4]:[20,40,60,75][s.program%4]):20;s.temperature=prev+(target-prev)*(1-Math.exp(-dt*(o.active?.07:.025)));return Math.abs(s.temperature-prev)>.02}

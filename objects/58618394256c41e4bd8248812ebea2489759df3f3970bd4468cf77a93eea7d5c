@@ -1,0 +1,177 @@
+// Placement first, removal second: nothing can replace a missing piece inside its imprint.
+const installed = new Set(
+  'pane gate outlet panel sink shower bath toilet basin boiler counter cupboard radiator hood sconce fireplace mailbox'.split(
+    ' ',
+  ),
+)
+const valuables = new Set(
+  'tv crt radio computer console player speaker printer album clock camera microwave bike tool'.split(' '),
+)
+const bedding = new Set(['bed', 'bunk', 'crib', 'futon'])
+const mobileTextiles = new Set(['rug', 'blind', 'towel', 'coat', 'photo', 'mirror'])
+export function departure(h, R, scenario) {
+  if (scenario === 'legacy' || (h.exit === 'habité' && !scenario)) return
+  const mode =
+    scenario ||
+    (h.exit === 'progressif' && R('move-stage') < 0.32
+      ? 'déménagement'
+      : h.exit === 'héritage' && R('theft') < 0.56
+        ? 'pillage'
+        : h.exit)
+  h.exit = mode
+  // A house can be freshly cleared or untouched after many winters.
+  h.vacant = mode === 'habité' ? 0 : Math.round(h.decay * h.decay * 38)
+  h.emptied = mode === 'vide' || (mode === 'déménagement' && R('keys-returned') < 0.25)
+}
+export function finishInterior(m, h, items, rooms, R, legacy, construction, devices, seats) {
+  const marks = [],
+    gone = new Set(),
+    byRoom = new Map(rooms.map((r) => [r.id, r]))
+  const loose = new Set(['box', 'pack', 'case', 'tarp', 'sack'])
+  const cleared = new Set()
+  const mode = construction || legacy ? 'habité' : h.exit
+  const amount = R('removal-extent')
+  for (const r of rooms) {
+    const all =
+      h.emptied ||
+      (mode === 'déménagement' && r.kind !== 'bedroom' && R('cleared:' + r.id) < 0.35 + amount * 0.36) ||
+      (mode === 'progressif' && !['bedroom', 'bath', 'kitchen'].includes(r.kind) && R('cleared:' + r.id) < 0.26)
+    if (all) cleared.add(r.id)
+  }
+  for (const o of items) {
+    const room = byRoom.get(o.room)
+    if (!room) continue
+    if (!legacy && ['towel', 'coat'].includes(o.k)) {
+      o.fixed = false
+      o.hanging = true
+    }
+    const age = R('age:' + o.id),
+      damp = room.wear?.damp || 0
+    o.wear = Math.min(1, Math.max(o.wear || 0, h.decay * (0.27 + 0.64 * age + 0.32 * damp) + 0.085 * age))
+    if (devices.includes(o.k)) {
+      const q = R('reliability:' + o.id)
+      if (!legacy && h.decay > 0.35 && q < 0.17 * o.wear ** 2) o.broken = true
+      o.intermittent = !o.broken && h.decay > 0.24 && q > 0.66 && q < 0.66 + 0.34 * o.wear
+    }
+    if (
+      mode === 'habité' ||
+      mode === 'soudain' ||
+      installed.has(o.k) ||
+      (o.fixed && !mobileTextiles.has(o.k) && !o.wallMounted && o.k !== 'wardrobe')
+    )
+      continue
+    const roll = R('take:' + o.id),
+      large = o.mass >= 20,
+      valuable = valuables.has(o.k)
+    const chance =
+      mode === 'pillage'
+        ? valuable
+          ? 0.94
+          : large
+            ? 0.043
+            : o.support
+              ? 0.23
+              : 0.14
+        : mode === 'progressif' || mode === 'déménagement'
+          ? loose.has(o.k)
+            ? 0.08
+            : large
+              ? 0.09 + amount * 0.28
+              : 0.31 + amount * 0.49
+          : mode === 'héritage'
+            ? valuable
+              ? 0.52
+              : 0.08 + amount * 0.13
+            : mode === 'travaux'
+              ? loose.has(o.k)
+                ? 0.04
+                : 0.36
+              : 0
+    if (cleared.has(o.room) || (roll < chance && !bedding.has(o.k))) gone.add(o.id)
+  }
+  const has = new Set()
+  // Support edges point to earlier objects. Resolve whole subtrees, including drawers.
+  const children = new Map()
+  for (const o of items) {
+    const parent = o.inside || o.support
+    if (parent) {
+      if (!children.has(parent)) children.set(parent, [])
+      children.get(parent).push(o.id)
+    }
+  }
+  const stack = [...gone]
+  while (stack.length) {
+    for (const id of children.get(stack.pop()) || [])
+      if (!gone.has(id)) {
+        gone.add(id)
+        stack.push(id)
+      }
+  }
+  for (const o of items) if (!gone.has(o.id)) has.add(o.room + '/' + o.k)
+  for (const o of items) {
+    if (
+      (o.k === 'remote' && !has.has(o.room + '/tv') && !has.has(o.room + '/crt')) ||
+      (['keyboard', 'mouse'].includes(o.k) && !has.has(o.room + '/computer'))
+    )
+      gone.add(o.id)
+  }
+  const kept = []
+  for (const r of rooms) r.absorbers = 0
+  for (const o of items) {
+    const r = byRoom.get(o.room)
+    if (!gone.has(o.id)) {
+      if (r && (o.k === 'rug' || seats.includes(o.k))) r.absorbers++
+      kept.push(o)
+      continue
+    }
+    if (!r || o.support || r.kind === 'terrace') continue
+    const wall = o.wallMounted || ['mirror', 'photo', 'coat', 'towel'].includes(o.k)
+    if (!wall && o.y - r.y < 0.1 && o.w * o.d > 0.16) {
+      marks.push({
+        id: o.id + '-floor',
+        room: r.id,
+        level: o.level,
+        x: o.x,
+        z: o.z,
+        y: r.y + 0.007 + (o.k === 'rug' ? 0 : 0.003),
+        yaw: o.yaw,
+        w: o.w,
+        d: o.d,
+        v: o.v,
+        feet: o.k !== 'rug',
+      })
+    }
+    if (!wall && o.h < 1.12) continue
+    const dx = Math.sin(o.yaw),
+      dz = Math.cos(o.yaw),
+      across = Math.abs(dx) > 0.5
+    const u = across ? o.z : o.x,
+      back = across ? o.x - (dx * o.d) / 2 : o.z - (dz * o.d) / 2
+    const w = m.walls.find(
+      (w) =>
+        w.rooms.includes(r.id) &&
+        w.axis === (across ? 'z' : 'x') &&
+        u - o.w * 0.45 >= w.from &&
+        u + o.w * 0.45 <= w.to &&
+        Math.abs(back - w.fixed) < 0.32 &&
+        !w.opening,
+    )
+    if (!w) continue
+    const f = w.fixed + (across ? dx : dz) * (w.thickness / 2 + 0.011)
+    marks.push({
+      id: o.id + '-wall',
+      room: r.id,
+      level: o.level,
+      x: across ? f : o.x,
+      z: across ? o.z : f,
+      y: o.y + o.h / 2,
+      yaw: o.yaw,
+      w: o.w * 0.93,
+      d: o.h * 0.91,
+      v: o.v,
+      wall: true,
+      fixings: wall || o.fixed,
+    })
+  }
+  return { items: kept, marks }
+}
