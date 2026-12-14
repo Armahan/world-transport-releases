@@ -1,0 +1,16 @@
+// Shared event contract for the procedural resident. Never registers private apparitions.
+const point=p=>p&&[p.x,p.y,p.z].every(Number.isFinite)&&Math.abs(p.y)<10000;
+const serial=s=>Number.isSafeInteger(s)&&s>0;
+const kinds=new Set(['light','door','object','steps']);
+export const fieldActorId=map=>map.id+':entity';
+export const fieldEventId=(map,serial)=>fieldActorId(map)+':scene:'+serial;
+export function fieldEvidenceEvents(map,data){
+ if(!map?.fictional||map.mission!=='classic'||!Number.isFinite(data?.age)||data.age<0)return [];
+ const rows=[],radius=Math.min(5000,Math.max(100,map.radius||350)+100);
+ const add=(id,type,p)=>{if(serial(id)&&point(p)&&Math.hypot(p.x,p.z)<=radius)rows.push({serial:id,type,x:p.x,y:p.y,z:p.z});};
+ const g=data.ghost,v=data.voice,e=data.material;
+ if(g?.visible===true&&['physical','optical'].includes(g.visibility))add(g.manifestation,g.phase==='hunt'?'hunt':'manifest',g);
+ if(v&&Number.isFinite(v.at+v.until)&&v.at<=data.age&&data.age<v.until&&v.until-v.at<=5.1&&['breath-soft','breath-rough','whisper','moan','growl','scream','cry','giggle'].includes(v.kind))add(v.serial,'voice',v.p);
+ if(e&&kinds.has(e.type)&&Number.isFinite(e.until)&&e.until>data.age&&e.until-data.age<=8&&(!['object'].includes(e.type)||e.moved===true))add(e.serial,e.type,e.p);
+ return rows;
+}
