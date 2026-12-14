@@ -1,0 +1,10 @@
+// Public difficulty contract; the retired solo investigators can never spawn.
+export const GHOST_TEST_MODE_ROWS=Object.freeze([['peaceful','Peaceful'],['easy','Facile'],['medium','Moyen'],['hard','Difficile'],['realistic','Réaliste']]);
+const alias={normal:'hard',exploration:'peaceful',observation:'easy',moderate:'medium'};
+export function normalizeGhostCompanionConfig(raw,allowed=true){const value=alias[raw?.mode]||raw?.mode,mode=allowed&&GHOST_TEST_MODE_ROWS.some(([id])=>id===value)?value:'hard';return Object.freeze({mode,count:0});}
+const rules={peaceful:{active:false,hostile:false,frequency:0,threat:0,damage:0,gap:3,disturbance:0},easy:{active:true,hostile:true,frequency:.45,threat:.30,damage:.45,gap:1.75,disturbance:.55},medium:{active:true,hostile:true,frequency:.74,threat:.65,damage:.75,gap:1.25,disturbance:.8},hard:{active:true,hostile:true,frequency:1,threat:1,damage:1,gap:1,disturbance:1},realistic:{active:true,hostile:true,frequency:1.15,threat:1.55,damage:1.35,gap:.72,disturbance:1}};
+export function ghostTrainingPolicy(config){const mode=normalizeGhostCompanionConfig(config).mode;return Object.freeze({...rules[mode],mode,moderate:mode==='medium',practice:mode==='peaceful'});}
+export function ghostDifficultyLabel(config){const mode=normalizeGhostCompanionConfig(config).mode;return GHOST_TEST_MODE_ROWS.find(([id])=>id===mode)[1];}
+export function createInvestigators(){return [];}
+export function assignCompanionSeats(){return [];}
+export function ghostPracticeStorage(storage){return {getItem:k=>storage?.getItem('wt-practice:'+k)??null,setItem:(k,v)=>storage?.setItem('wt-practice:'+k,v),removeItem:k=>storage?.removeItem('wt-practice:'+k)};}
