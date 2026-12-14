@@ -1,0 +1,20 @@
+// Ghost mission fleet: four-wheeled motor vehicles, separate from World Transport.
+export const GHOST_VEHICLE='escalade_v';
+export const ghostVehicles=Object.freeze({escalade_v:'Cadillac Escalade-V',wrangler_rubicon:'Jeep Wrangler Rubicon',man_tge:'MAN TGE',cybertruck:'Cybertruck',luxury:'L580'});
+export const ghostVehicleAllowed=kind=>typeof kind==='string'&&Object.hasOwn(ghostVehicles,kind);
+export function defaultGhostVehicle(available=()=>true,preferred=null){
+ return ghostVehicleAllowed(preferred)&&available(preferred)!==false?preferred:Object.keys(ghostVehicles).find(k=>available(k)!==false)||null;
+}
+// An explicit menu choice wins; an old World garage selection does not.
+export function resolveGhostVehicle(available,explicit,stored){return defaultGhostVehicle(available,defaultGhostVehicle(available,explicit)===explicit?explicit:stored);}
+export function readGhostVehicle(storage){try{const k=storage?.getItem('wt-ghost-vehicle-v1');return ghostVehicleAllowed(k)?k:null;}catch{return null;}}
+export function saveGhostVehicle(storage,k){if(!ghostVehicleAllowed(k))return false;try{if(!storage)return false;storage.setItem('wt-ghost-vehicle-v1',k);return true;}catch{return false;}}
+function clearVehicle(p){delete p.hqCar;delete p.hqRide;delete p.hqRejected;}
+export function enforceGhostFleet(plan){let changed=false;const players=Object.values(plan?.players||{}),replaced=new Set();for(const p of players){if(ghostVehicleAllowed(p.vehicle))continue;p.vehicle=GHOST_VEHICLE;clearVehicle(p);p.ready=false;p.mapReady=null;replaced.add(p.id);changed=true;}for(const p of players)if(replaced.has(p.hqRide?.owner)){delete p.hqRide;p.ready=false;p.mapReady=null;}return changed;}
+// Never change another member's vehicle, nor swap a model while someone is aboard.
+export function selectGhostVehicle(plan,id,kind){
+ const p=plan?.players&&Object.hasOwn(plan.players,id)?plan.players[id]:null;if(!p||plan.phase!=='prepare'||!ghostVehicleAllowed(kind))return false;
+ if(p.vehicle===kind)return true;const players=Object.values(plan.players);
+ if(p.hqRide||players.some(q=>q.hqRide?.owner===id)||Math.abs(p.hqCar?.speed||0)>.01)return false;
+ p.vehicle=kind;clearVehicle(p);for(const q of players){q.ready=false;q.mapReady=null;}return true;
+}
