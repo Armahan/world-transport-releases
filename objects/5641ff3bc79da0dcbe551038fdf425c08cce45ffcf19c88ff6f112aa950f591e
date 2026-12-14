@@ -1,0 +1,31 @@
+// Client side private possession lease. The network owns episode transitions.
+export function createPossessionBridge({local,id,online,compatible,authority,send,clock=()=>performance.now(),impact=()=>false}){
+ let episode=null,hostEpisode=null,pose=null,lastPoseAt=-Infinity,packetAt=-Infinity,ack=false,ending=false;
+ function reset(reason='release',notify=false){const e=episode;episode=null;pose=null;packetAt=-Infinity;if(e?.taken)local.release({id:e.id,reason});if(notify&&e)send('cancel',{id:e.id});}
+ function cancelHost(reason='release'){const e=hostEpisode;hostEpisode=null;ack=false;lastPoseAt=-Infinity;if(e)send('cancel',{id:e.id,reason});}
+ function receive(m){
+  if(!online()||!compatible())return false;
+  if(m.kind==='partial'){if(episode?.id===m.id)return true;if(episode)reset('replacement');episode={id:m.id,phase:'partial',taken:false};packetAt=clock();return true;}
+  if(m.kind==='take'){if(!episode||episode.id!==m.id){send('ack',{id:m.id,ok:false});return true;}if(episode.taken){send('ack',{id:m.id,ok:true});return true;}const ok=local.take({id:m.id,target:id()});episode.taken=ok;episode.phase=ok?'control':'partial';packetAt=clock();send('ack',{id:m.id,ok});if(!ok)reset('refused');return true;}
+  if(m.kind==='ack'&&authority()&&hostEpisode?.id===m.id&&hostEpisode.target===m.target){ack=m.ok===true;return true;}
+  if(m.kind==='ended'&&authority()&&hostEpisode?.id===m.id){hostEpisode=null;ack=false;ending=true;return true;}
+  if(m.kind==='release'&&episode?.id===m.id){reset(m.reason);return true;}
+  if(m.kind==='pose'&&episode?.id===m.id&&episode.taken){pose=m.pose;packetAt=clock();return true;}
+  if(m.kind==='gear'&&episode?.id===m.id&&episode.taken){local.gear?.(m.action);return true;}
+  if(m.kind==='impact'){impact(m);return true;}return false;
+ }
+ function tick(dt){if(!online())return;if(episode&&(!compatible()||!local.available({id:id()})||clock()-packetAt>(episode.taken?2500:7000))){reset('lease-expired',true);return;}if(episode?.taken&&pose){if(!local.drive(pose)){reset('unsafe-pose',true);}}}
+ return {receive,tick,available(p){if(!online())return local.available(p);if(!compatible()||!p)return false;if(p.id===id())return local.available(p);return p.possessionReady===true;},
+ phase(e){if(!online())return false;if(!authority()||!compatible())return false;hostEpisode={id:e.id,target:e.target};ack=false;ending=false;return send('begin',{id:e.id,target:e.target});},
+ take(e){if(!online())return local.take(e);if(!hostEpisode||hostEpisode.id!==e.id||!send('take',{id:e.id}))return false;return 'pending';},
+ acknowledged(e,target){return !!(hostEpisode?.id===e&&hostEpisode.target===target&&ack);},
+ drive(p){if(!online())return local.drive(p);if(!hostEpisode||!ack)return false;const now=clock();if(now-lastPoseAt>=70){if(!send('pose',{id:hostEpisode.id,pose:p}))return now-lastPoseAt<1800;lastPoseAt=now;}return true;},
+ gear(action){return online()?!!hostEpisode&&send('gear',{id:hostEpisode.id,action}):local.gear?.(action);},
+ attack(target,force=false){if(!online())return false;return !!hostEpisode&&send('attack',{id:hostEpisode.id,target,force:force===true});},
+ release(e){if(!online())return local.release(e);cancelHost(e.reason);},
+ state(){return episode?{id:episode.id,phase:episode.phase}:null;},
+ hostValid(){return !online()||!ending&&!!hostEpisode;},
+ abort(reason){reset(reason,true);if(authority())cancelHost(reason);},
+ dispose(){reset('disposed',true);cancelHost('disposed');}
+ };
+}

@@ -1,0 +1,36 @@
+import {synthNonverbal} from './ghost-vocal-library.js';
+import {distortGhostVocal} from './ghost-vocal-distortion.js';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function possessionIntensity(phase,comfort=true){return phase==='control'?(comfort?.88:.38):phase==='partial'?(comfort?.48:.20):0;}
+export function createPossessionSenses({random=Math.random}={}){
+ let context=null,bank=[],pan=null,gain=null,source=null,episode=null,next=0,clock=0,angle=0,elevation=0,orbit=0,disposed=false;
+ function stop(){if(source){source.onended=null;try{source.stop()}catch{}source.disconnect();source=null;}if(gain&&context)gain.gain.setTargetAtTime(0,context.currentTime,.06);}
+ function clear(){stop();episode=null;next=0;}
+ function disconnect(){clear();pan?.disconnect();gain?.disconnect();pan=gain=null;bank=[];context=null;}
+ async function prepare(c,yieldFrame=()=>Promise.resolve()){
+  if(disposed||!c||c.state==='closed')return {mode:'possession-private-senses',ok:false};
+  if(context===c&&bank.length===6)return {mode:'possession-private-senses',ok:true,count:6};
+  disconnect();context=c;
+  try{pan=c.createPanner();pan.panningModel='equalpower';pan.distanceModel='inverse';pan.refDistance=1;pan.rolloffFactor=.35;gain=c.createGain();gain.gain.value=0;pan.connect(gain);gain.connect(c.destination);
+   for(const [kind,i] of [['breath',0],['breath',2],['whisper',0],['moan',1],['scream',0],['growl',2]]){
+    const raw=synthNonverbal(c,kind,i),b=distortGhostVocal(c,raw);if(b)bank.push(b);await yieldFrame();if(disposed||context!==c)return {mode:'possession-private-senses',ok:false};
+   }
+   return {mode:'possession-private-senses',ok:bank.length===6,count:bank.length};
+  }catch{disconnect();return {mode:'possession-private-senses',ok:false};}
+ }
+ function tick(dt,state,listener,comfort=true,volume=1){
+  const level=possessionIntensity(state?.phase,comfort);
+  if(disposed||!level||!context||context.state!=='running'||!bank.length||!listener||![listener.x,listener.y,listener.z].every(Number.isFinite)){clear();return;}
+  clock+=clamp(Number(dt)||0,0,.15);
+  if(episode!==state.id){clear();episode=state.id;next=clock+.5+random()*1.5;}
+  if(clock>=next&&!source){
+   const count=state.phase==='partial'?3:bank.length;const b=bank[Math.min(count-1,Math.floor(random()*count))];
+   angle=random()*Math.PI*2;elevation=(random()-.5)*1.6;orbit=(random()-.5)*1.4;
+   source=context.createBufferSource();source.buffer=b;source.connect(pan);const current=source;
+   source.onended=()=>{current.disconnect();if(source===current)source=null;};
+   gain.gain.setTargetAtTime(level*.14*clamp(volume,0,1),context.currentTime,.08);source.start();next=clock+b.duration+1.5+random()*6;
+  }
+  if(source){angle+=orbit*clamp(dt,0,.15);const r=1.4+.5*Math.sin(clock*.85),p=[listener.x+Math.cos(angle)*r,listener.y+elevation,listener.z+Math.sin(angle)*r];for(let i=0;i<3;i++)pan['position'+['X','Y','Z'][i]].setTargetAtTime(p[i],context.currentTime,.05);gain.gain.setTargetAtTime(level*.14*clamp(volume,0,1),context.currentTime,.12);}
+ }
+ return {prepare,tick,clear,dispose(){disposed=true;disconnect();},ready:()=>bank.length===6};
+}

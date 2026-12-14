@@ -1,0 +1,71 @@
+// Shared room authority for procedural Ghost possession. Both relay and local P2P host use this module.
+export const POSSESSION_CAPABILITY='ghost-possession-v1';
+const finite=(...x)=>x.every(Number.isFinite),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+const idOk=s=>typeof s==='string'&&s.length>0&&s.length<=64;
+const serialOk=n=>Number.isSafeInteger(n)&&n>0;
+const modes=new Set(['imitate','passive','fixate','repeat','isolate','object','switch','headContact','reverse','reveal','hostile','spectral','seat','gear','sit','idle']);
+const surfaces=new Set(['floor','wall','ceiling','roof','air','ladder']);
+const eligible=s=>!!(s?.active&&s.walking&&s.foot&&s.health>0&&!s.wildlifeProtected&&!s.spectralDown&&!s.cabinWalking&&!s.rideHost&&!s.deck&&s.possessionReady===true);
+const peerFor=(room,id)=>[...room].find(p=>p.id===id);
+export function cleanPossessionPose(p){if(!p||!finite(p.x,p.y,p.z,p.heading,p.speed)||Math.max(Math.abs(p.x),Math.abs(p.z))>5e5||Math.abs(p.y)>10000||p.speed<0||p.speed>3||!Array.isArray(p.normal)||p.normal.length!==3||!finite(...p.normal)||Math.abs(Math.hypot(...p.normal)-1)>.05||!surfaces.has(p.surface)||!modes.has(p.mode))return null;
+ return {x:p.x,y:p.y,z:p.z,heading:Math.atan2(Math.sin(p.heading),Math.cos(p.heading)),speed:p.speed,normal:p.normal.slice(),surface:p.surface,mode:p.mode,revealed:p.revealed===true,gesture:clamp(Number(p.gesture)||0,0,.28),strike:clamp(Number(p.strike)||0,0,1),crouch:clamp(Number(p.crouch)||0,0,1),seat:p.seat&&finite(p.seat.x,p.seat.y,p.seat.z)&&Math.hypot(p.seat.x-p.x,p.seat.z-p.z)<2?{x:p.seat.x,y:p.seat.y,z:p.seat.z}:null};}
+function footPos(map,s){const f=s?.foot,o=map?.origin;if(!f||!o)return null;return {x:((f.lon-o.lon+540)%360-180)*111320*Math.cos(o.lat*Math.PI/180),z:(o.lat-f.lat)*110574,y:f.alt};}
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const packet=(room,kind,fields={})=>({type:'ghostPossession',world:room.version,kind,...fields});
+function end(room,send,reason){const e=room.possession;if(!e)return;room.possession=null;const target=peerFor(room,e.target);if(target)send(target,packet(room,'release',{id:e.id,reason}));if(room.host!==target)send(room.host,packet(room,'ended',{id:e.id,target:e.target,reason}));}
+export function clearRoomPossession(room,send,reason='world-ended'){end(room,send,reason);room.possession=null;room.possessionSerial=0;room.possessionHouse=null;room.possessionActorAt=-Infinity;}
+export function tickRoomPossession(room,send,now){const e=room.possession;if(!e)return;const p=peerFor(room,e.target);if(!p||!eligible(p.state)||now-p.state.stamp>2500||now>e.expires)end(room,send,'lease-expired');}
+export function leaveRoomPossession(room,ws,send){if(room.possession&&(ws===room.host||ws.id===room.possession.target))end(room,send,'disconnect');}
+export function publicPossessionPose(room,peer){const e=room.possession,p=e?.pose;if(!e||!p||e.phase!=='control'||e.target!==peer.id)return null;return p.revealed||Math.abs(p.normal[1]-1)>.05||p.gesture||p.strike||p.seat?{normal:p.normal,eyes:p.revealed===true,gesture:p.gesture,strike:p.strike,seat:p.seat}:null;}
+export function applyAuthoritativePossessionFoot(room,peer,state){const e=room.possession,p=e?.pose,o=room.world?.ghost?.map?.origin;if(!p||e.phase!=='control'||e.target!==peer.id||!state?.foot||!o)return state;state.foot={...state.foot,lat:o.lat-p.z/110574,lon:((o.lon+p.x/(111320*Math.cos(o.lat*Math.PI/180))+540)%360)-180,alt:p.y,yaw:p.heading,lookYaw:p.heading,crouch:p.crouch,grounded:true,physicalPose:publicPossessionPose(room,peer)};return state;}
+export function handlePossessionMessage({m,ws,room,now,send,broadcast}){
+ if(m.type!=='ghostPossession')return false;
+ if(!room.world?.ghost?.proceduralPossession||m.world!==room.version||!ws.ghostPossession)return true;
+ const host=ws===room.host,map=room.world.ghost.map,e=room.possession;
+ const reply=(kind,fields)=>send(ws,packet(room,kind,fields));
+ if(m.kind==='house'||m.kind==='actors'){
+  if(!host)return true;
+  if(m.kind==='actors'){if(now-(room.possessionActorAt??-Infinity)<75||!m.data||JSON.stringify(m.data).length>6000)return true;room.possessionActorAt=now;broadcast(room,packet(room,'actors',{data:m.data}),ws);return true;}
+  if(!serialOk(m.revision)||!Number.isInteger(m.index)||!Number.isInteger(m.total)||m.total<1||m.total>24||m.index<0||m.index>=m.total||typeof m.chunk!=='string'||m.chunk.length>12000)return true;
+  let h=room.possessionHouse;if(!h||m.revision>h.revision){if(m.index!==0||h&&now-h.at<300)return true;h=room.possessionHouse={revision:m.revision,total:m.total,next:0,at:now};}
+  if(h.revision!==m.revision||h.total!==m.total||h.next!==m.index)return true;h.next++;broadcast(room,packet(room,'house',{revision:m.revision,index:m.index,total:m.total,chunk:m.chunk}),ws);return true;
+ }
+ if(m.kind==='homeAction'){
+  if(host||!eligible(ws.state)||e?.target===ws.id&&e.phase==='control'||now-(ws.possessionHomeAt??-Infinity)<250||!idOk(m.object)||!['door','light','home','talk'].includes(m.action)||m.component!=null&&!idOk(m.component))return true;
+  ws.possessionHomeAt=now;send(room.host,packet(room,'homeAction',{player:ws.id,action:m.action,object:m.object,component:m.component??null}));return true;
+ }
+ if(m.kind==='begin'){
+  if(!host||e||!idOk(m.target)||!serialOk(m.id)||m.id<=(room.possessionSerial||0))return true;
+  const p=peerFor(room,m.target),pos=footPos(map,p?.state);
+  if(!p||!eligible(p.state)||!pos||now-p.state.stamp>1800){reply('ended',{id:m.id,target:m.target,reason:'unavailable'});return true;}
+  room.possessionSerial=m.id;room.possession={id:m.id,target:m.target,phase:'partial',expires:now+6500,pose:null,at:now};send(p,packet(room,'partial',{id:m.id}));return true;
+ }
+ if(!e||m.id!==e.id)return true;
+ const target=peerFor(room,e.target);
+ if(m.kind==='cancel'&&(host||ws===target)){end(room,send,'cancelled');return true;}
+ if(m.kind==='take'&&host&&e.phase==='partial'){
+  if(!eligible(target?.state)){end(room,send,'unavailable');return true;}
+  e.phase='pending';e.expires=now+3500;send(target,packet(room,'take',{id:e.id}));return true;
+ }
+ if(m.kind==='ack'&&ws===target&&e.phase==='pending'){
+  if(m.ok!==true||!eligible(target.state)){end(room,send,'refused');return true;}
+  e.phase='control';e.expires=now+2200;e.at=now;send(room.host,packet(room,'ack',{id:e.id,target:e.target,ok:true}));return true;
+ }
+ if(m.kind==='pose'&&host&&e.phase==='control'){
+  if(now-e.at<35)return true;const p=cleanPossessionPose(m.pose),previous=e.pose||footPos(map,target?.state),dt=Math.min(.35,Math.max(.035,(now-e.at)/1000));
+  if(!p||!previous||!eligible(target?.state)||distance(p,previous)>Math.max(.65,dt*4.5)){end(room,send,'unsafe-pose');return true;}
+  e.pose=p;e.at=now;e.expires=now+2200;send(target,packet(room,'pose',{id:e.id,pose:p}));return true;
+ }
+ if(m.kind==='gear'&&host&&e.phase==='control'&&['take','drop','switch'].includes(m.action)&&now-(e.gearAt??-Infinity)>1800){e.gearAt=now;send(target,packet(room,'gear',{id:e.id,action:m.action}));return true;}
+ if(m.kind==='attack'&&host&&e.phase==='control'&&e.pose&&now-(e.attackAt??-Infinity)>1800){
+  const victim=peerFor(room,m.target),p=footPos(map,victim?.state);if(!victim||victim===target||!eligible(victim.state)||!p||distance(e.pose,p)>1.65)return true;
+  e.attackAt=now;const damage=m.force===true?24:12;send(victim,packet(room,'impact',{damage,dx:p.x-e.pose.x,dz:p.z-e.pose.z}));return true;
+ }
+ return true;
+}
+export function createHouseReceiver(apply){let revision=0,current=null;return m=>{if(!serialOk(m.revision)||m.revision<=revision||!Number.isInteger(m.index)||!Number.isInteger(m.total)||m.total<1||m.total>24||typeof m.chunk!=='string'||m.chunk.length>12000)return false;
+ if(!current||m.revision>current.revision){if(m.index!==0)return false;current={revision:m.revision,total:m.total,parts:[]};}
+ if(m.revision!==current.revision||m.total!==current.total||m.index!==current.parts.length)return false;
+ current.parts.push(m.chunk);if(current.parts.length!==current.total)return true;
+ const done=current;current=null;try{const data=JSON.parse(done.parts.join(''));if(apply(data)===false)return false;revision=done.revision;return true;}catch{return false;}
+};}
