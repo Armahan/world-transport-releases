@@ -1,0 +1,15 @@
+// Primary mouse interaction shares the F action; it never invokes a secondary equipment action.
+const domesticKinds=new Set(['home','door','light','seat','context-document']);
+export function ghostHomeClickReady({ready,walking,held,placing,optical,collapsed}={}){
+ return !!ready&&!!walking&&!held&&!placing&&!optical&&!collapsed;
+}
+export function ghostHomeClickTarget(hint,held=false){
+ return !held&&hint&&domesticKinds.has(hint.kind)?hint:null;
+}
+// Consume an aimed domestic click even when authority rejects the action (e.g. a blocked door).
+export function dispatchGhostHomeClick(runtime){
+ const target=runtime?.clickTarget?.();
+ if(!target)return false;
+ runtime.interactClickTarget(target);
+ return true;
+}
