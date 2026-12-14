@@ -1,0 +1,6 @@
+// Shared physical furniture anchor (house-local metres).
+const fractions={chair:.51,sofa:.515,armchair:.515,bed:.746,bunk:.247,futon:.71};
+export function isDomesticSeat(kind){return Object.hasOwn(fractions,kind)}
+export function domesticSeatAnchor(n){const o=n?.o,b=n?.b,p=b?.position,q=b?.quaternion;if(!o||!isDomesticSeat(o.k)||o.shattered||o.detached||!p||!q||![p.x,p.y,p.z,q.x,q.y,q.z,q.w,o.h,o.w,o.d].every(Number.isFinite)||o.h<=0||o.w<=0||o.d<=0||1-2*(q.x*q.x+q.z*q.z)<.94)return null;const heading=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.z*q.z)),base=p.y-o.h/2,bed=['bed','bunk','futon'].includes(o.k);return {item:o.id,kind:o.k,bed,x:p.x,y:base+o.h*fractions[o.k],z:p.z,base,heading,w:o.w,d:o.d,bodyX:p.x,bodyZ:p.z};}
+export function seatExitCandidates(p,entry){if(!p)return [];const s=Math.sin(p.heading),c=Math.cos(p.heading),out=[];if(entry&&Math.hypot(entry.x-p.x,entry.z-p.z)<3)out.push(entry);const front=p.d/2+.38,side=p.w/2+.38;for(const [x,z] of [[0,front],[side,0],[-side,0],[0,-front],[side,front],[-side,front]])out.push({x:p.x+x*c+z*s,y:p.base,z:p.z-x*s+z*c});return out;}
+export function validDomesticSeat(p){return !!p&&isDomesticSeat(p.kind)&&typeof p.bed==='boolean'&&[p.x,p.y,p.z,p.base,p.heading,p.w,p.d].every(Number.isFinite)&&p.y>=p.base&&p.y-p.base<3&&p.w>0&&p.w<10&&p.d>0&&p.d<10;}
