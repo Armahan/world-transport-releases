@@ -1,0 +1,162 @@
+// Bodycam UI: native-resolution DOM optics. Legacy atlas math remains exported for compatibility.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const PROTECTED=new Set('scene rainfx vignette mdBoot mhLoading meridianHome meridianGPS mhReturn actionShade actionWheel actionToggle gameSettings map busdiag workshop vehiclePicker transmissionPanel environmentPanel failurePanel disasterPanel mdPauseBanner wtPauseShortcut crashscreen ghostDeathPanel credit wtShotFade'.split(' '));
+export function headcamLayerKind(el){
+ if(!el||/^(SCRIPT|STYLE|LINK|IFRAME|TEMPLATE|NOSCRIPT)$/.test(el.tagName)||PROTECTED.has(el.id)||el.dataset?.wtHcWorld!==undefined||el.dataset?.wtHcProtected!==undefined||el.classList?.contains('wt-primary-loading')||(el.tagName?.toLowerCase()==='svg'&&el.getAttribute('width')==='0'))return 'protected';
+ return 'gameplay';
+}
+export function headcamUIParameters(s={}){
+ return {amount:clamp(Number(s.amount)||0,0,1),lens:clamp(Number(s.lens)||1,1,4),rollingX:Number(s.rolling?.x)||0,rollingY:Number(s.rolling?.y)||0,time:Number(s.time)||0,tape:clamp((Number(s.tape)||0)+(Number(s.cinematicDisturbance)||0)*.6,0,1),disturbance:clamp(Math.max(Number(s.ghost?.pulse)||0,Number(s.cinematicDisturbance)||0),0,1)};
+}
+function coefficient(p){return p.amount*(.64-.15*clamp((p.lens-1)/3,0,1));}
+function offsets(y,p){const v=.5-y;return {x:p.rollingX*v+p.tape*(Math.abs(1-y-((p.time*.29)%1+1)%1)<=.008?1:0)*.008+p.disturbance*Math.sin((1-y)*72+p.time*10)*.004,y:-p.rollingY*v};}
+export function displayToHeadcamUI(x,y,p){
+ const u=x-.5,v=y-.5,r=u*u+v*v,edge=Math.max(Math.abs(u),Math.abs(v)),k=coefficient(p);
+ const rb=edge>1e-8?r/(4*edge*edge):0,scale=(1-k*r)/Math.max(.35,1-k*rb),o=offsets(y,p);
+ return {x:.5+u*scale+o.x,y:.5+v*scale+o.y};
+}
+export function headcamUIToDisplay(x,y,p){
+ let q={x,y};const k=coefficient(p);
+ for(let i=0;i<8;i++){
+  const o=offsets(q.y,p),u=x-.5-o.x,v=y-.5-o.y,e=2*Math.max(Math.abs(u),Math.abs(v));
+  if(e<1e-9)return {x:.5,y:.5};
+  const rb=(u*u+v*v)/(e*e),d=1-k*rb;let lo=0,hi=Math.max(1,e);
+  // Only the visible safe area is invertible. Clamp out-of-screen points.
+  hi=1;
+  for(let n=0;n<32;n++){const m=(lo+hi)/2;if(m*(1-k*rb*m*m)/d<e)lo=m;else hi=m;}
+  const t=(lo+hi)/2;q={x:.5+u/e*t,y:.5+v/e*t};
+ }
+ return q;
+}
+export function headcamClientPoint(x,y,rect,p){
+ const q=displayToHeadcamUI((x-rect.left)/rect.width,(y-rect.top)/rect.height,p);
+ return {x:rect.left+q.x*rect.width,y:rect.top+q.y*rect.height};
+}
+export const HEADCAM_UI_GLSL = `
+uniform sampler2D uiTex;
+uniform float uiEnabled,uiLens,uiTape,uiDisturbance,uiOpticalTime;
+uniform vec2 uiRolling;
+vec2 uiUV(vec2 uv){
+ vec2 p=uv-.5;float r=dot(p,p),edge=max(abs(p.x),abs(p.y));
+ float k=amount*(.64-.15*clamp((uiLens-1.)/3.,0.,1.));
+ float rb=edge>1.e-8?r/(4.*edge*edge):0.;
+ vec2 q=.5+p*(1.-k*r)/max(.35,1.-k*rb);
+ q+=uiRolling*p.y;
+ q.x+=uiTape*step(abs(uv.y-fract(uiOpticalTime*.29)),.008)*.008;
+ q.x+=uiDisturbance*sin(uv.y*72.+uiOpticalTime*10.)*.004;
+ return q;
+}
+vec4 uiRead(vec2 uv){if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.))))return vec4(0.);return texture2D(uiTex,uv);}
+vec3 uiComposite(vec3 world,vec2 uv){
+ if(uiEnabled<.5)return world;
+ vec2 q=uiUV(uv),ab=(q-.5)*(.002+uiDisturbance*.004)*amount;
+ vec4 r=uiRead(q+ab),g=uiRead(q),b=uiRead(q-ab);
+ return vec3(mix(world.r,r.r,r.a),mix(world.g,g.g,g.a),mix(world.b,b.b,b.a));
+}
+`;
+
+const MARK='data-wt-hc-native',VLOG='data-wt-hc-vlog-hidden';
+const SVG='http://www.w3.org/2000/svg';
+const BASE='--wt-hc-base-filter';
+export function nativeHeadcamProfile(s={}){
+ const p=headcamUIParameters(s),comfort=clamp(Number(s.comfort??1)||0,0,1);
+ const amount=p.amount, disturbance=p.disturbance*comfort;
+ return {amount,grain:amount*(.17+.045*disturbance),interactiveWarp:amount*comfort*(.0032+.0016*disturbance),passiveWarp:amount*comfort*(.008+.003*disturbance),frame:1+((Math.floor(p.time*12)%31)+31)%31};
+}
+// Neutral centre; smooth radial distortion, with the largest deviation at corners.
+// The RG channels encode a displacement map; no resampling of DOM text or layout.
+export function nativeLensPixel(u,v){
+ const x=clamp(u,0,1)*2-1,y=clamp(v,0,1)*2-1,r=(x*x+y*y)*.5;
+ return [Math.round(128-112*x*r),Math.round(128-112*y*r),128,255];
+}
+export function createHeadcamUI(T,renderer){
+ const roots=new Map();
+ let active=false,vlog=false,defs=null,style=null,observer=null,dirty=true,scanAt=-Infinity,grain=null,noise=null,lenses=[],last=null;
+ function svg(name,attrs={},parent){const e=document.createElementNS(SVG,name);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));if(parent)parent.append(e);return e;}
+ function install(){
+  if(defs)return;
+  style=document.createElement('style');
+  style.textContent='body.wt-headcam-active ['+MARK+'="interactive"]{filter:var('+BASE+',opacity(1)) url(#wt-hc-native-interactive) url(#wt-hc-native-grain)!important}body.wt-headcam-active ['+MARK+'="passive"]{filter:var('+BASE+',opacity(1)) url(#wt-hc-native-passive) url(#wt-hc-native-grain)!important}['+VLOG+']{display:none!important}';
+  document.head.append(style);
+  defs=svg('svg',{id:'wtHeadcamNativeDefs',width:0,height:0,'aria-hidden':'true',focusable:'false'});
+  defs.style.cssText='position:absolute;width:0;height:0;pointer-events:none;overflow:hidden';
+  defs.dataset.wtHcProtected='1';
+  const d=svg('defs',{},defs),map=document.createElement('canvas');map.width=map.height=64;
+  const ctx=map.getContext('2d');
+  if(ctx){const pixels=ctx.createImageData(64,64);for(let y=0;y<64;y++)for(let x=0;x<64;x++)pixels.data.set(nativeLensPixel(x/63,y/63),(y*64+x)*4);ctx.putImageData(pixels,0,0);}
+  const href=ctx?map.toDataURL('image/png'):null;
+  for(const kind of ['interactive','passive']){
+   const f=svg('filter',{id:'wt-hc-native-'+kind,filterUnits:'objectBoundingBox',primitiveUnits:'objectBoundingBox',x:'-3%',y:'-3%',width:'106%',height:'106%','color-interpolation-filters':'sRGB'},d);
+   if(href){svg('feImage',{href,x:0,y:0,width:1,height:1,preserveAspectRatio:'none',result:'lensMap'},f);lenses.push(svg('feDisplacementMap',{in:'SourceGraphic',in2:'lensMap',scale:0,xChannelSelector:'R',yChannelSelector:'G'},f));}
+   else svg('feOffset',{in:'SourceGraphic',dx:0,dy:0},f);
+  }
+  const f=svg('filter',{id:'wt-hc-native-grain',filterUnits:'objectBoundingBox',primitiveUnits:'userSpaceOnUse',x:'-3%',y:'-3%',width:'106%',height:'106%','color-interpolation-filters':'sRGB'},d);
+  // Only a 96px tile is generated; feTile repeats it over the native compositor surface.
+  noise=svg('feTurbulence',{type:'fractalNoise',baseFrequency:'.72 .91',numOctaves:1,seed:1,stitchTiles:'stitch',x:0,y:0,width:96,height:96,result:'sensorTile'},f);
+  svg('feTile',{in:'sensorTile',result:'sensorGrain'},f);
+  grain=svg('feColorMatrix',{in:'sensorGrain',type:'matrix',values:'0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 0',result:'grain'},f);
+  // Atop preserves SourceGraphic alpha, including transparent panels, icons and glyph edges.
+  svg('feComposite',{in:'grain',in2:'SourceGraphic',operator:'atop'},f);
+  document.body.append(defs);
+ }
+ function restore(el,entry){
+  el.removeAttribute(MARK);
+  if(entry.value)el.style.setProperty(BASE,entry.value,entry.priority);else el.style.removeProperty(BASE);
+ }
+ function scan(now){
+  scanAt=now;dirty=false;
+  for(const [el,entry] of roots)if(el.parentNode!==document.body||headcamLayerKind(el)!=='gameplay'){restore(el,entry);roots.delete(el);}
+  for(const el of document.body.children){
+   if(headcamLayerKind(el)!=='gameplay'||!el.style||roots.has(el))continue;
+   const computed=getComputedStyle(el),original=computed.filter;
+   const entry={value:el.style.getPropertyValue(BASE),priority:el.style.getPropertyPriority(BASE)};
+   roots.set(el,entry);
+   el.style.setProperty(BASE,original&&original!=='none'?original:'opacity(1)');
+   // Pointer-transparent HUD can carry a slightly stronger lens curve; interactive controls stay near their native hit boxes.
+   const interactive=el.tagName==='DIALOG'||computed.pointerEvents!=='none'||!!el.querySelector?.('button,input,select,textarea,a,[tabindex],[contenteditable]');
+   el.setAttribute(MARK,interactive?'interactive':'passive');
+  }
+ }
+ function update(p){
+  if(!last||last.frame!==p.frame)noise.setAttribute('seed',String(p.frame));
+  if(!last||Math.abs(last.grain-p.grain)>.003){
+   // Neutral grey noise, modest contrast, no blur, no permanent colour cast.
+   const row='1 1 1 0 -1';
+   grain.setAttribute('values',row+' '+row+' '+row+' 0 0 0 0 '+p.grain.toFixed(3));
+  }
+  if(!last||Math.abs(last.interactiveWarp-p.interactiveWarp)>.0001){
+   lenses[0]?.setAttribute('scale',String(p.interactiveWarp));
+  }
+  if(!last||Math.abs(last.passiveWarp-p.passiveWarp)>.0001){
+   lenses[1]?.setAttribute('scale',String(p.passiveWarp));
+  }
+  last=p;
+ }
+ function suspend(){
+  if(!active&&!roots.size)return;
+  active=false;observer?.disconnect();observer=null;for(const [el,entry] of roots)restore(el,entry);roots.clear();dirty=true;scanAt=-Infinity;last=null;
+ }
+ function setVlog(on){
+  on=!!on;if(!on&&!vlog)return;if(on&&!vlog)suspend();vlog=on;
+  if(on)install();
+  for(const el of document.body.children){
+   if(!on){if(el.hasAttribute(VLOG))el.removeAttribute(VLOG);continue;}
+   if(headcamLayerKind(el)!=='gameplay')continue;
+   if(el.tagName==='DIALOG'&&el.open){try{if(el.requestClose)el.requestClose();else if(el.dispatchEvent(new Event('cancel',{cancelable:true})))el.close();}catch{}}
+   if(!el.hasAttribute(VLOG))el.setAttribute(VLOG,'');
+  }
+ }
+ function prepare(s,size){
+  const p=nativeHeadcamProfile(s);
+  if(vlog||p.amount<=.001||!document.body.classList.contains('wt-headcam-active')){suspend();return null;}
+  install();
+  if(!active){active=true;dirty=true;observer=new MutationObserver(()=>{dirty=true;});observer.observe(document.body,{childList:true});}
+  const now=performance.now();if(dirty||now-scanAt>=250)scan(now);
+  update(p);
+  // No atlas, no synthetic pointer events, no second text render through autofocus.
+  return null;
+ }
+ function release(){suspend();setVlog(false);defs?.remove();style?.remove();defs=style=grain=noise=null;lenses=[];}
+ renderer.domElement.addEventListener('webglcontextlost',suspend);
+ return {prepare,suspend,release,setVlog,diagnostics:()=>({active,vlog,mode:'native-optics',roots:roots.size,ready:roots.size,pending:false,width:0,height:0})};
+}
