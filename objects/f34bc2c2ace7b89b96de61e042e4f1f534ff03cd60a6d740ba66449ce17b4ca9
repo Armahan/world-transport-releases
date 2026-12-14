@@ -1,0 +1,320 @@
+{
+  "recordings": {
+    "alarm.wav": {
+      "sha256": "88f5c25b737e3827ad4d4b809e4ac53ce3689bb2eb6ed30b4bdc8bfd918c3956",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/14262/",
+      "author": "xyzr_kx",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "ceramic-1.wav": {
+      "sha256": "cf48d8f1ecf1176790dc12746c3fd369f65d532629d480f90de101390e2d0b22",
+      "seconds": 0.392,
+      "source": "https://freesound.org/s/745291/",
+      "author": "SamsterBirdies",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "ceramic-2.wav": {
+      "sha256": "c0fc47edcd47483e9a70cb605c6eb0be1fafe9c175e064a987563bb1f330b9c9",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/382647/",
+      "author": "bbrocer",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "chair_creak.wav": {
+      "sha256": "0fd50121f078f87f386970bfd9bfa9147fcf428b74be7bce3eff4501fb491a71",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/130364/",
+      "author": "harveyism",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "chair_drag.wav": {
+      "sha256": "b1f4328ac45b7463d74f7c476a29c60727ea05b315e4cc6749844a1ae9369912",
+      "seconds": 2.605,
+      "source": "https://freesound.org/s/740448/",
+      "author": "FOSSarts",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "clock-tick.wav": {
+      "sha256": "3c902fa4042a67ac2549f6c748533cb92aec011ac0c01db3c4b19ff74206dd09",
+      "seconds": 0.308,
+      "source": "https://opengameart.org/content/tick-and-tock",
+      "author": "cemkalyoncu",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "clock-tock.wav": {
+      "sha256": "9f5f03901c25f3f4116ba5369b329633c1b13c45f28b91a5461e6f2891b6f54f",
+      "seconds": 0.123,
+      "source": "https://opengameart.org/content/tick-and-tock",
+      "author": "cemkalyoncu",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "computer.wav": {
+      "sha256": "9cfddafb1f2ac61eefa9793bf15c6e8473fb9243846ee480d6ae5114b3c5c9fd",
+      "seconds": 11.75,
+      "source": "https://freesound.org/s/875103/",
+      "author": "Sadiquecat",
+      "license": "CC0-1.0",
+      "edit": "middle sustained excerpt; 250 ms crossfade"
+    },
+    "door_slam.wav": {
+      "sha256": "0420bb54f547c5d5bc613a226f5e4902db25f99dcdd697e7113d2af255115f30",
+      "seconds": 0.933,
+      "source": "https://freesound.org/s/444409/",
+      "author": "MootMcnoodles",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "drain.wav": {
+      "sha256": "909e3db92ea284315dd8bf02bc22eb8232fe7cc31eccff9a9a3a782559ceea6d",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/387954/",
+      "author": "giddster",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "fan.wav": {
+      "sha256": "d8704833861be693b9bef8a5fbf8c551a939c163d17b7210cf8f6e3810518ea3",
+      "seconds": 11.75,
+      "source": "https://freesound.org/s/170869/",
+      "author": "unfa",
+      "license": "CC0-1.0",
+      "edit": "middle sustained excerpt; 250 ms crossfade"
+    },
+    "fireplace.wav": {
+      "sha256": "2d6b4a22c8e75dfcf17dd27efa860f8d79bed7a0cf98c7ee09d55b061555e1e3",
+      "seconds": 11.75,
+      "source": "https://freesound.org/s/717579/",
+      "author": "RyanKingArt",
+      "license": "CC0-1.0",
+      "edit": "middle sustained excerpt; 250 ms crossfade"
+    },
+    "freezer.wav": {
+      "sha256": "49c5e218713f96c373143767476cf5fc75609c742a83a5f6c64a1d0f5a1ce796",
+      "seconds": 8.103,
+      "source": "https://freesound.org/s/761930/",
+      "author": "FOSSarts",
+      "license": "CC0-1.0",
+      "edit": "middle sustained excerpt; 250 ms crossfade"
+    },
+    "fridge.wav": {
+      "sha256": "64dc0b0c9698617ae644a6197974f86f0431df560ffe4c4c4e531458081e8638",
+      "seconds": 11.75,
+      "source": "https://freesound.org/s/740088/",
+      "author": "FOSSarts",
+      "license": "CC0-1.0",
+      "edit": "middle sustained excerpt; 250 ms crossfade"
+    },
+    "handle-1.wav": {
+      "sha256": "6921041a0dff3ecea35863fee1ee24c46d0002a93470ecd02fa4fa7d030a0a78",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/795474/",
+      "author": "Sadiquecat",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "handle-2.wav": {
+      "sha256": "5c2e51f74f318cc813ceb317208376e49629999918adaeae0fd2044a76b2ef97",
+      "seconds": 0.2,
+      "source": "https://freesound.org/s/801838/",
+      "author": "Sadiquecat",
+      "license": "CC0-1.0",
+      "edit": "isolated transient; listening review required"
+    },
+    "kettle.wav": {
+      "sha256": "a5d613b2e230ad6fa31e0ff2992b3abf5cda2b288583329bf99eca2fb95d737e",
+      "seconds": 11.75,
+      "source": "https://freesound.org/s/390537/",
+      "author": "megashroom",
+      "license": "CC0-1.0",
+      "edit": "middle sustained excerpt; 250 ms crossfade"
+    },
+    "metal_door.wav": {
+      "sha256": "a2695161924ad44657b5c58930eec86cbdd2076472b22ccf95bfc02f39e04955",
+      "seconds": 1.588,
+      "source": "https://freesound.org/s/828132/",
+      "author": "Mihacappy",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "piano-c4.wav": {
+      "sha256": "8df69568c5c338111aaf3f02c637b268d9e9b643082263d91b23d5da1a5e79e6",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/794369/",
+      "author": "Sadiquecat",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "piano-e5.wav": {
+      "sha256": "094d6fcc1c7ec25a2a1674169bf97bab57d6d334cea3d962cfd9d85df19b596c",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/794373/",
+      "author": "Sadiquecat",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "plastic.wav": {
+      "sha256": "219e1e4b1232ea48c10f8ca490e6d002a9a4ddca1666f481fa5eb6b59ddb015d",
+      "seconds": 0.297,
+      "source": "https://freesound.org/s/525102/",
+      "author": "jomse",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "pour.wav": {
+      "sha256": "95fec8c3330902058504be38045bfcc35a35bda49e7322f8e46081a80d45a826",
+      "seconds": 2.433,
+      "source": "https://freesound.org/s/274777/",
+      "author": "jbeetle",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "shower.wav": {
+      "sha256": "b4c8582d878e588f2fcda43fe347dbaed6a96de8c2a5826cf6d5b192ac5ba3dd",
+      "seconds": 7.993,
+      "source": "https://freesound.org/s/802544/",
+      "author": "SpooksJH",
+      "license": "CC0-1.0",
+      "edit": "middle sustained excerpt; 250 ms crossfade"
+    },
+    "squeeze.wav": {
+      "sha256": "70e533e00f32e6daf23abcaab47950bc406dbf12bef30ff80bdeaee826ddd79b",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/403507/",
+      "author": "LamaMakesMusic",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "step-carpet-1.wav": {
+      "sha256": "f010268edf52e66aab79d9f31c30c64de20da850dea6b701090ded3604b57d2d",
+      "seconds": 0.55,
+      "source": "https://freesound.org/s/761118/",
+      "author": "izzylikesnoise",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-carpet-2.wav": {
+      "sha256": "85e4ec295fa93ed90b7616685f49222d69780f831db770bc10b6976d46a4262e",
+      "seconds": 0.55,
+      "source": "https://freesound.org/s/761118/",
+      "author": "izzylikesnoise",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-carpet-3.wav": {
+      "sha256": "0ebc0292847a5c6e2ff087fcb1390b05cf60baa0b1089201a83c14e43ba2809a",
+      "seconds": 0.55,
+      "source": "https://freesound.org/s/761118/",
+      "author": "izzylikesnoise",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-concrete-1.wav": {
+      "sha256": "a51c4cee1c18dd18d03afd280f6e78b6b737f10430e7c6567b595cb154f8f69c",
+      "seconds": 0.12,
+      "source": "https://freesound.org/s/349865/",
+      "author": "jtnewlin13",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-concrete-2.wav": {
+      "sha256": "4559327f5d72e9d6d32506db10e71d9185d678f8253a8ea88d7a1e615c2dac79",
+      "seconds": 0.18,
+      "source": "https://freesound.org/s/349865/",
+      "author": "jtnewlin13",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-concrete-3.wav": {
+      "sha256": "f131d37ecd94ee8bb142c1127e29bd1ca05dac1ad033cb04cf28119a137e5ed1",
+      "seconds": 0.16,
+      "source": "https://freesound.org/s/349865/",
+      "author": "jtnewlin13",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-tile-1.wav": {
+      "sha256": "cc0a60ac2cca3e6f169de6d4a67a28c134b8dfeb40d5d7826a7065097334121f",
+      "seconds": 0.24,
+      "source": "https://freesound.org/s/764530/",
+      "author": "ChloePieterse",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-tile-2.wav": {
+      "sha256": "943ef226957e18712ab9079dd2d9619e343407692bbbf71dde0843083df96e91",
+      "seconds": 0.16,
+      "source": "https://freesound.org/s/764530/",
+      "author": "ChloePieterse",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-tile-3.wav": {
+      "sha256": "0bba29fe5929cfe92d01a08e83b8c5f6c6c9f7b8fea80e63dad6b64af50b46b1",
+      "seconds": 0.14,
+      "source": "https://freesound.org/s/764530/",
+      "author": "ChloePieterse",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-wood-1.wav": {
+      "sha256": "1201a309bb32318402ad91c9c2268709f0d91542c2e4910db9a8e384538304fc",
+      "seconds": 0.14,
+      "source": "https://freesound.org/s/740292/",
+      "author": "FOSSarts",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-wood-2.wav": {
+      "sha256": "c3877ed50c47b5887bc068382c43e8abb171e1366a23e89250a597e9b15138c5",
+      "seconds": 0.18,
+      "source": "https://freesound.org/s/740292/",
+      "author": "FOSSarts",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "step-wood-3.wav": {
+      "sha256": "eda8a41a44fdab45b907b7bbda473a571ee289a099a64d7016c28e28b81e6a35",
+      "seconds": 0.12,
+      "source": "https://freesound.org/s/740292/",
+      "author": "FOSSarts",
+      "license": "CC0-1.0",
+      "edit": "isolated footstep candidate; listening review required"
+    },
+    "timber.wav": {
+      "sha256": "1ffaf809a9ba078f63a904bc7416bda8ab65a810013808c605fd5b4ffd8b554e",
+      "seconds": 5.0,
+      "source": "https://freesound.org/s/650826/",
+      "author": "courter",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    },
+    "washer.wav": {
+      "sha256": "fb7d6a349f9d710d31dbe8075033d951f5911bb91f29f36c5af5d7b9b382882f",
+      "seconds": 11.75,
+      "source": "https://freesound.org/s/501286/",
+      "author": "JappeHallunken",
+      "license": "CC0-1.0",
+      "edit": "middle sustained excerpt; 250 ms crossfade"
+    },
+    "window.wav": {
+      "sha256": "a0ebd224f61dff4cf7f7ff6ae4d58388ef0ab32272f91dc1922da1153418d55c",
+      "seconds": 1.302,
+      "source": "https://freesound.org/s/805208/",
+      "author": "qubodup",
+      "license": "CC0-1.0",
+      "edit": "trim and level"
+    }
+  },
+  "errors": {
+    "household-pack": "pack link absent"
+  },
+  "listening_review": "pending"
+}
