@@ -1,0 +1,19 @@
+import {NARRATIVE_DIALOGUE} from './ghost-narrative-dialogue.js';
+const rooms={hall:'le couloir',living:'le salon',kitchen:'la cuisine',bedroom:'la chambre',bathroom:'la salle de bain',entrance:'l’entrée'};
+const objects={sofa:'le canapé',table:'la table',counter:'le plan de travail',fridge:'le réfrigérateur',bed:'le lit',wardrobe:'l’armoire',sink:'le lavabo',toilet:'les toilettes'};
+const claims={noise:'des coups derrière une cloison',steps:'des pas dans une pièce vide',sighting:'une silhouette immobile'};
+const leads=['','Bon… ','Vous savez, ','Enfin… '];
+export function narrativeVoiceSlots(story,extra={}){return {room:story.testimony.roomLabel||rooms[story.testimony.room],object:story.testimony.objectLabel||objects[story.testimony.object]||'cet objet conservé',claim:claims[story.testimony.claim],...extra};}
+export function voiceSegments(line){const t=String(line?.text||'').trim().normalize('NFC');return t?[t]:[];}
+export function voicePlan(story){
+ if(Array.isArray(story.voiceTexts))return [...new Set(story.voiceTexts.filter(t=>typeof t==='string'&&t.length>0&&t.length<400))];
+ const groups=Object.entries(NARRATIVE_DIALOGUE).map(([k,rows])=>[k,rows.filter(q=>q.id.endsWith('.0'))]);
+ const priority=['welcome','testimony','tour','room','checkin'];groups.sort((a,b)=>(priority.includes(a[0])?priority.indexOf(a[0]):99)-(priority.includes(b[0])?priority.indexOf(b[0]):99));
+ const lines=new Set();const emit=(q,room)=>{const slots=narrativeVoiceSlots(story,{room}),text=q.text.replace(/\{(\w+)\}/g,(_,k)=>slots[k]||'cet endroit');for(const t of voiceSegments({text}))lines.add(t);};
+ // All greeting and testimony alternatives first, then one useful utterance per context.
+ const first=story.testimony.roomLabel||rooms[story.testimony.room]||rooms.hall;for(const [k,rows] of groups)if(k==='welcome'||k==='testimony')for(const q of rows)emit(q,first);
+ for(const [,rows] of groups)if(rows[0])emit(rows[0],first);
+ for(let i=0;i<Math.max(...groups.map(x=>x[1].length));i++)for(const [,rows] of groups){const q=rows[i];if(!q)continue;for(const room of [first,...Object.values(rooms)])emit(q,room);}
+ return [...lines];
+}
+export function voiceParameters(v={}){return {speaker:Math.abs(Math.trunc(Number(v.speaker)||0))};}
