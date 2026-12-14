@@ -1,0 +1,51 @@
+import {validDomesticSeat} from './ghost-domestic-seat.js';
+// Deterministic present-day occupants; historical family remains a separate record.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export function occupantRandom(seed){let n=2166136261;for(const c of String(seed))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return()=>{n=(n+0x6d2b79f5)|0;let t=Math.imul(n^n>>>15,1|n);t^=t+Math.imul(t^t>>>7,61|t);return ((t^t>>>14)>>>0)/4294967296}}
+const names=['Camille','Alex','Morgan','Sam','Robin','Lou','Charlie','Noa','Dominique','Sacha','Jules','Maxime','Mika','Ari','Eli','Ren','Kai'];
+const beds=new Set(['bed','bunk','futon']);
+export function populationPlan(m,home,client,avatar){
+ const r=occupantRandom(m.seed+':current-population-v1'),h=home.plan?.story||{},nodes=home.nodes.filter(n=>!n.o.shattered&&!n.o.detached),count=k=>nodes.filter(n=>k.has(n.o.k)).length;
+ const sleeping=nodes.filter(q=>beds.has(q.o.k)).length;
+ const service=count(new Set(['sink','basin','toilet','bath','shower']))>0&&count(new Set(['fridge','counter','stove','oven','sink']))>0;
+ const a=Number(m.config.abandonment)||1,construction=!!m.config.construction,grand=['manor','castle'].includes(m.config.style),chalet=m.config.style==='chalet';
+ const resident=!construction&&a<=4&&sleeping>0&&service&&!h.emptied&&(h.exit==='habité'||a<=2&&r()<.72);
+ const external=!resident&&(construction?r()<.8:a<8?r()<.73:r()<.46);
+ let size=resident?Math.min(sleeping,grand?1+Math.floor(r()*6):1+Math.floor(r()*5)):external?(construction?1+Math.floor(r()*3):grand&&r()<.4?2:1):0;
+ if(resident&&size>1&&r()<.19)size=1;
+ const type=resident?(size===1?'single':chalet?'guests':grand&&size>2&&r()<.5?'staff':size===2?'couple':'family'):construction?'worksite':external?'visitor':'vacant';
+ const used=new Set(),people=[],historic=h.members||[];
+ for(let i=0;i<size;i++){
+  const id=i===0?client.id:client.id+':occupant:'+i,rr=occupantRandom(m.seed+':person:'+i),past=resident&&h.exit==='habité'?historic[i]:null;
+  let name=past?.name||names[Math.floor(rr()*names.length)];while(used.has(name))name=names[(names.indexOf(name)+1)%names.length];used.add(name);
+  const dependent=i>=2&&type==='family'&&rr()<.65,age=dependent?Math.max(7,Math.min(17,past?.age??(8+Math.floor(rr()*9)))):Math.max(18,past?.age??(24+Math.floor(rr()*47)));
+  const role=i===0?resident?'propriétaire':construction?'responsable des travaux':a>=6?'ancien occupant':'gardien':type==='family'?(dependent?'enfant du foyer':'proche'):type==='couple'?'conjoint':type==='staff'?'personnel':type==='guests'?'invité':construction?'ouvrier':'accompagnant';
+  const base=i===0?client:{...client,profile:['distant','cautious','independent','cooperative','curious','bold'][Math.floor(rr()*6)],courage:.2+rr()*.7,sociability:.2+rr()*.75,aggression:rr()*.45,placeFear:rr()*.7,entityFear:rr()*.8};
+  const known=resident||i===0&&external,belief=rr()<.35?'sceptique':rr()<.6?'incertain':'inquiet';
+  people.push({...base,id,name,role,age,resident,principal:i===0,relationship:i===0?'contact':type==='family'?'famille':type==='couple'?'couple':type==='staff'?'travail':'connaissance',belief,known,historyLink:past?'ancien foyer':resident?'nouvel occupant':'visiteur',avatar:i===0?client.avatar:avatar(id),voice:{...client.voice,speaker:i===0?client.voice.speaker:(Number(client.voice.speaker)||0)+i},habit:rr(),sleepBias:rr(),knowledge:rr(),confidence:.35+rr()*.6,phone:age>=12&&rr()<.92});
+ }
+ return {version:1,type,resident,people,historicalNames:historic.map(p=>p.name),beds:sleeping,services:service};
+}
+export function activityChoices(person,night=true){const base=person.resident?(night?['sleep','sleep','sleep','tv','read','phone','drink','wash','eat','conversation','rest','curtains','outside']:['eat','cook','read','tv','phone','wash','conversation','rest','outside','curtains']):person.role==='ouvrier'||person.role==='responsable des travaux'?['inspect','inspect','outside','phone','conversation']:['outside','phone','inspect','rest','conversation'];if(person.resident){if(night&&person.sleepBias>.65)base.push('sleep','sleep');if(person.habit>.65)base.push('read','wash');if(person.sociability>.65)base.push('conversation','conversation');if(person.needs?.hunger>.5)base.push('eat','eat','cook');if(person.needs?.thirst>.5)base.push('drink','drink');}return base;}
+export function initialLightRequests(pop,lights,rooms,assignments,seed){
+ const r=occupantRandom(seed+':occupied-lights'),out={};if(!pop.resident)return out;
+ const active=new Set(assignments.filter(a=>!a.sleeping).map(a=>a.room)),sleeping=new Set(assignments.filter(a=>a.sleeping).map(a=>a.room));
+ for(const l of lights){const room=rooms.find(q=>q.id===l.room),kind=room?.kind;out[l.id]=active.has(l.room)||(!sleeping.has(l.room)&&(kind==='hall'||kind==='living'||kind==='kitchen'||kind==='dining'?r()<.72:r()<.32));}
+ return out;
+}
+export function rememberOccupant(person,event){if(!event||!Number.isFinite(event.at)||typeof event.kind!=='string')return false;person.memory??=[];if(person.memory.some(e=>e.id===event.id))return false;person.memory.push({id:String(event.id),at:event.at,kind:event.kind,room:event.room??null,witness:event.witness??null,confidence:clamp(event.confidence??.6,0,1)});if(person.memory.length>32)person.memory.shift();return true}
+export function occupantSpeech(person,story){
+ const label=story.testimony.roomLabel||'la pièce concernée',obj=story.testimony.objectLabel||'cet objet',name=person.name;
+ return [
+  {id:'hello',text:'Bonsoir, je suis '+name+'. '+(person.resident?'J’habite ici.':'Je suis seulement de passage.')},
+  {id:'claim',text:person.known?(person.belief==='sceptique'?'Je ne suis pas convaincu. On m’a parlé de bruits dans '+label+', mais cela ne prouve rien.':'On m’a parlé de quelque chose dans '+label+'. Je ne sais pas exactement ce qui s’est passé.'):'Je ne connais pas bien cette maison. Je ne peux pas vous en dire davantage.'},
+  {id:'object',text:person.known?'On m’a montré '+obj+'. Vous pouvez regarder, je ne sais pas si cela a un rapport.':'Demandez à la personne qui vous a appelé.'},
+  {id:'noise',text:'J’ai entendu un bruit il y a un instant. Je ne sais pas ce que c’était.'},
+  {id:'sight',text:'J’ai vu quelque chose. Je ne suis pas certain de ce que c’était.'},
+  {id:'talk',text:person.resident?'Je vais continuer ce que je faisais. N’hésitez pas à me demander si vous avez besoin.':'Je dois encore vérifier quelques choses ici.'},
+  {id:'conversation',text:'Tu as entendu quelque chose cette nuit ?'},
+  {id:'ordinary',text:person.resident?'Tu as pensé à fermer la porte ?':'On va bientôt repartir ?'},
+  {id:'answer',text:'Je ne sais pas. On en parlera demain.'}
+ ];
+}
+export function validateOccupants(rows,ids,inside){if(!Array.isArray(rows)||rows.length!==ids.length)return false;const seen=new Set();for(const q of rows){if(!q||!ids.includes(q.id)||seen.has(q.id)||![q.x,q.y,q.z,q.heading,q.speed,q.phase].every(Number.isFinite)||Math.abs(q.y)>10000||q.domesticSeat!=null&&(!validDomesticSeat(q.domesticSeat)||Math.hypot(q.domesticSeat.x-q.x,q.domesticSeat.z-q.z)>3||Math.abs(q.domesticSeat.base-q.y)>3)||q.bedY!=null&&(!Number.isFinite(q.bedY)||Math.abs(q.bedY-q.y)>3)||q.speed<0||q.speed>4||typeof q.alive!=='boolean'||typeof q.moving!=='boolean'||!inside(q)||q.seatAnchor&&(![q.seatAnchor.seatX,q.seatAnchor.seatZ].every(Number.isFinite)||Math.hypot(q.seatAnchor.seatX-q.x,q.seatAnchor.seatZ-q.z)>3)||!['idle','sleep','sit','phone','drink','read','wash','eat','cook','conversation','inspect','outside','curtains','tv','rest','walk','switch'].includes(q.activity)||q.speech&&(!Number.isSafeInteger(q.speech.seq)||typeof q.speech.id!=='string'||!['hello','claim','object','noise','sight','talk','conversation','ordinary','answer'].includes(q.speech.id)||!Number.isFinite(q.speech.remaining)||q.speech.remaining<0||q.speech.remaining>20))return false;seen.add(q.id)}return true}

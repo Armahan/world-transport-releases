@@ -1,0 +1,9 @@
+// Authenticated resumption of an existing expedition participant.
+export const GHOST_RESUME_CAPABILITY='ghost-occupants-resume-v1';
+export const GHOST_RESUME_MS=180000;
+export const validResumeToken=t=>typeof t==='string'&&/^[a-f0-9]{64}$/.test(t);
+export function newGhostResumeToken(crypto=globalThis.crypto){if(!crypto?.getRandomValues)return null;return Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('')}
+function rosterEntry(room,id){return room.world?.ghost?.roster?.find(q=>q.id===id)}
+function prune(room,now){const m=room.ghostResume??=new Map();for(const [token,q] of m)if(q.until<=now||q.expedition!==room.world?.ghost?.expedition||q.version!==room.version)m.delete(token);return m}
+export function rememberGhostGuest(room,ws,now=Date.now()){if(room.host===ws||!room.world?.ghost?.proceduralOccupants||!validResumeToken(ws.resumeToken)||!rosterEntry(room,ws.id))return false;const m=prune(room,now),row=rosterEntry(room,ws.id);if(m.size>=24&&!m.has(ws.resumeToken))return false;m.set(ws.resumeToken,{id:ws.id,name:ws.name,slot:row.slot,expedition:room.world.ghost.expedition,version:room.version,until:now+GHOST_RESUME_MS});return true}
+export function admitGhostResume(room,msg,now=Date.now()){if(!room.world?.ghost?.proceduralOccupants||msg.ghostOccupants!==1||msg.ghostPossession!==1||msg.ghostClassic!==1||msg.ghostFocus!==true||msg.ghostField!==2||!validResumeToken(msg.resumeToken)||msg.resumeExpedition!==room.world.ghost.expedition)return null;const m=prune(room,now),q=m.get(msg.resumeToken);if(!q||q.id!==msg.resumeId||!rosterEntry(room,q.id)||[...room].some(p=>p.id===q.id))return null;m.delete(msg.resumeToken);return q}
