@@ -1,0 +1,51 @@
+// Scoped diagnostic renderer. No light/shadow or custom material shader is submitted
+// in the primary world view. Preserve geometry, transforms, UVs and authored colours.
+export function createRawGhostRender(T){
+ const cache=new Map(),swaps=[],hidden=[];
+ const nightBg=new T.Color(0x171c26),dayBg=new T.Color(0x8193a1);
+ function material(src,vertexColors){
+  if(!src)return src;
+  let pair=cache.get(src);
+  if(!pair){pair=new Map();cache.set(src,pair);}
+  const key=vertexColors?1:0;let m=pair.get(key);
+  if(!m){m=new T.MeshBasicMaterial({fog:false,toneMapped:false});pair.set(key,m);}
+  const color=src.color||src.uniforms?.color?.value||src.uniforms?.diffuse?.value;
+  if(color?.isColor)m.color.copy(color);else m.color.set(vertexColors?0xffffff:0x9b9b9b);
+  const oldMap=m.map,oldAlpha=m.alphaMap,oldVertex=m.vertexColors,oldTest=m.alphaTest,oldTransparent=m.transparent,oldSide=m.side;
+  m.map=src.map?.isTexture?src.map:null;
+  m.alphaMap=src.alphaMap?.isTexture?src.alphaMap:null;
+  m.vertexColors=!!vertexColors&&(src.vertexColors===true||src.isShaderMaterial);
+  m.opacity=Number.isFinite(src.opacity)?src.opacity:1;
+  m.transparent=!!src.transparent||m.opacity<1;
+  m.alphaTest=src.alphaTest||0;
+  m.side=src.side??T.FrontSide;
+  m.depthTest=src.depthTest!==false;m.depthWrite=src.depthWrite!==false;
+  m.visible=src.visible!==false;
+  m.wireframe=!!src.wireframe;
+  m.forceSinglePass=true;
+  if(oldMap!==m.map||oldAlpha!==m.alphaMap||oldVertex!==m.vertexColors||oldTest!==m.alphaTest||oldTransparent!==m.transparent||oldSide!==m.side)m.needsUpdate=true;
+  return m;
+ }
+ function draw(renderer,scene,view,night=true){
+  const bg=scene.background,fog=scene.fog,override=scene.overrideMaterial,shadow=renderer.shadowMap.enabled;
+  try{
+   renderer.shadowMap.enabled=false;
+   scene.background=night?nightBg:dayBg;scene.fog=null;scene.overrideMaterial=null;
+   scene.traverseVisible(o=>{
+    if(o.isLight||o.isPoints||o.isSprite||o.renderOrder<=-10000){hidden.push(o);o.visible=false;return;}
+    if(!o.isMesh||!o.material)return;
+    const src=o.material,all=Array.isArray(src)?src:[src];
+    // Additive and transparent procedural overlays (clouds, glows, particles) are not geometry needed for play.
+    if(all.every(m=>m&&(m.blending===T.AdditiveBlending||(m.isShaderMaterial&&m.transparent)))){hidden.push(o);o.visible=false;return;}
+    const colored=!!o.geometry?.attributes?.color;
+    swaps.push([o,src]);o.material=Array.isArray(src)?src.map(m=>material(m,colored)):material(src,colored);
+   });
+   return renderer.render(scene,view);
+  }finally{
+   for(let i=swaps.length-1;i>=0;i--){const [o,m]=swaps[i];o.material=m;}
+   for(const o of hidden)o.visible=true;
+   swaps.length=hidden.length=0;scene.background=bg;scene.fog=fog;scene.overrideMaterial=override;renderer.shadowMap.enabled=shadow;
+  }
+ }
+ return {draw,dispose(){for(const pair of cache.values())for(const m of pair.values())m.dispose();cache.clear();}};
+}
