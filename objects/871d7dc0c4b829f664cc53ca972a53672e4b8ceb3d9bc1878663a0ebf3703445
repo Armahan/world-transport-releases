@@ -1,0 +1,50 @@
+// Local authoritative diagnostics. No random calls, network, or gameplay side effects.
+export const GHOST_INSPECTOR_SCHEMA=2;
+export const ghostPoint=p=>p&&[p.x,p.y,p.z].every(Number.isFinite)?{x:p.x,y:p.y,z:p.z}:null;
+const distance=(a,b)=>a&&b?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z):null;
+const safe=v=>JSON.parse(JSON.stringify(v));
+export function createGhostInspectorJournal(meta={},limits={}){
+ const cap=Math.max(100,limits.events||16000),sampleCap=Math.max(100,limits.samples||7200),events=[],samples=[],counts={},rejections={},activities={},lastByKey=new Map();
+ let seq=0,discarded=0,discardedSamples=0,last=null,lastSample=-Infinity,lastDecision=null,lastManifest=null,lastSound=null,lastNear=null,started=null,ended=null,immobile=0,position=null,test=null;
+ function event(at,category,code,details={},merge=false){
+  if(!Number.isFinite(at))return;const key=category+':'+code;counts[key]=(counts[key]||0)+1;
+  if(category==='reject')rejections[code]=(rejections[code]||0)+1;
+  if(category==='decision')lastDecision=at;
+  if(category==='manifestation'&&code==='accepted')lastManifest=at;
+  if(category==='audio'&&code==='emitted')lastSound=at;
+  if(category==='audio'&&code==='playback-start'&&details.gain>=.025&&details.distance<=35)lastNear=at;
+  const previous=lastByKey.get(key);
+  if(merge&&previous&&at-previous.lastAt<3){if(at-previous.lastAt>=.5||previous.count===1)previous.details=safe(details);previous.lastAt=at;previous.count++;return;}
+  const row={seq:++seq,at,lastAt:at,category,code,count:1,details:safe(details)};events.push(row);lastByKey.set(key,row);
+  if(events.length>cap){const removed=events.shift();if(lastByKey.get(removed.category+':'+removed.code)===removed)lastByKey.delete(removed.category+':'+removed.code);discarded++;}
+ }
+ function sample(s){
+  if(!s||!Number.isFinite(s.time))return;const t=s.time;
+  if(started===null)started=t;
+  if(last){const dt=Math.max(0,Math.min(2,t-last.time));activities[last.state]=(activities[last.state]||0)+dt;if(position&&distance(position,s.position)>.18){position=s.position;immobile=0;}else immobile+=dt;}
+  else position=s.position;
+  if(!last||last.state!==s.state)event(t,'state',s.state,{activity:s.activity,position:s.position});
+  if(!last||last.rendered!==s.rendered)event(t,'render',s.rendered?'visible':'hidden',{materialized:s.materialized,position:s.position});
+  if(!last||last.materialized!==s.materialized)event(t,'visibility',s.materialized?'materialized':'dematerialized',{rendered:s.rendered});
+  if(s.nearVisual)lastNear=t;if(!last||last.possessed!==s.possessed)event(t,'possession','target-changed',{target:s.possessed??null});
+  last=s;
+  if(t-lastSample>=1){lastSample=t;samples.push(safe(s));if(samples.length>sampleCap){samples.shift();discardedSamples++;}}
+ }
+ function alerts(now=last?.time||0){
+  if(!last)return [];const out=[];if(!last.enabled)return ['Simulation spectrale désactivée par la difficulté'];
+  if(now-(lastDecision??started??now)>60)out.push('Aucune décision enregistrée depuis 60 s');
+  if(last.navigation?.goal&&immobile>10)out.push('Objectif actif sans déplacement significatif depuis '+immobile.toFixed(0)+' s');
+  if(now-(lastManifest??started??now)>120&&Object.values(rejections).reduce((a,b)=>a+b,0)>10)out.push('Manifestations refusées à répétition');
+  if(now-(lastNear??started??now)>120)out.push('Aucune perception proche estimée depuis 120 s');
+  if(last.materialized&&!last.rendered)out.push('Matérialisation autorisée, modèle local non visible (filtre témoin ou streaming possible)');
+  if((counts['audio:playback-failed']||0)>0)out.push('Échec(s) de lecture audio enregistré(s)');
+  const recent=samples.slice(-60);if(recent.length>=30&&recent.every(x=>x.activity===last.activity)&&!last.navigation?.goal)out.push('Même activité depuis au moins 30 échantillons');
+  return out;
+ }
+ function snapshot(){return {meta,last,counts:{...counts},rejections:{...rejections},activities:{...activities},lastDecision,lastManifest,lastSound,lastNear,immobile,alerts:alerts(),test,events:events.slice(-180),history:samples.slice(-180).map(s=>({time:s.time,position:s.position,state:s.state})),discarded,discardedSamples};}
+ return {event,sample,snapshot,setTest(v){test=v;},finish(at){ended=at;event(at,'session','ended');},export(){return {schema:GHOST_INSPECTOR_SCHEMA,...snapshot(),started,ended,events:events.slice(),samples:samples.slice()};}};
+}
+
+const inspectorAudioListeners=new Set();
+export function subscribeGhostInspectorAudio(fn){inspectorAudioListeners.add(fn);return ()=>inspectorAudioListeners.delete(fn);}
+export function reportGhostInspectorAudio(row){for(const fn of inspectorAudioListeners)try{fn(row)}catch{}}
