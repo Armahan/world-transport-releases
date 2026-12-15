@@ -1,0 +1,81 @@
+import {worldPerf,perfScope} from './world-performance-inspector.js';
+// Persistent house lights: all physical fixtures share a single depth atlas; no listener-based selection.
+export function fixtureParameters(q){const f=q.f,r=f.rect,span=r?Math.hypot(r.x1-r.x0,r.z1-r.z0):6;let range=q.outdoor?(f.range||5.5):Math.min(11,Math.max(3,span*.8));if(q.domestic)range=Math.min(5,range);if(q.appliance)range=1.1;return [f.x,f.y-.12,f.z+(q.outdoor?.065:0),q.on?(q.appliance?1.6:q.domestic?8:q.outdoor?30:55):0,range]}
+// Bounds are house-local metres, conservative old/new swept volumes.
+export function lightTouchesRegions(a,regions){return !Array.isArray(regions)||regions.some(q=>{const d=(v,l,h)=>Math.max(l-v,0,v-h);return Math.hypot(d(a[0],q.x0,q.x1),d(a[1],q.y0,q.y1),d(a[2],q.z0,q.z1))<=a[4]+.25})}
+export function createLivingLights(T,renderer,scene,root,model){
+ const fixtures=[...model.groups.switches.values(),...model.outdoor,...(model.groups.domestic||[])],count=Math.max(1,fixtures.length),cols=Math.ceil(Math.sqrt(count*4/3)),rows=Math.ceil(count*2/cols),size=Math.min(64,Math.floor(renderer.capabilities.maxTextureSize/Math.max(cols*3,rows*2))),width=cols*3*size,height=rows*2*size;
+ const target=new T.WebGLRenderTarget(width,height,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,depthBuffer:true,stencilBuffer:false});const data=new Float32Array(count*8),tex=new T.DataTexture(data,2,count,T.RGBAFormat,T.FloatType);tex.minFilter=tex.magFilter=T.NearestFilter;tex.needsUpdate=true;
+ const uniforms={wtGhostLights:{value:tex},wtGhostAtlas:{value:target.texture},wtGhostOrigin:{value:root.position},wtGhostColor:{value:new T.Color(0xffe4bd)},wtGhostMin:{value:new T.Vector3()},wtGhostMax:{value:new T.Vector3()}};
+ const fragment=`uniform sampler2D wtGhostLights,wtGhostAtlas;uniform vec3 wtGhostOrigin,wtGhostColor,wtGhostMin,wtGhostMax;
+ float wtGhostShadow(vec3 v,float range,float idx){
+ vec3 a=abs(v);float face;vec2 p;
+ if(a.x>=a.y&&a.x>=a.z){face=v.x>0.?0.:1.;p=vec2(v.x>0.?v.z:-v.z,v.y)/max(a.x,.0001);}
+ else if(a.y>=a.z){face=v.y>0.?2.:3.;p=vec2(-v.x,v.y>0.?-v.z:v.z)/max(a.y,.0001);}
+ else{face=v.z>0.?4.:5.;p=vec2(v.z>0.?-v.x:v.x,v.y)/max(a.z,.0001);}
+ vec2 tile=vec2(mod(idx,${cols}.0)*3.+mod(face,3.),floor(idx/${cols}.0)*2.+floor(face/3.));
+ vec2 uv=(tile*${size}.0+clamp(p*.5+.5,0.,1.)*${size-1}.0+.5)/vec2(${width}.0,${height}.0);
+ float depth=dot(texture2D(wtGhostAtlas,uv),vec4(1./16777216.,1./65536.,1./256.,1.)*(255./256.));
+ return step((length(v)-.065)/range,depth);
+ }
+ `;
+ const lighting=`#if defined(RE_Direct)
+ vec3 wtLocal=cameraPosition+(vec4(geometryPosition,0.)*viewMatrix).xyz-wtGhostOrigin;
+ if(all(greaterThanEqual(wtLocal,wtGhostMin))&&all(lessThanEqual(wtLocal,wtGhostMax))){
+ for(int wtI=0;wtI<${count};wtI++){
+ float wtRow=(float(wtI)+.5)/${count}.0;
+ vec4 wtL=texture2D(wtGhostLights,vec2(.25,wtRow));
+ if(wtL.w>0.){
+ vec4 wtMeta=texture2D(wtGhostLights,vec2(.75,wtRow));vec3 wtDelta=wtL.xyz-wtLocal;float wtD=length(wtDelta);
+ if(wtD<wtMeta.x&&wtD>.001){
+ float wtOcclusion=wtMeta.y>.5?wtGhostShadow(wtLocal-wtL.xyz,wtMeta.x,wtMeta.z):0.;
+ directLight.direction=normalize((viewMatrix*vec4(wtDelta,0.)).xyz);
+ directLight.color=wtGhostColor*wtL.w*getDistanceAttenuation(wtD,wtMeta.x,2.)*wtOcclusion;
+ directLight.visible=true;
+ RE_Direct(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
+ }
+ }
+ }
+ }
+ #endif`;
+ const patched=new Map(),proxyScene=new T.Scene(),proxies=new Map(),shadowCam=new T.PerspectiveCamera(90,1,.025,12),dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],ups=[[0,1,0],[0,1,0],[0,0,-1],[0,0,1],[0,1,0],[0,1,0]],source=new T.Vector3(),look=new T.Vector3();
+ const depth=new T.ShaderMaterial({side:T.DoubleSide,blending:T.NoBlending,toneMapped:false,uniforms:{wtSource:{value:source},wtRange:{value:12}},vertexShader:`varying vec3 wtP;void main(){vec4 p=vec4(position,1.);
+ #ifdef USE_INSTANCING
+ p=instanceMatrix*p;
+ #endif
+ p=modelMatrix*p;wtP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,fragmentShader:`#include <common>
+ #include <packing>
+ uniform vec3 wtSource;uniform float wtRange;varying vec3 wtP;void main(){gl_FragColor=packDepthToRGBA(clamp(length(wtP-wtSource)/wtRange,0.,.999999));}`});
+ const records=fixtures.map((_,i)=>({valid:false,at:-Infinity,position:null,slot:i*2,wanted:0,revision:-1,dirty:true}));let cursor=0,lastPatch=-Infinity,lastBake=-Infinity,revision=0,disposed=false,job=null;const metrics={faces:0,completed:0,lastFaceMs:0,maxFaceMs:0,lastProxyMs:0,maxProxyMs:0,localInvalidations:0,globalInvalidations:0,affectedFixtures:0};let dynamicRoots=()=>[],modulation=()=>1;
+ function patchScene(){scene.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m||patched.has(m)||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial||m.isMeshPhongMaterial||m.isMeshLambertMaterial))continue;const old=m.onBeforeCompile,key=m.customProgramCacheKey;const originalKey=key.call(m);patched.set(m,{old,key});m.onBeforeCompile=function(shader,r){old?.call(this,shader,r);if(!shader.fragmentShader.includes('#include <lights_fragment_begin>'))return;Object.assign(shader.uniforms,uniforms);shader.fragmentShader=shader.fragmentShader.replace('#include <lights_pars_begin>','#include <lights_pars_begin>\n'+fragment).replace('#include <lights_fragment_begin>',T.ShaderChunk.lights_fragment_begin.replace('IncidentLight directLight;','IncidentLight directLight;\n'+lighting));};m.customProgramCacheKey=function(){return originalKey+':ghost-living-v2:'+count+':'+width+':'+height+':'+root.uuid;};m.needsUpdate=true;}});}
+ function sync(){let changed=false;const mn=uniforms.wtGhostMin.value.set(Infinity,Infinity,Infinity),mx=uniforms.wtGhostMax.value.set(-Infinity,-Infinity,-Infinity);
+ fixtures.forEach((q,i)=>{const a=fixtureParameters(q);if(!a.every(Number.isFinite))return;a[3]*=Math.max(0,Math.min(1,modulation({x:a[0]+root.position.x,y:a[1]+root.position.y,z:a[2]+root.position.z})));const rec=records[i];if(rec.position&&Math.hypot(a[0]-rec.position[0],a[1]-rec.position[1],a[2]-rec.position[2])>.12)rec.dirty=true;const values=[...a,rec.valid?1:0,rec.slot,0];for(let j=0;j<8;j++)if(Math.abs(data[i*8+j]-values[j])>1e-5){data[i*8+j]=values[j];changed=true;}if(a[3]>0){mn.min(look.set(a[0]-a[4],a[1]-a[4],a[2]-a[4]));mx.max(look.set(a[0]+a[4],a[1]+a[4],a[2]+a[4]));}});if(!Number.isFinite(mn.x)){mn.set(0,0,0);mx.set(0,0,0);}if(changed)tex.needsUpdate=true;}
+ function syncProxies(){for(const p of proxies.values())p.visible=false;for(const casterRoot of [root,...dynamicRoots()]){if(!casterRoot)continue;casterRoot.updateWorldMatrix(true,true);casterRoot.traverseVisible(o=>{if(!o.isMesh||!o.castShadow||!o.geometry||o.isSkinnedMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];if(!ms.some(m=>m&&(!m.transparent||m.opacity>=.8)))return;let p=proxies.get(o);if(!p){p=o.isInstancedMesh?new T.InstancedMesh(o.geometry,depth,o.instanceMatrix.count):new T.Mesh(o.geometry,depth);p.matrixAutoUpdate=false;if(o.isInstancedMesh){p.instanceMatrix=o.instanceMatrix.clone();p.sourceVersion=o.instanceMatrix.version;p.sourceMatrix=o.instanceMatrix;p.frustumCulled=false;}proxyScene.add(p);proxies.set(o,p);}if(o.isInstancedMesh){p.count=o.count;if(p.sourceVersion!==o.instanceMatrix.version||p.sourceMatrix!==o.instanceMatrix){if(p.instanceMatrix.array.length!==o.instanceMatrix.array.length)p.instanceMatrix=o.instanceMatrix.clone();else p.instanceMatrix.array.set(o.instanceMatrix.array);p.instanceMatrix.needsUpdate=true;p.sourceVersion=o.instanceMatrix.version;p.sourceMatrix=o.instanceMatrix;}}p.matrix.copy(o.matrixWorld);p.matrixWorldNeedsUpdate=true;p.visible=true;});}}
+ function beginBake(i){
+  const a=fixtureParameters(fixtures[i]);if(!a.every(Number.isFinite))return null;
+  const started=performance.now();syncProxies();metrics.lastProxyMs=performance.now()-started;metrics.maxProxyMs=Math.max(metrics.maxProxyMs,metrics.lastProxyMs);
+  const rec=records[i],slot=rec.valid&&rec.slot===i*2?i*2+1:i*2;
+  return {i,slot,a,face:0,revision:rec.wanted};
+ }
+ function bakeFace(j,now){
+  const started=performance.now(),a=j.a,f=j.face,i=j.slot;
+  source.set(a[0],a[1],a[2]).add(root.position);depth.uniforms.wtRange.value=a[4];shadowCam.position.copy(source);shadowCam.far=a[4];shadowCam.updateProjectionMatrix();
+  const old=renderer.getRenderTarget(),cube=renderer.getActiveCubeFace?.()||0,mip=renderer.getActiveMipmapLevel?.()||0,clear=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha(),auto=renderer.autoClear,shadow=renderer.shadowMap.enabled,reset=renderer.info.autoReset;
+  try{
+   renderer.autoClear=false;renderer.shadowMap.enabled=false;renderer.info.autoReset=false;renderer.setClearColor(0xffffff,1);target.scissorTest=true;
+   const x=(i%cols*3+f%3)*size,y=(Math.floor(i/cols)*2+Math.floor(f/3))*size;target.viewport.set(x,y,size,size);target.scissor.set(x,y,size,size);renderer.setRenderTarget(target);shadowCam.up.fromArray(ups[f]);shadowCam.lookAt(look.fromArray(dirs[f]).add(source));shadowCam.updateMatrixWorld();renderer.clear(true,true,false);renderer.render(proxyScene,shadowCam);
+  }finally{renderer.setRenderTarget(old,cube,mip);renderer.setClearColor(clear,alpha);renderer.autoClear=auto;renderer.shadowMap.enabled=shadow;renderer.info.autoReset=reset;}
+  metrics.faces++;metrics.lastFaceMs=performance.now()-started;metrics.maxFaceMs=Math.max(metrics.maxFaceMs,metrics.lastFaceMs);
+  if(++j.face<6)return false;
+  // Atomic slot swap: no live shader can sample a partially baked cubemap.
+  const rec=records[j.i];Object.assign(rec,{valid:true,at:now,slot:j.slot,revision:j.revision,dirty:rec.wanted!==j.revision,position:a.slice(0,3)});metrics.completed++;return true;
+ }
+ function update(...args){return worldPerf.enabled?worldPerf.run("Maison · préparation des faces d’ombre","gpu",()=>updatePerfImpl(...args)):updatePerfImpl(...args)}function updatePerfImpl(now=performance.now()){
+  if(disposed)return;if(now-lastPatch>1800){patchScene();lastPatch=now;}sync();
+  if(!job&&now-lastBake>=100){for(let n=0;n<fixtures.length;n++){const i=(cursor+n)%fixtures.length,r=records[i];if(data[i*8+3]>0&&(!r.valid||r.dirty||r.revision!==r.wanted&&now-r.at>400)){job=beginBake(i);if(job){lastBake=now;cursor=(i+1)%fixtures.length;}break}}}
+  if(job&&bakeFace(job,now)){job=null;sync();}
+ }
+ async function warm(){patchScene();sync();job=null;for(let i=0;i<fixtures.length;i++){const j=beginBake(i);if(j)while(!bakeFace(j,performance.now())){}if(i%4===3)await new Promise(r=>setTimeout(r,0));}sync();}
+ function dispose(){disposed=true;for(const [m,{old,key}]of patched){m.onBeforeCompile=old;m.customProgramCacheKey=key;m.needsUpdate=true;}patched.clear();proxyScene.clear();proxies.clear();depth.dispose();target.dispose();tex.dispose();}
+ return {update,warm,dispose,patchScene,invalidate(regions){revision++;const local=Array.isArray(regions)&&regions.length>0&&regions.every(q=>q&&[q.x0,q.x1,q.y0,q.y1,q.z0,q.z1].every(Number.isFinite));if(local)metrics.localInvalidations++;else metrics.globalInvalidations++;for(let i=0;i<fixtures.length;i++)if(!local||lightTouchesRegions(fixtureParameters(fixtures[i]),regions)){records[i].wanted=revision;metrics.affectedFixtures++;}},setCasters(fn){dynamicRoots=fn;},setModulation(fn){modulation=fn;},diagnostics:()=>({fixtures:fixtures.length,on:fixtures.filter(q=>q.on).length,shadowMaps:records.filter(q=>q.valid).length,atlas:[width,height],revision,activeBake:job?{fixture:job.i,face:job.face}:null,pending:records.filter(r=>!r.valid||r.dirty||r.revision!==r.wanted).length,...metrics})};
+}
