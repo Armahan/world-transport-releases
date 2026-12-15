@@ -1,0 +1,33 @@
+// Pure locomotion policy. The caller still owns collision and support queries.
+// No extra random draw in the director or household decision loops.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export const turnToward=(heading,target,maxTurn)=>heading+clamp(Math.atan2(Math.sin(target-heading),Math.cos(target-heading)),-Math.max(0,maxTurn),Math.max(0,maxTurn));
+export function motionCommand({pose,heading,speed,path,cruise,dt}){
+ const q=path[0];if(!q||!Number.isFinite(dt)||dt<=0)return {stride:0,speed:0,heading};
+ const d=flat(pose,q),next=path[1],angle=Math.atan2(q.x-pose.x,q.z-pose.z);
+ const targetHeading=d>1e-5?angle:heading,corner=next&&!q.action&&!next.action?Math.abs(Math.atan2(Math.sin(Math.atan2(next.x-q.x,next.z-q.z)-angle),Math.cos(Math.atan2(next.x-q.x,next.z-q.z)-angle))):Math.PI;
+ const maxSpeed=Math.max(0,cruise),brake=3.0,accel=2.2;
+ const cornerSpeed=next&&!q.action&&!next.action?maxSpeed*(1-.65*corner/Math.PI):0;
+ const target=Math.min(maxSpeed,Math.sqrt(Math.max(0,cornerSpeed*cornerSpeed+2*brake*d)));
+ // No requirement to stop or pivot in place at every waypoint.
+ const v=Math.max(0,speed+clamp(target-speed,-brake*dt,accel*dt));
+ return {speed:v,stride:Math.min(d,v*dt),heading:targetHeading};
+}
+export function furnitureApproaches(o,p,q){
+ if(!o||!p||!q||o.shattered||o.detached||![p.x,p.y,p.z,q.x,q.y,q.z,q.w,o.w,o.h,o.d].every(Number.isFinite)||o.w<=0||o.d<=0||o.h<=0)return [];
+ const yaw=Math.atan2(2*(q.w*q.y+q.x*q.z),1-2*(q.y*q.y+q.z*q.z)),c=Math.cos(yaw),s=Math.sin(yaw),y=p.y-o.h*.5;
+ // Front, rear, both sides and chamfer approaches in the object's own frame.
+ // The graph or live collision controller decides which are reachable.
+ const w=o.w*.5+.42,d=o.d*.5+.42;
+ return [[0,d],[w,0],[-w,0],[0,-d],[w,d],[-w,d],[w,-d],[-w,-d]].map(([x,z])=>({x:p.x+x*c+z*s,y,z:p.z-x*s+z*c,item:o.id}));
+}
+
+// Spectral travel retains its own physical regime, including acceleration.
+export function surfaceMotion(p,q,speed,dt,scale=1){
+ const d=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z),mode=q.mode==='floor'?p.mode:q.mode;
+ const cruise=({wall:.48,ceiling:.42,air:.85,roof:.72,phase:.92,floor:.55}[mode]??.57)*scale;
+ const v=Math.max(0,(speed||0)+clamp(Math.min(cruise,Math.sqrt(2*2.4*d))-(speed||0),-2.4*dt,1.8*dt));
+ const k=Math.min(1,v*dt/Math.max(d,1e-8)),n=p.normal.map((x,i)=>x+(q.normal[i]-x)*k),len=Math.hypot(...n)||1;
+ return {next:{x:p.x+(q.x-p.x)*k,y:p.y+(q.y-p.y)*k,z:p.z+(q.z-p.z)*k,normal:n.map(x=>x/len),mode:q.mode,wall:q.wall||p.wall},speed:v};
+}

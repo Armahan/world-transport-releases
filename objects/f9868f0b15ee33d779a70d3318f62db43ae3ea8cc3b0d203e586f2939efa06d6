@@ -1,0 +1,2 @@
+// Eye anchor follows the actual orientation of the body, even while hidden.
+export function fieldEye(p,height=1.1){const n=p?.normal,mag=Array.isArray(n)&&n.length===3&&n.every(Number.isFinite)?Math.hypot(...n):0;return mag>.1?{x:p.x+n[0]/mag*height,y:p.y+n[1]/mag*height,z:p.z+n[2]/mag*height}:{x:p.x,y:p.y+height,z:p.z}}

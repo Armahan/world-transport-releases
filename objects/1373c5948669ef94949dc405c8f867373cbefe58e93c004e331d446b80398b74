@@ -1,0 +1,187 @@
+// Local, sparse, multi-level navigation. Positions are house-local metres.
+// The same queries serve the human guide and the spectral resident.
+import {surfaces,contains,canMove,collisionBoxes,doorLeaf,stairRampHeight} from './ghost-procedural-architecture.js';
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const finite=p=>p&&[p.x,p.y,p.z].every(Number.isFinite),up=[0,1,0];
+const key=p=>[p.x,p.y,p.z].map(v=>Math.round(v*100)).join(':');
+const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+class Heap{
+ constructor(){this.a=[]}
+ push(v){const a=this.a;a.push(v);let i=a.length-1;while(i){const p=(i-1)>>1;if(a[p].f<=v.f)break;a[i]=a[p];i=p}a[i]=v}
+ pop(){const a=this.a,v=a[0],x=a.pop();if(a.length){let i=0;while(i*2+1<a.length){let j=i*2+1;if(j+1<a.length&&a[j+1].f<a[j].f)j++;if(a[j].f>=x.f)break;a[i]=a[j];i=j}a[i]=x}return v}
+ get length(){return this.a.length}
+}
+export function createFieldNavigation(m,{doorStates=()=>({}),obstacle=()=>false,outsideGround=()=>0,outsideClear=()=>true,territory=()=>true,roofSurface=null,exteriorAnchors=[],interactionAnchors=[]}={}){
+ const boxes=collisionBoxes(m,true).filter(q=>!q.gate),rooms=m.levels.flatMap(l=>l.rooms.map(q=>({...q,y:l.y}))),spacing=.40;
+ const bounds=m.site.plot,near=p=>contains(bounds,p.x,p.z,2);
+ const open=Object.fromEntries(m.doors.map(d=>[d.id,true])),staticCache=new Map(),columnCache=new Map(),stats={requests:0,expanded:0,failed:0,completed:0,lastMs:0,maxMs:0,invalidations:0};
+ let revision=0;
+ // Broad phase generated from immutable architecture. Every 2 m cell
+ // includes the full maximum clearance envelope, including open door leaves.
+ const geoCells=new Map(),geoSize=2,doorBounds=m.doors.map(d=>({d,leaves:[doorLeaf(d,false),doorLeaf(d,true)].filter(Boolean)}));
+ function geometryAt(x,z){const ix=Math.floor(x/geoSize),iz=Math.floor(z/geoSize),k=ix+':'+iz;if(geoCells.has(k))return geoCells.get(k);const x0=ix*geoSize-.6,x1=(ix+1)*geoSize+.6,z0=iz*geoSize-.6,z1=(iz+1)*geoSize+.6,hit=q=>q&&q.x0<=x1&&q.x1>=x0&&q.z0<=z1&&q.z1>=z0;const local={...m,slabs:m.slabs.filter(hit),stairs:m.stairs.filter(hit),terraces:m.terraces.filter(hit),excavation:m.excavation.filter(hit),doors:doorBounds.filter(q=>q.leaves.some(hit)).map(q=>q.d)};const data={m:local,boxes:boxes.filter(hit)};geoCells.set(k,data);return data;}
+ function localMove(p,states,r){const g=geometryAt(p.x,p.z);return canMove(g.m,g.boxes,states,p.x,p.z,p.y,1.52,r);}
+ const levelsAt=(x,z)=>{if(!near({x,z}))return [outsideGround(x,z)];const k=x.toFixed(7)+':'+z.toFixed(7);let v=columnCache.get(k);if(v)return v;v=surfaces(geometryAt(x,z).m,x,z);if(columnCache.size>=32000)columnCache.clear();columnCache.set(k,v);return v};
+ function supportAt(p,max=.40){if(!finite(p))return null;const rows=levelsAt(p.x,p.z).filter(Number.isFinite).sort((a,b)=>Math.abs(a-p.y)-Math.abs(b-p.y));const y=rows[0];return Number.isFinite(y)&&Math.abs(y-p.y)<=max?{...p,y}:null;}
+ function reanchor(p){if(!finite(p))return null;const q=supportAt(p,near(p)?.72:Infinity);return q&&clear(q,{plan:true})?q:null;}
+ const supported=(p,tolerance=.12)=>levelsAt(p.x,p.z).some(y=>Number.isFinite(y)&&Math.abs(y-p.y)<=tolerance);
+ function staticClear(p,plan=false){if(!finite(p)||!territory(p)||!supported(p))return false;const k=[p.x,p.y,p.z].map(v=>v.toFixed(7)).join(':')+':'+plan;if(staticCache.has(k))return staticCache.get(k);const ok=!near(p)||localMove(p,open,plan?.24:.19);if(staticCache.size>35000)staticCache.clear();staticCache.set(k,ok);return ok}
+ function clear(p,{plan=false}={}){if(!staticClear(p,plan))return false;if(!near(p))return outsideClear(p);return (plan||localMove(p,doorStates(),.19))&&!obstacle(p)}
+ function advance(a,b,stride,plan=false,structureOnly=false){const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<1e-7)return Math.abs(a.y-b.y)<.045?{...a}:null;const travel=Math.min(d,stride),n=Math.max(1,Math.ceil(travel/.055));let p=a;for(let i=1;i<=n;i++){const k=travel*i/(n*d),x=a.x+dx*k,z=a.z+dz*k;const levels=levelsAt(x,z).filter(y=>Number.isFinite(y)&&Math.abs(y-p.y)<=.34&&y<=Math.max(a.y,b.y)+.08).sort((u,v)=>v-u);let next=null;for(const y of levels){const q={x,y,z};if(structureOnly?staticClear(q,true):clear(q,{plan})){next=q;break;}}if(!next)return null;p=next;}return p;}
+ function segment(a,b,plan=true){if(!finite(a)||!finite(b))return false;const d=flat(a,b);if(d<1e-7)return Math.abs(a.y-b.y)<.045&&clear(b,{plan});const p=advance(a,b,d,plan);return !!p&&Math.abs(p.y-b.y)<.08;}
+ function snap(p,r=1.6){if(!finite(p))return null;if(clear(p,{plan:true}))return {...p};const same=supportAt(p,.40);if(same&&clear(same,{plan:true}))return same;for(let d=.25;d<=r;d+=.25)for(let i=0;i<16;i++){const x=p.x+Math.cos(i*Math.PI/8)*d,z=p.z+Math.sin(i*Math.PI/8)*d;for(const y of levelsAt(x,z).filter(v=>Math.abs(v-p.y)<.40)){const q={x,y,z};if(clear(q,{plan:true}))return q}}return null}
+ const roomAt=p=>rooms.find(q=>Math.abs(p.y-q.y)<.36&&contains(q,p.x,p.z))?.id||'outside';
+ const anchors=rooms.map(q=>({id:q.id,kind:q.kind,room:q.id,x:(q.x0+q.x1)/2,y:q.y,z:(q.z0+q.z1)/2})).map(q=>{const p=snap(q);return p?{...q,...p}:null}).filter(Boolean);
+ // Door portals are exact, not rounded to the cell lattice. Include both sides
+ // so narrow doors remain traversable. Stair tread centres form explicit links.
+ const special=[],links=new Map(),add=(p)=>{if(!finite(p))return null;const q={...p,key:key(p)};special.push(q);return q};
+ const link=(a,b,action=null)=>{if(!a||!b)return;for(const [x,y] of [[a,b],[b,a]]){const rows=links.get(x.key)||[];rows.push({...y,action});links.set(x.key,rows)}};
+ for(const d of m.doors){const u=(d.from+d.to)/2,pt=f=>({x:d.axis==='x'?u:d.fixed+f,y:d.y,z:d.axis==='x'?d.fixed+f:u});const a=add(pt(-.55)),b=add(pt(.55));if(a&&b&&staticClear(a,true)&&staticClear(b,true)){const q=advance(a,b,flat(a,b),true,true);if(q&&Math.abs(q.y-b.y)<.08)link(a,b,{type:'door',id:d.id});}}
+ for(const s of m.stairs){for(const f of s.flights){let prev=null;for(let i=0;i<f.steps;i++){const t=(i+.5)/f.steps,x=f.axis==='x'?f.x0+(f.x1-f.x0)*(f.sign>0?t:1-t):(f.x0+f.x1)/2,z=f.axis==='z'?f.z0+(f.z1-f.z0)*(f.sign>0?t:1-t):(f.z0+f.z1)/2,y=stairRampHeight(f,t),p=add({x,y,z});if(prev){const q=advance(prev,p,flat(prev,p),true,true);if(q&&Math.abs(q.y-p.y)<.08)link(prev,p);}prev=p}}}
+ for(const s of m.ladders||[]){const x=(s.x0+s.x1)/2,z=s.z0+.45,approach={x,y:s.y0,z:s.z1+.38},exit={x,y:s.y1,z:s.z1+.38};const structuralSnap=p=>{const q=supportAt(p,.40);if(q&&staticClear(q,true))return q;for(let d=.25;d<=.85;d+=.25)for(let i=0;i<16;i++){const q=supportAt({...p,x:p.x+Math.cos(i*Math.PI/8)*d,z:p.z+Math.sin(i*Math.PI/8)*d},.40);if(q&&staticClear(q,true))return q;}return null;};const a=structuralSnap(approach),b=structuralSnap(exit);if(a&&b&&Math.abs(a.y-s.y0)<.1&&Math.abs(b.y-s.y1)<.1){const lo=add(a),hi=add(b),bottom={x,y:s.y0,z},top={x,y:s.y1,z};for(const [p,q,via] of [[lo,hi,[bottom,top,b]],[hi,lo,[top,bottom,a]]]){const rows=links.get(p.key)||[];rows.push({...q,action:{type:'ladder',id:s.id,via}});links.set(p.key,rows)}}}
+ const specialKeys=new Set(special.map(key)),cells=new Map();for(const p of special){const k=Math.floor(p.x)+':'+Math.floor(p.z),v=cells.get(k)||[];v.push(p);cells.set(k,v)}
+ function nearbySpecial(p){const a=[];for(let x=Math.floor(p.x)-1;x<=Math.floor(p.x)+1;x++)for(let z=Math.floor(p.z)-1;z<=Math.floor(p.z)+1;z++)for(const q of cells.get(x+':'+z)||[])if(dist(p,q)<1.60)a.push(q);return a}
+ const macro=new Map();
+ function macroLink(a,b,w=1){if(!a||!b||a===b)return;for(const [x,y] of [[a,b],[b,a]]){let edges=macro.get(x);if(!edges)macro.set(x,edges=new Map());edges.set(y,Math.min(w,edges.get(y)??Infinity))}}
+ const roomIds=new Set(rooms.map(q=>q.id)),zoneId=k=>roomIds.has(k)?k:'outside';
+ for(const d of m.doors)macroLink(zoneId(d.a),zoneId(d.b),1);
+ for(const s of [...m.stairs,...(m.ladders||[])]){const x=(s.x0+s.x1)/2,z=(s.z0+s.z1)/2,lower=rooms.filter(q=>Math.abs(q.y-s.y0)<.1).sort((a,b)=>Math.hypot(x-(a.x0+a.x1)/2,z-(a.z0+a.z1)/2)-Math.hypot(x-(b.x0+b.x1)/2,z-(b.z0+b.z1)/2))[0],upper=rooms.filter(q=>Math.abs(q.y-s.y1)<.1).sort((a,b)=>Math.hypot(x-(a.x0+a.x1)/2,z-(a.z0+a.z1)/2)-Math.hypot(x-(b.x0+b.x1)/2,z-(b.z0+b.z1)/2))[0];macroLink(lower?.id,upper?.id,2)}
+ function macroDistances(goal){const start=roomAt(goal),d=new Map([[start,0]]),queue=[start];while(queue.length){const a=queue.shift(),cost=d.get(a);for(const [b,w] of macro.get(a)||[]){if(cost+w>=(d.get(b)??Infinity))continue;d.set(b,cost+w);queue.push(b)}}return d}
+ function neighbors(p,goal,allowLadder){
+   const out=[],step=near(p)?spacing:2,ix=Math.round(p.x/step),iz=Math.round(p.z/step);
+   for(const [dx,dz] of dirs){const x=(ix+dx)*step,z=(iz+dz)*step;for(const y of levelsAt(x,z)){if(!Number.isFinite(y)||Math.abs(y-p.y)>.36)continue;const q={x,y,z};if(segment(p,q,true))out.push(q)}}
+   // Fine lattice at the transition from exterior to the parcel.
+   if(!near(p)&&(flat(p,goal)<9||contains(bounds,p.x,p.z,9))){for(const [dx,dz] of dirs){const x=(Math.round(p.x/spacing)+dx)*spacing,z=(Math.round(p.z/spacing)+dz)*spacing;for(const y of levelsAt(x,z))if(Math.abs(y-p.y)<.34&&segment(p,{x,y,z},true))out.push({x,y,z})}}
+   for(const q of nearbySpecial(p))if(segment(p,q,true))out.push(q);if(specialKeys.has(key(p))){const candidates=special.filter(q=>key(q)!==key(p)&&Math.abs(q.y-p.y)<.38&&flat(q,p)<12).sort((a,b)=>dist(a,p)-dist(b,p)).slice(0,16);for(const q of candidates)if(segment(p,q,true))out.push(q);}if(!near(p)&&contains(bounds,p.x,p.z,5)){for(const q of special)if(dist(p,q)<3.1&&segment(p,q,true))out.push(q);}
+   for(const q of links.get(key(p))||[])if(q.action?.type==='ladder'?allowLadder:segment(p,q,true))out.push(q);
+   if(flat(p,goal)<(near(p)?1.3:4)&&Math.abs(p.y-goal.y)<.5&&segment(p,goal,true))out.push(goal);
+   return out;
+ }
+ function latticeRequest(from,to,{ladder=false,maxNodes=10500}={}){
+   stats.requests++;const a=snap(from,.8),b=snap(to,1.8),heap=new Heap(),cost=new Map(),parent=new Map(),points=new Map();let status='pending',path=null,count=0,elapsed=0;
+   const start=a&&key(a),end=b&&key(b),version=revision,macroCost=b?macroDistances(b):new Map(),heuristic=p=>dist(p,b)*1.30+Math.min(12,macroCost.get(roomAt(p))??6)*1.10;
+   if(!a||!b){status='failed';stats.failed++}else if(dist(a,b)<=12&&segment(a,b,true)){status='done';path=[b];stats.completed++}else{cost.set(start,0);points.set(start,a);heap.push({k:start,g:0,f:heuristic(a)})}
+   function finish(k){const out=[];while(k!==start){out.push(points.get(k));k=parent.get(k);if(!k){status='failed';return}}path=out.reverse();status='done';stats.completed++}
+   return {get status(){return status},get path(){return path},get revision(){return version},get expanded(){return count},get elapsed(){return elapsed},step(limit=60,budget=2){
+     if(status!=='pending')return status;const begin=performance.now();
+     for(let i=0;i<limit&&heap.length&&count<maxNodes;i++){if(i&&performance.now()-begin>budget)break;const node=heap.pop();if(node.g!==cost.get(node.k))continue;count++;stats.expanded++;if(node.k===end){finish(end);break}const p=points.get(node.k);for(const q of neighbors(p,b,ladder)){const k=key(q),g=node.g+dist(p,q)+(q.action? .35:0);if(g>=(cost.get(k)??Infinity)-1e-6)continue;points.set(k,q);parent.set(k,node.k);cost.set(k,g);heap.push({k,g,f:g+heuristic(q)})}}
+     elapsed+=performance.now()-begin;stats.lastMs=elapsed;stats.maxMs=Math.max(stats.maxMs,elapsed);
+     if(status==='pending'&&(!heap.length||count>=maxNodes)){status='failed';stats.failed++}return status
+   }};
+ }
+ // Compile the sparse structural graph once, before the actors start. The
+ // dynamic furniture index is queried when an edge is used, not baked in.
+ const nativeNodes=new Map(),nativeCells=new Map(),nativeEdges=new Map(),zoneEdges=new Map(),nativeStats={buildMs:0,edges:0,components:0,nativeRequests:0,nativeCompleted:0,nativeFallbacks:0,edgeChecks:0,edgeRejected:0,shortcuts:0,localRepairs:0,macroRoutes:0,macroWidened:0};
+ const nativeSize=1.6;
+ function nativeZone(p){const room=roomAt(p);if(room!=='outside')return room;const s=m.stairs.find(s=>p.y>s.y0+.09&&p.y<s.y1-.09&&contains(s,p.x,p.z,.12));return s?'stair:'+s.id:'outside';}
+ function nativeAdd(p){if(!finite(p)||!staticClear(p,true))return null;const k=key(p);if(nativeNodes.has(k))return nativeNodes.get(k);const q={x:p.x,y:p.y,z:p.z,key:k,zone:nativeZone(p)};nativeNodes.set(k,q);const id=Math.floor(q.x/nativeSize)+':'+Math.floor(q.z/nativeSize),v=nativeCells.get(id)||[];v.push(q);nativeCells.set(id,v);return q;}
+ function nativeNear(p,r){const rows=[];for(let x=Math.floor((p.x-r)/nativeSize);x<=Math.floor((p.x+r)/nativeSize);x++)for(let z=Math.floor((p.z-r)/nativeSize);z<=Math.floor((p.z+r)/nativeSize);z++)for(const q of nativeCells.get(x+':'+z)||[])if(dist(p,q)<=r)rows.push(q);return rows.sort((a,b)=>dist(p,a)-dist(p,b));}
+ const structuralEdges=new Map(),exactEdges=new Map();
+ function structuralEdge(a,b){const id=key(a)+'|'+key(b);if(structuralEdges.has(id))return structuralEdges.get(id);const d=flat(a,b);let p=a,valid=true;const samples=[a];if(d<1e-7)valid=Math.abs(a.y-b.y)<.045;else{const count=Math.ceil(d/.20);for(let i=1;i<=count;i++){const f=i/count,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f;const levels=levelsAt(x,z).filter(y=>Number.isFinite(y)&&Math.abs(y-p.y)<=.34&&y<=Math.max(a.y,b.y)+.08).sort((u,v)=>v-u);let q=null;for(const y of levels){const v={x,y,z};if(staticClear(v,true)){q=v;break;}}if(!q){valid=false;break;}samples.push(q);p=q;}valid=valid&&Math.abs(p.y-b.y)<.08;}const e=valid?{samples,cost:dist(a,b)}:null;structuralEdges.set(id,e);return e;}
+ function nativeLink(a,b,action=null){if(!a||!b||a.key===b.key)return;let rows=nativeEdges.get(a.key)||[];const old=rows.find(e=>e.to.key===b.key);if(old){if(action)old.action=action;return;}const edge=action?.type==='ladder'?{samples:[],cost:dist(a,b)+1}:structuralEdge(a,b);if(!edge)return;rows.push({to:b,action,edge});nativeEdges.set(a.key,rows);nativeStats.edges++;}
+ function compileNative(){const start=performance.now(),step=.80;
+   for(const room of rooms){nativeAdd({x:(room.x0+room.x1)/2,y:room.y,z:(room.z0+room.z1)/2});for(let x=Math.ceil((room.x0+.24)/step)*step;x<room.x1-.23;x+=step)for(let z=Math.ceil((room.z0+.24)/step)*step;z<room.z1-.23;z+=step)nativeAdd({x,y:room.y,z});}
+   for(const p of special)nativeAdd(p);
+   // Stair landings, both mouths of each flight, and the precise ramp
+   // centreline are generated from the same structural primitives as physics.
+   for(const s of m.stairs){for(const p of s.landings||[]){for(let x=p.x0+.23;x<p.x1-.20;x+=.27)for(let z=p.z0+.23;z<p.z1-.20;z+=.27)nativeAdd({x,y:p.y,z});nativeAdd({x:(p.x0+p.x1)/2,y:p.y,z:(p.z0+p.z1)/2});}
+     for(const f of s.flights){for(const u of [-.24,0,.03,.97,1,1.24]){const length=f.axis==='x'?f.x1-f.x0:f.z1-f.z0,v=u<0?u/length:u>1?1+(u-1)/length:u,t=f.sign>0?v:1-v,x=f.axis==='x'?f.x0+(f.x1-f.x0)*t:(f.x0+f.x1)/2,z=f.axis==='z'?f.z0+(f.z1-f.z0)*t:(f.z0+f.z1)/2;const p={x,y:stairRampHeight(f,clamp(u,0,1)),z};for(const y of levelsAt(x,z))if(Math.abs(y-p.y)<.35)nativeAdd({x,y,z});}}}
+   // Narrow halls and door thresholds can be thinner than the room grid.
+   for(const d of m.doors){const u=(d.from+d.to)/2;for(const f of [-1.15,-.85,-.55,-.28,0,.28,.55,.85,1.15]){const x=d.axis==='x'?u:d.fixed+f,z=d.axis==='x'?d.fixed+f:u;for(const y of levelsAt(x,z))if(Math.abs(y-d.y)<.12)nativeAdd({x,y,z});}}
+   for(const room of rooms){const x=(room.x0+room.x1)/2,z=(room.z0+room.z1)/2;if(room.x1-room.x0<2.1||room.z1-room.z0<2.1){for(let u=room.x0+.25;u<room.x1-.23;u+=.4)nativeAdd({x:u,y:room.y,z});for(let v=room.z0+.25;v<room.z1-.23;v+=.4)nativeAdd({x,y:room.y,z:v});}}
+   // Exact clearance around the free end of an open door leaf: the coarse
+   // room lattice can otherwise disconnect a narrow corridor behind a door.
+   for(const d of m.doors){const b=doorLeaf(d,true);if(!b)continue;const r=.265;for(const x of [b.x0-r,b.x1+r])for(const z of [b.z0-r,b.z1+r])nativeAdd({x,y:d.y,z});}
+   for(const room of rooms){if(Math.min(room.x1-room.x0,room.z1-room.z0)>2.1)continue;for(let x=room.x0+.35;x<=room.x1-.34;x+=.20)for(let z=room.z0+.35;z<=room.z1-.34;z+=.20)nativeAdd({x,y:room.y,z});}
+   // Narrow strips between a stairwell guard and the next flight are
+   // derived from both stair envelopes, including opposite-storey holes.
+   for(const l of m.levels)for(const s of m.stairs.filter(s=>s.lower===l.id||s.upper===l.id)){const b=s.upper===l.id?s.hole||s:s;const edges=[{axis:'x',fixed:b.z0,from:b.x0,to:b.x1},{axis:'x',fixed:b.z1,from:b.x0,to:b.x1},{axis:'z',fixed:b.x0,from:b.z0,to:b.z1},{axis:'z',fixed:b.x1,from:b.z0,to:b.z1}];for(const e of edges)for(const sign of [-1,1])for(const offset of [.28,.34,.40,.48,.60])for(let u=e.from-.45;u<=e.to+.46;u+=.30){const p=e.axis==='x'?{x:u,z:e.fixed+sign*offset,y:l.y}:{x:e.fixed+sign*offset,z:u,y:l.y};nativeAdd(p);}}
+   for(const p of interactionAnchors){if(!finite(p))continue;const q=supportAt(p,.40);if(q)nativeAdd(q);}
+   for(const route of m.site.routes||[])for(const p of route.points||[]){for(const y of levelsAt(p.x,p.z))if(Math.abs(y)<1.8)nativeAdd({x:p.x,y,z:p.z});}
+   const road=m.road;for(const p of [m.site.parking,m.site.entry,...exteriorAnchors]){if(!p||!Number.isFinite(p.x+p.z))continue;for(const y of levelsAt(p.x,p.z))if(Math.abs(y-(p.y??0))<.65)nativeAdd({x:p.x,y,z:p.z});if(road){const d=flat(p,road),steps=Math.ceil(d/1.1);if(d<45)for(let i=0;i<=steps;i++){const f=i/Math.max(1,steps),x=p.x+(road.x-p.x)*f,z=p.z+(road.z-p.z)*f;for(const y of levelsAt(x,z))if(Math.abs(y-(p.y??0))<1.8)nativeAdd({x,y,z});}}}
+   for(let x=Math.floor((bounds.x0-1)/1.6)*1.6;x<=bounds.x1+1.6;x+=1.6)for(let z=Math.floor((bounds.z0-1)/1.6)*1.6;z<=bounds.z1+1.6;z+=1.6){if(rooms.some(q=>Math.abs(q.y)<.36&&contains(q,x,z,.1)))continue;for(const y of levelsAt(x,z))if(Math.abs(y)<1.2)nativeAdd({x,y,z});}
+   for(const p of nativeNodes.values()){const near=nativeNear(p,1.8).filter(q=>q.key!==p.key&&Math.abs(q.y-p.y)<=.65),sectors=new Set();for(const q of near.slice(0,14))nativeLink(p,q);for(const q of near){const sector=Math.floor((Math.atan2(q.z-p.z,q.x-p.x)+Math.PI)*4/Math.PI)%8+':'+q.zone;if(sectors.has(sector))continue;sectors.add(sector);nativeLink(p,q);}}
+   for(const [k,rows] of links)for(const q of rows)nativeLink(nativeNodes.get(k),nativeNodes.get(key(q)),q.action);
+   for(const p of nativeNodes.values())for(const e of nativeEdges.get(p.key)||[]){if(p.zone===e.to.zone)continue;const rows=zoneEdges.get(p.zone)||new Map(),old=rows.get(e.to.zone);if(!old||old.ladder&&e.action?.type!=='ladder')rows.set(e.to.zone,{ladder:e.action?.type==='ladder'});zoneEdges.set(p.zone,rows);}
+   const seen=new Set(),sizes=[],zoneComponents=[];for(const p of nativeNodes.values()){if(seen.has(p.key))continue;const queue=[p];seen.add(p.key);for(let i=0;i<queue.length;i++)for(const e of nativeEdges.get(queue[i].key)||[]){if(!seen.has(e.to.key)){seen.add(e.to.key);queue.push(e.to);}}sizes.push(queue.length);zoneComponents.push({size:queue.length,zones:[...new Set(queue.map(q=>q.zone))]});}nativeStats.componentZones=zoneComponents.sort((a,b)=>b.size-a.size);nativeStats.components=sizes.length;nativeStats.componentSizes=sizes.sort((a,b)=>b-a);nativeStats.buildMs=performance.now()-start;structuralEdges.clear();
+ }
+ compileNative();
+ function macroCorridor(starts,goals,ladder){const target=new Set(goals.map(q=>q.zone)),parents=new Map(),queue=[];for(const q of starts)if(!parents.has(q.zone)){parents.set(q.zone,null);queue.push(q.zone);}for(let i=0;i<queue.length;i++){const z=queue[i];if(target.has(z)){const result=new Set();let k=z;while(k!=null){result.add(k);k=parents.get(k);}return result;}for(const [v,e] of zoneEdges.get(z)||[]){if(e.ladder&&!ladder||parents.has(v))continue;parents.set(v,z);queue.push(v);}}return null;}
+ function dynamicEdge(e){nativeStats.edgeChecks++;if(e.action?.type==='ladder')return clear(e.to,{plan:true});const ok=e.edge.samples.every(p=>near(p)?!obstacle(p):outsideClear(p));if(!ok)nativeStats.edgeRejected++;return ok;}
+ function shorten(from,path){const result=[];let p=from,i=0;while(i<path.length){let end=i;for(let j=i+1;j<Math.min(path.length,i+7);j++){if(path[j-1].action||path[j].action||dist(p,path[j])>5)break;if(segment(p,path[j],true))end=j;}if(end>i)nativeStats.shortcuts+=end-i;result.push(path[end]);p=path[end];i=end+1;}return result;}
+ function request(from,to,options={}){
+   const a=snap(from,.8),b=snap(to,1.8);if(!a||!b||dist(a,b)<=12&&segment(a,b,true))return latticeRequest(from,to,options);
+   nativeStats.nativeRequests++;stats.requests++;const version=revision,heap=new Heap(),cost=new Map(),parent=new Map(),points=new Map(),zoneCost=macroDistances(b);let status='pending',path=null,count=0,elapsed=0,fallback=null;
+   const heuristic=p=>dist(p,b)+Math.min(5,zoneCost.get(roomAt(p))??0)*.20;
+   const connections=(p)=>{const rows=[];for(const q of nativeNear(p,near(p)?2.4:10)){if(Math.abs(q.y-p.y)<.65&&segment(p,q,true))rows.push(q);if(rows.length>=12)break;}return rows;};
+   const starts=connections(a),goalNodes=connections(b),goals=new Set(goalNodes.map(p=>p.key)),rejected=new Set();let retries=0,zoneCorridor=macroCorridor(starts,goalNodes,!!options.ladder);if(zoneCorridor)nativeStats.macroRoutes++;
+   function resetSearch(){heap.a.length=0;cost.clear();parent.clear();points.clear();for(const p of starts){const g=dist(a,p);cost.set(p.key,g);parent.set(p.key,null);points.set(p.key,p);heap.push({k:p.key,g,f:g+heuristic(p)});}}resetSearch();
+   function useFallback(){nativeStats.nativeFallbacks++;stats.requests--;fallback=latticeRequest(from,to,options);}
+   if(!starts.length||!goals.size)useFallback();
+   return {get status(){return fallback?fallback.status:status},get path(){return fallback?fallback.path:path},get revision(){return version},get expanded(){return count+(fallback?.expanded||0)},get elapsed(){return elapsed+(fallback?.elapsed||0)},step(limit=60,budget=2){
+     if(fallback)return fallback.step(limit,budget);if(status!=='pending')return status;const begin=performance.now();
+     for(let i=0;i<limit&&heap.length;i++){if(i&&performance.now()-begin>budget)break;const node=heap.pop();if(node.g!==cost.get(node.k))continue;count++;stats.expanded++;const p=points.get(node.k);if(goals.has(node.k)&&segment(p,b,true)){const out=[b];let k=node.k;while(k!=null){out.push(points.get(k));k=parent.get(k);}out.reverse();let prev=a,invalid=null;const raw=out.filter((q,i)=>q.action||dist(i?out[i-1]:a,q)>.0001);for(const q of raw){if(q.action?.type!=='ladder'&&!segment(prev,q,true)){invalid={prev,q};break;}prev=q;}if(invalid){const id=key(invalid.prev)+'|'+key(invalid.q),d=flat(invalid.prev,invalid.q),p=d>1e-7?advance(invalid.prev,invalid.q,d,true,true):null;if(d>1e-7&&(!p||Math.abs(p.y-invalid.q.y)>=.08))exactEdges.set(id,false);rejected.add(id);if(invalid.prev.key&&invalid.q.key&&++retries<=20){resetSearch();continue;}useFallback();break;}path=shorten(a,raw);status='done';stats.completed++;nativeStats.nativeCompleted++;break;}
+       for(const e of nativeEdges.get(node.k)||[]){if(zoneCorridor&&!zoneCorridor.has(e.to.zone)||e.action?.type==='ladder'&&!options.ladder||rejected.has(p.key+'|'+e.to.key)||exactEdges.get(p.key+'|'+e.to.key)===false||!dynamicEdge(e))continue;const q=e.to,g=node.g+e.edge.cost;if(g>=(cost.get(q.key)??Infinity)-1e-6)continue;cost.set(q.key,g);parent.set(q.key,node.k);points.set(q.key,{...q,action:e.action});heap.push({k:q.key,g,f:g+heuristic(q)});}}
+     elapsed+=performance.now()-begin;stats.lastMs=elapsed;stats.maxMs=Math.max(stats.maxMs,elapsed);
+     if(status==='pending'&&(!heap.length||count>=(options.maxNodes||10500))&&!fallback){if(zoneCorridor&&count<(options.maxNodes||10500)){zoneCorridor=null;nativeStats.macroWidened++;resetSearch();}else useFallback();}return fallback?fallback.status:status;
+   }};
+ }
+ function repair(from,path){const ends=[];for(let i=1;i<Math.min(path.length,8);i++){if(path.slice(0,i+1).some(q=>q.action))break;if(dist(from,path[i])<=5){if(segment(from,path[i],false)){nativeStats.localRepairs++;return path.slice(i);}ends.push(i);}}if(!ends.length)return null;let tries=0;for(const p of nativeNear(from,2.4).slice(0,32)){if(Math.abs(p.y-from.y)>.45||!segment(from,p,false))continue;for(const i of ends){if(++tries>24)return null;if(dist(p,path[i])<=3.5&&segment(p,path[i],false)){nativeStats.localRepairs++;return [p,...path.slice(i)];}}}return null;}
+ function wallContact(p){if(!finite(p)||!near(p))return null;let best=null;for(const w of boxes){if(w.y0>p.y+.25||w.y1<p.y+1.4)continue;const thinX=w.x1-w.x0<.32,thinZ=w.z1-w.z0<.32;if(!thinX&&!thinZ)continue;const dx=p.x< w.x0?p.x-w.x0:p.x>w.x1?p.x-w.x1:0,dz=p.z<w.z0?p.z-w.z0:p.z>w.z1?p.z-w.z1:0,d=Math.hypot(dx,dz);if(d<.19||d>.40||best&&best.d<=d||dx&&dz)continue;best={d,nx:dx/d,nz:dz/d,x:p.x-dx,z:p.z-dz};}return best;}
+ function doorNear(a,b){return m.doors.find(d=>{if(doorStates()[d.id]||!doorLeaf(d,false)||Math.abs(d.y-a.y)>.4)return false;const u=(d.from+d.to)/2,p={x:d.axis==='x'?u:d.fixed,z:d.axis==='x'?d.fixed:u};const dx=b.x-a.x,dz=b.z-a.z,den=dx*dx+dz*dz,t=den?clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/den,0,1):0;return flat(a,p)<1.30&&Math.hypot(a.x+dx*t-p.x,a.z+dz*t-p.z)<d.width/2+.24})||null}
+ function surfaceClear(p,normal,height=1.32,structureOnly=false){if(!finite(p)||!territory(p))return false;for(let d=.23;d<=height;d+=.20){const x=p.x+normal[0]*d,y=p.y+normal[1]*d,z=p.z+normal[2]*d;if(boxes.some(q=>x+.16>q.x0&&x-.16<q.x1&&z+.16>q.z0&&z-.16<q.z1&&y+.16>q.y0&&y-.16<q.y1))return false;if(!structureOnly&&obstacle({x,y:y-.2,z}))return false}return true}
+ // A spectral itinerary is anchored to actual solid faces. Only build a route
+ // when the complete wall/ceiling pose fits; never treat arbitrary air as a surface.
+ // The actual render mesh may supply inclined surfaces. Pure tests use only
+ // analytically known flat forms, not invented slopes.
+ function buildRoofRoutes(structureOnly=false){const result=[];
+   for(const f of m.roofDesign?.forms||[]){if(!f.outer||!roofSurface&&f.kind!=='flat')continue;const q=f.outer,z=(q.z0+q.z1)/2;
+     for(const sign of [-1,1]){const edge=sign<0?q.x0:q.x1,x=edge+sign*.75,y=levelsAt(x,z).filter(v=>v<=.35).sort((a,b)=>b-a)[0],approach=structureOnly?{x,y,z}:snap({x,y,z},.45);if(!approach||!staticClear(approach,true)||Math.abs(approach.x-x)>.50)continue;
+       const landing=[];for(let d=.28;d<=1.55;d+=.30){const px=edge-sign*d,hit=roofSurface?.(px,z)||(!roofSurface&&f.kind==='flat'?{y:f.y+.025+f.rise,normal:up}:null);if(!hit||!Number.isFinite(hit.y)||hit.y<f.y-.05||hit.normal[1]<.55)break;const p={x:px,y:hit.y+.035,z,normal:hit.normal,mode:'roof'};if(!surfaceClear(p,p.normal,1.32,structureOnly))break;landing.push(p)}
+       if(landing.length<2)continue;
+       const cy=Math.max(...landing.map(p=>p.y))+.45,points=[];let valid=true;
+       for(let h=approach.y+.30;h<cy;h+=.30){const p={x,y:h,z,normal:up,mode:'air'};if(!surfaceClear(p,up,1.32,structureOnly)){valid=false;break}points.push(p)}
+       if(!valid)continue;const apex={x,y:cy,z,normal:up,mode:'air'};if(!surfaceClear(apex,up,1.32,structureOnly))continue;points.push(apex);
+       const first=landing[0],distance=Math.abs(first.x-x);for(let d=.20;d<distance;d+=.20){const px=x-sign*d,p={x:px,y:cy,z,normal:up,mode:'air'};if(!surfaceClear(p,up,1.32,structureOnly)){valid=false;break}points.push(p)}if(!valid)continue;
+       points.push({x:first.x,y:cy,z,normal:up,mode:'air'},...landing);result.push({approach,points});
+     }
+   }return result}
+ function phaseClear(p,wall,structureOnly=false){if(!finite(p)||!territory(p))return false;
+   if(boxes.some(q=>q.wall!==wall&&p.x+.16>q.x0&&p.x-.16<q.x1&&p.z+.16>q.z0&&p.z-.16<q.z1&&p.y+.03<q.y1&&p.y+1.48>q.y0))return false;
+   return structureOnly||!obstacle(p)
+ }
+ function buildPhaseRoutes(p,structureOnly=false){const result=[];
+   for(const w of boxes){if(!w.wall||w.y0>p.y+.1||w.y1<p.y+1.55)continue;const axis=w.x1-w.x0>w.z1-w.z0?'z':'x',x=axis==='x'?(w.x0+w.x1)/2:clamp(p.x,w.x0+.32,w.x1-.32),z=axis==='z'?(w.z0+w.z1)/2:clamp(p.z,w.z0+.32,w.z1-.32);
+     if(flat(p,{x,z})>6)continue;const sign=Math.sign(axis==='x'?p.x-x:p.z-z)||1,dx=axis==='x'?sign:0,dz=axis==='z'?sign:0,from={x:x+dx*.62,y:p.y,z:z+dz*.62},to={x:x-dx*.62,y:p.y,z:z-dz*.62};
+     if(!(structureOnly?staticClear(from,true)&&staticClear(to,true):clear(from,{plan:true})&&clear(to,{plan:true})))continue;const points=[];let valid=true;for(let i=1;i<=8;i++){const u=i/8,q={x:from.x+(to.x-from.x)*u,y:p.y,z:from.z+(to.z-from.z)*u,normal:up,mode:'phase',wall:w.wall};if(!phaseClear(q,w.wall,structureOnly)){valid=false;break}points.push(q)}
+     if(valid)result.push({approach:from,points,phase:true})
+   }return result
+ }
+ function buildSpectralRoutes(p,capabilities={crawl:true,levitate:true},structureOnly=false){
+   const room=rooms.find(q=>q.id===roomAt(p));if(!room)return [...(capabilities.levitate?buildRoofRoutes(structureOnly):[]),...(capabilities.shadowstep?buildPhaseRoutes(p,structureOnly):[])];
+   const result=capabilities.shadowstep?buildPhaseRoutes(p,structureOnly):[];
+   if(capabilities.levitate){const high={x:p.x,y:p.y+.65,z:p.z,normal:up,mode:'air'},low={...p,normal:up,mode:'floor'};
+     if(surfaceClear(high,up,1.32,structureOnly)&&surfaceClear({...high,y:p.y+.30},up,1.32,structureOnly))result.push({approach:low,points:[{...high,y:p.y+.30},high]});}
+   if(!capabilities.crawl)return result;
+   for(const w of boxes.filter(w=>w.wall&&w.y0<=room.y+.1&&w.y1>=room.y+2.35)){
+     const axes=w.x1-w.x0>w.z1-w.z0?['z']:['x'];for(const axis of axes)for(const sign of [-1,1]){
+       const nx=axis==='x'?sign:0,nz=axis==='z'?sign:0,normal=[nx,0,nz],x=axis==='x'?(sign>0?w.x1:w.x0):clamp(p.x,w.x0+.2,w.x1-.2),z=axis==='z'?(sign>0?w.z1:w.z0):clamp(p.z,w.z0+.2,w.z1-.2);
+       const approach={x:x+nx*.47,y:room.y,z:z+nz*.47};if(!contains(room,approach.x,approach.z)||!(structureOnly?staticClear(approach,true):clear(approach,{plan:true})))continue;
+       const wall=[];for(let y=room.y+.45;y<=room.y+2.0;y+=.25){const q={x,y,z,normal,mode:'wall'};if(!surfaceClear(q,normal,1.32,structureOnly))break;wall.push(q)}
+       if(wall.length<4)continue;result.push({approach,points:wall});
+       const c=boxes.filter(q=>q.y0>room.y+2.2&&q.y0<room.y+3&&contains(q,x+nx*.55,z+nz*.55)).sort((a,b)=>a.y0-b.y0)[0];if(!c)continue;
+       const ceiling=[];for(let d=.55;d<=2.1;d+=.25){const q={x:x+nx*d,y:c.y0,z:z+nz*d,normal:[0,-1,0],mode:'ceiling'};if(!contains(c,q.x,q.z,.01)||!surfaceClear(q,q.normal,.85,structureOnly))break;ceiling.push(q)}
+       if(ceiling.length>=2)result.push({approach,points:[...wall,...ceiling]});
+     }
+   }return result
+ }
+ // Surface templates belong to the same generated house, independent of
+ // the current viewer. Recheck the live volume before an actor commits.
+ const surfaceTemplates=new Map(),phaseTemplates=new Map(),roofTemplates=buildRoofRoutes(true);
+ for(const room of rooms){const points=[{x:(room.x0+room.x1)/2,y:room.y,z:(room.z0+room.z1)/2}];const seen=new Set(),walls=[],phases=[];for(const p of points){for(const r of buildSpectralRoutes(p,{crawl:true,levitate:false,shadowstep:false},true)){const id=key(r.approach)+'|'+r.points.at(-1)?.mode;if(!seen.has(id)){seen.add(id);walls.push(r);}}for(const r of buildPhaseRoutes(p,true)){const id=key(r.approach)+'|'+r.points.at(-1)?.wall;if(!seen.has(id)){seen.add(id);phases.push(r);}}}surfaceTemplates.set(room.id,walls);phaseTemplates.set(room.id,phases);}
+ function liveSurface(r){return clear(r.approach,{plan:true})&&r.points.every(p=>p.mode==='phase'?phaseClear(p,p.wall):surfaceClear(p,p.normal,p.mode==='ceiling'?.85:1.32));}
+ const roofRoutes=()=>roofTemplates.filter(liveSurface);
+ function phaseRoutes(p){const id=roomAt(p),rows=phaseTemplates.get(id)||(id==='outside'?[...phaseTemplates.values()].flat():[]);return rows.filter(r=>Math.abs(r.approach.y-p.y)<.35&&flat(r.approach,p)<=9&&liveSurface(r));}
+ function spectralRoutes(p,capabilities={crawl:true,levitate:true}){const id=roomAt(p),result=[];if(capabilities.shadowstep)result.push(...phaseRoutes(p));if(capabilities.levitate){if(id==='outside')result.push(...roofRoutes());else{const high={...p,y:p.y+.65,normal:up,mode:'air'},mid={...high,y:p.y+.30};if(surfaceClear(high,up)&&surfaceClear(mid,up))result.push({approach:{...p,normal:up,mode:'floor'},points:[mid,high]});}}if(capabilities.crawl)result.push(...(surfaceTemplates.get(id)||[]).filter(liveSurface));return result;}
+ return {request,repair,clear,segment,advance,snap,supportAt,reanchor,roomAt,anchors,doorNear,wallContact,spectralRoutes,roofRoutes,phaseRoutes,phaseClear,surfaceClear,invalidate(){revision++;stats.invalidations++},get revision(){return revision},diagnostics:()=>({...stats,cache:staticCache.size,columns:columnCache.size,portals:special.length,rooms:rooms.length,macroZones:macro.size,structuralCells:geoCells.size,native:{...nativeStats,nodes:nativeNodes.size,surfaces:[...surfaceTemplates.values()].reduce((s,q)=>s+q.length,0),phaseSurfaces:[...phaseTemplates.values()].reduce((s,q)=>s+q.length,0),roofSurfaces:roofTemplates.length}})};
+}

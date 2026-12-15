@@ -1,0 +1,25 @@
+// Dynamic AABB index: stable cell memberships, local updates and removal of stale bodies.
+const clock=()=>globalThis.performance?.now?.()??Date.now();
+export function createDynamicObstacleIndex(cellSize=2){
+ const cells=new Map(),records=new Map(),stats={refreshes:0,added:0,updated:0,removed:0,unchanged:0,lastMs:0,maxMs:0};
+ const keys=q=>{const out=[];for(let x=Math.floor(q.x0/cellSize);x<=Math.floor(q.x1/cellSize);x++)for(let z=Math.floor(q.z0/cellSize);z<=Math.floor(q.z1/cellSize);z++)out.push(x+':'+z);return out};
+ function unlink(row){for(const k of row.keys){const set=cells.get(k);set?.delete(row);if(set&&!set.size)cells.delete(k)}}
+ function link(row){for(const k of row.keys){let set=cells.get(k);if(!set)cells.set(k,set=new Set());set.add(row)}}
+ function refresh(nodes,held){
+  const at=clock(),seen=new Set();stats.refreshes++;
+  for(const n of nodes){if(n===held||n.o.shattered||n.o.k==='rug'||n.o.mass<2)continue;
+   for(const body of n.collisionBodies||[]){if(body.aabbNeedsUpdate)body.updateAABB();const {lowerBound:l,upperBound:u}=body.aabb;
+    const q={x0:l.x,x1:u.x,y0:l.y,y1:u.y,z0:l.z,z1:u.z};if(!Object.values(q).every(Number.isFinite))continue;
+    seen.add(body);let row=records.get(body);
+    if(!row){row={...q,keys:keys(q)};records.set(body,row);link(row);stats.added++;continue}
+    if(Object.keys(q).every(k=>row[k]===q[k])){stats.unchanged++;continue}
+    const next=keys(q),same=next.length===row.keys.length&&next.every((k,i)=>k===row.keys[i]);
+    if(!same)unlink(row);Object.assign(row,q);if(!same){row.keys=next;link(row)}stats.updated++;
+   }
+  }
+  for(const [body,row] of records)if(!seen.has(body)){unlink(row);records.delete(body);stats.removed++}
+  stats.lastMs=clock()-at;stats.maxMs=Math.max(stats.maxMs,stats.lastMs);
+ }
+ function blocked(p,r=.19){for(let x=Math.floor((p.x-r)/cellSize);x<=Math.floor((p.x+r)/cellSize);x++)for(let z=Math.floor((p.z-r)/cellSize);z<=Math.floor((p.z+r)/cellSize);z++)for(const q of cells.get(x+':'+z)||[])if(q.y0<p.y+1.18&&q.y1>p.y+.12&&p.x+r>q.x0&&p.x-r<q.x1&&p.z+r>q.z0&&p.z-r<q.z1)return true;return false}
+ return {cells,refresh,blocked,diagnostics:()=>({...stats,bodies:records.size,cells:cells.size})};
+}
