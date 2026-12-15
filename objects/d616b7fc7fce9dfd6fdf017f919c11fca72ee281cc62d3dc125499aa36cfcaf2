@@ -1,0 +1,168 @@
+import {domesticAction} from './ghost-domestic-foley.js'
+import { vessels, containers, lids, books, media, cycles, water } from './ghost-domestic-components.js'
+const cloth = new Set(['cloth', 'cleaner', 'soap', 'towel'])
+const rolling = new Set(['tire', 'train', 'bike'])
+const faucet = new Set(['sink', 'basin', 'bath', 'shower'])
+const label = {
+  stow: 'Ranger',
+  hang: 'Suspendre',
+  unroll: 'Dérouler',
+  rollup: 'Rouler',
+  refill: 'Remplir',
+  pour: 'Verser',
+  empty: 'Vider',
+  water: 'Arroser',
+  wipe: 'Nettoyer',
+  cut: 'Découper la pomme',
+  roll: 'Faire rouler',
+  knock: 'Tapoter',
+  valve: 'Tourner la vanne',
+  squeeze: 'Presser',
+  bang: 'Frapper',
+  drink: 'Boire',
+  eat: 'Manger',
+  rinse: 'Rincer',
+}
+export function useText(id) {
+  return label[id]
+}
+export function ownUse(o) {
+  if (o.k === 'rug') return o.settings.rolled ? 'unroll' : 'rollup'
+  if (lids.has(o.k)) return 'flap'
+  if (rolling.has(o.k)) return 'roll'
+  if (o.k === 'toy') return 'squeeze'
+  if (o.k === 'radiator') return 'valve'
+  if (['apple','meal'].includes(o.k) && o.settings?.remainingFood > .001) return 'eat'
+  if (o.k === 'board') return 'cut'
+  if (['cup', 'glass'].includes(o.k) && o.settings?.fill > 0) return 'drink'
+  if (vessels.has(o.k) && !cycles.has(o.k) && o.settings?.fill > 0) return 'empty'
+  if (['pencils', 'utensils', 'fork', 'can'].includes(o.k)) return 'knock'
+}
+export function pairedUse(o, to) {
+  if (!to || to.shattered || o === to) return
+  if (to.k === 'coatRack' && ['coat', 'towel'].includes(o.k)) return 'hang'
+  if (
+    containers.has(to.k) &&
+    (to.k === 'basket' || to.components.flap) &&
+    o.mass <= 4 &&
+    !containers.has(o.k) &&
+    o.w < to.w * 0.69 &&
+    o.d < to.d * 0.69 &&
+    o.h < to.h * (to.k === 'mailbox' ? 0.29 : 0.62)
+  )
+    return 'stow'
+  if (cloth.has(o.k) && !to.settings.clean && to.wear > 0.12) return 'wipe'
+  if (o.k === 'tool') return 'bang'
+  if (o.k === 'apple' && to.k === 'board' && !o.settings.sliced) return 'cut'
+  if (o.k === 'plate' && faucet.has(to.k) && to.active) return 'rinse'
+  if (!vessels.has(o.k) || (lids.has(o.k) && !o.components.flap)) return
+  if (faucet.has(to.k) && to.active && o.settings.fill < 0.999) return 'refill'
+  if (o.settings.fill > 0) {
+    if (to.k === 'plant' && !to.settings.watered) return 'water'
+    if (vessels.has(to.k) && to.settings.fill < 0.999 && (!lids.has(to.k) || to.components.flap)) return 'pour'
+    if (faucet.has(to.k)) return 'empty'
+  }
+}
+export function uses(o) {
+  const a = []
+  if (!o.fixed)
+    a.push(
+      'grab',
+      'move',
+      'lift',
+      'levitate',
+      'rotate',
+      'release',
+      'throw',
+      'detach',
+      'fall',
+      'tip',
+      'vibrate',
+      'impulse',
+      'force',
+    )
+  a.push(...Object.keys(o.components || {}))
+  if (cycles.has(o.k)) a.push('program', 'duration', 'start')
+  if (media.has(o.k) || o.k === 'remote') a.push('channel', 'volume')
+  if (water.has(o.k) && o.k !== 'toilet') a.push('flow')
+  if (['sink', 'basin', 'bath'].includes(o.k)) a.push('drain')
+  if (o.k === 'clock') a.push('alarm', 'alarmTime')
+  if (o.k === 'fan') a.push('speed', 'oscillation')
+  if (books.has(o.k)) a.push('read')
+  if (!o.fixed && o.mass <= 4 && !containers.has(o.k)) a.push('stow')
+  if (['coat', 'towel'].includes(o.k)) a.push('hang')
+  if (vessels.has(o.k)) a.push('refill', 'pour', 'empty', 'water')
+  if (cloth.has(o.k)) a.push('wipe')
+  if (o.k === 'plate') a.push('rinse')
+  if (o.k === 'apple') a.push('cut')
+  if (o.k === 'tool') a.push('bang')
+  const id = ownUse(o)
+  if (id) a.push(id)
+  return a
+}
+export function use(n, cmd, target, physics, emit, source='player') {
+  const o = n.o,
+    s = o.settings,
+    k = o.k
+  if (target) {
+    if (target.b.position.distanceTo(n.b.position) > 1.65 || pairedUse(o, target.o) !== cmd) return false
+  } else if (ownUse(o) !== cmd && !(cmd === 'empty' && vessels.has(k) && s.fill > 0)) return false
+  let sound = 'water'
+  if(['stow','hang','rollup','unroll','roll'].includes(cmd)&&physics.canMoveObject&&!physics.canMoveObject(o,source))return false
+  if (cmd === 'stow' || cmd === 'hang') {
+    if (!target || !physics.stow(n, target)) return false
+    sound = 'cloth'
+  } else if (cmd === 'rollup' || cmd === 'unroll') {
+    s.rolled = cmd === 'rollup'
+    physics.rugShape(n, true)
+    sound = 'cloth'
+  } else if (cmd === 'cut') {
+    const apple =
+      k === 'apple'
+        ? n
+        : [...physics.nodes.values()].find(
+            (a) =>
+              a.o.k === 'apple' &&
+              !a.o.shattered &&
+              !a.o.settings.sliced &&
+              a.b.position.distanceTo(n.b.position) < 0.38 &&
+              !a.o.inside,
+          )
+    if (!apple) return false
+    apple.o.settings.sliced = true
+    apple.changed = true
+    sound = 'wood'
+  } else if (cmd === 'refill') s.fill = 1
+  else if (cmd === 'drink') s.fill = Math.max(0, s.fill - 0.33)
+  else if (cmd === 'eat') s.remainingFood=Math.max(0,s.remainingFood-.34)
+  else if (cmd === 'empty') s.fill = 0
+  else if (cmd === 'pour' && target) {
+    const amount = Math.min(1 - target.o.settings.fill, s.fill, 0.4)
+    target.o.settings.fill += amount
+    s.fill -= amount
+  } else if (cmd === 'water' && target) {
+    s.fill = Math.max(0, s.fill - 0.3)
+    target.o.settings.watered = true
+  } else if (cmd === 'wipe' && target) {
+    target.o.settings.clean = true
+    sound = 'cloth'
+  } else if (cmd === 'rinse') s.clean = true
+  else if (cmd === 'valve') {
+    o.channel = o.channel ? 0 : 1
+    sound = 'metal'
+  } else if (cmd === 'roll') {
+    if (physics.held === n) physics.drop()
+    const v = n.b.quaternion.vmult({ x: o.mass * 1.6, y: 0, z: 0 })
+    if (!physics.command(o.id, 'impulse', v,source)) return false
+    physics.command(o.id, 'rotate', { x: 0, y: 0, z: -3 },source)
+    sound = 'wood'
+  } else if (cmd === 'squeeze') {
+    sound = 'cloth'
+  } else if (cmd === 'knock' || cmd === 'bang') {
+    sound = target?.type || n.type
+  } else return false
+  n.changed = true
+  if (target) target.changed = true
+  emit(domesticAction(cmd==='bang'||cmd==='knock'?(target||n).o:o,cmd), (target || n).b.position, 0.17)
+  return true
+}

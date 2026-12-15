@@ -1,0 +1,26 @@
+// Conservative room and sector visibility. No gameplay state is culled.
+export function createSectorIndex(cell=4){
+ const cells=new Map();
+ function add(row,bounds){if(!bounds||![bounds.x0,bounds.x1,bounds.z0,bounds.z1].every(Number.isFinite))return;for(let x=Math.floor(bounds.x0/cell);x<=Math.floor(bounds.x1/cell);x++)for(let z=Math.floor(bounds.z0/cell);z<=Math.floor(bounds.z1/cell);z++){const k=x+':'+z;let s=cells.get(k);if(!s)cells.set(k,s=new Set());s.add(row)}}
+ function near(x,z,r){const result=new Set();for(let i=Math.floor((x-r)/cell);i<=Math.floor((x+r)/cell);i++)for(let j=Math.floor((z-r)/cell);j<=Math.floor((z+r)/cell);j++)for(const q of cells.get(i+':'+j)||[])result.add(q);return result}
+ return {add,near,diagnostics:()=>({cells:cells.size})};
+}
+export function geometryTier(pixels,tier,ultra=12){return Number.isFinite(pixels)&&pixels<ultra?Math.max(tier,3):tier}
+export function ghostDetailPolicy({detail=false,reachable=true,distance=0}={}){
+ const close=distance<2.8;
+ return {medium:close?45:reachable?105:140,low:close?16:reachable?38:55,ultra:close?5:reachable?12:22,hide:detail&&!close?(reachable?2.2:5.5):0,error:reachable?1.2:2.6};
+}
+export function createRoomVisibility(m){
+ const rooms=m.levels.flatMap(l=>l.rooms.map(q=>({...q,y:l.y}))),byId=new Map(rooms.map(q=>[q.id,q])),edges=new Map(rooms.map(q=>[q.id,[]]));
+ const connect=(a,b,id=null,always=false)=>{if(!byId.has(a)||!byId.has(b)||a===b)return;edges.get(a).push({to:b,id,always});edges.get(b).push({to:a,id,always})};
+ for(const d of m.doors||[])connect(d.a,d.b,d.id,d.missing||d.kind==='arch'||d.kind==='open');
+ const distance=(q,x,y,z)=>Math.hypot(Math.max(q.x0-x,0,x-q.x1),Math.max(q.y-y,0,y-(q.y+2.8)),Math.max(q.z0-z,0,z-q.z1));
+ for(const s of [...(m.stairs||[]),...(m.ladders||[])]){const x=(s.x0+s.x1)/2,z=(s.z0+s.z1)/2,nearest=y=>rooms.filter(q=>Math.abs(q.y-y)<.2).sort((a,b)=>distance(a,x,y,z)-distance(b,x,y,z))[0]?.id;connect(nearest(s.y0),nearest(s.y1),null,true)}
+ let doorState={},signature='',revision=0,cache=new WeakMap();
+ function setDoors(states){const key=(m.doors||[]).map(d=>states[d.id]?'1':'0').join('');if(signature===key)return;signature=key;doorState={...states};revision++;cache=new WeakMap()}
+ function potential(x,y,z){const seeds=rooms.filter(q=>distance(q,x,y,z)<.65);if(!seeds.length)return new Set(byId.keys());const result=new Set(seeds.map(q=>q.id)),queue=[...result];for(let i=0;i<queue.length;i++)for(const e of edges.get(queue[i])||[])if((e.always||doorState[e.id])&&!result.has(e.to)){result.add(e.to);queue.push(e.to)}for(const id of [...result])for(const e of edges.get(id)||[])result.add(e.to);return result}
+ function forCamera(camera,root,room,detail,depth){const c=camera.matrixWorld.elements,r=root.matrixWorld.elements,x=c[12]-r[12],y=c[13]-r[13],z=c[14]-r[14],key=[Math.floor(x*2),Math.floor(y*2),Math.floor(z*2),revision].join(':');let row=cache.get(camera);if(!row||row.key!==key){row={key,visible:potential(x,y,z)};cache.set(camera,row)}const q=byId.get(room),d=q?distance(q,x,y,z):depth;return ghostDetailPolicy({detail,reachable:!q||row.visible.has(room),distance:Math.max(d,0)})}
+ return {setDoors,potential,forCamera,diagnostics:()=>({rooms:rooms.length,links:[...edges.values()].reduce((s,x)=>s+x.length,0)/2,revision})};
+}
+export function crossedFoliage(T){const a=[[-1,0,0],[0,1,0],[1,0,0],[0,-1,0],[0,0,-1],[0,0,1]],verts=[];for(const ids of [[0,1,2],[0,2,3],[4,1,5],[4,5,3]]){for(const i of ids)verts.push(...a[i]);for(const i of [...ids].reverse())verts.push(...a[i])}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();g.computeBoundingSphere();return g}
+export function mergeCollisionBoxes(rows){let out=rows.map(q=>({...q}));for(const axis of ['x','z','y']){const other=['x','y','z'].filter(k=>k!==axis),groups=new Map();for(const q of out){const key=other.flatMap(k=>[q[k+'0'],q[k+'1']]).join(':')+'|'+(q.material||'')+'|'+(q.gate||false);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(q)}out=[];for(const g of groups.values()){g.sort((a,b)=>a[axis+'0']-b[axis+'0']);let q=null;for(const a of g){if(q&&a[axis+'0']<=q[axis+'1']+1e-7)q[axis+'1']=Math.max(q[axis+'1'],a[axis+'1']);else{q={...a};out.push(q)}}}}return out}

@@ -1,0 +1,69 @@
+// Scoped diagnostic renderer. No light/shadow or custom material shader is submitted
+// in the primary world view. Preserve geometry, transforms, UVs and authored colours.
+export function createRawGhostRender(T){
+ const cache=new Map(),swaps=[],hidden=[],objects=new Set(),tracked=new Set(),synced=new Set(),arrayCache=new WeakMap();
+ let boundScene=null,unhook=null,lastReconcile=-Infinity;
+ const stats={frames:0,rebuilds:0,added:0,removed:0,materials:0,swapped:0};
+ const eligible=o=>o.isMesh||o.isLight||o.isPoints||o.isSprite||o.renderOrder<=-10000;
+ function enroll(o){if(tracked.has(o))return;tracked.add(o);if(eligible(o))objects.add(o);stats.added++;for(const q of o.children||[])enroll(q)}
+ function forget(o){if(!tracked.delete(o))return;objects.delete(o);stats.removed++;for(const q of o.children||[])forget(q)}
+ function reconcile(scene){tracked.clear();objects.clear();enroll(scene);stats.rebuilds++}
+ function bind(scene){if(boundScene===scene)return;unhook?.();boundScene=scene;reconcile(scene);const proto=T.Object3D?.prototype;if(!proto)return;const originals={add:proto.add,remove:proto.remove,attach:proto.attach},wrappers={};for(const key of Object.keys(originals)){const fn=originals[key];if(typeof fn!=='function')continue;wrappers[key]=function(...args){const active=tracked.has(this);const result=fn.apply(this,args);if(active)for(const child of args){if(!child?.isObject3D)continue;if(child.parent===this)enroll(child);else forget(child)}return result;};proto[key]=wrappers[key];}unhook=()=>{for(const key of Object.keys(wrappers))if(proto[key]===wrappers[key])proto[key]=originals[key];};}
+ const visibleCache=new Map();function visible(o){if(!o)return true;if(visibleCache.has(o))return visibleCache.get(o);const result=o.visible!==false&&(o===boundScene||!!o.parent&&visible(o.parent));visibleCache.set(o,result);return result}
+ const nightBg=new T.Color(0x171c26),dayBg=new T.Color(0x8193a1);
+ function material(src,vertexColors){
+  if(!src)return src;
+  let pair=cache.get(src);
+  if(!pair){pair=new Map();cache.set(src,pair);}
+  const key=vertexColors?1:0;let m=pair.get(key);if(m&&synced.has(m))return m;
+  if(!m){m=new T.MeshBasicMaterial({fog:false,toneMapped:false});
+   // Only explicit intrinsic material adapters are allowed; never copy lighting patches.
+   const intrinsic=src.userData?.ghostRawCompile;
+   if(typeof intrinsic==='function'){m.onBeforeCompile=intrinsic;m.customProgramCacheKey=()=>src.userData.ghostRawProgramKey||'ghost-intrinsic';}
+   pair.set(key,m);stats.materials++;}
+  synced.add(m);
+  const color=src.color||src.uniforms?.color?.value||src.uniforms?.diffuse?.value;
+  if(color?.isColor)m.color.copy(color);else m.color.set(vertexColors?0xffffff:0x9b9b9b);
+  if(src.emissive?.isColor&&src.emissiveIntensity>0)m.color.lerp(src.emissive,Math.min(.65,src.emissiveIntensity*.23));
+  const oldMap=m.map,oldAlpha=m.alphaMap,oldVertex=m.vertexColors,oldTest=m.alphaTest,oldTransparent=m.transparent,oldSide=m.side;
+  m.map=src.map?.isTexture?src.map:(src.uniforms?.map?.value?.isTexture?src.uniforms.map.value:null);
+  m.alphaMap=src.alphaMap?.isTexture?src.alphaMap:null;
+  m.vertexColors=!!vertexColors&&(src.vertexColors===true||src.isShaderMaterial);
+  m.opacity=Number.isFinite(src.opacity)?src.opacity:1;
+  m.transparent=!!src.transparent||m.opacity<1;
+  m.alphaTest=src.alphaTest||0;
+  m.side=src.side??T.FrontSide;
+  m.depthTest=src.depthTest!==false;m.depthWrite=src.depthWrite!==false;
+  m.visible=src.visible!==false;
+  m.wireframe=!!src.wireframe;
+  m.forceSinglePass=true;
+  m.alphaToCoverage=!!src.alphaToCoverage;
+  m.polygonOffset=!!src.polygonOffset;m.polygonOffsetFactor=src.polygonOffsetFactor||0;m.polygonOffsetUnits=src.polygonOffsetUnits||0;
+  if(oldMap!==m.map||oldAlpha!==m.alphaMap||oldVertex!==m.vertexColors||oldTest!==m.alphaTest||oldTransparent!==m.transparent||oldSide!==m.side)m.needsUpdate=true;
+  return m;
+ }
+ function draw(renderer,scene,view,night=true){
+  bind(scene);const now=globalThis.performance?.now?.()??Date.now();if(now-lastReconcile>1500){reconcile(scene);lastReconcile=now;}stats.frames++;synced.clear();visibleCache.clear();
+  const bg=scene.background,fog=scene.fog,override=scene.overrideMaterial,shadow=renderer.shadowMap.enabled;
+  try{
+   renderer.shadowMap.enabled=false;
+   scene.background=night?nightBg:dayBg;scene.fog=null;scene.overrideMaterial=null;
+   for(const o of objects){
+    if(!visible(o))continue;
+    if(o.isLight||o.isPoints||o.isSprite||o.renderOrder<=-10000){hidden.push(o);o.visible=false;continue;}
+    if(!o.isMesh||!o.material)continue;
+    const src=o.material,all=Array.isArray(src)?src:[src];
+    // Additive and transparent procedural overlays (clouds, glows, particles) are not geometry needed for play.
+    if(all.every(m=>m&&(m.blending===T.AdditiveBlending||(m.isShaderMaterial&&m.transparent&&!m.userData?.ghostRawCompile)))){hidden.push(o);o.visible=false;continue;}
+    const colored=!!o.geometry?.attributes?.color;
+    let next;if(Array.isArray(src)){let row=arrayCache.get(src);if(!row)arrayCache.set(src,row=[[],[]]);next=row[colored?1:0];next.length=src.length;for(let i=0;i<src.length;i++)next[i]=material(src[i],colored);}else next=material(src,colored);swaps.push([o,src]);o.material=next;stats.swapped++;
+   }
+   return renderer.render(scene,view);
+  }finally{
+   for(let i=swaps.length-1;i>=0;i--){const [o,m]=swaps[i];o.material=m;}
+   for(const o of hidden)o.visible=true;
+   swaps.length=hidden.length=0;scene.background=bg;scene.fog=fog;scene.overrideMaterial=override;renderer.shadowMap.enabled=shadow;
+  }
+ }
+ return {draw,diagnostics:()=>({...stats,registered:objects.size,tracked:tracked.size}),dispose(){unhook?.();unhook=null;boundScene=null;objects.clear();tracked.clear();visibleCache.clear();synced.clear();for(const pair of cache.values())for(const m of pair.values())m.dispose();cache.clear();}};
+}

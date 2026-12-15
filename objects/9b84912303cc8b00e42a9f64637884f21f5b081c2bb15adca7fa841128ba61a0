@@ -1,0 +1,11 @@
+// Compact immutable structural graph; no scene or dynamic human state.
+export function searchRoute(graph,request){
+ const {offsets,edges,weights,flags}=graph,n=offsets.length-1,goal=new Set(request.goals),cost=new Float64Array(n),parent=new Int32Array(n),heap=[];cost.fill(Infinity);parent.fill(-1);
+ const push=v=>{let i=heap.length;heap.push(v);while(i){const p=(i-1)>>1;if(heap[p][1]<=v[1])break;heap[i]=heap[p];i=p}heap[i]=v};
+ const pop=()=>{const v=heap[0],x=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1][1]<heap[j][1])j++;if(heap[j][1]>=x[1])break;heap[i]=heap[j];i=j}heap[i]=x}return v};
+ for(const [i,g] of request.starts){if(i>=0&&i<n&&g<cost[i]){cost[i]=g;push([i,g])}}
+ let expanded=0;const limit=Math.min(30000,Math.max(1,request.maxNodes||10500)),start=performance.now();
+ while(heap.length&&expanded<limit){if(expanded%128===0&&performance.now()-start>120)break;const [i,g]=pop();if(g!==cost[i])continue;expanded++;if(goal.has(i)){const path=[];for(let j=i;j>=0;j=parent[j])path.push(j);return {path:path.reverse(),expanded,ms:performance.now()-start}}for(let k=offsets[i];k<offsets[i+1];k++){if(flags[k]&&!request.ladder)continue;const j=edges[k],v=g+weights[k];if(v>=cost[j])continue;cost[j]=v;parent[j]=i;push([j,v])}}
+ return {path:null,expanded,ms:performance.now()-start};
+}
+if(typeof self!=='undefined'&&typeof self.postMessage==='function'&&typeof document==='undefined'){let graph=null;self.onmessage=({data})=>{if(data.type==='init'){graph=data.graph;self.postMessage({type:'ready'});return}if(data.type==='route'&&graph){try{self.postMessage({id:data.id,...searchRoute(graph,data)})}catch{self.postMessage({id:data.id,path:null})}}}}
