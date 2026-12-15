@@ -1,0 +1,65 @@
+// Conservative room and sector visibility. No gameplay state is culled.
+export function createSectorIndex(cell=4){
+ const cells=new Map();
+ function add(row,bounds){if(!bounds||![bounds.x0,bounds.x1,bounds.z0,bounds.z1].every(Number.isFinite))return;for(let x=Math.floor(bounds.x0/cell);x<=Math.floor(bounds.x1/cell);x++)for(let z=Math.floor(bounds.z0/cell);z<=Math.floor(bounds.z1/cell);z++){const k=x+':'+z;let s=cells.get(k);if(!s)cells.set(k,s=new Set());s.add(row)}}
+ function near(x,z,r){const result=new Set();for(let i=Math.floor((x-r)/cell);i<=Math.floor((x+r)/cell);i++)for(let j=Math.floor((z-r)/cell);j<=Math.floor((z+r)/cell);j++)for(const q of cells.get(i+':'+j)||[])result.add(q);return result}
+ return {add,near,diagnostics:()=>({cells:cells.size})};
+}
+export function geometryTier(pixels,tier,ultra=12){return Number.isFinite(pixels)&&pixels<ultra?Math.max(tier,3):tier}
+export function ghostDetailPolicy({detail=false,reachable=true,distance=0}={}){
+ const close=distance<2.8;
+ return {medium:close?45:reachable?105:140,low:close?16:reachable?38:55,ultra:close?5:reachable?12:22,hide:detail&&!close?(reachable?2.2:5.5):0,error:reachable?1.2:2.6};
+}
+// Portal projection uses conservative screen-space bounds, not ray samples.
+// Near-plane intersections and unknown geometry deliberately fail open.
+export function portalProjection(bounds,view,translation,margin=.07){
+ if(!view?.matrixWorldInverse?.elements||!view?.projectionMatrix?.elements||!bounds)return [-1.25,-1.25,1.25,1.25];
+ const v=view.matrixWorldInverse.elements,p=view.projectionMatrix.elements;
+ let loX=Infinity,loY=Infinity,hiX=-Infinity,hiY=-Infinity,front=0,behind=0;
+ for(const x of [bounds.x0,bounds.x1])for(const y of [bounds.y0,bounds.y1])for(const z of [bounds.z0,bounds.z1]){
+  const X=x+translation[0],Y=y+translation[1],Z=z+translation[2],a=v[0]*X+v[4]*Y+v[8]*Z+v[12],b=v[1]*X+v[5]*Y+v[9]*Z+v[13],c=v[2]*X+v[6]*Y+v[10]*Z+v[14],d=p[3]*a+p[7]*b+p[11]*c+p[15];
+  if(c>=-(view.near||.01)||d<=0){behind++;continue;}
+  front++;const xx=(p[0]*a+p[4]*b+p[8]*c+p[12])/d,yy=(p[1]*a+p[5]*b+p[9]*c+p[13])/d;if(!Number.isFinite(xx)||!Number.isFinite(yy))return [-1.25,-1.25,1.25,1.25];loX=Math.min(loX,xx);loY=Math.min(loY,yy);hiX=Math.max(hiX,xx);hiY=Math.max(hiY,yy);
+ }
+ if(!front)return null;if(behind)return [-1.25,-1.25,1.25,1.25];return [loX-margin,loY-margin,hiX+margin,hiY+margin];
+}
+export function intersectPortal(a,b){if(!a||!b)return null;const r=[Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.min(a[2],b[2]),Math.min(a[3],b[3])];return r[0]<=r[2]&&r[1]<=r[3]?r:null;}
+export function createRoomVisibility(m){
+ const rooms=m.levels.flatMap(l=>l.rooms.map(q=>({...q,y:l.y,level:l.id}))),byId=new Map(rooms.map(q=>[q.id,q])),edges=new Map([['outside',[]],...rooms.map(q=>[q.id,[]])]),portals=[];
+ const connect=(a,b,bounds,id=null,always=true)=>{if(!edges.has(a)||!edges.has(b)||a===b)return;const q={bounds,id,always,index:portals.length};portals.push(q);edges.get(a).push({...q,to:b});edges.get(b).push({...q,to:a});};
+ const bounds=(w,from,to,bot,top)=>w.axis==='x'?{x0:from-.15,x1:to+.15,z0:w.fixed-.22,z1:w.fixed+.22,y0:w.y+bot-.12,y1:w.y+top+.12}:{z0:from-.15,z1:to+.15,x0:w.fixed-.22,x1:w.fixed+.22,y0:w.y+bot-.12,y1:w.y+top+.12};
+ for(const d of m.doors||[])connect(d.a,d.b,bounds(d,d.from,d.to,0,d.height||2.8),d.id,!!(d.missing||d.kind==='arch'||d.kind==='open'));
+ for(const w of m.windows||[])connect(w.room,'outside',bounds(w,w.from,w.to,w.bottom,w.top));
+ for(const w of m.walls||[]){const a=w.rooms?.[0],b=w.rooms?.[1]||'outside';if(w.damage){const d=w.damage;connect(a,b,bounds(w,d.from,d.to,d.bottom,d.top));}if(Number.isFinite(w.unfinishedHeight)&&w.unfinishedHeight<2.8)connect(a,b,bounds(w,w.from,w.to,w.unfinishedHeight,2.8));}
+ const distance=(q,x,y,z)=>Math.hypot(Math.max(q.x0-x,0,x-q.x1),Math.max(q.y-y,0,y-(q.y+2.8)),Math.max(q.z0-z,0,z-q.z1));
+ for(const s of [...(m.stairs||[]),...(m.ladders||[])]){const x=(s.x0+s.x1)/2,z=(s.z0+s.z1)/2,nearest=y=>rooms.filter(q=>Math.abs(q.y-y)<.2).sort((a,b)=>distance(a,x,y,z)-distance(b,x,y,z))[0]?.id;const a=nearest(s.y0),b=nearest(s.y1),h=s.hole||s;connect(a,b,{x0:Math.min(s.x0,h.x0)-.5,x1:Math.max(s.x1,h.x1)+.5,z0:Math.min(s.z0,h.z0)-.5,z1:Math.max(s.z1,h.z1)+.5,y0:s.y0-.3,y1:s.y1+2.8});}
+ let doorState={},signature='',revision=0,cache=new WeakMap(),closing=new Map(),lastVisible=0,computations=0;
+ const now=()=>globalThis.performance?.now?.()??Date.now();
+ function setDoors(states={}){const key=(m.doors||[]).map(d=>states[d.id]?'1':'0').join('');if(signature===key)return;const t=now();for(const d of m.doors||[])if(doorState[d.id]&&!states[d.id])closing.set(d.id,t+1200);signature=key;doorState={...states};revision++;cache=new WeakMap();}
+ function passable(e,t){return e.always||!!doorState[e.id]||(closing.get(e.id)||0)>t;}
+ function potential(x,y,z,view=null,offset=[0,0,0]){
+  const seeds=rooms.filter(q=>distance(q,x,y,z)<.40).map(q=>q.id),t=now(),whole=[-1.25,-1.25,1.25,1.25];
+  // Without a complete architectural roof envelope or for unknown views,
+  // keep every cell: never hide an unfinished building or an overhead view.
+  if(m.config?.construction||!m.walls?.length||!view?.isPerspectiveCamera||!view.matrixWorldInverse?.elements)return new Set(byId.keys());
+  const top=Math.max(...rooms.map(q=>q.y+2.8));if(y>top-.12)return new Set(byId.keys());
+  if(!seeds.length)seeds.push('outside');
+  const clips=new Map(seeds.map(id=>[id,whole])),queue=[...seeds],projected=new Map();let steps=0;
+  while(queue.length){if(++steps>Math.max(512,portals.length*24))return new Set(byId.keys());const id=queue.shift(),clip=clips.get(id);
+   for(const e of edges.get(id)||[]){if(!passable(e,t))continue;if(!projected.has(e.index))projected.set(e.index,portalProjection(e.bounds,view,offset));const r=intersectPortal(clip,projected.get(e.index));if(!r)continue;const old=clips.get(e.to);if(old&&r[0]>=old[0]&&r[1]>=old[1]&&r[2]<=old[2]&&r[3]<=old[3])continue;clips.set(e.to,old?[Math.min(old[0],r[0]),Math.min(old[1],r[1]),Math.max(old[2],r[2]),Math.max(old[3],r[3])]:r);queue.push(e.to);}
+  }
+  clips.delete('outside');return new Set(clips.keys());
+ }
+ function forCamera(camera,root,room,detail,depth){
+  const c=camera.matrixWorld.elements,r=root.matrixWorld.elements,x=c[12]-r[12],y=c[13]-r[13],z=c[14]-r[14],q=byId.get(room),d=q?distance(q,x,y,z):depth;
+  // Root transforms are translations in field-house runtime; fail open otherwise.
+  if(!q||Math.abs(r[0]-1)+Math.abs(r[5]-1)+Math.abs(r[10]-1)+Math.abs(r[1])+Math.abs(r[4])+Math.abs(r[8])>.001)return ghostDetailPolicy({detail,reachable:true,distance:d});
+  const t=now(),p=camera.projectionMatrix.elements;let row=cache.get(camera);const unchanged=row&&row.revision===revision&&c.every((v,i)=>v===row.c[i])&&p.every((v,i)=>v===row.p[i]);
+  if(!unchanged||t-row.at>120){const visible=potential(x,y,z,camera,[r[12],r[13],r[14]]),recent=new Map();for(const id of row?.visible||[])if(!visible.has(id))recent.set(id,(row.recent?.get(id)||t+220));for(const [id,until] of row?.recent||[])if(until>t&&!visible.has(id))recent.set(id,until);for(const [id,until] of recent)if(until>t)visible.add(id);else recent.delete(id);row={c:Array.from(c),p:Array.from(p),revision,visible,recent,at:t};cache.set(camera,row);computations++;lastVisible=visible.size;}
+  const reachable=row.visible.has(room)||d<1.6;
+  return {...ghostDetailPolicy({detail,reachable,distance:Math.max(d,0)}),portalHidden:!reachable,roomDistance:d};
+ }
+ return {setDoors,potential,forCamera,containsRoom:(id,p)=>{const q=byId.get(id);return !!q&&distance(q,p.x,p.y,p.z)<.65;},diagnostics:()=>({rooms:rooms.length,links:portals.length,revision,computations,lastVisible})};
+}
+export function crossedFoliage(T){const a=[[-1,0,0],[0,1,0],[1,0,0],[0,-1,0],[0,0,-1],[0,0,1]],verts=[];for(const ids of [[0,1,2],[0,2,3],[4,1,5],[4,5,3]]){for(const i of ids)verts.push(...a[i]);for(const i of [...ids].reverse())verts.push(...a[i])}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.computeVertexNormals();g.computeBoundingSphere();return g}
+export function mergeCollisionBoxes(rows){let out=rows.map(q=>({...q}));for(const axis of ['x','z','y']){const other=['x','y','z'].filter(k=>k!==axis),groups=new Map();for(const q of out){const key=other.flatMap(k=>[q[k+'0'],q[k+'1']]).join(':')+'|'+(q.material||'')+'|'+(q.gate||false);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(q)}out=[];for(const g of groups.values()){g.sort((a,b)=>a[axis+'0']-b[axis+'0']);let q=null;for(const a of g){if(q&&a[axis+'0']<=q[axis+'1']+1e-7)q[axis+'1']=Math.max(q[axis+'1'],a[axis+'1']);else{q={...a};out.push(q)}}}}return out}

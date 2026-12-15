@@ -1,0 +1,48 @@
+// Per-frame renderer.info deltas, sampled only while the global Inspector records.
+// No simulated GPU attribution. Tags are inherited from authored scene nodes.
+const clock=()=>globalThis.performance?.now?.()??Date.now();
+let frame=null,active=false,segment='libre',variant=null,main=null;
+const families=['terrain','route','vegetation','architecture-exterieure','architecture-interieure','mobilier','accessoires','portes','fenetres','vehicules','personnages','equipement','effets','inconnu'];
+const row=()=>({calls:0,triangles:0,instances:0,submissions:0});
+function add(a,b){for(const k of Object.keys(a))a[k]+=b[k]||0;}
+function collect(map,k,d){if(!Object.hasOwn(map,k)&&Object.keys(map).length>=128)k='autres';add(map[k]??=row(),d);}
+export function renderTag(object){
+ let family,room,level,sector,role,detail;
+ for(let o=object;o;o=o.parent){const u=o.userData||{};room??=u.ghostSectorRoom??u.archRoom;level??=u.ghostSectorLevel??u.archLevel;sector??=u.archSector;role??=u.archRole;detail??=u.ghostSectorDetail??u.archDetail;
+  family??=u.renderFamily;
+  if(!family&&u.archRole){family=u.archRole==='door'?'portes':u.archRole==='window'?'fenetres':u.archRole==='vehicle'?'vehicules':u.archRole==='site'?'accessoires':u.archExterior||u.archRole==='roof'?'architecture-exterieure':'architecture-interieure';}
+  if(!family&&u.ghostSectorRoom!==undefined)family='mobilier';
+ }
+ if(!family){const n=(object.name||'').toLowerCase(),g=object.geometry?.attributes;
+  family=g?.wtTerrainLayersPacked?'terrain':/vegetation|foliage|grass|tree|arbre/.test(n)?'vegetation':/road|route|pavement/.test(n)?'route':/walker|avatar|character|resident/.test(n)?'personnages':/terrain|soil|ground/.test(n)?'terrain':/sky|cloud|ocean background|rain|particle/.test(n)||object.isPoints||object.isSprite?'effets':'inconnu';
+ }
+ return {family:families.includes(family)?family:'inconnu',room:room??'non-attribue',level:level??'non-attribue',sector:sector??'non-attribue',role:role??'non-attribue',detail:!!detail};
+}
+export function setHouseDiagnosticVariant(v){variant=v;}
+export function houseDiagnosticVariant(){return variant;}
+export function suppressHouseDraw(object){if(!variant||variant==='raw-adaptation')return false;const {family}=renderTag(object);return variant==='architecture'?family.startsWith('architecture')||family==='portes'||family==='fenetres':variant==='furniture'?family==='mobilier':variant==='decor'?family==='accessoires'||family==='effets':false;}
+export function setHouseSegment(s){segment=s||'libre';}
+export function getHouseSegment(){return segment;}
+export function beginHouseRenderFrame(enabled){active=!!enabled;frame=active?{families:{},sectors:{},lod:{},passes:{},cull:{examined:0,frustum:0,portal:0,lod:0,occlusion:0,groupPortal:0},raw:{},total:row(),materials:new Set(),meshes:new Set(),lots:new Set(),overheadMs:0,segment,variant,context:null}:null;main=null;}
+export function houseRecording(){return active;}
+export function houseCull(kind,n=1){if(frame&&Object.hasOwn(frame.cull,kind))frame.cull[kind]+=n;}
+export function houseRawTiming(key,ms){if(frame)frame.raw[key]=(frame.raw[key]||0)+ms;}
+export function setHouseMainCamera(camera,context={}){if(!active)return;main=camera;const e=camera?.matrixWorld?.elements;const origin=context.localOrigin;delete context.localOrigin;frame.context={...context,eye:e&&origin?[e[12]-origin[0],e[13]-origin[1],e[14]-origin[2]]:null,forward:e?[-e[8],-e[9],-e[10]]:null,zoom:camera?.zoom??1,fov:camera?.fov??null};}
+export function endHouseRenderFrame(reference){if(!frame)return null;const f=frame;frame=null;active=false;if(Number.isFinite(f.raw.renderRemainderMs))f.raw.traversalSortAndOtherMs=Math.max(0,f.raw.renderRemainderMs-(f.raw.matrixPrepMs||0)-(f.raw.visibilityLODms||0)-(f.raw.budgetRestoreMs||0));return {...f,materials:f.materials.size,meshes:f.meshes.size,lots:f.lots.size,reconciliation:{calls:(reference?.calls??0)-f.total.calls,triangles:(reference?.triangles??0)-f.total.triangles,note:'renderer.info delta on renderBufferDirect; residual may include non-direct draws or counter resets'}};}
+export function installHouseRenderInspector(renderer){
+ const direct=renderer.renderBufferDirect,render=renderer.render,shadow=renderer.shadowMap?.render;
+ if(typeof direct!=='function')return {supported:false};
+ let pass='other',shadowDepth=0;
+ if(typeof shadow==='function')renderer.shadowMap.render=function(...a){shadowDepth++;try{return shadow.apply(this,a)}finally{shadowDepth--}};
+ renderer.render=function(scene,camera,...a){const old=pass;if(active){const target=this.getRenderTarget?.();pass=(camera===main?'principale':target?'optique-ou-passe':'secondaire')+':'+(camera?.id??'unknown')+':'+(target?.texture?.name|| (target?'offscreen':'screen'));}try{return render.call(this,scene,camera,...a)}finally{pass=old;}};
+ renderer.renderBufferDirect=function(camera,scene,geometry,material,object,group){if(!active||!frame)return direct.apply(this,arguments);
+  const c=this.info.render.calls,t=this.info.render.triangles;
+  const r=direct.apply(this,arguments);const start=clock(),calls=Math.max(0,this.info.render.calls-c),triangles=Math.max(0,this.info.render.triangles-t);
+  if(calls||triangles){const tag=renderTag(object),d={calls,triangles,instances:object.isInstancedMesh?object.count:geometry.isInstancedBufferGeometry&&Number.isFinite(geometry.instanceCount)?geometry.instanceCount:1,submissions:1};
+   collect(frame.families,tag.family,d);collect(frame.passes,shadowDepth?'ombres':pass,d);collect(frame.lod,String(object.userData?.renderLodTier??0),d);
+   if(tag.room!=='non-attribue'||tag.level!=='non-attribue'||tag.sector!=='non-attribue')collect(frame.sectors,[tag.level,tag.room,tag.sector,tag.family].join('|'),d);
+   add(frame.total,d);frame.materials.add(material.id??material);frame.meshes.add(object.id??object);if(object.isInstancedMesh)frame.lots.add(object.id??object);
+  }frame.overheadMs+=clock()-start;return r;
+ };
+ return {supported:true};
+}
