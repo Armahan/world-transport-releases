@@ -1,0 +1,116 @@
+// Cinematic composition for the procedural resident. No Three.js or random scene
+// spawning here: the authority supplies actual sight lines and navigable points.
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+export const cinematicDistance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const finite=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
+const point=(p)=>({x:p.x,y:p.y,z:p.z});
+const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t});
+export function segmentBox(a,b,q,pad=0){
+ let lo=.001,hi=.999;for(const k of ['x','y','z']){const d=b[k]-a[k],min=q[k+'0']-pad,max=q[k+'1']+pad;if(!Number.isFinite(min+max))return false;if(Math.abs(d)<1e-8){if(a[k]<min||a[k]>max)return false;continue}let u=(min-a[k])/d,v=(max-a[k])/d;if(u>v)[u,v]=[v,u];lo=Math.max(lo,u);hi=Math.min(hi,v);if(hi<lo)return false}return true;
+}
+export function normalizeCinematicWitness(p,{eye=1.35,range=65,fov=90,aspect=1.78}={}){
+ if(!finite(p))return null;const dir=Array.isArray(p.direction)&&p.direction.length===3&&p.direction.every(Number.isFinite)?p.direction:null,yaw=Number.isFinite(p.lookYaw)?p.lookYaw:p.heading,pitch=clamp(p.lookPitch||0,-1.54,1.54);
+ const raw=dir|| (Number.isFinite(yaw)?[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)]:null),n=raw?Math.hypot(...raw):0;
+ return {id:String(p.id??'sensor'),x:p.x,y:p.y+(p.eye===true?0:eye),z:p.z,direction:n>.01?raw.map(v=>v/n):null,fov:clamp(Number(p.fov)||fov,3,165),aspect:clamp(Number(p.aspect)||aspect,.35,4),range:clamp(Number(p.range)||range,10,150),camera:!!p.camera};
+}
+export function inCinematicView(w,p){
+ const dx=p.x-w.x,dy=p.y-w.y,dz=p.z-w.z,d=Math.hypot(dx,dy,dz);if(d>w.range||d<.01)return d<.01;if(!w.direction)return true;
+ const [x,y,z]=w.direction,forward=dx*x+dy*y+dz*z;if(forward<=0)return false;const horizontal=Math.hypot(x,z),rx=horizontal>.001?z/horizontal:1,rz=horizontal>.001?-x/horizontal:0,ux=y*rz,uy=z*rx-x*rz,uz=-y*rx,t=Math.tan(w.fov*Math.PI/360);
+ return Math.abs(dx*rx+dz*rz)<=forward*t*w.aspect+.30&&Math.abs(dx*ux+dy*uy+dz*uz)<=forward*t+.30;
+}
+export function cinematicBodySamples(p,normal=[0,1,0]){
+ const [nx,ny,nz]=normal;return [.38,.91,1.35].flatMap((h,i)=>{const a={x:p.x+nx*h,y:p.y+ny*h,z:p.z+nz*h};return i===1?[a,{...a,x:a.x+.19},{...a,x:a.x-.19},{...a,z:a.z+.19},{...a,z:a.z-.19}]:[a]});
+}
+export function cinematicLightProfile(random=Math.random){
+ return {photophobic:random()<.38,shadowHunter:random()<.48,electric:random()<.72,lure:random()<.36,indifferent:random()<.20};
+}
+export function cinematicMinimum(kind){return kind==='tree-cross'||kind==='outdoor-cover'?15:kind==='corridor'||kind==='window'||kind==='door'||kind==='stairs'?7:kind==='offensive'?6:5}
+export function cinematicDistanceOK(p,humans,minimum){return finite(p)&&humans.every(q=>!finite(q)||cinematicDistance(p,q)>=minimum);}
+export function createCinematicSight(occluded,budget=144){
+ let remaining=budget,cache=new Map(),exhausted=0;
+ function visible(w,p,normal=[0,1,0],ignoreFov=false){if(cinematicDistance(w,p)>w.range+2)return false;const key=[w.id,w.x,w.y,w.z,...(w.direction||[]),w.fov,w.aspect,p.x,p.y,p.z,...normal,ignoreFov].join('|');if(cache.has(key))return cache.get(key);let result=false;
+ for(const q of cinematicBodySamples(p,normal)){if(!ignoreFov&&!inCinematicView(w,q))continue;if(remaining<=0){exhausted++;return null}remaining--;if(!occluded(w,q)){result=true;break}}
+ cache.set(key,result);return result;}
+ return {visible,hidden:(ws,p,normal)=>ws.every(w=>visible(w,p,normal)===false),reset(){remaining=budget;cache.clear()},stats:()=>({remaining,exhausted})};
+}
+// The candidate coordinates are derived from openings in the actual floor plan,
+// not from generic room centres. Both reveal and cover are tested again at use.
+export function openingCinematicCandidates(m){
+ const out=[];for(const [kind,rows] of [['window',m.windows||[]],['door',m.doors||[]]])for(const q of rows){if(![q.from,q.to,q.fixed,q.y].every(Number.isFinite))continue;const mid=(q.from+q.to)/2,half=(q.to-q.from)/2,side=.65;
+ for(const sign of [-1,1]){const p=(v,depth=side)=>q.axis==='x'?{x:v,y:q.y,z:q.fixed+sign*depth}:{x:q.fixed+sign*depth,y:q.y,z:v};const a=p(mid-half-.78),b=p(mid),c=p(mid+half+.78);out.push({kind,id:q.id+':'+sign,points:[a,b,c],opening:p(mid,0)},{kind,id:q.id+':peek:'+sign,points:[a,b,a],opening:p(mid,0)});}
+ }
+ for(const level of m.levels||[])for(const q of level.rooms||[]){if(![q.x0,q.x1,q.z0,q.z1,level.y].every(Number.isFinite))continue;const dx=q.x1-q.x0,dz=q.z1-q.z0;if(Math.max(dx,dz)<3)continue;
+ const x=(q.x0+q.x1)/2,z=(q.z0+q.z1)/2,y=level.y;
+ for(const sign of [-1,1]){const a=dx>dz?{x:q.x0+.45,y,z:z+sign*Math.min(.8,dz*.2)}:{x:x+sign*Math.min(.8,dx*.2),y,z:q.z0+.45},b={x,y,z},c=dx>dz?{x:q.x1-.45,y,z:a.z}:{x:a.x,y,z:q.z1-.45};out.push({kind:'corridor',id:q.id+':'+sign,points:[a,b,c]});}
+ }
+ for(const s of m.stairs||[])for(const [i,f] of (s.flights||[]).entries()){if(![f.x0,f.x1,f.z0,f.z1,f.y0,f.y1,f.steps].every(Number.isFinite)||f.steps<3)continue;const at=t=>({x:f.axis==='x'?f.x0+(f.x1-f.x0)*(f.sign>0?t:1-t):(f.x0+f.x1)/2,y:f.y0+Math.ceil(t*f.steps)/f.steps*(f.y1-f.y0),z:f.axis==='z'?f.z0+(f.z1-f.z0)*(f.sign>0?t:1-t):(f.z0+f.z1)/2});out.push({kind:'stairs',id:s.id+':flight:'+i,points:[at(.06),at(.5),at(.94)]});}
+ return out;
+}
+export function coverCinematicCandidates(cover,witness){
+ if(!finite(witness))return [];const usable=cover.filter(q=>finite(q)&&q.r>.15&&cinematicDistance(q,witness)<55).slice(0,24),out=[];
+ const behind=q=>{const dx=q.x-witness.x,dz=q.z-witness.z,d=Math.hypot(dx,dz)||1;return {x:q.x+dx/d*(q.r+.42),y:q.y,z:q.z+dz/d*(q.r+.42)}};
+ for(let i=0;i<usable.length;i++){const a=usable[i],p=behind(a);for(let j=i+1;j<usable.length&&j<i+7;j++){const b=usable[j],q=behind(b),d=cinematicDistance(p,q);if(d<1.5||d>8)continue;out.push({kind:a.tree&&b.tree?'tree-cross':a.outdoor&&b.outdoor?'outdoor-cover':'cover',id:'cover:'+a.x+':'+a.z+':'+b.x+':'+b.z,points:[p,lerp(p,q,.5),q]});}
+ const dx=a.x-witness.x,dz=a.z-witness.z,d=Math.hypot(dx,dz)||1;for(const s of [-1,1]){const q={x:p.x+dz/d*s*(a.r+.8),y:p.y,z:p.z-dx/d*s*(a.r+.8)};out.push({kind:a.outdoor?'outdoor-cover':'cover',id:'peek:'+a.x+':'+a.z+':'+s,points:[p,q,p]});}}
+ return out;
+}
+export function cleanCinematicInterference(e){
+ if(!finite(e)||!['electric','shadow','lure','acoustic'].includes(e.kind)||!Number.isSafeInteger(e.serial)||e.serial<1||![e.at,e.until,e.strength,e.radius].every(Number.isFinite)||e.at<0||e.until<e.at||e.until-e.at>8||e.strength<0||e.strength>1||e.radius<1||e.radius>18)return null;
+ return {x:e.x,y:e.y,z:e.z,kind:e.kind,serial:e.serial,at:e.at,until:e.until,strength:e.strength,radius:e.radius};
+}
+export function cinematicGain(e,kind,p,now,reduced=false){
+ if(!cleanCinematicInterference(e)||!finite(p)||now<e.at||now>=e.until)return 1;const d=cinematicDistance(e,p);if(d>=e.radius)return 1;
+ const optical=/camera|video|photo|thermal|trail|headcam|paraCam/i.test(kind),light=/light|torch|uv|infrared|paraIR/i.test(kind),audio=/mic|evp|radio|audio|spiritbox|relay/i.test(kind);
+ if(e.kind==='acoustic'&&!audio||e.kind==='shadow'&&!light&&!optical)return 1;
+ const weight=audio?.8:optical?1:light?.85:.65,t=now-e.at,duration=e.until-e.at,fade=clamp(Math.min(t,duration-t)/.40,0,1),wave=.60+.40*Math.sin(t*2.7+e.serial*.7)**2;
+ return clamp(1-e.strength*weight*(1-d/e.radius)*fade*wave,reduced&&light?.62:.17,1);
+}
+export function corruptCinematicReading(reading,kind,gain){
+ if(!reading?.online||gain>=.80)return reading;const r={...reading,interference:true};if(kind==='paraEMF'){r.mg=Math.max(0,(Number(r.mg)||0)*gain+(1-gain)*2.1);r.level=Math.max(1,Math.min(5,Math.round((r.level||1)+(1-gain)*2)));r.strength=Math.min(1,Math.max(0,Number(r.strength)||0)+(1-gain)*.3);}
+ else if(/Mic|EVP|Radio/i.test(kind))r.strength=(r.strength||0)*gain;
+ else if(Number.isFinite(r.temperature))r.temperature=Math.round(r.temperature*2)/2;
+ else r.strength=(r.strength||0)*gain;
+ r.value=kind==='paraEMF'?'EMF instable · interférence':/Mic|EVP|Radio/i.test(kind)?'Signal acoustique perturbé':/Therm/i.test(kind)?'Mesure instable':'Interférence instrumentale';r.active=false;r.eventId=null;r.recording=null;return r;
+}
+export function createCinematicDirector({random=Math.random,occluded,snap,segment,clear,light=()=>.4,profile=cinematicLightProfile(random),diagnose=()=>{}}){
+ const sight=createCinematicSight(occluded),history=[],stats={planned:0,started:0,rejected:0,retreats:0,close:0,aborted:0};let pending=null,scene=null,cursor=0,interference=null,lastEffect=-Infinity,serial=0;
+ const hidden=(ws,p,n)=>sight.hidden(ws,p,n);
+ const conceal=(w,p,n)=>sight.visible(w,p,n,true)===false;
+ function remember(id){history.push(id);while(history.length>14)history.shift();}
+ function reject(code,c,extra={}){diagnose('reject',code,{candidate:c?.id??null,kind:c?.kind??null,...extra});return false;}
+ function validate(c,ws,humans){const [a,b,z]=c.points,min=cinematicMinimum(c.kind);if(ws.length>48)return reject('too-many-witnesses',c,{count:ws.length});if(!cinematicDistanceOK(a,humans,min)||!cinematicDistanceOK(b,humans,min)||!cinematicDistanceOK(z,humans,min))return reject('minimum-distance',c,{minimum:min});if(!hidden(ws,a))return reject('entry-visible',c);if(!hidden(ws,z))return reject('exit-visible',c);
+  const viewers=ws.filter(w=>{const d=cinematicDistance(w,b);return d>=min&&d<=(c.kind==='tree-cross'||c.kind==='outdoor-cover'?50:c.kind==='corridor'||c.kind==='door'||c.kind==='window'||c.kind==='stairs'?25:20)&&sight.visible(w,b)===true&&conceal(w,a)&&conceal(w,z)});
+  if(!viewers.length)return reject('no-valid-viewer',c,{witnesses:ws.length,queries:sight.stats()});if(c.kind==='window'&&!viewers.some(w=>c.exterior?.(w)))return reject('window-witness-not-outside',c);if(!segment(a,b))return reject('entry-path-blocked',c);if(!segment(b,z))return reject('exit-path-blocked',c);
+  if(profile.photophobic&&!profile.indifferent&&light(b,viewers)>.83||profile.shadowHunter&&!profile.indifferent&&light(b,viewers)>.72&&random()<.65)return reject('light-incompatible',c);return true;
+ }
+ function propose(now,pose,ws,humans,candidates){if(scene||pending||!ws.length||ws.length>48)return null;sight.reset();const rows=candidates.filter(c=>c.points?.length===3&&cinematicDistance(pose,c.points[0])<32&&!history.includes(c.id));if(!rows.length){reject('no-near-unused-candidate',null,{total:candidates.length});return null;}
+  for(let i=0;i<Math.min(18,rows.length);i++){const raw=rows[(cursor++)%rows.length];if(raw.points.some(p=>!finite(p))){reject('invalid-candidate',raw);continue;}const pts=raw.points.map(p=>snap(p,.5));if(pts.some((p,i)=>!finite(p)||cinematicDistance(p,raw.points[i])>.5)){reject('snap-failed',raw);continue;}const c={...raw,points:pts};if(!validate(c,ws,humans)){stats.rejected++;continue}pending={...c,expires:now+18};stats.planned++;diagnose('director','candidate-planned',{id:c.id,kind:c.kind,points:c.points});return pending;}return null;
+ }
+ function admit(now,pose,normal,ws,humans){if(!pending||now>pending.expires||cinematicDistance(pose,pending.points[0])>.32){reject(!pending?'no-pending':now>pending.expires?'candidate-expired':'entry-not-reached',pending);pending=null;return null}sight.reset();const q=pending;pending=null;q.points[0]=point(pose);if(!validate(q,ws,humans)){stats.rejected++;return null}
+  const length=cinematicDistance(q.points[0],q.points[1])+cinematicDistance(q.points[1],q.points[2]),duration=(q.kind==='tree-cross'||q.kind==='outdoor-cover')?Math.max(1,Math.min(5,length/1.7)):.6+random()*1.2;
+  scene={kind:q.kind,id:q.id,points:q.points,index:1,at:now,normal:[...normal],speed:clamp(length/duration,.8,(q.kind==='tree-cross'||q.kind==='outdoor-cover')?2.1:3.8),lastCheck:now,retreat:false,close:false,hold:false};remember(q.id);stats.started++;return scene;
+ }
+ function stationary(now,pose,normal,ws,humans,surface=false){if(scene||pending||!ws.length||ws.length>48||!cinematicDistanceOK(pose,humans,5)){reject('stationary-context',null,{witnesses:ws.length});return null;}sight.reset();if(!hidden(ws,pose,normal)){reject('stationary-not-hidden',null);return null;}if(!ws.some(w=>{const d=cinematicDistance(w,pose);return d>=5&&d<=20&&sight.visible(w,pose,normal,true)===true})){reject('stationary-no-viewer',null);return null;}
+ if(profile.photophobic&&!profile.indifferent&&light(pose,ws)>.8){reject('stationary-light',null);return null;}const id='stationary:'+Math.round(pose.x)+':'+Math.round(pose.z);if(history.includes(id)){reject('stationary-repeated',null,{id});return null;}scene={kind:surface?'surface':'stare',id,points:[point(pose)],normal:[...normal],index:1,at:now,until:now+1+random()*3,speed:0,lastCheck:now,hold:true,close:false,retreat:false};remember(scene.id);stats.started++;return scene;
+ }
+ function closeScene(){scene=null;pending=null;}
+ function retreat(now,pose,normal,ws){if(!scene)return;scene.retreat=true;scene.hold=false;stats.retreats++;sight.reset();const options=[...scene.points].filter(p=>cinematicDistance(p,pose)>.4&&hidden(ws,p,normal)&&segment(pose,p)).sort((a,b)=>cinematicDistance(a,pose)-cinematicDistance(b,pose));
+ if(!options.length&&normal[1]>.8){for(let i=0;i<12;i++){const a=i*Math.PI/6,p=snap({x:pose.x+Math.cos(a)*2.2,y:pose.y,z:pose.z+Math.sin(a)*2.2},.35);if(p&&hidden(ws,p)&&segment(pose,p)){options.push(p);break}}}
+ scene.points=options.length?[point(pose),options[0]]:[point(pose)];scene.index=1;scene.speed=2.7;scene.lastCheck=now;scene.retry=now+.65;
+ }
+ function advance(now,dt,pose,normal,ws,humans,{confronting=false}={}){
+  if(!scene)return {active:false};const q=scene;
+  if(now-q.lastCheck>=.13){q.lastCheck=now;sight.reset();const near=humans.some(p=>finite(p)&&cinematicDistance(p,pose)<4.4);if(near&&!q.close){q.close=true;stats.close++;if(!confronting)retreat(now,pose,normal,ws);return {active:true,close:true,threat:true};}
+   if(!confronting&&profile.photophobic&&!profile.indifferent&&light(pose,ws)>.87&&!q.retreat){retreat(now,pose,normal,ws);return {active:true,threat:false};}
+  }
+  if(confronting)return {active:true};
+  if(q.hold&&now<q.until)return {active:true,threat:q.close};
+  if(q.index>=q.points.length){sight.reset();if(hidden(ws,pose,normal)){closeScene();return {active:false,ended:true};}if(!q.retreat||now>=(q.retry||0))retreat(now,pose,normal,ws);return {active:true,threat:true,surfaceRetreat:q.kind==='surface'&&q.index>=q.points.length};}
+  const target=q.points[q.index],d=cinematicDistance(pose,target);if(d<.045){q.index++;return {active:true};}
+  const next=lerp(pose,target,Math.min(1,dt*q.speed/d));if(!clear(next)||!segment(pose,next)){diagnose('reject','scene-movement-blocked',{id:q.id,point:next});if(!q.retreat)retreat(now,pose,normal,ws);else {q.index=q.points.length;q.retry=now+.65}return {active:true,threat:true};}
+  return {active:true,next,speed:q.speed,threat:q.close||q.retreat};
+ }
+ function effect(now,p,capabilities,force=false){if(!finite(p)||now-lastEffect<8||!force&&random()>.72)return null;const c=capabilities||{},k=[];if(c.electric>0&&(profile.electric||profile.lure||profile.indifferent))k.push(profile.lure?'lure':'electric');if(c.voice>0)k.push('acoustic');if(c.shadowstep>0&&profile.shadowHunter)k.push('shadow');if(!k.length)return null;
+  const kind=k[Math.floor(random()*k.length)];interference={...point(p),kind,serial:++serial,at:now,until:now+2.2+random()*3.8,strength:.55+random()*.45,radius:8+random()*8};lastEffect=now;return interference;
+ }
+ return {propose,admit,stationary,advance,retreat,effect,profile,get pending(){return pending},get scene(){return scene},cancelPending(){if(pending)stats.aborted++;pending=null;},clear(){closeScene();interference=null;},endScene:closeScene,interference:now=>interference&&now<interference.until?interference:null,gain:(kind,p,now,reduced)=>cinematicGain(interference,kind,p,now,reduced),diagnostics:()=>({...stats,profile,scene:scene?.kind||null,pending:pending?.kind||null,history:history.slice(),queries:sight.stats()})};
+}
