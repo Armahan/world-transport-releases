@@ -1,0 +1,67 @@
+import { ACTOR_SCALE } from './actor-scale.js'
+
+// Studio and expedition share the exact native triangle soup and welds only coincident vertices for lighting.
+export function buildPhantomRig(T, model) {
+  const root = new T.Group(),
+    nodes = new Map(),
+    meshes = []
+  for (const p of model.parts) {
+    const n = new T.Group()
+    nodes.set(p.id, n)
+    n.position.fromArray(p.position)
+    n.rotation.set(...p.rotation)
+    if (p.shape === 'joint') continue
+    const g = new T.BufferGeometry(),
+      points = [],
+      indices = [],
+      seen = new Map(),
+      a = p.vertices
+    for (let i = 0; i < a.length; i += 3) {
+      const key =
+        (Math.round(a[i] * 100000) * 524288 + Math.round(a[i + 1] * 100000)) * 524288 + Math.round(a[i + 2] * 100000)
+      let id = seen.get(key)
+      if (id === undefined) {
+        id = points.length / 3
+        seen.set(key, id)
+        points.push(a[i], a[i + 1], a[i + 2])
+      }
+      indices.push(id)
+    }
+    g.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    g.setIndex(indices)
+    g.computeVertexNormals()
+    g.computeBoundingBox()
+    g.computeBoundingSphere()
+    const mat = new T.MeshStandardMaterial({
+      color: p.color,
+      roughness: p.roughness,
+      metalness: p.metalness,
+      opacity: p.opacity,
+      transparent: p.opacity < 1,
+      depthWrite: p.opacity >= 1,
+      side: T.DoubleSide,
+      emissive: p.color,
+      emissiveIntensity: p.emission,
+    })
+    const m = new T.Mesh(g, mat)
+    m.castShadow = p.opacity > 0.01
+    m.receiveShadow = true
+    n.add(m)
+    meshes.push(m)
+  }
+  for (const p of model.parts) (nodes.get(p.parent) || root).add(nodes.get(p.id))
+  root.scale.setScalar(ACTOR_SCALE)
+  return {
+    model,
+    root,
+    meshes,
+    nodes,
+    dispose() {
+      root.removeFromParent()
+      for (const m of meshes) {
+        m.geometry.dispose()
+        m.material.dispose()
+      }
+    },
+  }
+}

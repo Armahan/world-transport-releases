@@ -1,0 +1,111 @@
+// The procedural resident uses the very same native model, mesh and motion as Ghost Generator.
+import { generate, families, rng } from './studio-phantom-genome.js';
+import { mannequin, generateModel } from './studio-phantom-model.js';
+import { buildPhantomRig } from './studio-phantom-mesh.js';
+import { bindPhantom } from './studio-phantom-motion.js';
+import { createActiveBody } from './studio-active-body.js';
+import { poseHasshaku, resetHasshakuPose } from './studio-hasshaku-model.js';
+
+export function residentRecipe(seed, canCrawl = true) {
+  // Independent of the brain RNG; identical on host, guests and after reload.
+  const key = String(seed).slice(0, 40);
+  const choices = families.filter(f => canCrawl || f !== 'Rampant');
+  const family = choices[Math.floor(rng(key + ':resident-family')() * choices.length)];
+  return generate(key, family);
+}
+export function residentMotion(recipe, phase, speed, h = {}) {
+  const rest = h.residentPose === 'sit' || h.residentPose === 'lie';
+  let move = h.supernaturalMove || 'walk';
+  if (!rest && recipe.family === 'Rampant' && ['walk','rush','backpedal'].includes(move)) move = 'crawl';
+  if (rest) move = 'walk';
+  const contact = rest ? '' : h.residentReach || '';
+  const v = rest ? 0 : Math.max(0, Number(speed) || 0);
+  const mode = rest ? 10 : move === 'crawl' ? 5 : move === 'levitate' ? 6 : move === 'shadowstep' ? 7 : contact ? 8 : v >= 6.5 ? 4 : move === 'rush' && v > .25 ? 3 : v > .25 ? 2 : 1;
+  return { move, contact, speed: v, phase, mode, rest };
+}
+export function createStudioResident(T, seed, capabilities = {}) {
+  const requested = residentRecipe(seed, !!capabilities.crawl);
+  let recipe = requested, model;
+  const source = mannequin(T);
+  try {
+    try { model = generateModel(T, source, recipe); }
+    catch (error) {
+      // Keep the Studio pipeline even when a particular genome exceeds native limits.
+      console.warn('Ghost Generator: invalid resident genome, using a validated Studio seed', recipe.seed, error.message);
+      recipe = generate('E10', requested.family);
+      model = generateModel(T, source, recipe);
+    }
+  } finally { source.dispose(); }
+  const built = buildPhantomRig(T, model);
+  let life, active;
+  try { life = bindPhantom(T, built); active = createActiveBody(T, built); }
+  catch (error) { built.dispose(); throw error; }
+  const root = new T.Group();
+  root.name = 'Ghost Generator · ' + model.name;
+  root.add(built.root);
+  const info = Object.freeze({ source:'studio-ghost-generator', family: recipe.family, seed: recipe.seed, requestedSeed: requested.seed, name:model.name, fallback:recipe.seed!==requested.seed, parts:model.parts.length, triangles:model.parts.reduce((n,p)=>n+(p.vertices?.length||0)/9,0) });
+  root.userData.ghostModel = info;
+  const mats = built.meshes.map(m=>[m.material,m.material.opacity]);
+  const node = k=>built.nodes.get(k);
+  const saved = new T.Quaternion(), axis = new T.Euler(0,0,0), point = new T.Vector3(), origin = new T.Vector3();
+  const head = {rotation:{x:0,y:0,z:0}};
+  let last = -Infinity, disposed = false, previousRest = null;
+  function animate(time, phase, speed=0, alpha=1, h={}) {
+    if(disposed || !Number.isFinite(time)) return;
+    const spec = residentMotion(recipe,phase,speed,h);
+    const rest = spec.rest ? h.residentPose : null;
+    if(time < last || time-last>.21 || rest!==previousRest) { resetHasshakuPose(built); life.reset(); active.reset(); }
+    last=time; previousRest=rest;
+    // The Studio cloth and foot solvers use an upright local ground plane. The
+    // expedition root supplies the final wall/ceiling/roof orientation afterwards.
+    saved.copy(root.quaternion);
+    const heading = axis.setFromQuaternion(saved,'YXZ').y;
+    root.quaternion.identity();
+    built.root.position.setScalar(0); built.root.quaternion.identity();
+    try {
+      head.rotation.y=.16*Math.sin(time*.5);
+      head.rotation.x=.08*Math.sin(time*.4);
+      poseHasshaku(T,built,null,head,[],time,spec.speed,spec.move,phase,spec.contact,{clock:time,heading});
+      active.apply(time,{factor:model.bodyPhysics,move:spec.move,speed:spec.speed,visible:alpha>.01,grounded:!spec.rest&&!['levitate','crawl','shadowstep'].includes(spec.move)});
+      life.update(time,spec.mode,1,0);
+      if(rest) {
+        const pelvis=node('pelvis');
+        if(rest==='sit') {
+          pelvis.rotation.set(0,0,0);
+          for(const side of ['L','R']){
+            node('hip_'+side).rotation.set(-Math.PI*.48,0,0);
+            node('knee_'+side).rotation.set(Math.PI*.48,0,0);
+            node('foot_'+side).rotation.set(0,0,0);
+          }
+        } else {
+          built.root.rotation.x=-Math.PI/2;
+        }
+        // The house passes the real seat/mattress surface, not the floor.
+        root.updateWorldMatrix(true,true);
+        root.worldToLocal(pelvis.getWorldPosition(point));
+        built.root.position.add(origin.set(-point.x,.085-point.y,-point.z));
+      }
+    } finally { root.quaternion.copy(saved); root.updateWorldMatrix(true,true); }
+    for(const [m,base] of mats) {
+      m.opacity=base*Math.max(0,Math.min(1,alpha));
+      const transparent=m.opacity<.995;
+      if(m.transparent!==transparent){m.transparent=transparent;m.depthWrite=!transparent;m.needsUpdate=true;}
+    }
+  }
+  function facePoint(){
+    if(disposed) return null;
+    const p=node('head').localToWorld(new T.Vector3(0,.022,.105));
+    return {x:p.x,y:p.y,z:p.z};
+  }
+  function gripPoint(target,hand){
+    if(disposed) return null;
+    let best=null, nearest=Infinity;
+    for(const [side,id] of [[-1,'hand_L'],[1,'hand_R']]){
+      if(hand!==undefined&&hand!==side)continue;
+      const p=node(id).getWorldPosition(new T.Vector3()),d=target?Math.hypot(p.x-target.x,p.y-target.y,p.z-target.z):0;
+      if(d<nearest){nearest=d;best={x:p.x,y:p.y,z:p.z,hand:side};}
+    }
+    return best;
+  }
+  return { root, info, animate, facePoint, gripPoint, dispose(){ if(disposed)return; disposed=true; resetHasshakuPose(built); built.dispose(); root.removeFromParent(); } };
+}
